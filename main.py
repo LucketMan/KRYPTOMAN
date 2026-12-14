@@ -300,7 +300,7 @@ TP3_R_MULTIPLIER = 4.0
 ENTRY_ZONE_ATR_WIDTH = 0.15
 ENTRY_APPROACH_ATR_BUFFER_MULTIPLIER = 0.5
 FUNDING_RATE: Optional[float] = None  # Decimal rate; not assumed available.
-FUNDING_INTERVAL_HOURS = 8
+FUNDING_SETTLEMENTS_ASSUMED = 1
 ADX_TREND_THRESHOLD = 25.0
 ADX_MODERATE_THRESHOLD = 20.0
 ADX_PERIOD = 14
@@ -2705,7 +2705,7 @@ def _classify_scenario_actual_entry(snapshot: dict, actual_entry_price: float) -
         reward_distance = abs(tp2 - actual_entry_price)
         round_trip_cost = actual_entry_price * (TAKER_FEE_RATE * 2.0 + SLIPPAGE_RATE_PER_SIDE * 2.0)
         funding_rate = safe_float(scenario.get("funding_rate"))
-        funding_cost = (actual_entry_price * funding_rate * FUNDING_INTERVAL_HOURS / 8.0
+        funding_cost = (actual_entry_price * funding_rate * FUNDING_SETTLEMENTS_ASSUMED
                         * (1.0 if side == "LONG" else -1.0)) if funding_rate is not None else 0.0
         net_reward = reward_distance - round_trip_cost - funding_cost
         net_risk = risk_distance + round_trip_cost + max(funding_cost, 0.0)
@@ -5058,7 +5058,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     reasons, warnings = [], []
     if rr < MIN_REWARD_TO_RISK:
         reasons.append(f"Net Reward/Risk ниже минимума {MIN_REWARD_TO_RISK:.2f}")
-    warnings.append(f"Funding учтён ориентировочно за один интервал {FUNDING_INTERVAL_HOURS} ч; фактический платёж зависит от времени удержания и settlement")
+    warnings.append("Funding учтён консервативно за один settlement; фактический платёж зависит от времени входа относительно расписания биржи и удержания позиции")
     # Do not claim an executable entry: require a future price confirmation and invalidate if structure breaks.
     confirmation = _build_entry_confirmation(direction, entry_low, entry_high)
     invalidation = (f"Отмена LONG: цена закрепляется ниже {stop:.8g} или теряется поддержка" if is_long
@@ -5079,7 +5079,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
                    "net_reward_to_risk_tp2": net_rr_values[1],
                    "net_reward_to_risk_tp3": net_rr_values[2],
                    "funding_included": funding_rate is not None, "funding_rate": funding_rate,
-                   "funding_interval_hours": FUNDING_INTERVAL_HOURS,
+                   "funding_settlements_assumed": FUNDING_SETTLEMENTS_ASSUMED,
                    "funding_estimate_per_unit": funding_cost,
                    "net_profit_on_notional_pct": net_pct, "net_profit_on_margin_pct": net_margin_pct,
                    "reward_to_risk": rr, "reasons": reasons, "warnings": warnings})
@@ -6438,7 +6438,7 @@ def validate_risk_configuration() -> None:
     if ADX_MODERATE_THRESHOLD >= ADX_TREND_THRESHOLD: raise ValueError("ADX moderate threshold must be below trend threshold")
     if not 0 < TP1_R_MULTIPLIER < TP2_R_MULTIPLIER < TP3_R_MULTIPLIER: raise ValueError("TP multipliers must increase")
     if FUNDING_RATE is not None and not valid_number(FUNDING_RATE): raise ValueError("Invalid funding rate")
-    if not isinstance(FUNDING_INTERVAL_HOURS, int) or isinstance(FUNDING_INTERVAL_HOURS, bool) or FUNDING_INTERVAL_HOURS <= 0: raise ValueError("Invalid funding interval")
+    if not isinstance(FUNDING_SETTLEMENTS_ASSUMED, int) or isinstance(FUNDING_SETTLEMENTS_ASSUMED, bool) or FUNDING_SETTLEMENTS_ASSUMED != 1: raise ValueError("Exactly one conservative funding settlement must be assumed")
     if not isinstance(ADX_PERIOD, int) or isinstance(ADX_PERIOD, bool) or ADX_PERIOD <= 0: raise ValueError("Invalid ADX period")
     if not isinstance(SUPERTREND_PERIOD, int) or isinstance(SUPERTREND_PERIOD, bool) or SUPERTREND_PERIOD <= 0: raise ValueError("Invalid Supertrend period")
     if LIVE_TRADING_ENABLED or DEMO_TRADING_ENABLED: raise RuntimeError("Order execution must remain disabled")
