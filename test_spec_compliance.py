@@ -1286,8 +1286,8 @@ class SpecComplianceTests(unittest.TestCase):
                  "entry_price": 100.0, "stop_loss": 99.0, "confirmed_by_user": True}
         second = {"position_id": "POS-SECOND", "symbol": "BTCUSDT", "side": "LONG",
                   "entry_price": 101.0, "stop_loss": 100.0, "confirmed_by_user": True}
-        with patch.object(main, "RUNTIME_STATE", state), \\
-             patch.object(main, "_load_runtime_state", return_value=state), \\
+        with patch.object(main, "RUNTIME_STATE", state), \
+             patch.object(main, "_load_runtime_state", return_value=state), \
              patch.object(main, "_save_runtime_state"):
             main.register_confirmed_position(first)
             main.register_confirmed_position(second)
