@@ -22,11 +22,9 @@ The latest Codespaces apply attempt copied the tracked project files, compiled t
 
 The latest Supabase checks did NOT reach the database. The configured hostname resolved to an IPv6 address, while the runner reported `Network is unreachable` on port 5432. This is a network/endpoint compatibility failure; it does not prove that the database password is wrong, and it does not verify that the migration has been applied.
 
-## Functional gap against the previously agreed Telegram workflow
+## Agreed manual position-confirmation workflow
 
-The inline `ОТКРЫЛ СДЕЛКУ` button exists and the callback is wired to MAIN. However, the current handler asks only for the actual fill price. It explicitly tells the user that amount and leverage are not requested. The current `risk.py` is intentionally a public market/setup-risk assessor and does not calculate position size, leverage, margin or account-risk percentages.
-
-Therefore, the agreed post-confirmation amount/leverage and position-risk calculation flow is NOT implemented yet. Existing structural SL and three TPs are generated as part of the pre-entry scenario, not recalculated from user-entered size/leverage. This must be implemented and regression-tested before declaring full Telegram workflow compliance. No exchange execution is involved.
+The current Telegram behavior is correct and matches the user's requirement: the user opens and manages the trade manually, chooses their own position size and leverage, then presses `ОТКРЫЛ СДЕЛКУ`. The bot asks only for the actual fill price. After that price is confirmed, MAIN registers the position and starts monitoring the scenario. The bot does not ask for amount, leverage, margin or contract quantity, and it does not place, modify or close exchange orders.
 
 ## Remaining deployment gates
 
