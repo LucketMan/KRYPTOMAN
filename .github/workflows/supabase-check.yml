@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - port/kryptoman-full-source
+      - kryptoman/adaptation
 
 permissions:
   contents: read
