@@ -1,0 +1,112 @@
+name: Apply KRYPTOMAN adaptation to Codespaces
+
+on:
+  push:
+    branches:
+      - kryptoman/adaptation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Check out verified adaptation
+        uses: actions/checkout@v4
+        with:
+          ref: kryptoman/adaptation
+          path: release
+      - name: Safely update the Codespaces project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="/workspaces/KRYPTOMAN"
+          RELEASE="$GITHUB_WORKSPACE/release"
+          test -d "$SOURCE"
+          test -f "$SOURCE/.git/HEAD"
+          test -f "$RELEASE/main.py"
+          python3 - <<'PY'
+          import os
+          import shutil
+          import subprocess
+          from pathlib import Path
+
+          source = Path("/workspaces/KRYPTOMAN")
+          release = Path(os.environ["GITHUB_WORKSPACE"]) / "release"
+          tracked = subprocess.check_output(
+              ["git", "-C", str(release), "ls-files", "-z"]
+          ).decode("utf-8").split("\0")
+
+          allowed_suffixes = {
+              ".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".ini", ".sql"
+          }
+          allowed_names = {".gitignore", ".env.example", "Dockerfile", "Makefile"}
+          copied = []
+          for item in tracked:
+              if not item:
+                  continue
+              rel = Path(item)
+              if any(part in {".git", "_work", "externals", ".venv", "venv", "node_modules", "__pycache__"} for part in rel.parts):
+                  continue
+              name = rel.name.lower()
+              if name.startswith(".env") and name != ".env.example":
+                  continue
+              if any(word in name for word in ("secret", "credential", "password", "token", "private")):
+                  continue
+              if name not in allowed_names and rel.suffix.lower() not in allowed_suffixes:
+                  continue
+              src = release / rel
+              dst = source / rel
+              if not src.is_file():
+                  continue
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(src, dst)
+              copied.append(item)
+
+          stale = [
+              "BUNDLE_SHA256SUMS.txt", "FILE_GUIDE.md", "FILE_GUIDE.txt",
+              "FULL_AUDIT_REPORT.md", "INSTALL_ALL_FILES.txt",
+              "PATCH_INSTALL_STATUS.txt", "RELEASE_AUDIT.md",
+              "RELEASE_MANIFEST.md", "RELEASE_NOTES.txt",
+              "SHA256SUMS_CURRENT_RUNTIME.txt", "SNAPSHOT_PROVENANCE.txt",
+              "snapshot_manifest.txt", "CODESPACE_STATUS.txt",
+              "CODESPACES_REPORT.txt", "codespaces_diagnostics.txt",
+          ]
+          removed = []
+          for item in stale:
+              target = source / item
+              if target.is_file():
+                  target.unlink()
+                  removed.append(item)
+
+          print(f"Copied/updated {len(copied)} tracked KRYPTOMAN project files.")
+          print(f"Removed {len(removed)} stale audit/diagnostic files.")
+          print("Preserved .git, .env, runner credentials, runner scripts, _work, externals, .venv and local data.")
+          PY
+      - name: Compile updated KRYPTOMAN sources
+        working-directory: /workspaces/KRYPTOMAN
+        run: |
+          python -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py test_*.py
+      - name: Run offline regression tests in Codespaces
+        working-directory: /workspaces/KRYPTOMAN
+        run: python -m pytest -q test_*.py
+      - name: Check Telegram identity when configured
+        working-directory: /workspaces/KRYPTOMAN
+        shell: bash
+        run: |
+          if [ -z "${KRYPTOMAN_TELEGRAM_BOT_TOKEN:-${TELEGRAM_BOT_TOKEN:-}}" ] || [ -z "${KRYPTOMAN_TELEGRAM_CHAT_ID:-${TELEGRAM_CHAT_ID:-}}" ]; then
+            echo "NOT VERIFIED: set the dedicated KRYPTOMAN Telegram token and private chat ID in Codespaces Secrets."
+          else
+            python -c "import telegram; print(telegram.verify_identity())"
+          fi
+      - name: Check Supabase when configured
+        working-directory: /workspaces/KRYPTOMAN
+        shell: bash
+        run: |
+          if [ -z "${KRYPTOMAN_SUPABASE_DB_URL:-${SUPABASE_DB_URL:-}}" ]; then
+            echo "NOT VERIFIED: set KRYPTOMAN_SUPABASE_DB_URL in Codespaces Secrets."
+          else
+            python tools/check_supabase.py
+          fi
