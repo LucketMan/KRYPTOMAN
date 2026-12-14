@@ -3986,10 +3986,12 @@ def self_test() -> dict:
                 "margin_usdt": 2.0, "leverage": 5, "entry_confirmation": "close above zone",
                 "invalidation_condition": "close below stop"}}
         main_message, main_key, main_error = _build_signal_message(main_v30_report)
-        if (main_error is None and main_key and "BTCUSDT · ОТКРЫТЬ LONG" in main_message
-                and "SL: 95" in main_message and "TP1/2/3: 105 / 110 / 115" in main_message
-                and "Scenario ID: MAIN-" in main_message and "Условие: close above zone" in main_message
-                and "Net R/R: 2.000" in main_message
+        if (main_error is None and main_key and "🟣 BTCUSDT — CONFIRMED SETUP" in main_message
+                and "LONG" in main_message
+                and "SL: 95 | TP1: 105 | TP2: 110 | TP3: 115" in main_message
+                and "Scenario ID: MAIN-" in main_message
+                and "Confirmation: 5m + 15m + 30m" in main_message
+                and "Net R/R (TP2): 2.000" in main_message
                 and len(main_message.splitlines()) <= 11 and len(main_message) <= 900):
             passed.append("MAIN v3.0 approved report contract is accepted and formatted")
         else:
@@ -4003,8 +4005,9 @@ def self_test() -> dict:
         }
         mtf_report["profitability_scenario"].update({"net_profit_per_unit": 2.5, "net_loss_per_unit": 1.0})
         mtf_message, _, mtf_error = _build_signal_message(mtf_report)
-        if (mtf_error is None and "BTCUSDT · ОТКРЫТЬ LONG" in mtf_message
-                and "TF: 1m:LONG 5m:LONG 15m:SHORT" in mtf_message and "MTF:" not in mtf_message and "Scenario ID: MAIN-" in mtf_message):
+        if (mtf_error is None and "🟣 BTCUSDT — CONFIRMED SETUP" in mtf_message
+                and "Confirmation: 5m + 15m + 30m" in mtf_message
+                and "MTF:" not in mtf_message and "Scenario ID: MAIN-" in mtf_message):
             passed.append("unified signal card includes compact MTF direction diagnostics")
         else:
             failed.append("unified signal card includes compact MTF direction diagnostics")
@@ -4100,15 +4103,15 @@ def self_test() -> dict:
             attached = priority_calls[-1].get("reply_markup") if priority_calls else None
             keyboard_rows = (attached or {}).get("inline_keyboard") or []
             entry_button = keyboard_rows[0][0] if len(keyboard_rows) == 1 and keyboard_rows[0] else {}
-            if (entry_button.get("callback_data") == "kryptoman:enter:stable-test"
+            if (entry_button.get("callback_data") == "kryptoman:watch:stable-test"
                     and "Scenario ID: stable-test" in priority_calls[-1].get("message", "")):
-                passed.append("approved signal and its single manual-entry button are one Telegram queue item")
+                passed.append("approved signal and its single follow-signal button are one Telegram queue item")
             else:
-                failed.append("approved signal and its single manual-entry button are one Telegram queue item")
-            if entry_button.get("text") == "ОТКРЫЛ СДЕЛКУ":
-                passed.append("signal has exactly one explicit actual-entry confirmation button")
+                failed.append("approved signal and its single follow-signal button are one Telegram queue item")
+            if entry_button.get("text") == "ОТСЛЕЖИВАТЬ СИГНАЛ":
+                passed.append("signal first offers follow-up, then actual-entry confirmation")
             else:
-                failed.append("signal has exactly one explicit actual-entry confirmation button")
+                failed.append("signal first offers follow-up, then actual-entry confirmation")
         finally:
             globals()["send_message_async"] = original_send_async
         # User-entered decimal prices accept a decimal comma but reject locale
