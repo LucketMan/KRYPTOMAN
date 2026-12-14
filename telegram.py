@@ -2117,6 +2117,8 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
         ("pnl_estimate_excludes_funding", "Funding excluded from live PnL estimate"),
         ("realized_pnl", "Realized PnL"), ("unrealized_pnl", "Unrealized PnL"),
         ("roe", "ROE"), ("peak_r_multiple", "Peak R"), ("r_multiple", "Current R"),
+        ("peak_favorable_price", "Max favorable price"),
+        ("peak_price_move_pct", "Peak favorable move %"),
         ("profit_giveback_r", "Profit giveback R"),
         ("status", "Status"), ("reason", "Reason"), ("details", "Details"),
     )
