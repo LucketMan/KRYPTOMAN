@@ -1,4 +1,4 @@
-# KRYPTONITE AI 3.2.36 — offline release audit
+# KRYPTOMAN AI 3.2.36 — offline release audit
 
 Audit date: 14 December 2026. Base: read-only Codespaces source snapshot 13 Dec 2026 22:55:23 UTC; live runtime hashes cross-checked at 23:06 UTC.
 
