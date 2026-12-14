@@ -1747,7 +1747,16 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     family_names = {"trend": "TREND", "momentum": "MOMENTUM", "volatility_location": "VOLATILITY/LOCATION",
                     "market_structure": "MARKET STRUCTURE", "participation": "PARTICIPATION"}
     families = [f"{family_names.get(key, key)}: {value}" for key, value in family_map.items()]
-    confirmed_groups = sum(1 for value in family_map.values() if value == direction)
+    unified_family_map = mtf.get("independent_family_consensus")
+    if isinstance(unified_family_map, dict):
+        confirmed_groups = sum(
+            1 for family in unified_family_map.values()
+            if isinstance(family, dict)
+            and family.get("direction") == direction
+            and family.get("qualifying") is True
+        )
+    else:
+        confirmed_groups = sum(1 for value in family_map.values() if value == direction)
     confidence = _finite_number(decision.get("score_long" if direction == "LONG" else "score_short"))
     confidence = max(0.0, min(10.0, confidence if confidence is not None else 0.0))
     scenario_expiry = scenario.get("expires_at") or report.get("scenario_expires_at") or report.get("scenario_expiration")
@@ -1821,13 +1830,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     net_profit_per_unit = _finite_number(scenario.get("net_profit_tp2_per_unit"))
     if net_profit_per_unit is None:
         net_profit_per_unit = _finite_number(scenario.get("net_profit_per_unit"))
-    roi_reference_10x = _finite_number(scenario.get("net_roi_on_margin_pct_reference_10x"))
-    if roi_reference_10x is None and expected_profit_tp2_pct is not None:
-        roi_reference_10x = expected_profit_tp2_pct * 10.0
-    net_unit_text = f"{net_profit_per_unit:+.6g}/ед." if net_profit_per_unit is not None else "—"
-    net_percent_text = f"{expected_profit_tp2_pct:+.3f}% цены" if expected_profit_tp2_pct is not None else "Net %: —"
-    roi_text = f"≈{roi_reference_10x:.2f}% маржи @10x*" if roi_reference_10x is not None else "ROI @10x: —"
-    price_text = f"{current_price:g}" if current_price is not None else "—"
+    net_percent_text = f"{expected_profit_tp2_pct:+.3f}% цены" if expected_profit_tp2_pct is not None else "—"
     def _tf_direction(tf):
         value = str((mtf_frames.get(tf) or {}).get("direction") or "—").upper().replace(" BIAS", "")
         return _brief(value, 6)
@@ -1847,32 +1850,32 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     timing = _brief((mtf_frames.get("1m") or {}).get("direction") or "—", 12)
     daily = _brief((mtf_frames.get("1d") or {}).get("direction") or "—", 12)
     lines = [
-        f"🟣 {symbol} · ОТКРЫТЬ {direction}",
-        f"Вход: {entry_zone} | Сейчас: {price_text}",
-        f"SL: {stop:g} | TP1/2/3: {tp1:g} / {tp2:g} / {tp3:g}",
-        f"Net R/R: {rr_tp2} | Net TP2: {net_percent_text} ({net_unit_text})",
-        f"Подтверждение: {confirmed_groups}/5 групп | {roi_text}",
-        f"TF: {mtf_compact}",
-        f"Условие: {_brief(scenario.get('entry_confirmation'),75)}",
-        f"Отмена: {_brief(scenario.get('invalidation_condition'),65)}",
+        f"🟣 {symbol} — CONFIRMED SETUP",
+        direction,
+        f"Entry: {entry_zone}",
+        f"SL: {stop:g} | TP1: {tp1:g} | TP2: {tp2:g} | TP3: {tp3:g}",
+        f"Technical Families: {confirmed_groups}/5",
+        f"Directional Confluence: {confidence:.1f}/10",
+        "Confirmation: 5m + 15m + 30m",
+        f"Net R/R (TP2): {rr_tp2}",
     ]
     reversal_from = str(report.get("reversal_from_direction") or "").upper()
     if reversal_from in ("LONG", "SHORT"):
-        lines.append(f"Смена направления: закрой прежний {reversal_from} вручную.")
+        lines.append(f"Закрой прежний {reversal_from} вручную; новый вход подтверждай отдельно.")
     lines.append(f"Scenario ID: {scenario_id}")
-    lines.append("Сделку открываешь вручную. Нажми кнопку только после фактического открытия.")
+    lines.append("Все торговые действия выполняются вручную.")
     return "\n".join(lines), str(dedupe_key), None
 
 
 def _signal_confirmation_markup(message: str) -> Optional[dict]:
-    """Attach the single explicit manual-entry confirmation action to a signal."""
+    """First follow the scenario; only then reveal the actual-fill confirmation."""
     match = re.search(r"(?m)^Scenario ID: ([A-Za-z0-9_-]{1,48})$", str(message)) or re.search(r"(?m)^ID: ([A-Za-z0-9_-]{1,48})$", str(message))
     if not match:
         return None
     scenario_id = match.group(1)
     return {"inline_keyboard": [[{
-        "text": "ОТКРЫЛ СДЕЛКУ",
-        "callback_data": f"kryptoman:enter:{scenario_id}",
+        "text": "ОТСЛЕЖИВАТЬ СИГНАЛ",
+        "callback_data": f"kryptoman:watch:{scenario_id}",
     }]]}
 
 
@@ -1986,6 +1989,32 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
     entity = str(payload.get("scenario_id") if domain == "SCANNER" else payload.get("position_id") or "—").strip()[:100]
     direction = str(payload.get("direction") or "—").upper().strip()[:10]
     title = str(payload.get("title") or kind.replace("_", " ")).strip()[:160]
+    if domain == "SCANNER" and kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_MISSED", "SCENARIO_EXPIRED"):
+        identity = f"Scenario ID: {entity}" if entity and entity != "None" else "Scenario"
+        short_lines = [f"🔎 {symbol} · {direction}"]
+        if kind == "ENTRY_APPROACH":
+            approach = str(payload.get("approach_status") or "IN_ZONE").upper()
+            status_text = "Цена подошла к зоне входа." if approach == "APPROACHING" else "Цена вошла в зону входа."
+            short_lines.extend([status_text, f"{identity} · Сценарий аналитический; сделку открываешь вручную."])
+        elif kind == "ENTRY_CONDITION_CONFIRMED":
+            short_lines.extend([
+                "Условие входа подтверждено закрытой 5m-свечой после ретеста.",
+                identity,
+                "Если открыл вручную — подтверди сделку на исходной карточке.",
+            ])
+        elif kind == "ENTRY_MISSED":
+            short_lines.extend([
+                "Цель TP1 пройдена до подтверждения входа. Поздний вход не рекомендуется.",
+                f"{identity} · Не догоняй цену.",
+            ])
+        else:
+            short_lines.extend([
+                "Срок сценария истёк. Новый вход по этой карточке не рассматривай.",
+                f"{identity} · Дождись нового сценария.",
+            ])
+        # The original signal card already contains the actionable price levels.
+        # Lifecycle notices stay short and do not repeat volatile ticks or long conditions.
+        return "\n".join(short_lines)
     if domain == "SYSTEM" and kind == "MARKET_EARLY_WARNING":
         stage = str(payload.get("stage") or "EARLY WARNING").upper()[:32]
         lines = ["⚠️ РАННЕЕ ДВИЖЕНИЕ РЫНКА", f"{symbol} · {direction}", f"Стадия: {stage}"]
@@ -2123,6 +2152,8 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
         ("pnl_estimate_excludes_funding", "Funding excluded from live PnL estimate"),
         ("realized_pnl", "Realized PnL"), ("unrealized_pnl", "Unrealized PnL"),
         ("roe", "ROE"), ("peak_r_multiple", "Peak R"), ("r_multiple", "Current R"),
+        ("peak_favorable_price", "Max favorable price"),
+        ("peak_price_move_pct", "Peak favorable move %"),
         ("profit_giveback_r", "Profit giveback R"),
         ("status", "Status"), ("reason", "Reason"), ("details", "Details"),
     )
@@ -2522,12 +2553,34 @@ def _handle_update(update: dict, *, poll_owner: Optional[str] = None,
         watch_match = re.fullmatch(r"kryptoman:watch:([A-Za-z0-9_-]{1,48})", data)
         if watch_match:
             scenario_id = watch_match.group(1)
-            _answer_callback(callback_id, "Сценарий уже находится под наблюдением")
-            result = _reply(
-                chat_id,
-                f"🔎 СИГНАЛ ОТСЛЕЖИВАЕТСЯ\nScenario ID: {scenario_id}\nБот продолжит присылать обновления сценария. Это не подтверждает открытие сделки.",
-                dedupe_key=f"scenario-watch-ack:{scenario_id}:{user_id}", **reply_fence)
-            return _reply_is_durably_accepted(result)
+            message_id = message.get("message_id")
+            if not isinstance(message_id, int) or isinstance(message_id, bool):
+                _answer_callback(callback_id, "Не удалось обновить карточку сигнала")
+                return True
+            next_markup = {"inline_keyboard": [[{
+                "text": "ОТКРЫЛ СДЕЛКУ",
+                "callback_data": f"kryptoman:enter:{scenario_id}",
+            }]]}
+            try:
+                _api("editMessageReplyMarkup", {
+                    "chat_id": chat_id, "message_id": message_id,
+                    "reply_markup": json.dumps(next_markup, separators=(",", ":")),
+                })
+                _answer_callback(callback_id, "Сигнал отслеживается. После реального входа нажми «ОТКРЫЛ СДЕЛКУ».")
+                return True
+            except Exception as watch_exc:
+                print(f"TELEGRAM watch-button update warning: {type(watch_exc).__name__}: {watch_exc}")
+                fallback = send_message_async(
+                    f"🔎 СИГНАЛ ОТСЛЕЖИВАЕТСЯ\nScenario ID: {scenario_id}\nПосле фактического ручного входа подтверди сделку:",
+                    dedupe_key=f"scenario-watch-ack:{scenario_id}:{user_id}",
+                    priority=82, reply_markup=next_markup,
+                )
+                _answer_callback(callback_id, "Карточка не обновилась; отправляю кнопку подтверждения отдельно")
+                try:
+                    result = fallback.result(timeout=_TIMEOUT + 5.0)
+                    return bool(isinstance(result, dict) and (result.get("queued") or result.get("sent") or result.get("status") in ("QUEUED", "QUEUED_FOR_DELIVERY", "SENT")))
+                except Exception:
+                    return False
         stop_match = re.fullmatch(r"kryptoman:monitor_stop:(POS-[A-Za-z0-9_-]{1,36})", data)
         if stop_match:
             if _POSITION_MONITOR_STOP_HANDLER is None:
@@ -3970,10 +4023,12 @@ def self_test() -> dict:
                 "margin_usdt": 2.0, "leverage": 5, "entry_confirmation": "close above zone",
                 "invalidation_condition": "close below stop"}}
         main_message, main_key, main_error = _build_signal_message(main_v30_report)
-        if (main_error is None and main_key and "BTCUSDT · ОТКРЫТЬ LONG" in main_message
-                and "SL: 95" in main_message and "TP1/2/3: 105 / 110 / 115" in main_message
-                and "Scenario ID: MAIN-" in main_message and "Условие: close above zone" in main_message
-                and "Net R/R: 2.000" in main_message
+        if (main_error is None and main_key and "🟣 BTCUSDT — CONFIRMED SETUP" in main_message
+                and "LONG" in main_message
+                and "SL: 95 | TP1: 105 | TP2: 110 | TP3: 115" in main_message
+                and "Scenario ID: MAIN-" in main_message
+                and "Confirmation: 5m + 15m + 30m" in main_message
+                and "Net R/R (TP2): 2.000" in main_message
                 and len(main_message.splitlines()) <= 11 and len(main_message) <= 900):
             passed.append("MAIN v3.0 approved report contract is accepted and formatted")
         else:
@@ -3987,8 +4042,9 @@ def self_test() -> dict:
         }
         mtf_report["profitability_scenario"].update({"net_profit_per_unit": 2.5, "net_loss_per_unit": 1.0})
         mtf_message, _, mtf_error = _build_signal_message(mtf_report)
-        if (mtf_error is None and "BTCUSDT · ОТКРЫТЬ LONG" in mtf_message
-                and "TF: 1m:LONG 5m:LONG 15m:SHORT" in mtf_message and "MTF:" not in mtf_message and "Scenario ID: MAIN-" in mtf_message):
+        if (mtf_error is None and "🟣 BTCUSDT — CONFIRMED SETUP" in mtf_message
+                and "Confirmation: 5m + 15m + 30m" in mtf_message
+                and "MTF:" not in mtf_message and "Scenario ID: MAIN-" in mtf_message):
             passed.append("unified signal card includes compact MTF direction diagnostics")
         else:
             failed.append("unified signal card includes compact MTF direction diagnostics")
@@ -4084,15 +4140,15 @@ def self_test() -> dict:
             attached = priority_calls[-1].get("reply_markup") if priority_calls else None
             keyboard_rows = (attached or {}).get("inline_keyboard") or []
             entry_button = keyboard_rows[0][0] if len(keyboard_rows) == 1 and keyboard_rows[0] else {}
-            if (entry_button.get("callback_data") == "kryptoman:enter:stable-test"
+            if (entry_button.get("callback_data") == "kryptoman:watch:stable-test"
                     and "Scenario ID: stable-test" in priority_calls[-1].get("message", "")):
-                passed.append("approved signal and its single manual-entry button are one Telegram queue item")
+                passed.append("approved signal and its single follow-signal button are one Telegram queue item")
             else:
-                failed.append("approved signal and its single manual-entry button are one Telegram queue item")
-            if entry_button.get("text") == "ОТКРЫЛ СДЕЛКУ":
-                passed.append("signal has exactly one explicit actual-entry confirmation button")
+                failed.append("approved signal and its single follow-signal button are one Telegram queue item")
+            if entry_button.get("text") == "ОТСЛЕЖИВАТЬ СИГНАЛ":
+                passed.append("signal first offers follow-up, then actual-entry confirmation")
             else:
-                failed.append("signal has exactly one explicit actual-entry confirmation button")
+                failed.append("signal first offers follow-up, then actual-entry confirmation")
         finally:
             globals()["send_message_async"] = original_send_async
         # User-entered decimal prices accept a decimal comma but reject locale

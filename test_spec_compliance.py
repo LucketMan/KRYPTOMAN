@@ -273,6 +273,38 @@ class SpecComplianceTests(unittest.TestCase):
         ]
         self.assertAlmostEqual(main.calculate_vwap(candles), 102.0)
 
+    def test_orderbook_is_risk_context_only_and_never_changes_directional_scores(self):
+        base = {
+            "symbol": "BTCUSDT", "direction": "LONG BIAS",
+            "decisions_report": {"approved": True, "direction": "LONG",
+                                 "directional_votes": 4, "score_long": 8.0, "score_short": 1.0},
+            "orderbook_report": {"book_valid": True, "analysis_ready": True,
+                                "signal_validity": {"liquidity": True},
+                                "signals": {"liquidity": {"imbalance": 0.8, "depth_data_complete": True}}},
+            "derivatives_report": {"ready_for_analysis": False},
+            "multi_timeframe_alignment": {"status": "ALIGNED"},
+        }
+        with patch.object(main, "get_whale_component_report",
+                          return_value={"status": "UNAVAILABLE", "alerts": []}):
+            supportive = main.build_component_consensus(base, {"status": "UNAVAILABLE", "articles": []})
+            opposing_report = dict(base)
+            opposing_report["orderbook_report"] = {
+                "book_valid": True, "analysis_ready": True,
+                "signal_validity": {"liquidity": True},
+                "signals": {"liquidity": {"imbalance": -0.8, "depth_data_complete": True}},
+            }
+            opposing = main.build_component_consensus(opposing_report, {"status": "UNAVAILABLE", "articles": []})
+        for result in (supportive, opposing):
+            self.assertEqual(result["direction"], "LONG")
+            self.assertEqual(result["score_long"], 8.0)
+            self.assertEqual(result["score_short"], 1.0)
+            self.assertFalse(result["context_only_sources"]["orderbook"]["directional_vote"])
+            self.assertFalse(result["context_only_sources"]["orderbook"]["score_applied_to_trade_direction"])
+            self.assertEqual(result["context_only_sources"]["orderbook"]["role"], "RISK_CONTEXT_ONLY")
+        self.assertEqual(supportive["context_only_sources"]["orderbook"]["risk_context_signal"], "SUPPORTIVE")
+        self.assertEqual(opposing["context_only_sources"]["orderbook"]["risk_context_signal"], "CONFLICTING")
+        self.assertIn("ORDERBOOK_TECHNICAL_DISAGREEMENT", opposing["directional_conflicts"])
+
     def test_secondary_sources_cannot_restore_direction_blocked_by_unified_mtf_gate(self):
         report = {"symbol": "BTCUSDT", "direction": "NEUTRAL",
                   "decisions_report": {"approved": True, "direction": "LONG",
@@ -482,7 +514,7 @@ class SpecComplianceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "(?i)insufficient completed candles"):
             main.analyze_market(candles, "BTCUSDT", "D")
 
-    def test_daily_history_is_not_a_universe_admission_prerequisite(self):
+    def test_fresh_5m_15m_30m_history_is_required_for_universe_admission(self):
         from types import SimpleNamespace
         ranked = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
         candles = [{"timestamp": 1, "open": 1.0, "high": 2.0, "low": 0.5,
@@ -494,7 +526,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(selected, ranked[:3])
         self.assertEqual(checked, 3)
         self.assertEqual(rejected, [])
-        self.assertEqual(fetch.call_count, 6)  # primary 5m/15m pair per admitted symbol; higher context is optional
+        self.assertEqual(fetch.call_count, 9)  # mandatory 5m/15m/30m preflight per admitted symbol
 
     def test_universe_replaces_intraday_history_failure_with_next_ranked_coin(self):
         from types import SimpleNamespace
@@ -609,7 +641,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["opposite_choch_block"])
 
-    def test_opposing_senior_choch_blocks_primary_impulse(self):
+    def test_opposing_senior_choch_is_context_not_primary_impulse_veto(self):
         state = {"decision_history": {}}
         reports = []
         family_votes = {"trend": "LONG", "momentum": "LONG",
@@ -651,10 +683,9 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(unified[0]["multi_timeframe_alignment"]["context_disagrees"])
         alignment = unified[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["opposite_choch_frames"], [30, 60, 120])
-        quality = main.evaluate_signal_quality(unified[0])
-        self.assertFalse(quality["signal_approved"])
+        self.assertTrue(alignment["opposite_choch_block"])
 
-    def test_neutral_1h_and_4h_context_cannot_satisfy_higher_timeframe_support(self):
+    def test_neutral_1h_and_4h_do_not_satisfy_required_higher_support(self):
         frames = self._frames()
         for tf in (30, 60, 120, 240, 1440):
             frames[tf]["decisions_report"]["score_long"] = 4.0
@@ -666,8 +697,9 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["candidate"], "LONG")
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertFalse(result["higher_support"])
+        self.assertTrue(result["hard_higher_conflict"])
 
-    def test_opposing_30m_direction_blocks_strong_5m_15m_impulse(self):
+    def test_opposing_30m_direction_blocks_candidate(self):
         frames = self._frames()
         for tf in (30, 60, 120):
             frames[tf]["decisions_report"]["score_long"] = 1.0
@@ -710,6 +742,14 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["opposite_choch_block"])
         self.assertIn(30, result["opposite_choch_frames"])
 
+    def test_opposite_1h_choch_blocks_new_scenario(self):
+        frames = self._frames()
+        frames[60]["market_structure"]["event"] = "CHOCH_BEARISH"
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["opposite_choch_block"])
+        self.assertIn(60, result["opposite_choch_frames"])
+
     def test_opposite_4h_choch_blocks_new_scenario(self):
         frames = self._frames()
         frames[240]["market_structure"]["event"] = "CHOCH_BEARISH"
@@ -725,7 +765,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["opposite_choch_block"])
         self.assertIn(120, result["opposite_choch_frames"])
 
-    def test_4h_alone_can_supply_required_higher_timeframe_support(self):
+    def test_4h_can_supply_the_required_higher_timeframe_support(self):
         frames = self._frames()
         frames[60]["decisions_report"]["score_long"] = 4.0
         frames[60]["decisions_report"]["score_short"] = 4.0
@@ -743,6 +783,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["candidate"], "LONG")
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertFalse(result["higher_support"])
+        self.assertTrue(result["hard_higher_conflict"])
 
     def test_take_profit_policy_is_030_050_100_percent(self):
         self.assertEqual(main.MIN_TP1_PRICE_MOVE_PCT, 0.30)
@@ -752,7 +793,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_exact_tp_floor_boundaries_are_accepted_when_other_gates_pass(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 0.01, "direction": "LONG BIAS",
-            "support_levels": [99.9], "resistance_levels": [100.3, 100.5, 101.0],
+            "support_levels": [99.9], "resistance_levels": [100.1997, 100.3995, 100.899],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         with patch.object(main, "TAKER_FEE_RATE", 0.000001), \
@@ -760,12 +801,12 @@ class SpecComplianceTests(unittest.TestCase):
             result = main.calculate_profitability_scenario(report)
         self.assertTrue(result["scenario_created"], result["reasons"])
         self.assertEqual((result["take_profit_1"], result["take_profit_2"], result["take_profit_3"]),
-                         (100.3, 100.5, 101.0))
+                         (100.1997, 100.3995, 100.899))
 
     def test_tick_rounding_cannot_reduce_tp1_below_030_percent_floor(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.2, "atr14": 0.3, "direction": "LONG BIAS",
-            "support_levels": [99.0], "resistance_levels": [100.51, 101.5, 102.0],
+            "support_levels": [100.1], "resistance_levels": [100.41, 101.5, 102.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         with patch.dict(main._INSTRUMENT_DETAILS, {"BTCUSDT": {"tick_size": 0.1}}, clear=False):
@@ -805,16 +846,15 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["scenario_created"])
         self.assertEqual((result["take_profit_1"], result["take_profit_2"], result["take_profit_3"]),
                          (102.0, 104.0, 106.0))
-        self.assertAlmostEqual(result["net_roi_on_margin_pct_reference_10x"],
-                               result["net_profit_on_notional_pct"] * 10.0)
         self.assertIsNone(result["net_profit_on_margin_pct"])
-        self.assertEqual(result["roi_reference_leverage"], 10.0)
-        self.assertTrue(result["roi_is_reference_only"])
+        self.assertIsNone(result.get("leverage"))
+        self.assertNotIn("roi_reference_leverage", result)
+        self.assertNotIn("net_roi_on_margin_pct_reference_10x", result)
 
     def test_scenario_skips_unprofitable_nearby_structural_target(self):
         report = {
             "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
-            "support_levels": [98.5], "resistance_levels": [100.1, 102.0, 104.0, 106.0],
+            "support_levels": [99.9], "resistance_levels": [100.1, 102.0, 104.0, 106.0],
             "market_structure": {"swing_highs": [100.1, 102.0, 104.0]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
@@ -1050,11 +1090,18 @@ class SpecComplianceTests(unittest.TestCase):
              patch.object(main, "validate_candles", return_value=SimpleNamespace(
                  valid=True, fresh=True, ready_for_analysis=True, errors=[], warnings=[])), \
              patch.object(main, "analyze_market", side_effect=fake_analyze), \
+             patch.object(main, "get_recent_public_trades", return_value={"trades": [], "server_time_ms": 1765000000000}), \
+             patch.object(main.microstructure_component, "analyze_microstructure", return_value={\
+                 "trade_flow": {"status": "READY", "direction": "SHORT", "volume_delta_pct": -0.20}}), \
              patch.object(main, "_apply_decisions_preliminary", side_effect=lambda report, **kwargs: report):
             assessment = main._assess_position_technical_state("BTCUSDT", "LONG")
         self.assertAlmostEqual(assessment["atr_pct_5m"], 0.7)
         self.assertEqual(assessment["market_structure_5m_event"], "CHOCH_BEARISH")
         self.assertEqual(assessment["volume_ratio_5m"], 3.4)
+        self.assertEqual(assessment["trade_flow_direction_5m"], "SHORT")
+        self.assertTrue(assessment["opposite_flow_5m"])
+        self.assertIn("5", assessment["opposite_choch_frames"])
+        self.assertTrue(assessment["profit_protection_threat"])
 
     def test_emergency_monitor_passes_cached_5m_metrics_and_live_depth(self):
         position = {
@@ -1133,9 +1180,23 @@ class SpecComplianceTests(unittest.TestCase):
                                                  dedupe_key="entry-approach-test", asynchronous=True)
         self.assertTrue(result["sent"])
         message = sender.call_args.args[0]
-        self.assertIn("🟡 ЦЕНА У ЗОНЫ ВХОДА", message)
-        self.assertIn("Зона входа:", message)
-        self.assertIn("Сценарий аналитический; сделку открываешь вручную.", message)
+        self.assertIn("🔎 BTCUSDT · LONG BIAS", message)
+        self.assertIn("Цена подошла к зоне входа.", message)
+        self.assertIn("Scenario ID: SCENARIO123", message)
+        self.assertLessEqual(len(message.splitlines()), 3)
+
+    def test_entry_lifecycle_notices_are_short_and_actionable(self):
+        payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
+                   "direction": "SHORT BIAS", "current_price": 99.5}
+        expected = {
+            "ENTRY_CONDITION_CONFIRMED": "Условие входа подтверждено",
+            "ENTRY_MISSED": "Поздний вход не рекомендуется",
+            "SCENARIO_EXPIRED": "Срок сценария истёк",
+        }
+        for kind, phrase in expected.items():
+            message = telegram._format_operational_event("SCANNER", kind, payload)
+            self.assertIn(phrase, message)
+            self.assertLessEqual(len(message.splitlines()), 4)
 
     def test_profit_giveback_position_event_is_explained_and_has_no_reentry_button(self):
         payload = {"position_id": "POS-SCENARIO123", "symbol": "BTCUSDT",
@@ -1171,8 +1232,16 @@ class SpecComplianceTests(unittest.TestCase):
             "scenario_id": "SCENARIO123", "price": 100.5, "market_regime": "TRENDING",
             "decisions_report": {"family_directions": {
                 "trend": "LONG", "momentum": "LONG", "volatility_location": "LONG",
-                "market_structure": "LONG", "participation": "NEUTRAL"}, "score_long": 8.0},
-            "multi_timeframe_alignment": {"timeframes": {
+                "market_structure": "LONG", "participation": "LONG"}, "score_long": 8.0},
+            "multi_timeframe_alignment": {
+                "independent_family_consensus": {
+                    "trend": {"direction": "LONG", "qualifying": True},
+                    "momentum": {"direction": "LONG", "qualifying": True},
+                    "volatility_location": {"direction": "LONG", "qualifying": True},
+                    "market_structure": {"direction": "LONG", "qualifying": True},
+                    "participation": {"direction": "NEUTRAL", "qualifying": False},
+                },
+                "timeframes": {
                 "1m": {"direction": "LONG BIAS"}, "5m": {"direction": "LONG BIAS"},
                 "15m": {"direction": "LONG BIAS"}, "30m": {"direction": "LONG BIAS"},
                 "1h": {"direction": "LONG BIAS"}, "2h": {"direction": "LONG BIAS"},
@@ -1199,30 +1268,39 @@ class SpecComplianceTests(unittest.TestCase):
         }
         message, key, error = telegram._build_signal_message(report)
         self.assertIsNone(error)
-        self.assertIn("🟣 BTCUSDT · ОТКРЫТЬ LONG", message)
-        self.assertIn("TF: 1m:LONG 5m:LONG 15m:LONG 30m:LONG 1h:LONG 2h:LONG 4h:NEUTRA 1d:SHORT", message)
-        self.assertIn("SL: 98 | TP1/2/3: 102 / 104 / 106", message)
-        self.assertIn("Net R/R: 2.000", message)
-        self.assertNotIn("MTF:", message)
+        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", message)
+        self.assertIn("LONG", message)
+        self.assertIn("Entry: 99.8 – 100.2", message)
+        self.assertIn("SL: 98 | TP1: 102 | TP2: 104 | TP3: 106", message)
+        self.assertIn("Technical Families: 4/5", message)
+        self.assertIn("Directional Confluence: 8.0/10", message)
+        self.assertIn("Confirmation: 5m + 15m + 30m", message)
+        self.assertIn("Net R/R (TP2): 2.000", message)
+        self.assertNotIn("@10x", message)
         self.assertNotIn("Whales", message)
         self.assertNotIn("Deriv", message)
-        self.assertIn("Условие: 5m close above 100.2", message)
-        self.assertIn("Отмена: Close below 98", message)
         self.assertLessEqual(len(message.splitlines()), 11)
         markup = telegram._signal_confirmation_markup(message)
         self.assertEqual(len(markup["inline_keyboard"]), 1)
         self.assertEqual(len(markup["inline_keyboard"][0]), 1)
         entry_button = markup["inline_keyboard"][0][0]
-        self.assertEqual(entry_button["text"], "ОТКРЫЛ СДЕЛКУ")
-        self.assertEqual(entry_button["callback_data"], "kryptoman:enter:SCENARIO123")
+        self.assertEqual(entry_button["text"], "ОТСЛЕЖИВАТЬ СИГНАЛ")
+        self.assertEqual(entry_button["callback_data"], "kryptoman:watch:SCENARIO123")
 
         short_report = dict(report)
         short_report["direction"] = "SHORT BIAS"
         short_report["decisions_report"] = {"family_directions": {
             "trend": "SHORT", "momentum": "SHORT", "volatility_location": "SHORT",
             "market_structure": "SHORT", "participation": "SHORT"}, "score_short": 8.0}
-        short_report["multi_timeframe_alignment"] = {"timeframes": {
-            tf: {"direction": "SHORT BIAS"} for tf in ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d")}}
+        short_report["multi_timeframe_alignment"] = {
+            "independent_family_consensus": {
+                name: {"direction": "SHORT", "qualifying": True}
+                for name in ("trend", "momentum", "volatility_location", "market_structure", "participation")
+            },
+            "timeframes": {
+                tf: {"direction": "SHORT BIAS"} for tf in ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d")
+            },
+        }
         short_report["profitability_scenario"] = {**report["profitability_scenario"],
             "stop_loss": 102.0, "take_profit_1": 98.0,
             "take_profit_2": 96.0, "take_profit_3": 94.0,
@@ -1230,24 +1308,62 @@ class SpecComplianceTests(unittest.TestCase):
             "invalidation_condition": "Close above 102"}
         short_message, _, short_error = telegram._build_signal_message(short_report)
         self.assertIsNone(short_error)
-        self.assertIn("🟣 BTCUSDT · ОТКРЫТЬ SHORT", short_message)
-        self.assertIn("TF: 1m:SHORT 5m:SHORT 15m:SHORT 30m:SHORT 1h:SHORT 2h:SHORT 4h:SHORT 1d:SHORT", short_message)
+        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", short_message)
+        self.assertIn("SHORT", short_message)
+        self.assertIn("Technical Families:", short_message)
+        self.assertIn("Directional Confluence:", short_message)
+        self.assertIn("Confirmation: 5m + 15m + 30m", short_message)
+        self.assertIn("Net R/R (TP2): 2.000", short_message)
 
-    def test_profit_protection_requires_positive_current_net_pnl(self):
+    def test_watch_signal_button_reveals_actual_fill_confirmation(self):
+        update = {"callback_query": {
+            "id": "CALLBACK-1", "from": {"id": 123},
+            "message": {"chat": {"id": "123", "type": "private"},
+                        "message_id": 77, "text": "BTCUSDT — CONFIRMED SETUP\\nScenario ID: SCENARIO123"},
+            "data": "kryptoman:watch:SCENARIO123",
+        }}
+        with patch.object(telegram, "_authorized_sender", return_value=True), \
+             patch.object(telegram, "_api", return_value={}) as api_call, \
+             patch.object(telegram, "_answer_callback"):
+            self.assertTrue(telegram._handle_update(update))
+        self.assertEqual(api_call.call_args.args[0], "editMessageReplyMarkup")
+        markup = telegram.json.loads(api_call.call_args.args[1]["reply_markup"])
+        button = markup["inline_keyboard"][0][0]
+        self.assertEqual(button["text"], "ОТКРЫЛ СДЕЛКУ")
+        self.assertEqual(button["callback_data"], "kryptoman:enter:SCENARIO123")
+
+    def test_profit_protection_waits_for_two_percent_price_move_and_warns_near_one_and_half(self):
         position = {}
-        first = main._update_profit_protection_state(position, 1.0, -0.10, 1.0)
+        first = main._update_profit_protection_state(position, 1.0, -0.10, 1.0, None, 2.0)
         self.assertFalse(first["warning"])
-        negative_giveback = main._update_profit_protection_state(position, 0.60, -0.20, 1.0)
+        negative_giveback = main._update_profit_protection_state(position, 0.60, -0.20, 1.0, None, 1.5)
         self.assertFalse(negative_giveback["warning"])
         self.assertAlmostEqual(negative_giveback["giveback_r"], 0.4)
-        positive = {}
-        self.assertFalse(main._update_profit_protection_state(positive, 1.0, 0.60, 1.0)["warning"])
-        giveback = main._update_profit_protection_state(positive, 0.60, 0.20, 1.0)
+        positive = {"side": "LONG", "entry_price": 100.0, "peak_favorable_price": 100.0}
+        first_positive = main._update_profit_protection_state(
+            positive, 1.0, 1.79, 1.0, None, 2.0, current_price=102.0
+        )
+        self.assertFalse(first_positive["warning"])
+        giveback = main._update_profit_protection_state(
+            positive, 0.75, 1.29, 1.0, None, 1.5,
+            current_price=101.5, threat_confirmed=True
+        )
         self.assertTrue(giveback["warning"])
-        self.assertAlmostEqual(giveback["giveback_r"], 0.4)
-        self.assertFalse(main._update_profit_protection_state(positive, 0.55, 0.15, 1.0)["warning"])
+        self.assertAlmostEqual(giveback["giveback_r"], 0.25)
+        self.assertEqual(giveback["peak_favorable_price"], 102.0)
+        no_threat = {"side": "LONG", "entry_price": 100.0, "peak_favorable_price": 100.0}
+        main._update_profit_protection_state(no_threat, 1.0, 1.79, 1.0, None, 2.0, current_price=102.0)
+        no_threat_result = main._update_profit_protection_state(
+            no_threat, 0.75, 1.29, 1.0, None, 1.5,
+            current_price=101.5, threat_confirmed=False
+        )
+        self.assertFalse(no_threat_result["warning"])
+        short_peak = {"side": "SHORT", "entry_price": 100.0, "peak_favorable_price": 100.0}
+        main._update_profit_protection_state(short_peak, 1.0, 1.79, 1.0, None, 2.0, current_price=98.0)
+        main._update_profit_protection_state(short_peak, 0.75, 1.29, 1.0, None, 1.5, current_price=99.0)
+        self.assertEqual(short_peak["peak_favorable_price"], 98.0)
 
-    def test_ordinary_scenario_is_suppressed_while_symbol_has_open_confirmed_position(self):
+    def test_new_same_symbol_scenario_is_allowed_while_position_is_open(self):
         state = {
             "positions": {"POS-OLD": {"symbol": "BTCUSDT", "side": "LONG", "status": "OPEN", "confirmed_by_user": True}},
             "scenarios": {}, "alerted": {}, "pending_reversal_scans": {},
@@ -1268,10 +1384,26 @@ class SpecComplianceTests(unittest.TestCase):
              patch.object(main, "_save_runtime_state"), \
              patch.object(main, "_select_pending_reversal", return_value=(None, None)):
             result = main._record_scenario(report)
-        self.assertEqual(result, "OPEN_POSITION_ALREADY_MONITORED")
+        self.assertNotEqual(result, "OPEN_POSITION_ALREADY_MONITORED")
         self.assertEqual(len(state["positions"]), 1)
-        self.assertEqual(len(state["scenarios"]), 0)
+        self.assertEqual(len(state["scenarios"]), 1)
         self.assertEqual(state["positions"]["POS-OLD"]["status"], "OPEN")
+
+    def test_multiple_user_confirmed_positions_on_same_symbol_are_independent(self):
+        state = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+                 "pending_reversal_scans": {}, "decision_history": {}}
+        first = {"position_id": "POS-FIRST", "symbol": "BTCUSDT", "side": "LONG",
+                 "entry_price": 100.0, "stop_loss": 99.0, "confirmed_by_user": True}
+        second = {"position_id": "POS-SECOND", "symbol": "BTCUSDT", "side": "LONG",
+                  "entry_price": 101.0, "stop_loss": 100.0, "confirmed_by_user": True}
+        with patch.object(main, "RUNTIME_STATE", state), \
+             patch.object(main, "_load_runtime_state", return_value=state), \
+             patch.object(main, "_save_runtime_state"):
+            main.register_confirmed_position(first)
+            main.register_confirmed_position(second)
+        self.assertEqual(set(state["positions"]), {"POS-FIRST", "POS-SECOND"})
+        self.assertTrue(all(item["confirmed_by_user"] and item["status"] == "OPEN"
+                            for item in state["positions"].values()))
 
     def test_opposite_scenario_remains_visible_with_open_long_position(self):
         state = {
@@ -1557,7 +1689,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
             "support_levels": [99.5, 99.2, 98.0],
-            "resistance_levels": [100.5, 101.0, 102.0, 103.0],
+            "resistance_levels": [100.5, 101.0, 102.0, 103.0, 104.0, 105.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         scenario = main.calculate_profitability_scenario(report)
@@ -1568,7 +1700,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
     def test_structural_stop_is_mirrored_for_short(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "SHORT BIAS",
-            "support_levels": [99.5, 99.0, 98.0],
+            "support_levels": [99.5, 99.0, 98.0, 97.0, 96.0, 95.0, 94.0],
             "resistance_levels": [100.5, 100.8, 102.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
@@ -1581,7 +1713,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
             "support_levels": [99.5, 99.2, 98.0],
-            "resistance_levels": [100.1, 100.2, 100.3, 101.5, 102.0, 103.0],
+            "resistance_levels": [100.1, 100.2, 100.3, 101.5, 102.0, 103.0, 104.0, 105.0, 106.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         scenario = main.calculate_profitability_scenario(report)
@@ -1599,7 +1731,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
     def test_short_targets_apply_same_minimum_price_move_floors(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "SHORT BIAS",
-            "support_levels": [99.9, 99.8, 99.7, 98.5, 98.0, 97.0],
+            "support_levels": [99.9, 99.8, 99.7, 98.5, 98.0, 97.0, 96.0, 95.0, 94.0],
             "resistance_levels": [100.5, 100.8, 102.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }

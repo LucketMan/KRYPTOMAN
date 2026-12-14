@@ -136,7 +136,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         }
         message, _key, error = telegram._build_signal_message(report)
         self.assertIsNone(error)
-        self.assertIn("Net R/R: 1.572", message)
+        self.assertIn("Net R/R (TP2): 1.572", message)
 
     def test_both_primary_frames_in_confirmed_range_are_no_trade(self):
         report = {
@@ -277,23 +277,27 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         # protection math after direction-aware PnL has been calculated.
         for side in ("LONG", "SHORT"):
             position = {"peak_net_pnl_pct": None, "last_profit_giveback_alert_bucket": None}
-            peak = main._update_profit_protection_state(position, None, 2.0, 1.0, 0.20)
+            peak = main._update_profit_protection_state(position, None, 1.79, 1.0, 0.20, 2.0)
             self.assertFalse(peak["warning"], side)
-            retreat = main._update_profit_protection_state(position, None, 1.62, 1.0, 0.20)
+            retreat = main._update_profit_protection_state(
+                position, None, 1.29, 1.0, 0.20, 1.5, threat_confirmed=True
+            )
             self.assertTrue(retreat["warning"], side)
-            self.assertAlmostEqual(retreat["peak_net_pnl_pct"], 2.0)
-            self.assertAlmostEqual(retreat["giveback_net_pct"], 0.38)
-            self.assertGreaterEqual(retreat["current_net_pnl_pct"], 1.5)
+            self.assertAlmostEqual(retreat["peak_net_pnl_pct"], 1.79)
+            self.assertAlmostEqual(retreat["giveback_net_pct"], 0.50)
+            self.assertGreaterEqual(retreat["current_net_pnl_pct"], 1.0)
 
     def test_profit_giveback_threshold_adapts_to_high_atr_without_excessive_giveback(self):
         position = {"peak_net_pnl_pct": None, "last_profit_giveback_alert_bucket": None}
-        main._update_profit_protection_state(position, None, 2.0, 1.0, 0.80)
-        early = main._update_profit_protection_state(position, None, 1.62, 1.0, 0.80)
+        main._update_profit_protection_state(position, None, 1.79, 1.0, 0.80, 2.0)
+        early = main._update_profit_protection_state(position, None, 1.62, 1.0, 0.80, 1.8)
         self.assertFalse(early["warning"])
-        self.assertAlmostEqual(early["giveback_threshold_pct"], 0.45)
-        timely = main._update_profit_protection_state(position, None, 1.54, 1.0, 0.80)
+        self.assertAlmostEqual(early["giveback_threshold_pct"], 0.60)
+        timely = main._update_profit_protection_state(
+            position, None, 1.19, 1.0, 0.80, 1.4, threat_confirmed=True
+        )
         self.assertTrue(timely["warning"])
-        self.assertGreaterEqual(timely["current_net_pnl_pct"], 1.5)
+        self.assertGreaterEqual(timely["current_net_pnl_pct"], 1.0)
 
     def test_position_monitor_delivers_early_developing_and_cancelled_reversal_events(self):
         from main import _filter_position_telegram_events

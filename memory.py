@@ -375,7 +375,8 @@ def get_connection():
         raise RuntimeError("KRYPTOMAN_SUPABASE_DB_URL is not configured")
     if psycopg is None:
         raise RuntimeError("psycopg is not installed; local memory is still available")
-    return psycopg.connect(database_url, connect_timeout=10)
+    from supabase_connection import connect as connect_supabase
+    return connect_supabase(database_url, connect_timeout=10)
 
 
 def _remote_available() -> bool:

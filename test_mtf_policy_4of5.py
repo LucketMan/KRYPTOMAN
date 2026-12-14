@@ -53,3 +53,28 @@ def test_opposing_higher_timeframe_choch_blocks_candidate():
     result=main._evaluate_mtf_family_consensus(data)
     assert result["direction"] == "NEUTRAL"
     assert result["opposite_choch_block"]
+
+def test_opposing_1h_choch_blocks_candidate():
+    data=frames()
+    data[60]=frame(event="CHOCH_BEARISH")
+    result=main._evaluate_mtf_family_consensus(data)
+    assert result["direction"] == "NEUTRAL"
+    assert result["opposite_choch_block"]
+    assert result["opposite_choch_frames"] == [60]
+
+def test_opposing_5m_and_15m_choch_pair_blocks_candidate():
+    data=frames()
+    data[5]=frame(event="CHOCH_BEARISH")
+    data[15]=frame(event="CHOCH_BEARISH")
+    result=main._evaluate_mtf_family_consensus(data)
+    assert result["direction"] == "NEUTRAL"
+    assert result["opposite_choch_block"]
+    assert result["primary_opposite_choch_frames"] == [5, 15]
+
+def test_2h_alone_does_not_satisfy_1h_or_4h_support():
+    data={5:frame(),15:frame(),30:frame(),120:frame()}
+    result=main._evaluate_mtf_family_consensus(data)
+    assert result["candidate"] == "LONG"
+    assert result["direction"] == "NEUTRAL"
+    assert result["higher_support"] is False
+    assert result["hard_higher_conflict"] is True
