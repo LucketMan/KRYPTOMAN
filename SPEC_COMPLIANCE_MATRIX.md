@@ -19,7 +19,7 @@
 | Multiple positions on same symbol | Registration and scenario suppression guards removed; unique position IDs and per-position monitoring retained |
 | Telegram two-step flow | Signal card -> ОТСЛЕЖИВАТЬ СИГНАЛ -> ОТКРЫЛ СДЕЛКУ -> actual fill price |
 | Telegram concise card | Updated to show symbol, side, Entry, SL, TP1-3, family count, confluence, 5m+15m+30m confirmation and Net R/R |
-| Order Book | Module retained. Runtime collection/scoring remains pending the user's reference scoring example; never a primary direction source |
+| Order Book | Collector enabled as optional context; fresh validated depth imbalance feeds bounded RISK context only. No directional vote. Legacy-score equivalence still awaits the user's reference example |
 | News / blockchain / whales | Supplemental context; not standalone trade gates |
 | Manual execution only | No private Bybit account access, sizing, leverage recommendation or order execution |
 | Telegram live identity | Previously verified: @KRYPTOMAN_AI_bot and configured private chat |
