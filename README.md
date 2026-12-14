@@ -1,4 +1,4 @@
-# KRYPTONITE AI — 3.2.36
+# KRYPTOMAN AI — 3.2.36
 
 Deterministic Python-only analytical assistant for Bybit USDT Perpetual markets. It scans up to 10 suitable contracts and sends manual LONG/SHORT scenarios to Telegram. It does not place, amend or close exchange orders and does not read private account balances or positions.
 
