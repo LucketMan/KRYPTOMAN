@@ -2,6 +2,9 @@ name: Supabase connection check
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - port/kryptoman-full-source
 
 permissions:
   contents: read
