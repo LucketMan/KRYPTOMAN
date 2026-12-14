@@ -174,7 +174,7 @@ OrderBookEngine = orderbook_component.OrderBookEngine
 OrderBookConfig = orderbook_component.OrderBookConfig
 
 # fibonacci.py uses the shared, version-free models.py contract.
-fibonacci_component = _load_local_component("krypton_fibonacci", ("fibonacci.py",))
+fibonacci_component = _load_local_component("kryptoman_fibonacci", ("fibonacci.py",))
 calculate_fibonacci = fibonacci_component.calculate_fibonacci
 
 # Fail fast on an incomplete component release instead of waiting for the first
