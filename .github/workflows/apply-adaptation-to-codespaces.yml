@@ -100,6 +100,52 @@ jobs:
       - name: Run offline regression tests in Codespaces
         working-directory: /workspaces/KRYPTOMAN
         run: python -m pytest -q test_*.py
+      - name: Load local KRYPTOMAN secrets without printing values
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import secrets
+          from pathlib import Path
+
+          env_file = Path("/workspaces/KRYPTOMAN/.env")
+          if not env_file.is_file():
+              print("No local .env file; checking inherited Codespaces/Actions secrets.")
+              raise SystemExit(0)
+
+          allowed = {
+              "KRYPTOMAN_TELEGRAM_BOT_TOKEN",
+              "KRYPTOMAN_TELEGRAM_CHAT_ID",
+              "KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS",
+              "KRYPTOMAN_SUPABASE_DB_URL",
+          }
+          values = {}
+          for raw in env_file.read_text(encoding="utf-8").splitlines():
+              line = raw.strip()
+              if not line or line.startswith("#"):
+                  continue
+              if line.startswith("export "):
+                  line = line[7:].lstrip()
+              if "=" not in line:
+                  continue
+              key, value = line.split("=", 1)
+              key, value = key.strip(), value.strip()
+              if key not in allowed:
+                  continue
+              if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                  value = value[1:-1]
+              if value:
+                  values[key] = value
+
+          target = Path(os.environ["GITHUB_ENV"])
+          with target.open("a", encoding="utf-8") as handle:
+              for key, value in values.items():
+                  delimiter = "KRYPTOMAN_" + secrets.token_hex(16)
+                  if delimiter in value:
+                      raise SystemExit("Unsafe multiline secret delimiter collision.")
+                  handle.write(f"{key}<<{delimiter}\n{value}\n{delimiter}\n")
+          print(f"Loaded {len(values)} dedicated KRYPTOMAN secret variables from local .env without displaying values.")
+          PY
       - name: Check Telegram identity when configured
         working-directory: /workspaces/KRYPTOMAN
         shell: bash
