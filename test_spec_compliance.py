@@ -710,6 +710,14 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["opposite_choch_block"])
         self.assertIn(30, result["opposite_choch_frames"])
 
+    def test_opposite_1h_choch_blocks_new_scenario(self):
+        frames = self._frames()
+        frames[60]["market_structure"]["event"] = "CHOCH_BEARISH"
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["opposite_choch_block"])
+        self.assertIn(60, result["opposite_choch_frames"])
+
     def test_opposite_4h_choch_blocks_new_scenario(self):
         frames = self._frames()
         frames[240]["market_structure"]["event"] = "CHOCH_BEARISH"
