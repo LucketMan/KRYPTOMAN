@@ -25,7 +25,7 @@ The latest live Actions identity check passed: the configured token belongs to @
 6. Run `python tools/check_supabase.py`. The checker is read-only and verifies connectivity and required columns.
 7. If the checker reports missing tables or columns, open the dedicated KRYPTOMAN project's **SQL Editor** and run `supabase/migrations/0001_kryptoman_memory.sql`, then rerun the checker.
 
-The latest Supabase checks failed before schema inspection because the configured hostname resolved to IPv6 and the runner reported `Network is unreachable` on port 5432. The database password has not been proven wrong; the endpoint must be changed to the IPv4-compatible Session Pooler URI and tested again.
+The latest retry reached the Session Pooler over IPv4, but PostgreSQL rejected authentication for effective user `postgres`. Re-copy the Session Pooler URI and compare its username exactly with the project-specific username displayed by Supabase; verify the database password and URL-encode any special characters. The schema has not yet been checked.
 
 MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queued records are retried when the database becomes reachable.
 
