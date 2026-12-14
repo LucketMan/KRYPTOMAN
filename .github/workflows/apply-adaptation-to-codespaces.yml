@@ -12,6 +12,11 @@ permissions:
 jobs:
   apply:
     runs-on: [self-hosted, linux, x64]
+    env:
+      GH_KRYPTOMAN_TELEGRAM_BOT_TOKEN: ${{ secrets.KRYPTOMAN_TELEGRAM_BOT_TOKEN }}
+      GH_KRYPTOMAN_TELEGRAM_CHAT_ID: ${{ secrets.KRYPTOMAN_TELEGRAM_CHAT_ID }}
+      GH_KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS: ${{ secrets.KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS }}
+      GH_KRYPTOMAN_SUPABASE_DB_URL: ${{ secrets.KRYPTOMAN_SUPABASE_DB_URL }}
     steps:
       - name: Check out verified adaptation
         uses: actions/checkout@v4
@@ -96,6 +101,9 @@ jobs:
         working-directory: /workspaces/KRYPTOMAN
         shell: bash
         run: |
+          [ -n "$GH_KRYPTOMAN_TELEGRAM_BOT_TOKEN" ] && export KRYPTOMAN_TELEGRAM_BOT_TOKEN="$GH_KRYPTOMAN_TELEGRAM_BOT_TOKEN" || true
+          [ -n "$GH_KRYPTOMAN_TELEGRAM_CHAT_ID" ] && export KRYPTOMAN_TELEGRAM_CHAT_ID="$GH_KRYPTOMAN_TELEGRAM_CHAT_ID" || true
+          [ -n "$GH_KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS" ] && export KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS="$GH_KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS" || true
           if [ -z "${KRYPTOMAN_TELEGRAM_BOT_TOKEN:-${TELEGRAM_BOT_TOKEN:-}}" ] || [ -z "${KRYPTOMAN_TELEGRAM_CHAT_ID:-${TELEGRAM_CHAT_ID:-}}" ]; then
             echo "NOT VERIFIED: set the dedicated KRYPTOMAN Telegram token and private chat ID in Codespaces Secrets."
           else
@@ -105,6 +113,7 @@ jobs:
         working-directory: /workspaces/KRYPTOMAN
         shell: bash
         run: |
+          [ -n "$GH_KRYPTOMAN_SUPABASE_DB_URL" ] && export KRYPTOMAN_SUPABASE_DB_URL="$GH_KRYPTOMAN_SUPABASE_DB_URL" || true
           if [ -z "${KRYPTOMAN_SUPABASE_DB_URL:-${SUPABASE_DB_URL:-}}" ]; then
             echo "NOT VERIFIED: set KRYPTOMAN_SUPABASE_DB_URL in Codespaces Secrets."
           else
