@@ -97,3 +97,11 @@ jobs:
             git commit -m "Snapshot Codespaces project files"
             git push origin HEAD:port/kryptoman-full-source
           fi
+
+      - name: Upload source snapshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codespaces-source-snapshot
+          path: repo/
+          if-no-files-found: error
+          retention-days: 3
