@@ -9,12 +9,38 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 try:
     import psycopg
 except ImportError:
     print("ERROR: psycopg 3 is missing. Install with: pip install 'psycopg[binary]>=3.2,<4'")
     raise SystemExit(2)
+
+
+def _load_local_env_file() -> None:
+    env_path = Path(__file__).resolve().parents[1] / ".env"
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip()
+        if key and key.replace("_", "A").isalnum() and key not in os.environ:
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                value = value[1:-1]
+            os.environ[key] = value
+
+
+_load_local_env_file()
 
 REQUIRED_COLUMNS = {
     "knowledge_memory": {
