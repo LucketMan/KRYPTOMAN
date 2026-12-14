@@ -1994,9 +1994,8 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             short_lines.append("Срок сценария истёк. Новый вход по этой карточке не рассматривай.")
         if entity and entity != "None":
             short_lines.append(f"Scenario ID: {entity}")
-        current = payload.get("current_price", payload.get("price"))
-        if current is not None:
-            short_lines.append(f"Цена: {str(current)[:32]}")
+        # The original signal card already contains the actionable price
+        # levels. Avoid repeating a volatile tick in low-value lifecycle notices.
         return "\n".join(short_lines)
     if domain == "SYSTEM" and kind == "MARKET_EARLY_WARNING":
         stage = str(payload.get("stage") or "EARLY WARNING").upper()[:32]
