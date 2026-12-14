@@ -1980,6 +1980,24 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
     entity = str(payload.get("scenario_id") if domain == "SCANNER" else payload.get("position_id") or "—").strip()[:100]
     direction = str(payload.get("direction") or "—").upper().strip()[:10]
     title = str(payload.get("title") or kind.replace("_", " ")).strip()[:160]
+    if domain == "SCANNER" and kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_MISSED", "SCENARIO_EXPIRED"):
+        short_lines = [f"🔎 {symbol} · {direction}"]
+        if kind == "ENTRY_APPROACH":
+            approach = str(payload.get("approach_status") or "IN_ZONE").upper()
+            short_lines.append("Цена подошла к зоне входа." if approach == "APPROACHING" else "Цена вошла в зону входа.")
+        elif kind == "ENTRY_CONDITION_CONFIRMED":
+            short_lines.append("Условие входа подтверждено закрытой 5m-свечой после ретеста.")
+            short_lines.append("Если уже открыл вручную — нажми «ОТКРЫЛ СДЕЛКУ» на карточке сигнала.")
+        elif kind == "ENTRY_MISSED":
+            short_lines.append("Цель TP1 пройдена до подтверждения входа. Поздний вход не рекомендуется.")
+        else:
+            short_lines.append("Срок сценария истёк. Новый вход по этой карточке не рассматривай.")
+        if entity and entity != "None":
+            short_lines.append(f"Scenario ID: {entity}")
+        current = payload.get("current_price", payload.get("price"))
+        if current is not None:
+            short_lines.append(f"Цена: {str(current)[:32]}")
+        return "\\n".join(short_lines)
     if domain == "SYSTEM" and kind == "MARKET_EARLY_WARNING":
         stage = str(payload.get("stage") or "EARLY WARNING").upper()[:32]
         lines = ["⚠️ РАННЕЕ ДВИЖЕНИЕ РЫНКА", f"{symbol} · {direction}", f"Стадия: {stage}"]
