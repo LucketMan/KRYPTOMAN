@@ -710,14 +710,16 @@ def _queue_reversal_scan_for_position(position: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Apply the agreed deterministic intraday MTF gate.
+    """Apply the short-horizon MTF policy.
 
-    5m/15m/30m are mandatory and must agree directionally.
-    At least one of 1h or 4h must support the candidate. 1d is context only.
-    Four of five independent families must each agree on at least
-    two intraday frames; orderbook is not a voting family.
+    5m is the execution anchor and 15m is the required impulse confirmation.
+    30m contributes market-structure evidence; 1h/2h contribute weighted
+    confirmation; 4h/1d are background context. Higher-frame disagreement
+    is reported but cannot veto an otherwise valid 5m/15m scalp by itself.
+    Four of five independent technical families must still align across
+    multiple intraday frames. Order Book is supplemental, never a vote.
     """
-    weights = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
+    weights = {1: 0.10, 5: 1.50, 15: 1.50, 30: 0.75, 60: 0.40, 120: 0.35, 240: 0.0, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
     for raw_tf, item in (frame_reports or {}).items():
@@ -772,30 +774,31 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
-    support_frames = [tf for tf in (60, 240) if tf in usable and usable[tf]["direction"] == candidate]
+    support_frames = [tf for tf in (60, 120) if tf in usable and usable[tf]["direction"] == candidate]
     higher_support = candidate != "NEUTRAL" and bool(support_frames)
-    primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
+    # Only the actual execution and impulse-confirmation frames are directional
+    # hard gates. 30m is structural context; 1h/2h/4h disagreement is visible
+    # to the user but cannot independently cancel a qualified scalp setup.
+    primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15)}
     execution_conflict = candidate != "NEUTRAL" and any(
-        value is not None and value != candidate for value in primary_directions.values()
+        value != candidate for value in primary_directions.values()
     )
     opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
-    primary_opposite_choch_frames = [tf for tf in (5, 15, 30) if tf in usable
+    primary_opposite_choch_frames = [tf for tf in (5, 15) if tf in usable
                                      and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
-    higher_opposite_choch_frames = [tf for tf in (60, 120, 240) if tf in usable
+    higher_opposite_choch_frames = [tf for tf in (30, 60, 120) if tf in usable
                                     and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
     opposite_choch_frames = sorted(primary_opposite_choch_frames + higher_opposite_choch_frames)
-    opposite_choch_block = candidate != "NEUTRAL" and (
-        len([tf for tf in (5, 15) if tf in primary_opposite_choch_frames]) == 2
-        or 30 in primary_opposite_choch_frames
-        or bool(higher_opposite_choch_frames)
-    )
-    hard_higher_conflict = candidate != "NEUTRAL" and not higher_support
+    # A single higher-timeframe CHoCH is a warning, not an automatic veto.
+    # Require both 5m and 15m to independently print opposite CHoCH.
+    opposite_choch_block = candidate != "NEUTRAL" and len(primary_opposite_choch_frames) == 2
+    hard_higher_conflict = False
     context_support_frames = support_frames
     opposite_side = "SHORT" if candidate == "LONG" else "LONG"
     context_opposite_frames = [tf for tf, row in usable.items()
                                if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
-    context_conflict = execution_conflict or hard_higher_conflict or opposite_choch_block
+    context_conflict = execution_conflict or opposite_choch_block
     if not required_coverage or execution_conflict or hard_higher_conflict or opposite_choch_block:
         direction = "NEUTRAL"
     else:
@@ -5977,18 +5980,18 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     return {"passed": sum(checks.values()), "failed": len(checks)-sum(checks.values()), "checks": checks}
 
 
-_MTF_WEIGHTS = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.10}
-# 5m/15m/30m are mandatory intraday confirmation frames; at least 1h or 4h
-# must support the side. 1m is timing-only and 1d is context-only.
-_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30})
+_MTF_WEIGHTS = {1: 0.10, 5: 1.50, 15: 1.50, 30: 0.75, 60: 0.40, 120: 0.35, 240: 0.0, 1440: 0.10}
+# 5m is the execution anchor and 15m is the required impulse confirmation.
+# 30m is structure; 1h/2h add weighted evidence; 4h/1d are background only.
+_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15})
 
 
 def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
     """Collapse timeframe-level analyses into exactly one scenario candidate per symbol.
 
-    The 5m report supplies the execution/entry reference where available.
-    Directional confirmation requires 5m, 15m and 30m agreement, plus 1h-or-4h
-    support. 1m is timing-only and 1d is context-only.
+    The 5m report supplies the execution/entry reference. 15m must confirm
+    the impulse; 30m contributes structure, 1h/2h add weighted evidence, and
+    4h/1d provide background context without automatic directional vetoes.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:
@@ -6056,8 +6059,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         total_directional_score = long_score + short_score
         mtf_dominance = (max(long_score, short_score) / total_directional_score
                          if total_directional_score > 0 else 0.0)
-        # 5m/15m/30m are mandatory. The shared MTF evaluator separately
-        # requires directional support from 1h or 4h.
+        # Only 5m and 15m are mandatory for execution/impulse coverage.
+        # 30m structure and 1h/2h evidence affect the unified score but are not
+        # hard alignment gates; 4h and 1d remain background context.
         required_timeframes = set(_MTF_REQUIRED_TIMEFRAMES)
         available_timeframes = {row[0] for row in usable}
         enough_coverage = required_timeframes.issubset(available_timeframes)
@@ -6070,7 +6074,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                "Shared MTF evaluator withheld candidate: 5m/15m/30m confirmation, 1h/4h support, or cross-frame family evidence is insufficient/conflicting."
+                "Shared MTF evaluator withheld candidate: 5m/15m confirmation, cross-frame family evidence, or confirmed opposing 5m+15m structure is insufficient/conflicting."
             )
         direction = raw_direction
         temporal_status = "NO_CANDIDATE"
