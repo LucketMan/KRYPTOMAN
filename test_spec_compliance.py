@@ -278,7 +278,7 @@ class SpecComplianceTests(unittest.TestCase):
             "symbol": "BTCUSDT", "direction": "LONG BIAS",
             "decisions_report": {"approved": True, "direction": "LONG",
                                  "directional_votes": 4, "score_long": 8.0, "score_short": 1.0},
-            "orderbook_report": {"book_valid": True, "analysis_ready": True,
+            "orderbook_report": {"symbol": "BTCUSDT", "book_valid": True, "analysis_ready": True,
                                 "signal_validity": {"liquidity": True},
                                 "signals": {"liquidity": {"imbalance": 0.8, "depth_data_complete": True}}},
             "derivatives_report": {"ready_for_analysis": False},
@@ -289,7 +289,7 @@ class SpecComplianceTests(unittest.TestCase):
             supportive = main.build_component_consensus(base, {"status": "UNAVAILABLE", "articles": []})
             opposing_report = dict(base)
             opposing_report["orderbook_report"] = {
-                "book_valid": True, "analysis_ready": True,
+                "symbol": "BTCUSDT", "book_valid": True, "analysis_ready": True,
                 "signal_validity": {"liquidity": True},
                 "signals": {"liquidity": {"imbalance": -0.8, "depth_data_complete": True}},
             }
@@ -304,6 +304,28 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(supportive["context_only_sources"]["orderbook"]["risk_context_signal"], "SUPPORTIVE")
         self.assertEqual(opposing["context_only_sources"]["orderbook"]["risk_context_signal"], "CONFLICTING")
         self.assertIn("ORDERBOOK_TECHNICAL_DISAGREEMENT", opposing["directional_conflicts"])
+
+    def test_mismatched_orderbook_symbol_is_excluded_from_risk_context(self):
+        report = {
+            "symbol": "BTCUSDT", "direction": "LONG BIAS", "price": 100.0,
+            "decisions_report": {"approved": True, "direction": "LONG",
+                                 "directional_votes": 4, "score_long": 8.0, "score_short": 1.0},
+            "orderbook_report": {"symbol": "ETHUSDT", "book_valid": True, "analysis_ready": True,
+                                "signal_validity": {"liquidity": True},
+                                "signals": {"liquidity": {"imbalance": 0.9, "depth_data_complete": True}}},
+            "derivatives_report": {"ready_for_analysis": False},
+            "multi_timeframe_alignment": {"status": "ALIGNED"},
+        }
+        with patch.object(main, "get_whale_component_report",
+                          return_value={"status": "UNAVAILABLE", "alerts": []}):
+            consensus = main.build_component_consensus(report, {"status": "UNAVAILABLE", "articles": []})
+        self.assertEqual(consensus["direction"], "LONG")
+        self.assertEqual(consensus["context_only_sources"]["orderbook"]["status"], "NOT_READY")
+        self.assertEqual(consensus["context_only_sources"]["orderbook"]["risk_context_signal"], "UNAVAILABLE")
+        with patch.object(main.risk_component, "assess_market_risk", return_value={"status": "OK"}) as assess:
+            main._risk_module_status(report, {"entry_price": 100.0, "stop_loss": 99.0})
+        market = assess.call_args.args[0]
+        self.assertIsNone(market["depth_imbalance_pct"])
 
     def test_secondary_sources_cannot_restore_direction_blocked_by_unified_mtf_gate(self):
         report = {"symbol": "BTCUSDT", "direction": "NEUTRAL",
