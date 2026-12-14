@@ -1747,7 +1747,16 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     family_names = {"trend": "TREND", "momentum": "MOMENTUM", "volatility_location": "VOLATILITY/LOCATION",
                     "market_structure": "MARKET STRUCTURE", "participation": "PARTICIPATION"}
     families = [f"{family_names.get(key, key)}: {value}" for key, value in family_map.items()]
-    confirmed_groups = sum(1 for value in family_map.values() if value == direction)
+    unified_family_map = mtf.get("independent_family_consensus")
+    if isinstance(unified_family_map, dict):
+        confirmed_groups = sum(
+            1 for family in unified_family_map.values()
+            if isinstance(family, dict)
+            and family.get("direction") == direction
+            and family.get("qualifying") is True
+        )
+    else:
+        confirmed_groups = sum(1 for value in family_map.values() if value == direction)
     confidence = _finite_number(decision.get("score_long" if direction == "LONG" else "score_short"))
     confidence = max(0.0, min(10.0, confidence if confidence is not None else 0.0))
     scenario_expiry = scenario.get("expires_at") or report.get("scenario_expires_at") or report.get("scenario_expiration")
