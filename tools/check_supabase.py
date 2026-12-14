@@ -26,7 +26,7 @@ REQUIRED_COLUMNS = {
 
 
 def main() -> int:
-    database_url = (os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip()
+    database_url = ((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or os.getenv("SUPABASE_DB_URL")) or "").strip()
     if not database_url:
         print("ERROR: KRYPTOMAN_SUPABASE_DB_URL is not set in this server environment.")
         return 2
