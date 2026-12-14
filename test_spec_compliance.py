@@ -1192,8 +1192,16 @@ class SpecComplianceTests(unittest.TestCase):
             "scenario_id": "SCENARIO123", "price": 100.5, "market_regime": "TRENDING",
             "decisions_report": {"family_directions": {
                 "trend": "LONG", "momentum": "LONG", "volatility_location": "LONG",
-                "market_structure": "LONG", "participation": "NEUTRAL"}, "score_long": 8.0},
-            "multi_timeframe_alignment": {"timeframes": {
+                "market_structure": "LONG", "participation": "LONG"}, "score_long": 8.0},
+            "multi_timeframe_alignment": {
+                "independent_family_consensus": {
+                    "trend": {"direction": "LONG", "qualifying": True},
+                    "momentum": {"direction": "LONG", "qualifying": True},
+                    "volatility_location": {"direction": "LONG", "qualifying": True},
+                    "market_structure": {"direction": "LONG", "qualifying": True},
+                    "participation": {"direction": "NEUTRAL", "qualifying": False},
+                },
+                "timeframes": {
                 "1m": {"direction": "LONG BIAS"}, "5m": {"direction": "LONG BIAS"},
                 "15m": {"direction": "LONG BIAS"}, "30m": {"direction": "LONG BIAS"},
                 "1h": {"direction": "LONG BIAS"}, "2h": {"direction": "LONG BIAS"},
@@ -1244,8 +1252,15 @@ class SpecComplianceTests(unittest.TestCase):
         short_report["decisions_report"] = {"family_directions": {
             "trend": "SHORT", "momentum": "SHORT", "volatility_location": "SHORT",
             "market_structure": "SHORT", "participation": "SHORT"}, "score_short": 8.0}
-        short_report["multi_timeframe_alignment"] = {"timeframes": {
-            tf: {"direction": "SHORT BIAS"} for tf in ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d")}}
+        short_report["multi_timeframe_alignment"] = {
+            "independent_family_consensus": {
+                name: {"direction": "SHORT", "qualifying": True}
+                for name in ("trend", "momentum", "volatility_location", "market_structure", "participation")
+            },
+            "timeframes": {
+                tf: {"direction": "SHORT BIAS"} for tf in ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d")
+            },
+        }
         short_report["profitability_scenario"] = {**report["profitability_scenario"],
             "stop_loss": 102.0, "take_profit_1": 98.0,
             "take_profit_2": 96.0, "take_profit_3": 94.0,
