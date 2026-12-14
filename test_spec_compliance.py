@@ -1140,9 +1140,23 @@ class SpecComplianceTests(unittest.TestCase):
                                                  dedupe_key="entry-approach-test", asynchronous=True)
         self.assertTrue(result["sent"])
         message = sender.call_args.args[0]
-        self.assertIn("🟡 ЦЕНА У ЗОНЫ ВХОДА", message)
-        self.assertIn("Зона входа:", message)
-        self.assertIn("Сценарий аналитический; сделку открываешь вручную.", message)
+        self.assertIn("🔎 BTCUSDT · LONG BIAS", message)
+        self.assertIn("Цена подошла к зоне входа.", message)
+        self.assertIn("Scenario ID: SCENARIO123", message)
+        self.assertLessEqual(len(message.splitlines()), 3)
+
+    def test_entry_lifecycle_notices_are_short_and_actionable(self):
+        payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
+                   "direction": "SHORT BIAS", "current_price": 99.5}
+        expected = {
+            "ENTRY_CONDITION_CONFIRMED": "Условие входа подтверждено",
+            "ENTRY_MISSED": "Поздний вход не рекомендуется",
+            "SCENARIO_EXPIRED": "Срок сценария истёк",
+        }
+        for kind, phrase in expected.items():
+            message = telegram._format_operational_event("SCANNER", kind, payload)
+            self.assertIn(phrase, message)
+            self.assertLessEqual(len(message.splitlines()), 4)
 
     def test_profit_giveback_position_event_is_explained_and_has_no_reentry_button(self):
         payload = {"position_id": "POS-SCENARIO123", "symbol": "BTCUSDT",
