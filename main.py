@@ -141,7 +141,7 @@ if _blockchain_missing_api:
 telegram_component = _load_local_component("kryptoman_telegram", ("telegram.py",))
 _TELEGRAM_REQUIRED_API = (
     "send_signal", "send_signal_async", "send_scanner_event", "send_position_event",
-    "send_system_event", "get_status", "start_delivery_worker", "retry_failed_notification",
+    "send_system_event", "get_status", "verify_identity", "start_delivery_worker", "retry_failed_notification",
     "start_command_listener", "shutdown", "register_position_confirmation_handler",
     "register_position_close_handler", "register_position_monitor_stop_handler",
     "register_position_monitor_resume_handler",
@@ -7174,6 +7174,10 @@ def replay_pending_position_confirmation_buttons() -> dict:
 
 # ------------------------------ CONTINUOUS MONITORING ------------------------------
 def main() -> None:
+    # Refuse to scan unless the configured token is the dedicated KRYPTOMAN bot
+    # and its destination is the configured private owner chat.
+    telegram_identity = telegram_component.verify_identity("KRYPTOMAN_AI_bot")
+    print("TELEGRAM IDENTITY VERIFIED: @" + str(telegram_identity.get("bot_username")) + " -> private owner chat")
     _load_runtime_state()
     _TELEGRAM_SHUTDOWN_REQUESTED.clear()
     _MEMORY_SYNC_STOP.clear()
