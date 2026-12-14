@@ -1050,11 +1050,18 @@ class SpecComplianceTests(unittest.TestCase):
              patch.object(main, "validate_candles", return_value=SimpleNamespace(
                  valid=True, fresh=True, ready_for_analysis=True, errors=[], warnings=[])), \
              patch.object(main, "analyze_market", side_effect=fake_analyze), \
+             patch.object(main, "get_recent_public_trades", return_value={"trades": [], "server_time_ms": 1765000000000}), \
+             patch.object(main.microstructure_component, "analyze_microstructure", return_value={\
+                 "trade_flow": {"status": "READY", "direction": "SHORT", "volume_delta_pct": -0.20}}), \
              patch.object(main, "_apply_decisions_preliminary", side_effect=lambda report, **kwargs: report):
             assessment = main._assess_position_technical_state("BTCUSDT", "LONG")
         self.assertAlmostEqual(assessment["atr_pct_5m"], 0.7)
         self.assertEqual(assessment["market_structure_5m_event"], "CHOCH_BEARISH")
         self.assertEqual(assessment["volume_ratio_5m"], 3.4)
+        self.assertEqual(assessment["trade_flow_direction_5m"], "SHORT")
+        self.assertTrue(assessment["opposite_flow_5m"])
+        self.assertIn(5, assessment["opposite_choch_frames"])
+        self.assertTrue(assessment["profit_protection_threat"])
 
     def test_emergency_monitor_passes_cached_5m_metrics_and_live_depth(self):
         position = {
