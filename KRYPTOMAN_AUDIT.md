@@ -17,11 +17,11 @@ Tracked source includes MAIN, Telegram, memory, news, Order Book, risk, data val
 - No private Bybit account access, wallet access, automatic orders, position sizing, leverage recommendation or LLM-based trading decision.
 
 ## Supplemental data
-Order Book remains in the project as optional context. Only fresh synchronized symbol-matched depth may contribute bounded RISK context; it cannot vote directionally or replace technical families. Exact equivalence to the user's earlier Order Book scoring implementation is still pending receipt/comparison of that reference. News, blockchain and whale feeds remain supplemental and must not independently create direction.
+Order Book remains in the project as optional context. MAIN starts the collector for the dynamically selected universe. Only fresh, synchronized, symbol-matched, complete depth may contribute bounded RISK context; it cannot vote directionally or replace technical families. Exact equivalence to the user's earlier Order Book scoring implementation is still pending receipt/comparison of that reference. News, blockchain and whale feeds remain supplemental and must not independently create direction.
 
 ## Verification state at this audit
-- Offline CI for adaptation commit `a523ed7b77ae3aa7d0f7ff4a473f4177be4b319a`: **PASS** (compile and regression job).
-- Last recorded offline suite: **201 passed, 10 skipped**.
+- Offline CI for adaptation commit `bcbd836a07fa5afcad712e411a4c14d071eb166d`: **PASS** (Python compile and regression job).
+- Latest recorded offline suite: **207 passed, 10 skipped**.
 - Codespaces apply: **PENDING**. Several self-hosted Runner jobs are queued. The branch is not proof that the live working tree `/workspaces/KRYPTOMAN` has synchronized.
 - Supabase: **NOT VERIFIED**. The Session Pooler was reached over IPv4, but PostgreSQL rejected authentication for effective user `postgres`; schema/migration status remains unknown.
 - Telegram identity was previously verified; current live delivery should be rechecked after synchronization.
