@@ -26,7 +26,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously verified for `@KRYPTOMAN_AI_bot` and configured private destination; recheck after credential changes. |
 | Supabase live connection/schema | **NOT VERIFIED.** Last Session Pooler attempt reached PostgreSQL but authentication failed for effective user `postgres`; schema/migration status unknown. |
-| Offline regression suite | **PASS** on branch commit `a523ed7`: CI compile and regression job completed successfully; last recorded local count 201 passed, 10 skipped. |
+| Offline regression suite | **PASS** on branch commit `bcbd836`: Python compile and regression job completed successfully; 207 passed, 10 skipped. |
 | Codespaces source apply | **PENDING.** Self-hosted runner apply jobs remain queued; do not assume `/workspaces/KRYPTOMAN` has the latest branch files until a run completes successfully. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
