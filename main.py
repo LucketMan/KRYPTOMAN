@@ -2977,7 +2977,10 @@ def _risk_module_status(report: dict, scenario: dict) -> dict:
         ob_liquidity = ob_signals.get("liquidity") if isinstance(ob_signals.get("liquidity"), dict) else {}
         ob_metrics = orderbook.get("metrics") if isinstance(orderbook.get("metrics"), dict) else {}
         ob_validity = orderbook.get("signal_validity") if isinstance(orderbook.get("signal_validity"), dict) else {}
-        orderbook_ready = (orderbook.get("book_valid") is True
+        expected_symbol = str(report.get("symbol") or "").upper()
+        observed_symbol = str(orderbook.get("symbol") or "").upper()
+        orderbook_ready = (bool(expected_symbol) and observed_symbol == expected_symbol
+                           and orderbook.get("book_valid") is True
                            and orderbook.get("analysis_ready") is True
                            and ob_validity.get("liquidity") is True
                            and ob_liquidity.get("depth_data_complete") is True)
@@ -5499,9 +5502,13 @@ def build_component_consensus(report: dict, symbol_news: dict) -> dict:
     if imbalance is None:
         imbalance = safe_float(metrics.get("depth_within_pct_imbalance"))
     validity = ob.get("signal_validity") if isinstance(ob.get("signal_validity"), dict) else {}
-    ob_ready = (ob.get("book_valid") is True and ob.get("analysis_ready") is True
-                and validity.get("liquidity") is True and imbalance is not None
-                and -1.0 <= imbalance <= 1.0)
+    expected_symbol = str(report.get("symbol") or "").upper()
+    observed_symbol = str(ob.get("symbol") or "").upper()
+    ob_ready = (bool(expected_symbol) and observed_symbol == expected_symbol
+                and ob.get("book_valid") is True and ob.get("analysis_ready") is True
+                and validity.get("liquidity") is True
+                and liquidity.get("depth_data_complete") is True
+                and imbalance is not None and -1.0 <= imbalance <= 1.0)
     ob_direction = None
     ob_risk_signal = "UNAVAILABLE"
     if ob_ready:
