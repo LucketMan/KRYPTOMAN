@@ -1981,25 +1981,30 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
     direction = str(payload.get("direction") or "—").upper().strip()[:10]
     title = str(payload.get("title") or kind.replace("_", " ")).strip()[:160]
     if domain == "SCANNER" and kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_MISSED", "SCENARIO_EXPIRED"):
+        identity = f"Scenario ID: {entity}" if entity and entity != "None" else "Scenario"
         short_lines = [f"🔎 {symbol} · {direction}"]
         if kind == "ENTRY_APPROACH":
             approach = str(payload.get("approach_status") or "IN_ZONE").upper()
-            short_lines.append("Цена подошла к зоне входа." if approach == "APPROACHING" else "Цена вошла в зону входа.")
+            status_text = "Цена подошла к зоне входа." if approach == "APPROACHING" else "Цена вошла в зону входа."
+            short_lines.extend([status_text, f"{identity} · Сценарий аналитический; сделку открываешь вручную."])
         elif kind == "ENTRY_CONDITION_CONFIRMED":
-            short_lines.append("Условие входа подтверждено закрытой 5m-свечой после ретеста.")
+            short_lines.extend([
+                "Условие входа подтверждено закрытой 5m-свечой после ретеста.",
+                identity,
+                "Если открыл вручную — подтверди сделку на исходной карточке.",
+            ])
         elif kind == "ENTRY_MISSED":
-            short_lines.append("Цель TP1 пройдена до подтверждения входа. Поздний вход не рекомендуется.")
+            short_lines.extend([
+                "Цель TP1 пройдена до подтверждения входа. Поздний вход не рекомендуется.",
+                f"{identity} · Не догоняй цену.",
+            ])
         else:
-            short_lines.append("Срок сценария истёк. Новый вход по этой карточке не рассматривай.")
-        if kind == "ENTRY_CONDITION_CONFIRMED":
-            if entity and entity != "None":
-                short_lines.append(f"Scenario ID: {entity}")
-            short_lines.append("Если открыл вручную — подтверди сделку на исходной карточке.")
-        else:
-            id_text = f"Scenario ID: {entity}" if entity and entity != "None" else "Сценарий"
-            short_lines.append(f"{id_text} · Сценарий аналитический; сделку открываешь вручную.")
-        # The original signal card already contains the actionable price
-        # levels. Avoid repeating a volatile tick in low-value lifecycle notices.
+            short_lines.extend([
+                "Срок сценария истёк. Новый вход по этой карточке не рассматривай.",
+                f"{identity} · Дождись нового сценария.",
+            ])
+        # The original signal card already contains the actionable price levels.
+        # Lifecycle notices stay short and do not repeat volatile ticks or long conditions.
         return "\n".join(short_lines)
     if domain == "SYSTEM" and kind == "MARKET_EARLY_WARNING":
         stage = str(payload.get("stage") or "EARLY WARNING").upper()[:32]
