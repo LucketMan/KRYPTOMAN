@@ -10,7 +10,7 @@
 | Quality gate | Four of five independent technical evidence families plus temporal/structure checks |
 | Mandatory temporal confirmation | 5m/15m/30m agreement and support from 1h or 4h; 1m timing-only, 1d context-only |
 | LONG / SHORT / NO TRADE | Signal engine and strict approval gates |
-| Order book secondary | Supplementary evidence; cannot independently create direction |
+| Order Book runtime | DISABLED by user choice; MAIN does not start its WebSocket collector or consume book data |
 | Telegram source configuration | Dedicated KRYPTOMAN variables, private-chat validation, durable delivery and callback handlers |
 | Telegram live identity | PASSED in latest GitHub Actions run: @KRYPTOMAN_AI_bot and configured private chat verified |
 | Supabase memory | Local-first SQLite queue plus dedicated KRYPTOMAN PostgreSQL schema migration |
