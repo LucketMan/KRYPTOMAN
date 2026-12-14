@@ -14,7 +14,7 @@
 | Telegram source configuration | Dedicated KRYPTOMAN variables, private-chat validation, durable delivery and callback handlers |
 | Telegram live identity | PASSED in latest GitHub Actions run: @KRYPTOMAN_AI_bot and configured private chat verified |
 | Supabase memory | Local-first SQLite queue plus dedicated KRYPTOMAN PostgreSQL schema migration |
-| Supabase live connection/schema | NOT VERIFIED: current URL resolves to IPv6 unreachable from the runner; switch to IPv4-compatible Session Pooler and rerun checker |
+| Supabase live connection/schema | NOT VERIFIED: IPv4 Session Pooler is reachable; PostgreSQL rejects authentication for effective user `postgres`; correct URI username/password, then rerun schema checker |
 | Manual position confirmation | COMPLIANT: after the user manually opens a trade and presses the inline button, Telegram asks only for the actual fill price; user controls size/leverage; monitoring starts after price confirmation |
 | Runtime secrets | GitHub Actions secrets are separate from interactive Codespaces Secrets; both stores must be configured for their respective execution environments |
 | Manual execution only | No private Bybit account access or exchange order placement |
