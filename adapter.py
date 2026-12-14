@@ -1,5 +1,5 @@
 """
-KRYPTONITE AI — Adapter
+KRYPTOMAN AI — Adapter
 ======================
 
 Stable data-contract bridge between MAIN.PY and shared models/components.
@@ -507,7 +507,7 @@ def adapt_snapshot(
 def get_adapter_status() -> dict[str, Any]:
     """Return deterministic local capability/status information."""
     return {
-        "name": "KRYPTONITE Adapter",
+        "name": "KRYPTOMAN Adapter",
         "version": VERSION,
         "status": "ready",
         "models_available": all(callable(getattr(__import__(

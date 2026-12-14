@@ -1,5 +1,5 @@
 """
-KRYPTONITE AI
+KRYPTOMAN AI
 MAIN.PY — Market Analysis Core
 Version 3.2.36
 
@@ -32,6 +32,34 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
+
+
+def _load_local_env_file() -> None:
+    """Load simple KEY=VALUE entries from the project .env without overriding process secrets."""
+    env_path = Path(__file__).resolve().with_name(".env")
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if not key or not key.replace("_", "A").isalnum() or key in os.environ:
+            continue
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        os.environ[key] = value
+
+
+_load_local_env_file()
 
 
 def _load_local_component(alias: str, filenames: tuple[str, ...]):
@@ -138,10 +166,10 @@ _blockchain_missing_api = [
 if _blockchain_missing_api:
     _BLOCKCHAIN_LOAD_ERROR = "Missing optional Blockchain API: " + ", ".join(_blockchain_missing_api)
     blockchain_component = _unavailable_blockchain_component(_BLOCKCHAIN_LOAD_ERROR)
-telegram_component = _load_local_component("krypton_telegram", ("telegram.py",))
+telegram_component = _load_local_component("kryptoman_telegram", ("telegram.py",))
 _TELEGRAM_REQUIRED_API = (
     "send_signal", "send_signal_async", "send_scanner_event", "send_position_event",
-    "send_system_event", "get_status", "start_delivery_worker", "retry_failed_notification",
+    "send_system_event", "get_status", "verify_identity", "start_delivery_worker", "retry_failed_notification",
     "start_command_listener", "shutdown", "register_position_confirmation_handler",
     "register_position_close_handler", "register_position_monitor_stop_handler",
     "register_position_monitor_resume_handler",
@@ -155,7 +183,7 @@ _telegram_version_match = re.fullmatch(
     r"(\d+)\.(\d+)\.(\d+)", str(getattr(telegram_component, "VERSION", ""))
 )
 if not _telegram_version_match or tuple(map(int, _telegram_version_match.groups())) < (1, 34, 9):
-    raise ImportError("MAIN requires KRYPTONITE TELEGRAM v1.34.9 or newer")
+    raise ImportError("MAIN requires KRYPTOMAN TELEGRAM v1.34.9 or newer")
 
 run_news_intelligence = news_component.run_news_intelligence
 get_last_run_report = news_component.get_last_run_report
@@ -174,7 +202,7 @@ OrderBookEngine = orderbook_component.OrderBookEngine
 OrderBookConfig = orderbook_component.OrderBookConfig
 
 # fibonacci.py uses the shared, version-free models.py contract.
-fibonacci_component = _load_local_component("krypton_fibonacci", ("fibonacci.py",))
+fibonacci_component = _load_local_component("kryptoman_fibonacci", ("fibonacci.py",))
 calculate_fibonacci = fibonacci_component.calculate_fibonacci
 
 # Fail fast on an incomplete component release instead of waiting for the first
@@ -230,7 +258,7 @@ def _build_native_technical_snapshot(report: dict) -> SimpleNamespace:
     )
 
 # ------------------------------ CONFIG ------------------------------
-APP_NAME = "KRYPTONITE AI"
+APP_NAME = "KRYPTOMAN AI"
 VERSION = "3.2.36"
 CATEGORY = "linear"
 BYBIT_BASE_URL = "https://api.bybit.com"
@@ -254,7 +282,7 @@ HTTP_RETRY_DELAY_SECONDS = 1.5
 MAX_RESPONSE_BYTES = 15_000_000
 HTTP_MIN_INTERVAL_SECONDS = 0.12
 INSTRUMENT_CACHE_TTL_SECONDS = 3600
-# Capital and leverage are selected by the user outside KRYPTONITE. MAIN/RISK
+# Capital and leverage are selected by the user outside KRYPTOMAN. MAIN/RISK
 # never read account equity or derive trade amount, contract quantity or leverage.
 MIN_REWARD_TO_RISK = 1.5
 # Minimum underlying-price travel required before a structural target can be published.
@@ -308,17 +336,17 @@ _BLOCKCHAIN_LAST_ATTEMPT_MONO = 0.0
 _BLOCKCHAIN_RESTART_FAILURES = 0
 _TELEGRAM_STARTUP_STATUS: dict[str, Any] = {"delivery_worker": None, "command_listener": None}
 # On-chain context is disabled by default. It can be explicitly opted into
-# with KRYPTONITE_BLOCKCHAIN_ENABLED=1; it never gates market signals.
+# with KRYPTOMAN_BLOCKCHAIN_ENABLED=1; it never gates market signals.
 BLOCKCHAIN_AUTOSTART = (
     not bool(getattr(blockchain_component, "OPTIONAL_SOURCE_UNAVAILABLE", False))
-    and os.getenv("KRYPTONITE_BLOCKCHAIN_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+    and os.getenv("KRYPTOMAN_BLOCKCHAIN_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
 )
 DECISION_MIN_CONFIDENCE = 0.65
 DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families; each family must confirm on at least two intraday frames.
 
 # Durable local runtime state. This file is created only by MAIN and never
 # overwrites any supplied module/archive/database.
-RUNTIME_STATE_PATH = Path(__file__).resolve().with_name("kryptonite_runtime_state.json")
+RUNTIME_STATE_PATH = Path(__file__).resolve().with_name("kryptoman_runtime_state.json")
 RUNTIME_STATE_LOCK = threading.RLock()
 RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {}, "pending_reversal_scans": {}, "decision_history": {}}
 _RUNTIME_STATE_COMMITTED: Optional[dict[str, Any]] = None
@@ -331,7 +359,7 @@ MEMORY_SYNC_INTERVAL_SECONDS = 300
 MEMORY_SYNC_BATCH_LIMIT = 10
 NEWS_REFRESH_SECONDS = 300
 NEWS_RETRY_SECONDS = 60
-NEWS_BACKGROUND_THREAD_NAME = "krypton-news-refresh"
+NEWS_BACKGROUND_THREAD_NAME = "KRYPTOMAN-news-refresh"
 SCENARIO_MAX_AGE_HOURS = 24
 _MEMORY_LAST_SAVED: dict[str, float] = {}
 _MEMORY_SYNC_THREAD: Optional[threading.Thread] = None
@@ -837,7 +865,7 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
     collected: dict[str, dict] = {}
     failures: dict[str, str] = {}
     with ThreadPoolExecutor(max_workers=min(SCAN_CANDLE_WORKERS, len(ANALYSIS_TIMEFRAMES)),
-                            thread_name_prefix=f"KRYPTONITE-POSITION-{symbol}") as pool:
+                            thread_name_prefix=f"KRYPTOMAN-POSITION-{symbol}") as pool:
         futures = {tf: pool.submit(get_candles, symbol, tf) for tf in ANALYSIS_TIMEFRAMES}
         for tf in ANALYSIS_TIMEFRAMES:
             try:
@@ -1400,7 +1428,7 @@ def _position_monitor_once() -> None:
             )
             if queued:
                 print(
-                    f"KRYPTONITE AI POSITION ALERT | {event_type} | "
+                    f"KRYPTOMAN AI POSITION ALERT | {event_type} | "
                     f"{telegram_payload.get('symbol')} {telegram_payload.get('direction')} | "
                     f"Mark: {telegram_payload.get('current_price')} | "
                     f"Position: {telegram_payload.get('position_id')}"
@@ -1427,7 +1455,7 @@ def ensure_position_monitor() -> None:
             _POSITION_MONITOR_STOP.clear()
             _POSITION_MONITOR_THREAD = threading.Thread(
                 target=_position_monitor_runner,
-                name="KRYPTONITE-POSITION-MONITOR",
+                name="KRYPTOMAN-POSITION-MONITOR",
                 # A stuck public HTTP request must never keep the whole process alive.
                 # The stop event prevents new position requests; any alert not queued
                 # before process exit is re-evaluated from persisted open positions
@@ -1529,7 +1557,7 @@ def ensure_emergency_risk_monitor() -> None:
             _EMERGENCY_RISK_STOP.clear()
             _EMERGENCY_RISK_THREAD = threading.Thread(
                 target=_emergency_risk_monitor_runner,
-                name="KRYPTONITE-EMERGENCY-RISK-MONITOR", daemon=True,
+                name="KRYPTOMAN-EMERGENCY-RISK-MONITOR", daemon=True,
             )
             _EMERGENCY_RISK_THREAD.start()
 
@@ -1667,7 +1695,7 @@ def ensure_whale_scanner() -> None:
     with _WHALE_START_LOCK:
         if _WHALE_THREAD is None or not _WHALE_THREAD.is_alive():
             _WHALE_STOP.clear()
-            _WHALE_THREAD = threading.Thread(target=_whale_scan_runner, name="KRYPTONITE-WHALE-SCANNER", daemon=True)
+            _WHALE_THREAD = threading.Thread(target=_whale_scan_runner, name="KRYPTOMAN-WHALE-SCANNER", daemon=True)
             _WHALE_THREAD.start()
 
 
@@ -2261,7 +2289,7 @@ def _record_scenario(report: dict) -> str:
             memory_component.save_knowledge(
                 category="market_scenario", title=f"{report.get('symbol')} {report.get('timeframe')} {report.get('direction')} scenario",
                 content=json.dumps(snapshot, ensure_ascii=False, default=str),
-                source_name="KRYPTONITE AI MAIN", confidence=decision_confidence,
+                source_name="KRYPTOMAN AI MAIN", confidence=decision_confidence,
                 metadata={"scenario_id": scenario_id, "symbol": report.get("symbol"),
                           "timeframe": report.get("timeframe"), "event_type": "scenario_candidate"},
             )
@@ -2269,7 +2297,7 @@ def _record_scenario(report: dict) -> str:
             report.setdefault("warnings", []).append(f"MEMORY scenario save warning: {type(exc).__name__}: {exc}")
     if should_notify:
         print(
-            f"KRYPTONITE AI — approved signal | {report.get('symbol')} | "
+            f"KRYPTOMAN AI — approved signal | {report.get('symbol')} | "
             f"{report.get('timeframe')} | {report.get('direction')} | scenario={scenario_id}"
         )
         try:
@@ -3121,7 +3149,7 @@ def ensure_orderbook_engine(symbols: list[str]) -> dict:
                 _ORDERBOOK_ERROR = None
                 _ORDERBOOK_LAST_START_MONO = now
                 _ORDERBOOK_THREAD = threading.Thread(
-                    target=_orderbook_runner, name="KRYPTONITE-ORDERBOOK", daemon=True
+                    target=_orderbook_runner, name="KRYPTOMAN-ORDERBOOK", daemon=True
                 )
                 _ORDERBOOK_THREAD.start()
                 return {"status": "STARTING", "symbols": len(normalized), "error": None}
@@ -3563,7 +3591,7 @@ def get_json(url: str, timeout: int = HTTP_TIMEOUT_SECONDS, retries: int = HTTP_
                 wait = HTTP_MIN_INTERVAL_SECONDS - (time.monotonic() - _LAST_HTTP_REQUEST_TIME)
                 if wait > 0:
                     time.sleep(wait)
-                request = urllib.request.Request(url, headers={"User-Agent": f"KRYPTONITE-AI/{VERSION}", "Accept": "application/json"})
+                request = urllib.request.Request(url, headers={"User-Agent": f"KRYPTOMAN-AI/{VERSION}", "Accept": "application/json"})
                 _LAST_HTTP_REQUEST_TIME = time.monotonic()
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 if getattr(response, "status", 200) != 200:
@@ -3691,7 +3719,7 @@ def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) ->
         snapshots: dict[str, list[dict]] = {}
         errors: list[str] = []
         with ThreadPoolExecutor(max_workers=min(SCAN_CANDLE_WORKERS, len(required_frames)),
-                                thread_name_prefix=f"KRYPTONITE-UNIVERSE-{symbol}") as pool:
+                                thread_name_prefix=f"KRYPTOMAN-UNIVERSE-{symbol}") as pool:
             futures = {tf: pool.submit(get_candles, symbol, tf) for tf in required_frames}
             for tf in required_frames:
                 try:
@@ -6420,7 +6448,7 @@ def validate_python_analysis(report: dict) -> dict:
             if scenario.get("approved") is False and scenario.get("scenario_status") == "APPROVED": errors.append("Отклонённый сценарий имеет APPROVED")
             sizing = scenario.get("position_sizing_status")
             if sizing != "USER_DECIDES_AMOUNT_AND_LEVERAGE":
-                errors.append("Нарушен контракт: KRYPTONITE не должен рассчитывать размер позиции или плечо")
+                errors.append("Нарушен контракт: KRYPTOMAN не должен рассчитывать размер позиции или плечо")
             for f in ("quantity", "position_notional_usdt", "margin_usdt", "risk_budget_usdt", "leverage"):
                 if scenario.get(f) is not None:
                     errors.append(f"Поле {f} должно оставаться пустым: сумму и плечо выбирает пользователь")
@@ -6489,7 +6517,7 @@ def print_report(report: dict) -> None:
 
 def build_python_analysis_report(report: dict, news_report: Optional[dict] = None) -> str:
     s = report.get("profitability_scenario", {})
-    lines = ["KRYPTONITE AI — PYTHON MARKET ANALYSIS", f"Symbol: {report.get('symbol')}",
+    lines = ["KRYPTOMAN AI — PYTHON MARKET ANALYSIS", f"Symbol: {report.get('symbol')}",
              f"Timeframe: {timeframe_label_from_minutes(report.get('timeframe_minutes', 0))}", f"Price: {report.get('price')}",
              f"Direction: {report.get('direction')}", f"Signal: {report.get('signal_status')}",
              f"Approved: {report.get('signal_approved')}", f"Evidence: {report.get('evidence', [])}",
@@ -6600,7 +6628,7 @@ def _run_market_scan_impl() -> None:
         # Fetch all configured timeframe snapshots concurrently.
         # get_json() serializes request starts through its shared Bybit throttle.
         with ThreadPoolExecutor(max_workers=min(SCAN_CANDLE_WORKERS, len(ANALYSIS_TIMEFRAMES)),
-                                thread_name_prefix=f"KRYPTONITE-CANDLES-{symbol}") as candle_pool:
+                                thread_name_prefix=f"KRYPTOMAN-CANDLES-{symbol}") as candle_pool:
             candle_futures = {
                 tf: candle_pool.submit(_get_scan_candles, symbol, tf)
                 for tf in ANALYSIS_TIMEFRAMES
@@ -6892,7 +6920,7 @@ def _run_market_scan_impl() -> None:
                 and scenario.get("signal_approved") is True
                 and scenario.get("scenario_status") == "APPROVED"):
             telegram_eligible += 1
-    print("\n" + "=" * 64 + "\nKRYPTONITE AI — FINAL SCAN SUMMARY")
+    print("\n" + "=" * 64 + "\nKRYPTOMAN AI — FINAL SCAN SUMMARY")
     print(f"Successful analyses: {len(market_reports)} | Failed analyses: {len(failed_scans)}")
     print(f"Initial candidates: {initial} | Final approved: {final} | Initially rejected: {rejected} | Validation errors: {val_errors}")
     print(f"TELEGRAM FINAL GATE: eligible={telegram_eligible} | queue_accepted={telegram_queue_attempts} | queue_rejected={telegram_queue_rejections} | not_eligible={len(market_reports) - telegram_eligible}")
@@ -6984,9 +7012,9 @@ def _memory_sync_once() -> dict[str, Any]:
                 health = candidate
         except Exception as exc:
             return {"status": "HEALTH_ERROR", "error": f"{type(exc).__name__}: {exc}"}
-    if not health.get("supabase_configured", bool(os.getenv("SUPABASE_DB_URL", "").strip())):
+    if not health.get("supabase_configured", bool((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip())):
         return {"status": "LOCAL_ONLY", "attempted": 0, "synced": 0, "failed": 0,
-                "reason": "SUPABASE_DB_URL not configured"}
+                "reason": "KRYPTOMAN_SUPABASE_DB_URL not configured"}
     if health.get("psycopg_available") is False:
         return {"status": "DRIVER_UNAVAILABLE", "attempted": 0, "synced": 0, "failed": 0,
                 "reason": "psycopg driver unavailable"}
@@ -7017,9 +7045,9 @@ def _memory_sync_worker() -> None:
 
 def _start_memory_sync_worker() -> dict[str, Any]:
     global _MEMORY_SYNC_THREAD, _MEMORY_SYNC_LAST_REPORT
-    if not os.getenv("SUPABASE_DB_URL", "").strip():
+    if not (os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip():
         _MEMORY_SYNC_LAST_REPORT = {
-            "status": "LOCAL_ONLY", "reason": "SUPABASE_DB_URL not configured",
+            "status": "LOCAL_ONLY", "reason": "KRYPTOMAN_SUPABASE_DB_URL not configured",
             "local_memory_available": True,
         }
         return {"started": False, "reason": "Supabase not configured; local SQLite remains active"}
@@ -7030,7 +7058,7 @@ def _start_memory_sync_worker() -> dict[str, Any]:
         return {"started": True, "reason": "already_running"}
     _MEMORY_SYNC_STOP.clear()
     _MEMORY_SYNC_THREAD = threading.Thread(
-        target=_memory_sync_worker, name="KRYPTONITE-MEMORY-SUPABASE-SYNC", daemon=True
+        target=_memory_sync_worker, name="KRYPTOMAN-MEMORY-SUPABASE-SYNC", daemon=True
     )
     _MEMORY_SYNC_THREAD.start()
     return {"started": True, "reason": "periodic durable queue sync active",
@@ -7174,6 +7202,10 @@ def replay_pending_position_confirmation_buttons() -> dict:
 
 # ------------------------------ CONTINUOUS MONITORING ------------------------------
 def main() -> None:
+    # Refuse to scan unless the configured token is the dedicated KRYPTOMAN bot
+    # and its destination is the configured private owner chat.
+    telegram_identity = telegram_component.verify_identity("KRYPTOMAN_AI_bot")
+    print("TELEGRAM IDENTITY VERIFIED: @" + str(telegram_identity.get("bot_username")) + " -> private owner chat")
     _load_runtime_state()
     _TELEGRAM_SHUTDOWN_REQUESTED.clear()
     _MEMORY_SYNC_STOP.clear()
@@ -7202,7 +7234,7 @@ def main() -> None:
                     "RECOVERY_NOTICE",
                     {
                         "component": "TELEGRAM DELIVERY",
-                        "title": "KRYPTONITE Telegram delivery-path check",
+                        "title": "KRYPTOMAN Telegram delivery-path check",
                         "details": "Сканер запущен. Это проверочное системное сообщение, не торговый сигнал. Торговые уведомления отправляются только после полного финального одобрения.",
                         "event_id": startup_key,
                         "occurred_at": utc_now(),
@@ -7261,7 +7293,7 @@ def main() -> None:
             try:
                 run_market_scan()
             except KeyboardInterrupt:
-                print("\nKRYPTONITE AI monitoring stopped.")
+                print("\nKRYPTOMAN AI monitoring stopped.")
                 break
             except Exception as exc:
                 failed = True
@@ -7279,7 +7311,7 @@ def main() -> None:
             try:
                 time.sleep(wait)
             except KeyboardInterrupt:
-                print("\nKRYPTONITE AI monitoring stopped.")
+                print("\nKRYPTOMAN AI monitoring stopped.")
                 break
     finally:
         # One cleanup path covers normal loop exit and every Python-level failure.

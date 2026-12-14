@@ -1,37 +1,69 @@
-# KRYPTONITE AI — 3.2.36
+# KRYPTOMAN AI
 
-Deterministic Python-only analytical assistant for Bybit USDT Perpetual markets. It scans up to 10 suitable contracts and sends manual LONG/SHORT scenarios to Telegram. It does not place, amend or close exchange orders and does not read private account balances or positions.
+KRYPTOMAN is a Python-only analytical assistant for Bybit USDT linear perpetual markets. It scans up to 10 eligible contracts, combines eight timeframes into one scenario per symbol, and sends approved LONG/SHORT scenarios and NO TRADE outcomes through the dedicated Telegram bot **@KRYPTOMAN_AI_bot**.
+
+It uses public market data only. It does not access private Bybit accounts, place or manage exchange orders, or require an LLM/Ollama service. Every position is opened and closed manually by the user.
 
 ## Runtime modules
-The 15 runtime modules are: main.py, adapter.py, blockchain.py, data_validator.py, decisions.py, emergency_risk.py, fibonacci.py, memory.py, microstructure.py, models.py, news.py, orderbook.py, risk.py, telegram.py and whales.py.
 
-## Market and decision contract
-- Eight configured timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d.
-- 1m detects early momentum changes, micro-reversals, volume/impulse events and market-structure shifts. EARLY WARNING / DEVELOPING REVERSAL events are sent as dedicated Telegram warnings, not as approved trade entries.
-- 5m is the main entry frame; 15m confirms impulse; 30m is mandatory structure confirmation; at least 1h or 4h must support direction; 2h adds context. 1m is timing-only and 1d is context-only (neither votes).
-- One coherent combined scenario per symbol; at least 4 of 5 independent technical evidence families must align, and each family must confirm on at least two intraday timeframes.
-- 5m/15m/30m directions must agree. Opposing CHoCH on 30m/1h/2h/4h, or on both 5m and 15m, blocks a new scenario.
-- TP1 >= 0.30%; TP2 >= 0.50%; TP3 >= 1.00%. Structural targets only, positive net reward after costs, TP2 net R/R >= 1.50; floors rechecked after tick rounding. Otherwise NO TRADE.
-- Net reward/risk must be at least 1.50 after fees, slippage and funding.
-- Orderbook is secondary confirmation only; blockchain, news, whales and derivatives are supporting context.
+- `main.py` — scanner, scenario aggregation, monitoring and orchestration.
+- `telegram.py` — dedicated Telegram delivery, private-owner authorization, commands and inline callbacks.
+- `memory.py` — local-first SQLite memory with durable synchronization to the dedicated Supabase PostgreSQL database.
+- `news.py` — public crypto news collection and deterministic analysis.
+- `orderbook.py` — public Bybit order-book analysis; secondary evidence only.
+- `data_validator.py`, `adapter.py`, `models.py` — validated data contracts.
+- `decisions.py`, `risk.py`, `emergency_risk.py` — multi-timeframe decisions and market-risk controls.
+- `fibonacci.py`, `microstructure.py` — structure, Fibonacci and public trade-flow context.
+- `blockchain.py`, `whales.py` — optional public on-chain context; blockchain autostart is disabled by default.
 
-## Microstructure
-- Public Bybit aggressor trade-flow delta and sampled CVD form one participation family and are attached to 5m only.
-- Keltner channel expansion joins Bollinger/VWAP in volatility/location.
-- Liquidity sweep and failed-breakout detection join BOS/CHoCH/S/R in market structure.
-- Volume Profile POC/VAH/VAL/HVN/LVN uses an explicitly labelled OHLCV typical-price approximation, not trade-level VPVR.
+## Market and signal policy
 
-## Manual position lifecycle and Telegram
-A signal or entry-zone touch is not an opened position. The user manually opens every trade. Pressing the position-confirmation action starts a prompt for the actual fill price; the price can be sent as the next plain numeric message, without replying to the original signal. Only then is a separate Position ID registered and monitoring enabled.
-Telegram scenario cards are compact: symbol/direction, entry, SL, TP1–TP3, net R/R, potential net result, concise rationale and Scenario ID. Routine PnL and developing-warning noise is kept out of Telegram. A confirmed opposite scenario tells the user to close the previous position manually and presents the new scenario; no order is executed automatically.
+- Universe: up to 10 eligible Bybit USDT linear perpetual contracts.
+- Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d.
+- One coherent combined scenario per symbol; at least 4 of 5 independent technical evidence families must align.
+- 5m/15m/30m must agree; at least 1h or 4h must support direction. 1m is timing-only; 1d is context-only.
+- Order book, news, derivatives, blockchain and whale activity are supporting context and cannot independently create a trade signal.
+- Structural targets only: TP1 >= 0.30%, TP2 >= 0.50%, TP3 >= 1.00%, with net reward/risk >= 1.50 after costs. If the structure or data quality is insufficient, the result is NO TRADE.
+- A signal or entry-zone touch is not a position. Manual confirmation and the actual fill price are required before position monitoring begins.
 
-## Validation
-Local offline patch validation: Python compilation passed; pytest 204 passed; unittest discovery 198 passed; NEWS self-tests 41/41 passed. This does not certify live Bybit/Telegram delivery or a long-duration soak. The patch is not yet installed in Codespaces.
-See FULL_AUDIT_REPORT.md, RELEASE_AUDIT.md, RELEASE_MANIFEST.md, SPEC_COMPLIANCE_MATRIX.md and MASTER_TRADING_LOGIC_COMPLIANCE.md.
+## Dedicated Telegram configuration
 
+Set these environment variables in the KRYPTOMAN Codespace (or deployment secret store):
 
-## NEWS performance diagnostics 4.1.3
-NEWS 4.1.3 applies bounded Stack Exchange collection, Google News consent circuit-breaking/caching, and background refresh in MAIN. The patch targets the causes observed in the live 507.30s cycle without weakening the 50% full-text quality gate or reclassifying snippets; live improvement remains unverified until the next runtime cycle.
+- `KRYPTOMAN_TELEGRAM_BOT_TOKEN` — token belonging to **@KRYPTOMAN_AI_bot**.
+- `KRYPTOMAN_TELEGRAM_CHAT_ID` — positive numeric private chat ID for the owner.
+- `KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS` — optional comma-separated owner user IDs; for a private chat, leaving it empty restricts commands to the configured private chat owner.
+- `KRYPTOMAN_TELEGRAM_POLLING=true`.
+- `KRYPTOMAN_TELEGRAM_STATE_DB=data/kryptoman_telegram.sqlite3`.
 
-## MAIN 3.2.36 — structural target horizon correction
-The former 8x-ATR maximum distance could make the mandatory TP floors unreachable in low-volatility markets (ATR%=0.03% limited targets to 0.24%, below the former TP1>0.50% floor). MAIN searches confirmed opposing S/R pivots, swing pivots and typed Fibonacci extensions within max(8x ATR, 2% of entry); the 2% minimum search window prevents low-ATR truncation while retaining a bounded structural horizon. Structural-only targets must still pass positive net reward after fees/slippage/funding, TP1>=0.30%, TP2>=0.50%, TP3>=1.00%, TP2 net R/R>=1.50, tick-rounded revalidation, and late-entry/invalidation checks. The 4/5 MTF and Net R/R quality gates were not relaxed; no synthetic ATR target was added. The TP minimums were changed only by the explicit user policy update. A low-volatility regression test covers the failure mode.
+The runtime accepts only the prefixed KRYPTOMAN variables; it will not fall back to credentials from another bot. Never paste the bot token into chat or commit it to Git.
+
+## Dedicated Supabase configuration
+
+Set `KRYPTOMAN_SUPABASE_DB_URL` to the PostgreSQL connection string for the **KRYPTOMAN Supabase project**, using the Supabase database password in the URI-encoded connection string. This variable is intentionally separate; the runtime will not fall back to a generic or legacy database URL. The runtime keeps SQLite as its local durable source and synchronizes queued memory records to Supabase.
+
+Before enabling remote sync, apply `supabase/migrations/0001_kryptoman_memory.sql` in the KRYPTOMAN Supabase SQL Editor. Then run:
+
+```bash
+python tools/check_supabase.py
+```
+
+The check is read-only and verifies connectivity plus the required table columns. The GitHub Actions check uses the repository secret `KRYPTOMAN_SUPABASE_DB_URL`.
+
+## Install and run
+
+```bash
+python -m pip install -r requirements.txt
+python -m compileall -q .
+python -m pytest -q
+python main.py
+```
+
+Live Telegram delivery requires the dedicated token and private chat ID. Live Supabase sync requires the dedicated database URL and the migration above. A successful offline test does not prove that either external credential is valid.
+
+## Safety
+
+- No automatic exchange execution.
+- No private Bybit API keys or account access.
+- No real credentials, local SQLite databases, runner credentials or runtime logs in Git.
+- Keep the original KRYPTONITE agent and its repository unchanged.

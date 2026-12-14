@@ -1,4 +1,4 @@
-"""KRYPTONITE AI — DECISIONS 4.1.5 ALIGNED FIVE-FAMILY MTF ENGINE
+"""KRYPTOMAN AI — DECISIONS 4.1.5 ALIGNED FIVE-FAMILY MTF ENGINE
 
 Preliminary technical decision component for the MAIN.PY aggregator.
 

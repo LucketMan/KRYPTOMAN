@@ -1,4 +1,4 @@
-"""KRYPTONITE AI — ORDERBOOK.PY
+"""KRYPTOMAN AI — ORDERBOOK.PY
 Version: 2.1.5
 Reliability corrections: reject changed standard/RPI snapshots when the channel update ID is unchanged.
 Bybit USDT perpetual public order-book, liquidity and microstructure analysis.
@@ -76,7 +76,7 @@ RPI_BOOK_ESTIMATE_BYTES = 2 * 50 * 256  # two sides, 50 levels, conservative dic
 RPI_DELTA_BUFFER_MAX_BYTES = 512 * 1024  # serialized JSON bytes, hard per-symbol cap
 RPI_DELTA_BUFFER_MEMORY_ESTIMATE_BYTES = RPI_DELTA_BUFFER_MAX_BYTES * 4  # Python object/deepcopy overhead
 SUBSCRIPTION_TIMEOUT = 15.0
-logger = logging.getLogger("KRYPTONITE.ORDERBOOK")
+logger = logging.getLogger("KRYPTOMAN.ORDERBOOK")
 
 
 def _state_locked(method):
@@ -792,7 +792,7 @@ def rest_get_json(url, timeout=REST_TIMEOUT):
     connection = _PinnedHTTPSConnection(host, port, addresses, max(1, finite_positive(timeout, REST_TIMEOUT)))
     try:
         connection.request("GET", path, headers={
-            "User-Agent": f"KRYPTONITE-AI/{VERSION}",
+            "User-Agent": f"KRYPTOMAN-AI/{VERSION}",
             "Accept": "application/json",
             "Connection": "close",
         })

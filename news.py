@@ -1,5 +1,5 @@
 """
-KRYPTONITE AI — NEWS INTELLIGENCE
+KRYPTOMAN AI — NEWS INTELLIGENCE
 Version 5.3.3
 
 Multi-source crypto news collection, article extraction,
@@ -392,7 +392,7 @@ def collectordiagnostics():
 # CONFIGURATION
 # ============================================================
 
-APP_NAME = "KRYPTONITE AI — NEWS INTELLIGENCE"
+APP_NAME = "KRYPTOMAN AI — NEWS INTELLIGENCE"
 # Semantic analysis uses deterministic Python rules.
 
 REQUEST_TIMEOUT = 25
@@ -667,7 +667,7 @@ BASE_DIR = Path(__file__).resolve().parent
 ARCHIVE_PATH = BASE_DIR / "news_archive.jsonl"
 
 USER_AGENT = (
-    "KRYPTONITE-AI-NewsResearch/3.2 "
+    "KRYPTOMAN-AI-NewsResearch/3.2 "
     "(public news research; contact: research-bot)"
 )
 
@@ -878,11 +878,11 @@ def _chunks(values, size):
 
 
 def collect_reddit_posts(active_symbols):
-    """Disabled by KRYPTONITE v3.0 source policy; no authenticated API calls."""
+    """Disabled by KRYPTOMAN v3.0 source policy; no authenticated API calls."""
     return [], "policy_disabled_authenticated_or_paid_api"
 
 def collect_x_posts(active_symbols):
-    """Disabled by KRYPTONITE v3.0 source policy; no authenticated API calls."""
+    """Disabled by KRYPTOMAN v3.0 source policy; no authenticated API calls."""
     return [], "policy_disabled_authenticated_or_paid_api"
 
 def _social_query_batches(active_symbols):
@@ -1210,7 +1210,7 @@ def collect_stackexchange_posts(active_symbols):
 
 
 def collect_discord_posts(active_symbols):
-    """Disabled by KRYPTONITE v3.0 source policy; no authenticated API calls."""
+    """Disabled by KRYPTOMAN v3.0 source policy; no authenticated API calls."""
     return [], "policy_disabled_authenticated_or_paid_api"
 
 def collect_nostr_posts(active_symbols):
@@ -1219,7 +1219,7 @@ def collect_nostr_posts(active_symbols):
 
 
 def collect_youtube_posts(active_symbols):
-    """Disabled by KRYPTONITE v3.0 source policy; no authenticated API calls."""
+    """Disabled by KRYPTOMAN v3.0 source policy; no authenticated API calls."""
     return [], "policy_disabled_authenticated_or_paid_api"
 
 SOCIAL_SOURCE_TTLS = {
@@ -1698,7 +1698,7 @@ def preview_news_retention():
     unique_articles = {}
 
     print("\n" + "=" * 70)
-    print("KRYPTONITE AI — NEWS RETENTION DRY RUN")
+    print("KRYPTOMAN AI — NEWS RETENTION DRY RUN")
     print("READ ONLY — NO RECORDS WILL BE DELETED")
     print("=" * 70)
 
@@ -2482,7 +2482,7 @@ def collect_articles(active_symbols=None):
     # editing Python source. Keep this bounded and deduplicated.
     extra_feeds = [
         normalize_url(item.strip())
-        for item in os.getenv("KRYPTONITE_EXTRA_RSS_FEEDS", "").split(",")
+        for item in os.getenv("KRYPTOMAN_EXTRA_RSS_FEEDS", "").split(",")
         if item.strip()
     ]
     feeds.extend(item for item in extra_feeds if item and item not in feeds)
@@ -5385,7 +5385,7 @@ def save_verified_news_to_memory(records):
     sync_function = getattr(memory_module, "sync_pending", None)
     health = {
         "status": "health_unavailable",
-        "supabase_configured": bool(os.getenv("SUPABASE_DB_URL", "").strip()),
+        "supabase_configured": bool(os.getenv("KRYPTOMAN_KRYPTOMAN_SUPABASE_DB_URL", "").strip()),
         "health_api_available": callable(health_function),
         "sync_api_available": callable(sync_function),
     }
@@ -6031,7 +6031,7 @@ def run_self_tests():
 # ============================================================
 
 """
-KRYPTONITE AI — HTTP COLLECTOR
+KRYPTOMAN AI — HTTP COLLECTOR
 Version: 5.3.3
 
 Python-only. No LLM / Ollama.
@@ -6151,7 +6151,7 @@ MAX_TOTAL_TIMEOUT = 600
 
 STATE_PATH = None
 
-HTTP_USER_AGENT = "KRYPTONITE-AI-NewsCollector/5.3.3"
+HTTP_USER_AGENT = "KRYPTOMAN-AI-NewsCollector/5.3.3"
 
 DEFAULT_HEADERS = {
     "User-Agent": HTTP_USER_AGENT,
@@ -6230,7 +6230,7 @@ REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 # LOGGING
 # ============================================================
 
-logger = logging.getLogger("KRYPTONITE_AI.HTTP_COLLECTOR")
+logger = logging.getLogger("KRYPTOMAN_AI.HTTP_COLLECTOR")
 
 if not logger.handlers:
     handler = logging.StreamHandler()

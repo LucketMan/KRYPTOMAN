@@ -1,4 +1,4 @@
-"""KRYPTONITE AI — public market risk assessment, version 10.0.1.
+"""KRYPTOMAN AI — public market risk assessment, version 10.0.1.
 
 Production RISK is deliberately independent of the user's Bybit account.
 It consumes public market/scenario observations only. It does not request or
@@ -239,7 +239,7 @@ def assess_market_risk(
         "leverage_recommended": False,
         "user_controls_amount_and_leverage": True,
         "disclaimer": (
-            "Оценка только рыночного и сценарного риска. KRYPTONITE не читает аккаунт, "
+            "Оценка только рыночного и сценарного риска. KRYPTOMAN не читает аккаунт, "
             "баланс или кошелёк, не рассчитывает сумму/количество и не выбирает плечо. "
             "Точная ликвидация зависит от выбранных пользователем плеча, режима маржи, "
             "маржи аккаунта, комиссий и других позиций."
