@@ -7012,7 +7012,7 @@ def _memory_sync_once() -> dict[str, Any]:
                 health = candidate
         except Exception as exc:
             return {"status": "HEALTH_ERROR", "error": f"{type(exc).__name__}: {exc}"}
-    if not health.get("supabase_configured", bool((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or os.getenv("SUPABASE_DB_URL") or "").strip())):
+    if not health.get("supabase_configured", bool((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip())):
         return {"status": "LOCAL_ONLY", "attempted": 0, "synced": 0, "failed": 0,
                 "reason": "KRYPTOMAN_SUPABASE_DB_URL not configured"}
     if health.get("psycopg_available") is False:
@@ -7045,7 +7045,7 @@ def _memory_sync_worker() -> None:
 
 def _start_memory_sync_worker() -> dict[str, Any]:
     global _MEMORY_SYNC_THREAD, _MEMORY_SYNC_LAST_REPORT
-    if not (os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or os.getenv("SUPABASE_DB_URL") or "").strip():
+    if not (os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip():
         _MEMORY_SYNC_LAST_REPORT = {
             "status": "LOCAL_ONLY", "reason": "KRYPTOMAN_SUPABASE_DB_URL not configured",
             "local_memory_available": True,
