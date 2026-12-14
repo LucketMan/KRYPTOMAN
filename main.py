@@ -1075,11 +1075,11 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
                                       current_price_move_pct: Optional[float] = None,
                                       current_price: Optional[float] = None,
                                       threat_confirmed: bool = False) -> dict:
-    """Track peak R and net-price PnL; warn before a material profit giveback.
+    """Track peak favorable price, peak R and net-price PnL.
 
-    Percent thresholds adapt to the original stop distance, with conservative
-    bounds. Net PnL already includes estimated round-trip fees/slippage.
-    This is an alert only: no stop modification or order execution.
+    A giveback alert requires a favorable move of about +2%, positive current
+    net PnL, a material retracement and an independently detected technical
+    threat. It is advisory only; no stop modification or order execution.
     """
     if not isinstance(position, dict):
         return {"warning": False, "peak_r": None, "current_r": current_r, "giveback_r": None}
@@ -1422,6 +1422,8 @@ def _position_monitor_once() -> None:
                             "pnl_percent": live.get("unrealized_pnl_pct"),
                             "r_multiple": live.get("r_multiple"),
                             "peak_r_multiple": live.get("peak_r_multiple"),
+                            "peak_favorable_price": live.get("peak_favorable_price"),
+                            "peak_price_move_pct": (live.get("profit_protection") or {}).get("peak_price_move_pct") if isinstance(live.get("profit_protection"), dict) else None,
                             "profit_giveback_r": (live.get("profit_protection") or {}).get("giveback_r") if isinstance(live.get("profit_protection"), dict) else None,
                             "peak_net_pnl_pct": (live.get("profit_protection") or {}).get("peak_net_pnl_pct") if isinstance(live.get("profit_protection"), dict) else None,
                             "giveback_net_pct": (live.get("profit_protection") or {}).get("giveback_net_pct") if isinstance(live.get("profit_protection"), dict) else None,
