@@ -1634,7 +1634,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
             "support_levels": [99.5, 99.2, 98.0],
-            "resistance_levels": [100.5, 101.0, 102.0, 103.0],
+            "resistance_levels": [100.5, 101.0, 102.0, 103.0, 104.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         scenario = main.calculate_profitability_scenario(report)
@@ -1645,7 +1645,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
     def test_structural_stop_is_mirrored_for_short(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "SHORT BIAS",
-            "support_levels": [99.5, 99.0, 98.0],
+            "support_levels": [99.5, 99.0, 98.0, 97.0, 96.0, 95.0],
             "resistance_levels": [100.5, 100.8, 102.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
@@ -1658,7 +1658,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
             "support_levels": [99.5, 99.2, 98.0],
-            "resistance_levels": [100.1, 100.2, 100.3, 101.5, 102.0, 103.0],
+            "resistance_levels": [100.1, 100.2, 100.3, 101.5, 102.0, 103.0, 104.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         scenario = main.calculate_profitability_scenario(report)
@@ -1676,7 +1676,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
     def test_short_targets_apply_same_minimum_price_move_floors(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "SHORT BIAS",
-            "support_levels": [99.9, 99.8, 99.7, 98.5, 98.0, 97.0],
+            "support_levels": [99.9, 99.8, 99.7, 98.5, 98.0, 97.0, 96.0],
             "resistance_levels": [100.5, 100.8, 102.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
