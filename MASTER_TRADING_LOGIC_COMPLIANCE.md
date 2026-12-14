@@ -40,7 +40,7 @@ All conditions must pass; otherwise return NO TRADE:
 Opposing CHoCH on any of 30m, 1h, 2h or 4h blocks a new scenario. Opposing CHoCH on both 5m and 15m also blocks it. A 1m or 1d CHoCH is context only.
 
 ## 5. Entry, stop and targets
-Entry must be justified by confirmed Support/Resistance or Fibonacci structure; no price-only/ATR placeholder entry. SL uses structural invalidation, swing structure, ATR/noise buffer and liquidity context. TP1/TP2/TP3 must be real opposing structural objectives (S/R, swing pivots or Fibonacci extensions), not synthetic ATR/R-multiple targets.
+Entry must be justified by confirmed Support/Resistance or Fibonacci structure; no price-only/ATR placeholder entry. SL uses structural invalidation, swing structure, ATR/noise buffer and liquidity context. If no confirmed structural invalidation pivot exists, reject the setup; ATR may only add a buffer, never act as a standalone stop. TP1/TP2/TP3 must be real opposing structural objectives (S/R, swing pivots or Fibonacci extensions), not synthetic ATR/R-multiple targets.
 
 Minimum underlying-price travel after conservative tick rounding: TP1 0.30%, TP2 0.50%, TP3 1.00%. These are floors, not fabricated target prices. Include taker fees, slippage and the current funding rate. If funding is unavailable/invalid, structural entry is missing, any target is missing, or net TP2 R/R is below 1.50, reject the setup.
 

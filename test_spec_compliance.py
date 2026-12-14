@@ -1707,6 +1707,17 @@ class MicrostructureIntegrationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             main.get_recent_public_trades("BTC/USDT")
 
+    def test_scenario_rejects_atr_only_stop_without_structural_invalidation(self):
+        report = {
+            "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
+            "support_levels": [99.5],
+            "resistance_levels": [101.0, 102.0, 103.0, 104.0, 105.0],
+            "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
+        }
+        scenario = main.calculate_profitability_scenario(report)
+        self.assertFalse(scenario["scenario_created"])
+        self.assertTrue(any("ATR-only Stop Loss запрещён" in reason for reason in scenario["reasons"]))
+
     def test_structural_stop_tightens_beyond_nearby_pivot(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",

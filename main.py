@@ -4878,14 +4878,25 @@ def calculate_profitability_scenario(report: dict) -> dict:
     if isinstance(stop_swing_values, (list, tuple)):
         stop_source_levels.extend(stop_swing_values)
     stop_source_levels.extend(mtf_structural.get(stop_swing_key, []) or [])
-    stop_level = _nearest_level([float(level) for level in stop_source_levels if valid_number(level) and level > 0], entry, side)
-    stop_distance = atr * STOP_LOSS_ATR_MULTIPLIER
-    if stop_level is not None:
-        candidate_distance = abs(entry - stop_level)
-        if 0 < candidate_distance <= 2.0 * atr:
-            structural_stop_distance = candidate_distance + max(0.15 * atr, entry * 0.00015)
-            minimum_stop_distance = max(0.35 * atr, entry * 0.0003)
-            stop_distance = max(minimum_stop_distance, structural_stop_distance)
+    stop_level = _nearest_level(
+        [float(level) for level in stop_source_levels if valid_number(level) and level > 0],
+        entry, side,
+    )
+    if stop_level is None:
+        result["reasons"].append(
+            "Нет подтверждённого структурного уровня инвалидации ниже/выше Entry; "
+            "ATR-only Stop Loss запрещён"
+        )
+        return result
+    candidate_distance = abs(entry - stop_level)
+    if candidate_distance <= 0:
+        result["reasons"].append("Структурный Stop Loss совпадает с Entry; сценарий отклонён")
+        return result
+    # The stop is anchored to the actual invalidation pivot. ATR only adds a
+    # volatility/noise buffer; it never replaces missing or distant structure.
+    structural_stop_distance = candidate_distance + max(0.15 * atr, entry * 0.00015)
+    minimum_stop_distance = max(0.35 * atr, entry * 0.0003)
+    stop_distance = max(minimum_stop_distance, structural_stop_distance)
     stop = entry - stop_distance if is_long else entry + stop_distance
     # Profit targets must be real opposing structural levels, not arbitrary
     # ATR/R multiples. Combine confirmed S/R pivots, confirmed swing pivots,
