@@ -26,5 +26,5 @@ jobs:
 
       - name: Verify Supabase connection and schema
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          KRYPTOMAN_SUPABASE_DB_URL: ${{ secrets.KRYPTOMAN_SUPABASE_DB_URL }}
         run: python tools/check_supabase.py
