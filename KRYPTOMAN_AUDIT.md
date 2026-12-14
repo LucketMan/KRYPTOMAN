@@ -20,7 +20,7 @@ Reviewed the tracked source tree on `kryptoman/adaptation`: MAIN, Telegram, memo
 
 The latest Codespaces apply attempt copied the tracked project files, compiled the Python sources and passed the offline regression tests. The latest live Telegram identity step also passed.
 
-The latest Supabase checks did NOT reach the database. The configured hostname resolved to an IPv6 address, while the runner reported `Network is unreachable` on port 5432. This is a network/endpoint compatibility failure; it does not prove that the database password is wrong, and it does not verify that the migration has been applied.
+The latest Supabase retry reached the Session Pooler over IPv4 (`18.135.253.94:5432`), so the IPv4 routing issue is resolved. PostgreSQL then rejected authentication with `password authentication failed for user "postgres"`. This proves the configured URI reached the database endpoint, but its effective username/password combination was rejected. The schema was not inspected and the migration is not yet verified. The error identifies the effective username as `postgres`; compare the URI username character-for-character with the Session Pooler username displayed by Supabase (the project-specific pooler username may include the project reference).
 
 ## Agreed manual position-confirmation workflow
 
@@ -28,7 +28,7 @@ The current Telegram behavior is correct and matches the user's requirement: the
 
 ## Remaining deployment gates
 
-1. Replace the repository secret `KRYPTOMAN_SUPABASE_DB_URL` with the KRYPTOMAN project's IPv4-compatible **Session Pooler** connection URI from Supabase Connect. Preserve the username, port and database name exactly as displayed by Supabase; URL-encode special characters in the database password.
+1. Correct the repository secret `KRYPTOMAN_SUPABASE_DB_URL`: the current attempt reaches IPv4 Session Pooler but authentication fails for effective user `postgres`. Copy the complete Session Pooler URI again and preserve its exact project-specific username, host, port and database name; URL-encode special characters in the database password.
 2. Run the read-only checker again. A successful connection alone is insufficient: it must confirm both required tables and columns.
 3. Apply `supabase/migrations/0001_kryptoman_memory.sql` in the dedicated KRYPTOMAN Supabase SQL Editor if the checker reports missing tables/columns.
 4. Add the same dedicated Telegram and Supabase values to **Codespaces Secrets** (or a private, ignored local `.env`) before running `python main.py` interactively in the Codespace. GitHub repository Actions secrets are injected into workflow jobs; they are not automatically exported into an interactive terminal.
