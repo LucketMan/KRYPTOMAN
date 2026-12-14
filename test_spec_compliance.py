@@ -1238,6 +1238,23 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertIn("Directional Confluence:", short_message)
         self.assertIn("TF: 1m:SHORT 5m:SHORT 15m:SHORT 30m:SHORT 1h:SHORT 2h:SHORT 4h:SHORT 1d:SHORT", short_message)
 
+    def test_watch_signal_button_reveals_actual_fill_confirmation(self):
+        update = {"callback_query": {
+            "id": "CALLBACK-1", "from": {"id": 123},
+            "message": {"chat": {"id": "123", "type": "private"},
+                        "message_id": 77, "text": "BTCUSDT — CONFIRMED SETUP\\nScenario ID: SCENARIO123"},
+            "data": "kryptoman:watch:SCENARIO123",
+        }}
+        with patch.object(telegram, "_authorized_sender", return_value=True), \\
+             patch.object(telegram, "_api", return_value={}) as api_call, \\
+             patch.object(telegram, "_answer_callback"):
+            self.assertTrue(telegram._handle_update(update))
+        self.assertEqual(api_call.call_args.args[0], "editMessageReplyMarkup")
+        markup = telegram.json.loads(api_call.call_args.args[1]["reply_markup"])
+        button = markup["inline_keyboard"][0][0]
+        self.assertEqual(button["text"], "ОТКРЫЛ СДЕЛКУ")
+        self.assertEqual(button["callback_data"], "kryptoman:enter:SCENARIO123")
+
     def test_profit_protection_waits_for_two_percent_price_move_and_warns_near_one_and_half(self):
         position = {}
         first = main._update_profit_protection_state(position, 1.0, -0.10, 1.0, None, 2.0)
