@@ -13,8 +13,12 @@ Reviewed the tracked source tree on `kryptoman/adaptation`: MAIN, Telegram, memo
 - The live GitHub Actions identity check now PASSES: bot username `KRYPTOMAN_AI_bot`, private chat type, chat ID and bot ID were verified. Secret values were masked and not exposed in logs.
 - Memory uses local SQLite as its durable source and synchronizes queued records to `public.knowledge_memory` and `public.market_observations`. The migration defines the columns used by the remote insert/update statements.
 - Supabase uses only `KRYPTOMAN_SUPABASE_DB_URL`; there is no generic or legacy database URL fallback.
-- Optional blockchain autostart is disabled by default. Order book, news, derivatives, blockchain and whale context are supporting evidence, not independent signal generators.
+- Optional blockchain autostart is disabled by default. Order Book is now disabled in MAIN by user choice; no Order Book WebSocket is started and no book data is consumed. News, derivatives, blockchain and whale context remain supporting context.
 - No private Bybit account access or exchange order execution is part of the design.
+
+## Order Book configuration
+
+The active MAIN scan no longer starts the Order Book WebSocket engine. It supplies an explicitly unavailable/disabled report to downstream decision code, so Order Book cannot affect signal direction, quality gates or monitoring. The module remains in the repository only for isolated tests/maintenance; it is not separately installed or run.
 
 ## Automated checks
 
