@@ -6210,7 +6210,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                 "last_closed_candle_timestamp": item.get("last_closed_candle_timestamp"),
                 "directional_votes": (item.get("decisions_report") or {}).get("directional_votes"),
             }
-        directional_frames = [timeframe_label_from_minutes(tf) for tf in (5, 15, 30, 60, 120)
+        directional_frames = [timeframe_label_from_minutes(tf) for tf in (5, 15, 30, 60, 120, 240)
                                if timeframe_label_from_minutes(tf) in frame_details]
         directional = [frame_details[name]["direction"] for name in directional_frames
                         if frame_details[name]["direction"] in ("LONG BIAS", "SHORT BIAS")]
