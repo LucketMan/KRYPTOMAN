@@ -852,6 +852,11 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
 
     collected: dict[str, dict] = {}
     failures: dict[str, str] = {}
+    try:
+        trade_flow_snapshot = get_recent_public_trades(symbol)
+    except Exception as flow_exc:
+        trade_flow_snapshot = {"symbol": symbol, "trades": [], "server_time_ms": int(time.time() * 1000),
+                               "error": f"{type(flow_exc).__name__}: {flow_exc}"}
     with ThreadPoolExecutor(max_workers=min(SCAN_CANDLE_WORKERS, len(ANALYSIS_TIMEFRAMES)),
                             thread_name_prefix=f"KRYPTOMAN-POSITION-{symbol}") as pool:
         futures = {tf: pool.submit(get_candles, symbol, tf) for tf in ANALYSIS_TIMEFRAMES}
@@ -866,6 +871,11 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
                         or getattr(validation, "ready_for_analysis", None) is not True):
                     raise RuntimeError("stale/invalid candle data")
                 technical = analyze_market(candles, symbol, tf)
+                technical["microstructure"] = microstructure_component.analyze_microstructure(
+                    candles, trade_flow_snapshot.get("trades", []) if tf == "5" else [],
+                    now_ms=trade_flow_snapshot.get("server_time_ms"),
+                )
+                technical["microstructure"]["trade_flow"]["collector_error"] = trade_flow_snapshot.get("error")
                 technical["last_closed_candle_timestamp"] = candles[-1].get("timestamp") if candles else None
                 # Position monitoring must use the same five-family DECISIONS
                 # engine as the scanner. Do not revive the legacy raw +
@@ -924,11 +934,30 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
           (side == "SHORT" and safe_float(item.get("ema20")) > safe_float(item.get("ema50")))))
         for item in primary_lower.values()
     )
-    evidence_families = sum((momentum_opposite, supertrend_opposite, ema_opposite))
+    five_minute = collected.get("5") if isinstance(collected.get("5"), dict) else {}
+    five_minute_micro = five_minute.get("microstructure") if isinstance(five_minute.get("microstructure"), dict) else {}
+    trade_flow = five_minute_micro.get("trade_flow") if isinstance(five_minute_micro.get("trade_flow"), dict) else {}
+    flow_delta = safe_float(trade_flow.get("volume_delta_pct")) if trade_flow.get("status") == "READY" else None
+    flow_direction = str(trade_flow.get("direction") or "NEUTRAL").upper() if trade_flow.get("status") == "READY" else "UNAVAILABLE"
+    flow_opposite = (flow_direction == ("SHORT" if side == "LONG" else "LONG")
+                     and flow_delta is not None and abs(flow_delta) >= 0.10)
+    opposite_choch_event = "CHOCH_BEARISH" if side == "LONG" else "CHOCH_BULLISH"
+    opposite_choch_frames = [
+        tf for tf in ("5", "15", "30", "60", "120", "240")
+        if isinstance(collected.get(tf), dict)
+        and str((collected[tf].get("market_structure") or {}).get("event") or "").upper() == opposite_choch_event
+    ]
+    structure_opposite = bool(opposite_choch_frames)
+    evidence_families = sum((momentum_opposite, supertrend_opposite, ema_opposite,
+                             flow_opposite, structure_opposite))
     primary_coverage = len(primary_lower)
-    early_warning = (primary_coverage == 2 and opposite_lower >= 1 and evidence_families >= 1) or timing_opposite
-    developing_warning = (primary_coverage == 2 and opposite_lower >= 1 and evidence_families >= 1
-                          and (opposite_lower >= 2 or evidence_families >= 2))
+    early_warning = ((primary_coverage == 2 and opposite_lower >= 1 and evidence_families >= 1)
+                     or timing_opposite or flow_opposite or structure_opposite)
+    developing_warning = (
+        (primary_coverage == 2 and opposite_lower >= 1 and evidence_families >= 1
+         and (opposite_lower >= 2 or evidence_families >= 2))
+        or (flow_opposite and structure_opposite)
+    )
     candle_snapshot = {tf: (collected.get(tf, {}).get("last_closed_candle_timestamp")) for tf in ("1", "5", "15")}
     snapshot_key = "|".join(f"{tf}:{candle_snapshot.get(tf) or 'NA'}" for tf in ("1", "5", "15"))
     early_evidence = []
@@ -942,6 +971,11 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
     if momentum_opposite: early_evidence.append("RSI/MACD направлены против позиции")
     if supertrend_opposite: early_evidence.append("Supertrend против позиции")
     if ema_opposite: early_evidence.append("EMA20/EMA50 против позиции")
+    if flow_opposite:
+        early_evidence.append(f"агрессивный поток сделок направлен против позиции (volume delta {flow_delta * 100.0:+.1f}%)")
+    if structure_opposite:
+        structure_frames_text = ", ".join(timeframe_label(tf) for tf in opposite_choch_frames)
+        early_evidence.append(f"обнаружен противоположный CHoCH на {structure_frames_text}")
     if not shared_mtf.get("complete"):
         state = "DATA_UNAVAILABLE"
     elif shared_mtf.get("direction") == ("SHORT" if side == "LONG" else "LONG"):
@@ -950,7 +984,6 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
         state = "THESIS_INTACT"
     else:
         state = "MARKET_UNCLEAR"
-    five_minute = collected.get("5") if isinstance(collected.get("5"), dict) else {}
     atr5m_ratio = safe_float(five_minute.get("atr_pct"))
     atr5m_pct = atr5m_ratio * 100.0 if atr5m_ratio is not None and atr5m_ratio > 0 else None
     five_minute_structure = five_minute.get("market_structure") if isinstance(five_minute.get("market_structure"), dict) else {}
@@ -961,6 +994,12 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
         "atr_pct_5m": atr5m_pct,
         "market_structure_5m_event": market_structure_5m_event,
         "volume_ratio_5m": volume_ratio_5m,
+        "trade_flow_status_5m": trade_flow.get("status", "UNAVAILABLE"),
+        "trade_flow_direction_5m": flow_direction,
+        "trade_flow_delta_pct_5m": flow_delta,
+        "opposite_flow_5m": flow_opposite,
+        "opposite_choch_frames": opposite_choch_frames,
+        "profit_protection_threat": bool(early_warning or developing_warning or structure_opposite or flow_opposite),
         "required_coverage": sum(1 for tf in collected if tf in {"5", "15", "30"}),
         "expected_timeframes": len(_MTF_REQUIRED_TIMEFRAMES),
         "configured_timeframes": len(ANALYSIS_TIMEFRAMES),
@@ -1032,7 +1071,8 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
                                       current_net_pct: Optional[float] = None,
                                       initial_risk_pct: Optional[float] = None,
                                       atr_pct_5m: Optional[float] = None,
-                                      current_price_move_pct: Optional[float] = None) -> dict:
+                                      current_price_move_pct: Optional[float] = None,
+                                      threat_confirmed: bool = False) -> dict:
     """Track peak R and net-price PnL; warn before a material profit giveback.
 
     Percent thresholds adapt to the original stop distance, with conservative
@@ -1084,7 +1124,8 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
         percent_eligible = (price_peak is not None
                             and price_peak >= activation_pct
                             and net_peak > 0.0
-                            and net_giveback >= giveback_threshold_pct)
+                            and net_giveback >= giveback_threshold_pct
+                            and threat_confirmed is True)
 
     bucket = int(price_peak / 0.25) if price_peak is not None and price_peak > 0 else (
         int(peak / PROFIT_PROTECTION_PEAK_BUCKET_R) if peak is not None and peak > 0 else 0)
@@ -1103,7 +1144,9 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
             "activation_threshold_pct": activation_pct,
             "giveback_threshold_pct": giveback_threshold_pct,
             "atr_pct_5m": atr_pct_5m,
-            "percent_triggered": percent_eligible, "peak_bucket": bucket}
+            "percent_triggered": percent_eligible,
+            "threat_confirmed": threat_confirmed is True,
+            "peak_bucket": bucket}
 
 
 
@@ -1242,7 +1285,8 @@ def _position_monitor_once() -> None:
                     profit_protection = _update_profit_protection_state(
                         live, live.get("r_multiple"), live.get("unrealized_pnl_pct"),
                         live.get("initial_risk_pct"), technical_assessment.get("atr_pct_5m"),
-                        live.get("unrealized_pnl_pct_gross")
+                        live.get("unrealized_pnl_pct_gross"),
+                        threat_confirmed=technical_assessment.get("profit_protection_threat") is True,
                     )
                     live["profit_protection"] = profit_protection
                     profit_milestone = _update_profit_milestone_state(live, live.get("r_multiple"))
@@ -5943,20 +5987,20 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     checks["R giveback alone never warns while current net PnL is negative"] = (not first_profit["warning"] and not giveback["warning"] and not repeated_giveback["warning"])
     positive_profit = {"peak_r_multiple": None}
     positive_first = _update_profit_protection_state(positive_profit, 1.0, 1.79, 1.0, None, 2.00)
-    positive_giveback = _update_profit_protection_state(positive_profit, 0.75, 1.29, 1.0, None, 1.50)
+    positive_giveback = _update_profit_protection_state(positive_profit, 0.75, 1.29, 1.0, None, 1.50, threat_confirmed=True)
     checks["profit protection waits for +2% price move then warns near +1.5% retained move"] = (
         not positive_first["warning"] and positive_giveback["warning"]
     )
     adaptive_profit = {"peak_net_pnl_pct": None, "last_profit_giveback_alert_bucket": None}
     adaptive_first = _update_profit_protection_state(adaptive_profit, None, 1.79, 1.0, None, 2.00)
-    adaptive_giveback = _update_profit_protection_state(adaptive_profit, None, 1.29, 1.0, None, 1.50)
+    adaptive_giveback = _update_profit_protection_state(adaptive_profit, None, 1.29, 1.0, None, 1.50, threat_confirmed=True)
     checks["net-profit protection activates on a 2% price move and warns near +1.5% retained move"] = (
         not adaptive_first["warning"] and adaptive_giveback["warning"]
         and adaptive_giveback["peak_net_pnl_pct"] == 1.79
         and adaptive_giveback["peak_price_move_pct"] == 2.0
         and adaptive_giveback["giveback_net_pct"] >= adaptive_giveback["giveback_threshold_pct"]
     )
-    adaptive_repeat = _update_profit_protection_state(adaptive_profit, None, 1.50, 1.0)
+    adaptive_repeat = _update_profit_protection_state(adaptive_profit, None, 1.50, 1.0, threat_confirmed=True)
     checks["adaptive profit warning is deduplicated within the same peak bucket"] = not adaptive_repeat["warning"]
     milestone_position = {"last_profit_milestone_bucket": 0}
     milestone_first = _update_profit_milestone_state(milestone_position, 0.55)
