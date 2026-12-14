@@ -1060,7 +1060,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(assessment["volume_ratio_5m"], 3.4)
         self.assertEqual(assessment["trade_flow_direction_5m"], "SHORT")
         self.assertTrue(assessment["opposite_flow_5m"])
-        self.assertIn(5, assessment["opposite_choch_frames"])
+        self.assertIn("5", assessment["opposite_choch_frames"])
         self.assertTrue(assessment["profit_protection_threat"])
 
     def test_emergency_monitor_passes_cached_5m_metrics_and_live_depth(self):
