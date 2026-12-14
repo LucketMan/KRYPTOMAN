@@ -16,7 +16,7 @@ Features:
 - No LLM/Ollama dependency and no trading/order functionality.
 
 Environment:
-    KRYPTOMAN_KRYPTOMAN_SUPABASE_DB_URL  PostgreSQL/Supabase connection string (optional)
+    KRYPTOMAN_SUPABASE_DB_URL  PostgreSQL/Supabase connection string (optional)
     KRYPTOMAN_MEMORY_DIR  optional local data directory
     KRYPTOMAN_MEMORY_DB   optional full SQLite database path
     KRYPTOMAN_MEMORY_SYNC_ON_WRITE=1|0 (default 1)
@@ -171,7 +171,7 @@ _MEMORY_DIR = Path(
 _DB_PATH = Path(
     os.getenv(
         "KRYPTOMAN_MEMORY_DB",
-        str(_MEMORY_DIR / "memory.sqlite3"),
+        str(_MEMORY_DIR / "kryptoman_memory.sqlite3"),
     )
 ).expanduser()
 _PROCESS_SYNC_LOCK_PATH = Path(str(_DB_PATH) + ".sync.lock")
@@ -370,16 +370,16 @@ def get_connection():
     Raises a clear error if Supabase or psycopg is unavailable.
     Local storage does not depend on this function.
     """
-    database_url = os.getenv("KRYPTOMAN_KRYPTOMAN_SUPABASE_DB_URL")
+    database_url = os.getenv("KRYPTOMAN_SUPABASE_DB_URL")
     if not database_url:
-        raise RuntimeError("KRYPTOMAN_KRYPTOMAN_SUPABASE_DB_URL is not configured")
+        raise RuntimeError("KRYPTOMAN_SUPABASE_DB_URL is not configured")
     if psycopg is None:
         raise RuntimeError("psycopg is not installed; local memory is still available")
     return psycopg.connect(database_url, connect_timeout=10)
 
 
 def _remote_available() -> bool:
-    return bool((os.getenv("KRYPTOMAN_KRYPTOMAN_SUPABASE_DB_URL") or "").strip()) and psycopg is not None
+    return bool((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip()) and psycopg is not None
 
 
 def _log_event(connection: sqlite3.Connection, action: str, details: Dict[str, Any]) -> None:
@@ -439,7 +439,7 @@ def _queue_sync(
     # No remote endpoint configured means there is nothing to synchronize.
     # If a URL is configured but the service/driver is temporarily unavailable,
     # keep the durable queue for later recovery.
-    if not (os.getenv("KRYPTOMAN_KRYPTOMAN_SUPABASE_DB_URL") or "").strip():
+    if not (os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip():
         return
     queue_cap = _env_int("KRYPTOMAN_MEMORY_MAX_SYNC_QUEUE", DEFAULT_MAX_SYNC_QUEUE_RECORDS)
     existing = connection.execute(
@@ -1710,7 +1710,7 @@ def memory_health() -> Dict[str, Any]:
         "module_version": MODULE_VERSION,
         "local_database": str(_DB_PATH),
         "local_database_bytes": db_bytes,
-        "supabase_configured": bool((os.getenv("KRYPTOMAN_KRYPTOMAN_SUPABASE_DB_URL") or "").strip()),
+        "supabase_configured": bool((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip()),
         "psycopg_available": psycopg is not None,
         "sync_on_write": _SYNC_ON_WRITE,
         "active_knowledge": knowledge,
@@ -1943,7 +1943,7 @@ def _purge_expired_local_data(
     counts = {"knowledge_deleted": 0, "observations_deleted": 0,
               "events_deleted": 0, "critical_events_archived": 0, "queue_deleted": 0}
     batch_size = 250
-    remote_configured = bool((os.getenv("KRYPTOMAN_KRYPTOMAN_SUPABASE_DB_URL") or "").strip())
+    remote_configured = bool((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip())
 
     with _local_connection() as connection:
         # Keyset pagination avoids materializing entire archive tables in RAM.
