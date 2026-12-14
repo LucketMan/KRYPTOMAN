@@ -13,6 +13,8 @@ permissions:
 jobs:
   verify-supabase:
     runs-on: ubuntu-latest
+    env:
+      KRYPTOMAN_SUPABASE_DB_URL: ${{ secrets.KRYPTOMAN_SUPABASE_DB_URL }}
     steps:
       - name: Check out KRYPTOMAN
         uses: actions/checkout@v4
@@ -26,6 +28,8 @@ jobs:
         run: python -m pip install "psycopg[binary]>=3.2,<4"
 
       - name: Verify Supabase connection and schema
-        env:
-          KRYPTOMAN_SUPABASE_DB_URL: ${{ secrets.KRYPTOMAN_SUPABASE_DB_URL }}
+        if: ${{ env.KRYPTOMAN_SUPABASE_DB_URL != '' }}
         run: python tools/check_supabase.py
+      - name: Report missing Supabase secret
+        if: ${{ env.KRYPTOMAN_SUPABASE_DB_URL == '' }}
+        run: echo 'SKIPPED: add the KRYPTOMAN_SUPABASE_DB_URL repository secret to enable the live database check.'
