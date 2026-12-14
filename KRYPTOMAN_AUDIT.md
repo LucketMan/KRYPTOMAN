@@ -2,26 +2,34 @@
 
 ## Source reviewed
 
-The Codespaces snapshot was reviewed from the `kryptoman/adaptation` branch. Runtime files include MAIN, Telegram, memory, news, order book, risk, data validation, decisions, models, Fibonacci, microstructure, blockchain and whale tracking, plus regression tests and dependency metadata.
+Reviewed the tracked source tree on `kryptoman/adaptation`: MAIN, Telegram, memory, news, order book, risk, data validation, decisions, models, Fibonacci, microstructure, blockchain, whale tracking, Supabase migration, workflows and regression tests.
 
-## Confirmed integration findings and changes
+## Verified implementation
 
-- MAIN identifies itself as KRYPTOMAN AI and scans up to 10 Bybit USDT linear contracts over eight configured timeframes.
-- Telegram has durable delivery, private-chat validation, command authorization and inline callback handlers. The runtime now accepts only dedicated `KRYPTOMAN_TELEGRAM_*` variables. Generic `TELEGRAM_*` fallbacks were removed to prevent accidental delivery through credentials belonging to the legacy bot.
-- MAIN's dynamic Telegram component alias and NEWS worker label were renamed to KRYPTOMAN-specific identifiers.
-- Memory stores locally in SQLite and synchronizes to the PostgreSQL tables `public.knowledge_memory` and `public.market_observations`.
-- The Supabase runtime and checker now accept only `KRYPTOMAN_SUPABASE_DB_URL`; generic `SUPABASE_DB_URL` fallback was removed to prevent accidental connection to the legacy database.
-- A dedicated Supabase SQL migration was added with the exact columns expected by the memory sync code, fingerprint indexes and row-level security enabled.
-- README, migration instructions, signal policy and compliance documentation were rewritten for KRYPTOMAN.
+- MAIN loads the local KRYPTOMAN components by explicit file path and checks their required APIs before scanning.
+- MAIN is configured for up to 10 Bybit USDT linear contracts and eight timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d.
+- The 1m frame is timing/early-warning only; 1d is context-only. The unified scenario and independent-family confirmation gates are covered by regression tests.
+- Telegram accepts only dedicated `KRYPTOMAN_TELEGRAM_*` environment variables and verifies the configured bot identity and private destination before startup.
+- The live GitHub Actions identity check now PASSES: bot username `KRYPTOMAN_AI_bot`, private chat type, chat ID and bot ID were verified. Secret values were masked and not exposed in logs.
+- Memory uses local SQLite as its durable source and synchronizes queued records to `public.knowledge_memory` and `public.market_observations`. The migration defines the columns used by the remote insert/update statements.
+- Supabase uses only `KRYPTOMAN_SUPABASE_DB_URL`; there is no generic or legacy database URL fallback.
+- Optional blockchain autostart is disabled by default. Order book, news, derivatives, blockchain and whale context are supporting evidence, not independent signal generators.
+- No private Bybit account access or exchange order execution is part of the design.
 
-## Important deployment gates
+## Automated checks
 
-The source snapshot does not contain live Telegram credentials or the private chat ID. Therefore, a successful Telegram delivery to the intended owner cannot be claimed yet.
+The latest Codespaces apply attempt copied the tracked project files, compiled the Python sources and passed the offline regression tests. The latest live Telegram identity step also passed.
 
-The Supabase database schema and live connection cannot be certified from source code alone. Apply the migration in the KRYPTOMAN Supabase SQL Editor and run `python tools/check_supabase.py` with `KRYPTOMAN_SUPABASE_DB_URL` configured.
+The latest Supabase checks did NOT reach the database. The configured hostname resolved to an IPv6 address, while the runner reported `Network is unreachable` on port 5432. This is a network/endpoint compatibility failure; it does not prove that the database password is wrong, and it does not verify that the migration has been applied.
 
-## Cleanup and validation
+## Remaining deployment gates
 
-The Codespaces apply workflow excludes Runner work directories, virtual environments, credentials, local databases and secret files. It also removes a short allow-list of obsolete diagnostic/audit files from the Codespace after copying the tracked KRYPTOMAN source. Runner credentials, local databases, `.env` files and other private runtime data must remain outside Git and must not be deleted as part of source cleanup.
+1. Replace the repository secret `KRYPTOMAN_SUPABASE_DB_URL` with the KRYPTOMAN project's IPv4-compatible **Session Pooler** connection URI from Supabase Connect. Preserve the username, port and database name exactly as displayed by Supabase; URL-encode special characters in the database password.
+2. Run the read-only checker again. A successful connection alone is insufficient: it must confirm both required tables and columns.
+3. Apply `supabase/migrations/0001_kryptoman_memory.sql` in the dedicated KRYPTOMAN Supabase SQL Editor if the checker reports missing tables/columns.
+4. Add the same dedicated Telegram and Supabase values to **Codespaces Secrets** (or a private, ignored local `.env`) before running `python main.py` interactively in the Codespace. GitHub repository Actions secrets are injected into workflow jobs; they are not automatically exported into an interactive terminal.
+5. Start MAIN only after Telegram identity verification and runtime configuration checks pass. Begin with observation/testing; no automated exchange execution is enabled.
 
-An offline CI workflow now compiles Python files and runs pytest on the adaptation branch: 198 passed and 10 optional Blockchain 26.9 contract tests were skipped in the last fully completed run. The Codespaces apply workflow copied 49 tracked project files into `/workspaces/KRYPTOMAN`; compilation and the offline regression suite passed there. The workflow explicitly reported that Telegram token/chat ID and the dedicated Supabase URL are not configured in the Codespace environment, so live Telegram and Supabase checks remain unverified. Do not start MAIN until those are configured and the Telegram identity check succeeds.
+## Cleanup safety
+
+The Codespaces apply workflow excludes Runner work directories, virtual environments, credentials, local databases and secret files. It removes only an explicit allow-list of obsolete root-level diagnostic files. Preserve Runner credentials, local databases, `.env` and other private runtime data.
