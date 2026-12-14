@@ -24,7 +24,7 @@ It uses public market data only. It does not access private Bybit accounts, plac
 - Opposing CHoCH on 30m/1h/2h/4h individually blocks a new setup; opposing CHoCH on both 5m and 15m also blocks. Missing/stale core data means NO TRADE.
 - Entry must be structural (Support/Resistance or Fibonacci); SL must be justified by structure/ATR/noise; TP1/2/3 must be real structural levels.
 - Minimum price travel: TP1 0.30%, TP2 0.50%, TP3 1.00%. Include fees, slippage and funding; TP2 net R/R >=1.50 after costs and tick rounding. No synthetic targets.
-- Profit protection begins evaluating after roughly +2% favorable price movement and warns on meaningful net giveback. It never closes positions or changes SL automatically.
+- Profit protection evaluates after roughly +2% favorable price movement; meaningful net giveback must coincide with fresh opposing-flow, CHoCH or developing-reversal evidence before an alert. It never closes positions or changes SL automatically.
 - Multiple positions on the same symbol are supported, each with a unique ID and independent monitoring.
 
 ## Telegram workflow
