@@ -1435,7 +1435,7 @@ def _future_watcher_loop() -> None:
         now_mono = time.monotonic()
         with _FUTURES_LOCK:
             snapshot = {qid: list(group) for qid, group in _FUTURES.items() if group}
-            deadlines = {id(f): float(getattr(f, "_krypton_deadline", now_mono + _FUTURE_WAIT_TIMEOUT))
+            deadlines = {id(f): float(getattr(f, "_kryptoman_deadline", now_mono + _FUTURE_WAIT_TIMEOUT))
                          for group in snapshot.values() for f in group}
         if not snapshot:
             continue
@@ -1532,7 +1532,7 @@ def _send_message_async_impl(message: str, *, dedupe_key: Optional[str] = None,
         _FUTURES.setdefault(queue_id, []).append(future)
         deadline = time.monotonic() + _FUTURE_WAIT_TIMEOUT
         _FUTURE_DEADLINES[id(future)] = deadline
-        future._krypton_deadline = deadline
+        future._kryptoman_deadline = deadline
     if not _ensure_future_watcher():
         _take_futures(queue_id)
         _resolve_future_safely(future, {"sent": False, "status": "QUEUED_WATCHER_UNAVAILABLE",
@@ -1826,7 +1826,7 @@ def _signal_confirmation_markup(message: str) -> Optional[dict]:
     scenario_id = match.group(1)
     return {"inline_keyboard": [[{
         "text": "ОТКРЫЛ СДЕЛКУ",
-        "callback_data": f"krypton:enter:{scenario_id}",
+        "callback_data": f"kryptoman:enter:{scenario_id}",
     }]]}
 
 
@@ -1874,7 +1874,7 @@ def send_position_confirmation_button(scenario_id: str, symbol: Optional[str] = 
     identity = " | ".join(value for value in (normalized_symbol, normalized_direction) if value)
     identity_line = f"\nПозиция: {identity}" if identity else ""
     keyboard = {"inline_keyboard": [[{"text": ("ОТКРЫЛ СДЕЛКУ")[:64],
-        "callback_data": f"krypton:enter:{scenario_id}"}]]}
+        "callback_data": f"kryptoman:enter:{scenario_id}"}]]}
     return send_message_async(
         f"Если ты вручную открыл позицию по сценарию {scenario_id}{identity_line}, подтверди вход:",
         dedupe_key=f"position-confirm-button:{scenario_id}", priority=84,
@@ -2144,7 +2144,7 @@ def send_position_event(event_type: str, payload: dict, *, dedupe_key: Optional[
     if kind != "POSITION_CLOSED" and re.fullmatch(r"POS-[A-Za-z0-9_-]{1,36}", position_id):
         reply_markup = {"inline_keyboard": [[{
             "text": "🔴 ЗАВЕРШИТЬ ОТСЛЕЖИВАНИЕ",
-            "callback_data": f"krypton:monitor_stop:{position_id}",
+            "callback_data": f"kryptoman:monitor_stop:{position_id}",
         }]]}
     if asynchronous:
         return send_message_async(message, dedupe_key=key, priority=_POSITION_EVENT_PRIORITY[kind], reply_markup=reply_markup)
@@ -2473,7 +2473,7 @@ def _handle_update(update: dict, *, poll_owner: Optional[str] = None,
         if not _authorized_sender(chat_id, sender, chat):
             _answer_callback(callback_id, "Нет доступа")
             return True
-        watch_match = re.fullmatch(r"krypton:watch:([A-Za-z0-9_-]{1,48})", data)
+        watch_match = re.fullmatch(r"kryptoman:watch:([A-Za-z0-9_-]{1,48})", data)
         if watch_match:
             scenario_id = watch_match.group(1)
             _answer_callback(callback_id, "Сценарий уже находится под наблюдением")
@@ -2482,7 +2482,7 @@ def _handle_update(update: dict, *, poll_owner: Optional[str] = None,
                 f"🔎 СИГНАЛ ОТСЛЕЖИВАЕТСЯ\nScenario ID: {scenario_id}\nБот продолжит присылать обновления сценария. Это не подтверждает открытие сделки.",
                 dedupe_key=f"scenario-watch-ack:{scenario_id}:{user_id}", **reply_fence)
             return _reply_is_durably_accepted(result)
-        stop_match = re.fullmatch(r"krypton:monitor_stop:(POS-[A-Za-z0-9_-]{1,36})", data)
+        stop_match = re.fullmatch(r"kryptoman:monitor_stop:(POS-[A-Za-z0-9_-]{1,36})", data)
         if stop_match:
             if _POSITION_MONITOR_STOP_HANDLER is None:
                 _answer_callback(callback_id, "Остановка мониторинга временно недоступна")
@@ -2516,8 +2516,8 @@ def _handle_update(update: dict, *, poll_owner: Optional[str] = None,
                 _answer_callback(callback_id, f"Не удалось остановить: {type(stop_exc).__name__}")
                 print(f"TELEGRAM position-monitor stop warning: {type(stop_exc).__name__}: {stop_exc}")
                 return True
-        match = re.fullmatch(r"krypton:enter:([A-Za-z0-9_-]{1,48})", data)
-        resume_match = re.fullmatch(r"krypton:monitor_resume:(POS-[A-Za-z0-9_-]{1,36})", data)
+        match = re.fullmatch(r"kryptoman:enter:([A-Za-z0-9_-]{1,48})", data)
+        resume_match = re.fullmatch(r"kryptoman:monitor_resume:(POS-[A-Za-z0-9_-]{1,36})", data)
         if resume_match:
             if _POSITION_MONITOR_RESUME_HANDLER is None:
                 _answer_callback(callback_id, "Возобновление мониторинга временно недоступно")
@@ -2540,7 +2540,7 @@ def _handle_update(update: dict, *, poll_owner: Optional[str] = None,
                             "text": updated_text,
                             "reply_markup": json.dumps({"inline_keyboard": [[{
                                 "text": "🔴 ЗАВЕРШИТЬ ОТСЛЕЖИВАНИЕ",
-                                "callback_data": f"krypton:monitor_stop:{position_id}",
+                                "callback_data": f"kryptoman:monitor_stop:{position_id}",
                             }]]}, ensure_ascii=False, separators=(",", ":"))})
                         edited = True
                     except Exception as edit_exc:
@@ -3056,7 +3056,7 @@ def self_test() -> dict:
         _SELFTEST_OWNER_THREAD = threading.get_ident()
     old = (_TOKEN, _CHAT_ID, _DB_PATH, _MAX_RETRIES, _ALLOWED_USER_IDS)
     try:
-        fd, test_db_name = tempfile.mkstemp(prefix="krypton_telegram_selftest_", suffix=".sqlite3")
+        fd, test_db_name = tempfile.mkstemp(prefix="kryptoman_telegram_selftest_", suffix=".sqlite3")
         os.close(fd)
     except BaseException:
         with _LOCK:
@@ -3839,7 +3839,7 @@ def self_test() -> dict:
             globals()["send_message_async"] = original_position_send_async
         position_controls_ok = len(position_button_calls) == 2 and all(
             (((call.get("reply_markup") or {}).get("inline_keyboard") or [[{}]])[0][0].get("callback_data")
-             == "krypton:monitor_stop:POS-selftest-position")
+             == "kryptoman:monitor_stop:POS-selftest-position")
             and "🔴" in call.get("message", "")
             and "ЗАВЕРШИТЬ ОТСЛЕЖИВАНИЕ" in (((call.get("reply_markup") or {}).get("inline_keyboard") or [[{}]])[0][0].get("text", ""))
             for call in position_button_calls)
@@ -4038,7 +4038,7 @@ def self_test() -> dict:
             attached = priority_calls[-1].get("reply_markup") if priority_calls else None
             keyboard_rows = (attached or {}).get("inline_keyboard") or []
             entry_button = keyboard_rows[0][0] if len(keyboard_rows) == 1 and keyboard_rows[0] else {}
-            if (entry_button.get("callback_data") == "krypton:enter:stable-test"
+            if (entry_button.get("callback_data") == "kryptoman:enter:stable-test"
                     and "Scenario ID: stable-test" in priority_calls[-1].get("message", "")):
                 passed.append("approved signal and its single manual-entry button are one Telegram queue item")
             else:
@@ -4060,7 +4060,7 @@ def self_test() -> dict:
             failed.append("actual entry price parser accepts decimal comma and rejects ambiguous input")
         # Inline keyboards use the same durable SQLite queue; verify the JSON
         # survives enqueue and that its identity participates in deduplication.
-        keyboard = {"inline_keyboard": [[{"text": "ОТКРЫЛ СДЕЛКУ", "callback_data": "krypton:enter:SELFTEST"}]]}
+        keyboard = {"inline_keyboard": [[{"text": "ОТКРЫЛ СДЕЛКУ", "callback_data": "kryptoman:enter:SELFTEST"}]]}
         keyboard_queued = _queue_put("confirmation prompt", "confirmation-keyboard-selftest",
                                       priority=84, reply_markup=keyboard)
         conn = _db()
