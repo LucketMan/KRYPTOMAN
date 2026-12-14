@@ -1,4 +1,4 @@
-# KRYPTONITE AI 3.2.36 — specification compliance matrix
+# KRYPTOMAN AI 3.2.36 — specification compliance matrix
 
 | Requirement | Status | Notes |
 |---|---|---|
