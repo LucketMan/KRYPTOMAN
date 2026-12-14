@@ -1,0 +1,95 @@
+CAPTURE_UTC=2026-12-13T22:55:23Z
+WORKSPACE=/workspaces/kryptonite-ai
+MAIN_PROCESS:
+ 337060       20:01 python main.py
+GIT_HEAD:
+4c067b2cdfb1ec292c48378d47522d7161d91a23
+GIT_STATUS:
+AD AUDIT_STATUS.md
+AD BLOCKCHAIN_LIVE_DIAGNOSTIC.txt
+AD CODESPACES_PLACEMENT_PLAN.md
+AD CODESPACES_RELEASE_GUIDE.md
+AD FILE_BY_FILE_AUDIT.md
+AD FINAL_CONTROL_AUDIT.md
+AM FULL_AUDIT_REPORT.md
+AD POSITION_CONFIRMATION_FLOW.md
+ M README.md
+AD README_CODESPACES.md
+AM RELEASE_MANIFEST.md
+AD RISK_POLICY.md
+AD SHA256SUMS.txt
+AD TELEGRAM_DIAGNOSTIC.txt
+D  __pycache__/main.cpython-314.pyc
+D  __pycache__/memory.cpython-314.pyc
+D  __pycache__/news.cpython-314.pyc
+D  __pycache__/ollama.cpython-314.pyc
+AM adapter.py
+AM blockchain.py
+D  check.py
+AM data/blockchain_v21.sqlite3
+AM data/memory.sqlite3
+A  data/memory.sqlite3.sync.lock
+A  data/whale_history.jsonl
+AM data/whales.sqlite3
+AM data_validator.py
+AM decisions.py
+AM fibonacci.py
+AM kryptonite_runtime_state.json
+MM main.py
+MM memory.py
+D  model_test.txt
+AM models.py
+MM news.py
+MM news_archive.jsonl
+A  news_archive.jsonl.cycle.lock
+A  news_archive.jsonl.lock
+D  ollama.py
+AM orderbook.py
+D  qwen_test.json
+AM requirements-optional.txt
+AM requirements.txt
+AM risk.py
+AM telegram.py
+AD telegram_offline_diagnostic.py
+A  whales.py
+?? .gitignore
+?? INSTALL_ALL_FILES.txt
+?? MASTER_TRADING_LOGIC_COMPLIANCE.md
+?? MICROSTRUCTURE_RELEASE_NOTES.md
+?? MTF_TP_POLICY_UPDATE_2026-12-13.md
+?? NEWS_PERFORMANCE_DIAGNOSTICS.md
+?? RELEASE_AUDIT.md
+?? RELEASE_NOTES.txt
+?? SHA256SUMS_CURRENT_RUNTIME.txt
+?? SPEC_COMPLIANCE_MATRIX.md
+?? check.sh
+?? emergency_risk.py
+?? microstructure.py
+?? pytest.ini
+?? requirements-dev.txt
+?? test_component_selftests.py
+?? test_emergency_risk.py
+?? test_microstructure.py
+?? test_mtf_policy_4of5.py
+?? test_news_report_duration.py
+?? test_signal_safety_regressions.py
+?? test_spec_compliance.py
+?? test_telegram_event_regression.py
+RUNTIME_HASHES:
+716f73cfa9e22c58ab530fcd778bd0eccce736670daf95a3a7f53958b897676d  adapter.py
+ec124a6143d40f4a40bcc26f9541a28bec4e8d3e1c923b0e6a35f20bc95aee19  blockchain.py
+07b946fa438d6374f2e30ea467bcde9eef036fde32df2f8d6ff047e4298711e9  data_validator.py
+1c8ae2459fad8e9c2b9608da64428b74046fcddad7184bbfcc0db474af2e4722  decisions.py
+6fddaaba7df8e766b5f15e7975ebbf34c5ff1115ea3a010b422610e8366af624  emergency_risk.py
+886cfed12896c29f63574f6aaeefa680c76900d285fc2561a1d77c5ec2c63037  fibonacci.py
+9f0fe6d345196e0ce6038c72765a6cc58b5ee9ccf66f333e36acf5f2a53341b3  main.py
+247176a7dbd8243e8c12a11cd0f209d33a608cc782621755cab039e4ff5e5e9f  memory.py
+ec038e84386708f77e17c989a2b5d6b6cda8f401d563777806cff69394adf0ae  microstructure.py
+8e316b8ee1463642fec1d455e32290152bfd5ca39d8c80f695ebdf76ac42cd97  models.py
+5851f3c31e633b3467e2cfc5f3ddadb9d6cd372034f53e0bc309b364303b322c  news.py
+943da40e3d22ec3df951d983f0fcc7781470ce7ca9d0c8f860a1f9bc0c4fcf47  orderbook.py
+62394b893910bc146c0f8a8be302aa90f907c2786e9341c43c9b62ce610942c4  risk.py
+23446b6f97d8a0ff44c7331d539f7377d6dcdced834bde3b1f3d0c71edfa4fae  telegram.py
+a866aae6e82f907ac9322a9e00f962bca1889d3bf1d07c0f5cb6ecec7e3077d1  whales.py
+DOCS_COUNT:
+15

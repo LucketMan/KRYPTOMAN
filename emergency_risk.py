@@ -75,7 +75,7 @@ def evaluate_emergency_sample(
     impulse_threshold_pct = 0.35
     atr_pct = _finite_positive(position.get("atr_pct_5m"))
     if atr_pct is not None:
-        impulse_threshold_pct = max(0.35, min(1.5, atr_pct * 0.8))
+        impulse_threshold_pct = max(impulse_threshold_pct, min(1.5, atr_pct * 0.8))
     impulse_pct = 0.0
     if prev_price is not None and current_time is not None and isinstance(prev_time, (int, float)):
         elapsed = current_time - float(prev_time)
