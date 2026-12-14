@@ -516,6 +516,24 @@ def get_me() -> dict:
     return result.get("result", {}) if isinstance(result.get("result"), dict) else {}
 
 
+
+def verify_identity(expected_username: str = "KRYPTOMAN_AI_bot") -> dict:
+    """Verify that the configured token and destination belong to the dedicated KRYPTOMAN bot/private chat."""
+    if not is_configured():
+        raise TelegramError("KRYPTOMAN Telegram is not configured; set the dedicated bot token and private chat ID", retryable=False)
+    me = get_me()
+    actual_username = str(me.get("username") or "").lstrip("@")
+    if me.get("is_bot") is not True or actual_username.casefold() != str(expected_username).lstrip("@").casefold():
+        raise TelegramError("Configured Telegram token does not belong to @KRYPTOMAN_AI_bot; refusing to start signal delivery", retryable=False)
+    response = _api("getChat", {"chat_id": _CHAT_ID})
+    chat = response.get("result") if isinstance(response, dict) else None
+    if not isinstance(chat, dict):
+        raise TelegramError("Telegram did not return the configured destination chat", retryable=False)
+    if str(chat.get("id", "")) != _CHAT_ID or chat.get("type") != "private":
+        raise TelegramError("KRYPTOMAN destination must be the configured private owner chat", retryable=False)
+    return {"ok": True, "bot_username": actual_username, "chat_type": "private",
+            "chat_id_verified": True, "bot_id_verified": True}
+
 def get_updates(*, offset: Optional[int] = None, timeout: int = 0) -> list[dict]:
     long_timeout = max(0, min(20, int(timeout)))
     params: dict[str, Any] = {"timeout": long_timeout, "allowed_updates": json.dumps(["message", "callback_query"])}
