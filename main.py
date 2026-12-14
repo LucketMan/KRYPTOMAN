@@ -34,6 +34,34 @@ from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
 
 
+def _load_local_env_file() -> None:
+    """Load simple KEY=VALUE entries from the project .env without overriding process secrets."""
+    env_path = Path(__file__).resolve().with_name(".env")
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if not key or not key.replace("_", "A").isalnum() or key in os.environ:
+            continue
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        os.environ[key] = value
+
+
+_load_local_env_file()
+
+
 def _load_local_component(alias: str, filenames: tuple[str, ...]):
     """Load the component from this release directory, not a foreign sys.modules entry.
 
