@@ -816,7 +816,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
 def _decision_frame_evidence(decision: dict) -> tuple[float, float, str]:
     """Return raw per-frame DECISIONS evidence for the shared MTF evaluator.
 
-    The unified four-family approval threshold is intentionally NOT applied
+    The unified five-family approval threshold is intentionally NOT applied
     here: it is applied once after cross-timeframe family aggregation.
     1m is timing-only; 30m/1h/2h/4h are directional/structure inputs; 1d is context-only.
     """
@@ -4769,8 +4769,6 @@ def calculate_profitability_scenario(report: dict) -> dict:
               "position_sizing_status": "USER_DECIDES_AMOUNT_AND_LEVERAGE", "leverage": None,
               "gross_profit_per_unit": None, "net_profit_per_unit": None, "net_loss_per_unit": None,
               "net_profit_on_notional_pct": None, "net_profit_on_margin_pct": None,
-              "net_roi_on_margin_pct_reference_10x": None, "roi_reference_leverage": 10.0,
-              "roi_is_reference_only": True,
               "reward_to_risk": None, "reward_to_risk_target": "TP2", "funding_included": False,
               "funding_estimate_per_unit": None, "reasons": [], "warnings": []}
     price, atr, direction = report.get("price"), report.get("atr14"), report.get("direction")
@@ -4795,7 +4793,12 @@ def calculate_profitability_scenario(report: dict) -> dict:
     fib_candidates = [x for x in _numeric_price_levels(report.get("fibonacci"))
                       if (x < price if is_long else x > price) and abs(x - price) <= atr]
     candidates = []
-    if structural is not None and abs(structural - price) <= atr: candidates.append((abs(structural - price), structural, "SUPPORT_RESISTANCE"))
+    # A valid nearby structural level may be up to 2 ATR away (or 0.10% of
+    # price, whichever is wider). This permits a real pending retest zone while
+    # still rejecting distant pivots; no synthetic entry levels are fabricated.
+    entry_structure_distance = max(atr * 2.0, price * 0.001)
+    if structural is not None and abs(structural - price) <= entry_structure_distance:
+        candidates.append((abs(structural - price), structural, "SUPPORT_RESISTANCE"))
     if fib_candidates:
         fib_level = max(fib_candidates) if is_long else min(fib_candidates)
         candidates.append((abs(fib_level - price), fib_level, "FIBONACCI"))
@@ -4991,9 +4994,9 @@ def calculate_profitability_scenario(report: dict) -> dict:
     reward_unit = net_rewards[1]
     rr = net_rr_values[1]
     net_pct = reward_unit / entry * 100.0
-    # 10x is a reference calculation only; MAIN never chooses leverage or reads account margin.
+    # Only underlying-price return is calculated. No leverage or margin ROI
+    # is assumed, estimated, or recommended.
     net_margin_pct = None
-    net_margin_reference_10x = net_pct * 10.0
     reasons, warnings = [], []
     if rr < MIN_REWARD_TO_RISK:
         reasons.append(f"Net Reward/Risk ниже минимума {MIN_REWARD_TO_RISK:.2f}")
@@ -5021,8 +5024,6 @@ def calculate_profitability_scenario(report: dict) -> dict:
                    "funding_interval_hours": FUNDING_INTERVAL_HOURS,
                    "funding_estimate_per_unit": funding_cost,
                    "net_profit_on_notional_pct": net_pct, "net_profit_on_margin_pct": net_margin_pct,
-                   "net_roi_on_margin_pct_reference_10x": net_margin_reference_10x,
-                   "roi_reference_leverage": 10.0, "roi_is_reference_only": True,
                    "reward_to_risk": rr, "reasons": reasons, "warnings": warnings})
     # No user account lookup and no automatic position sizing or leverage choice.
     result["quantity"] = None
@@ -6592,22 +6593,20 @@ def _run_market_scan_impl() -> None:
             _TICKER_MARKET_CONTEXT[symbol] = collect_derivatives_context(symbol)
         except Exception as exc:
             _TICKER_MARKET_CONTEXT.setdefault(symbol, {}).update({"derivatives_status": "UNAVAILABLE", "derivatives_errors": [f"{type(exc).__name__}: {exc}"]})
-    # Order Book is intentionally disabled for this deployment. The technical
-    # signal path must not start a WebSocket collector or depend on order-book data.
-    orderbook_start = {"status": "DISABLED_BY_USER", "error": None}
+    # Order Book is an optional secondary liquidity/risk context source.
+    # It never creates or changes LONG/SHORT direction; the five technical
+    # families remain the only directional decision engine.
+    orderbook_start = ensure_orderbook_engine(SYMBOLS)
     blockchain_report = get_blockchain_component_report()
-    print("ORDERBOOK: DISABLED (not started; not used for signal decisions)")
+    print(f"ORDERBOOK: {orderbook_start.get('status')} | symbols={orderbook_start.get('symbols', 0)} | directional_vote=DISABLED")
     print(f"BLOCKCHAIN: {blockchain_start.get('status')} | collector_running={blockchain_report.get('collector_running')}")
     cycle_id = uuid.uuid4().hex[:12]
     cycle_started_at = utc_now()
     for symbol in SYMBOLS:
-        # Order Book is disabled. Pass an explicitly unavailable report so no
-        # book data can affect direction, approval or scenario quality.
-        orderbook_cycle_snapshot = {
-            "symbol": symbol, "book_valid": False, "analysis_ready": False,
-            "signals": {}, "metrics": {}, "signal_validity": {},
-            "warnings": ["Order Book disabled by user; technical analysis proceeds without it"],
-        }
+        # Snapshot is secondary context only. RISK may use fresh validated
+        # depth imbalance as a bounded market-risk factor; DECISIONS does not
+        # count Order Book as a directional family or independent vote.
+        orderbook_cycle_snapshot = get_orderbook_component_report(symbol)
         try:
             live_quote = get_live_market_quote(symbol)
             _TICKER_MARKET_CONTEXT.setdefault(symbol, {}).update(
@@ -7283,7 +7282,7 @@ def main() -> None:
             f"command listener={'active' if telegram_start.get('started') else 'inactive'} "
             f"({telegram_start.get('reason', 'ok')})"
         )
-        print("Python-only | Bybit public market data only | no account/wallet access | no amount sizing | no leverage recommendation | NEWS + DECISIONS + RISK + MEMORY + WHALES + ORDERBOOK DISABLED + OPTIONAL BLOCKCHAIN (OFF BY DEFAULT) + FIBONACCI + TELEGRAM ALERTS")
+        print("Python-only | Bybit public market data only | no account/wallet access | no amount sizing | no leverage recommendation | NEWS + DECISIONS + RISK + MEMORY + WHALES + ORDERBOOK SECONDARY CONTEXT + OPTIONAL BLOCKCHAIN (OFF BY DEFAULT) + FIBONACCI + TELEGRAM ALERTS")
         print("No LLM/Ollama | No automatic trading | Position monitor requires explicit user confirmation")
         consecutive_failures = 0
         while True:
