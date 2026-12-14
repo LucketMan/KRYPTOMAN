@@ -138,7 +138,7 @@ _blockchain_missing_api = [
 if _blockchain_missing_api:
     _BLOCKCHAIN_LOAD_ERROR = "Missing optional Blockchain API: " + ", ".join(_blockchain_missing_api)
     blockchain_component = _unavailable_blockchain_component(_BLOCKCHAIN_LOAD_ERROR)
-telegram_component = _load_local_component("krypton_telegram", ("telegram.py",))
+telegram_component = _load_local_component("kryptoman_telegram", ("telegram.py",))
 _TELEGRAM_REQUIRED_API = (
     "send_signal", "send_signal_async", "send_scanner_event", "send_position_event",
     "send_system_event", "get_status", "start_delivery_worker", "retry_failed_notification",
@@ -331,7 +331,7 @@ MEMORY_SYNC_INTERVAL_SECONDS = 300
 MEMORY_SYNC_BATCH_LIMIT = 10
 NEWS_REFRESH_SECONDS = 300
 NEWS_RETRY_SECONDS = 60
-NEWS_BACKGROUND_THREAD_NAME = "krypton-news-refresh"
+NEWS_BACKGROUND_THREAD_NAME = "KRYPTOMAN-news-refresh"
 SCENARIO_MAX_AGE_HOURS = 24
 _MEMORY_LAST_SAVED: dict[str, float] = {}
 _MEMORY_SYNC_THREAD: Optional[threading.Thread] = None
