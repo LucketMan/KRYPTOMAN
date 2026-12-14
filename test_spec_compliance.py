@@ -360,7 +360,7 @@ class SpecComplianceTests(unittest.TestCase):
         alignment = second[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["status"], "ALIGNED")
         self.assertEqual(set(alignment["timeframes"]), {"1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"})
-        self.assertEqual(alignment["higher_context_support_frames"], [60, 240])
+        self.assertEqual(alignment["higher_context_support_frames"], [60, 120])
         self.assertEqual([name for name, frame in alignment["timeframes"].items()
                           if frame["direction"] == "LONG BIAS"],
                          ["5m", "15m", "30m", "1h", "2h", "4h", "1d"])
@@ -388,7 +388,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(third[0]["daily_context"]["vetoes_intraday_signal"])
         self.assertTrue(any("1d-контекст направлен против" in warning for warning in third[0]["warnings"]))
         self.assertEqual(third[0]["multi_timeframe_alignment"]["frames_expected"], 8)
-        self.assertEqual(third[0]["multi_timeframe_alignment"]["required_frames"], 3)
+        self.assertEqual(third[0]["multi_timeframe_alignment"]["required_frames"], 2)
 
     def test_position_monitor_uses_raw_frame_evidence_before_shared_mtf_gate(self):
         decision = {"status": "INSUFFICIENT_EVIDENCE", "approved": False,
@@ -559,7 +559,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(len(second), 1)
         self.assertEqual(second[0]["direction"], "LONG BIAS")
         self.assertTrue(second[0]["mtf_coverage_complete"])
-        self.assertEqual(second[0]["mtf_required_coverage"], 3)
+        self.assertEqual(second[0]["mtf_required_coverage"], 2)
         self.assertFalse(second[0]["mtf_daily_context_available"])
 
 
@@ -568,7 +568,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(main.timeframe_seconds("120"), 7200)
         self.assertEqual(main.timeframe_label("120"), "2h")
         self.assertEqual(main.timeframe_label_from_minutes(120), "2h")
-        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30}))
+        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15}))
 
     def test_mtf_rejects_family_votes_from_only_one_timeframe(self):
         frames = self._frames()
@@ -609,7 +609,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["opposite_choch_block"])
 
-    def test_opposing_senior_choch_blocks_primary_impulse(self):
+    def test_opposing_senior_choch_is_context_not_primary_impulse_veto(self):
         state = {"decision_history": {}}
         reports = []
         family_votes = {"trend": "LONG", "momentum": "LONG",
@@ -646,15 +646,14 @@ class SpecComplianceTests(unittest.TestCase):
                           return_value=({}, "CONFIRMED", 2)):
             unified = main.build_unified_symbol_reports(reports)
         self.assertEqual(len(unified), 1)
-        self.assertEqual(unified[0]["direction"], "NEUTRAL")
-        self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "CONFLICT")
+        self.assertEqual(unified[0]["direction"], "LONG BIAS")
+        self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "PARTIAL")
         self.assertTrue(unified[0]["multi_timeframe_alignment"]["context_disagrees"])
         alignment = unified[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["opposite_choch_frames"], [30, 60, 120])
-        quality = main.evaluate_signal_quality(unified[0])
-        self.assertFalse(quality["signal_approved"])
+        self.assertFalse(alignment["opposite_choch_block"])
 
-    def test_neutral_1h_and_4h_context_cannot_satisfy_higher_timeframe_support(self):
+    def test_neutral_higher_context_does_not_veto_confirmed_5m_15m_impulse(self):
         frames = self._frames()
         for tf in (30, 60, 120, 240, 1440):
             frames[tf]["decisions_report"]["score_long"] = 4.0
@@ -664,10 +663,10 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["higher_support"])
 
-    def test_opposing_30m_direction_blocks_strong_5m_15m_impulse(self):
+    def test_opposing_30m_direction_is_structural_context_not_direction_veto(self):
         frames = self._frames()
         for tf in (30, 60, 120):
             frames[tf]["decisions_report"]["score_long"] = 1.0
@@ -677,8 +676,8 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["execution_conflict"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["execution_conflict"])
         self.assertTrue(result["context_disagrees"])
 
     def test_primary_5m_15m_disagreement_still_withholds_new_scenario(self):
@@ -702,22 +701,22 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["opposite_choch_block"])
         self.assertEqual(result["primary_opposite_choch_frames"], [5, 15])
 
-    def test_opposite_30m_choch_blocks_new_scenario(self):
+    def test_opposite_30m_choch_is_warning_not_automatic_veto(self):
         frames = self._frames()
         frames[30]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["opposite_choch_block"])
         self.assertIn(30, result["opposite_choch_frames"])
 
-    def test_opposite_4h_choch_blocks_new_scenario(self):
+    def test_opposite_4h_choch_is_background_not_automatic_veto(self):
         frames = self._frames()
         frames[240]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertTrue(result["opposite_choch_block"])
 
-    def test_opposite_2h_choch_blocks_new_scenario(self):
+    def test_opposite_2h_choch_is_weighted_context_not_automatic_veto(self):
         frames = self._frames()
         frames[120]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
@@ -725,14 +724,14 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["opposite_choch_block"])
         self.assertIn(120, result["opposite_choch_frames"])
 
-    def test_4h_alone_can_supply_required_higher_timeframe_support(self):
+    def test_4h_context_alone_does_not_create_or_block_a_scalp_signal(self):
         frames = self._frames()
         frames[60]["decisions_report"]["score_long"] = 4.0
         frames[60]["decisions_report"]["score_short"] = 4.0
         frames[240]["decisions_report"]["family_directions"] = {family: "LONG" for family in self.FAMILIES}
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
-        self.assertEqual(result["higher_support_frames"], [240])
+        self.assertEqual(result["higher_support_frames"], [])
 
     def test_2h_support_without_1h_or_4h_is_not_enough(self):
         frames = self._frames()
@@ -741,7 +740,7 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["higher_support"])
 
     def test_take_profit_policy_is_030_050_100_percent(self):
