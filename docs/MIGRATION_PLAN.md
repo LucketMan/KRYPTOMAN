@@ -1,37 +1,33 @@
 # KRYPTOMAN implementation and verification
 
 ## Target
+Maintain a separate KRYPTOMAN deployment: repository `LucketMan/KRYPTOMAN`, Telegram bot `@KRYPTOMAN_AI_bot`, and its own Supabase project. The legacy KRYPTONITE agent/repository remains untouched.
 
-Maintain a fully separate KRYPTOMAN deployment: repository `LucketMan/KRYPTOMAN`, Telegram bot `@KRYPTOMAN_AI_bot`, and its own Supabase project. The legacy KRYPTONITE agent and repository must remain untouched.
+## Controlling trading logic
+Use the 14 December 2026 MASTER TRADING LOGIC & SYSTEM REQUIREMENTS. The required MTF gate is 5m+15m+30m agreement, 1h-or-4h support, 4/5 technical families with two intraday frames per family, two consecutive closed 5m confirmations and opposing-CHoCH vetoes. 1m is timing-only and 1d context-only. Entry/SL/TP geometry is structural; fees, slippage and funding are included; TP2 Net R/R >=1.50. Profit protection activates after about +2% favorable price movement and is advisory only.
 
 ## Integrated components
-
-The runtime is Python-only and uses public Bybit USDT linear perpetual market data. It combines market data validation, multi-timeframe decisions, structural risk, news, order book, microstructure, optional blockchain/whale context, durable local memory and Telegram delivery.
+Python-only deterministic runtime: public Bybit USDT linear perpetual market data, validation, five-family decisions, structural risk, position monitoring, emergency monitoring, Telegram, local-first memory, news, Order Book and optional blockchain/whale context.
 
 ## External configuration
-
 - Telegram: `KRYPTOMAN_TELEGRAM_BOT_TOKEN`, `KRYPTOMAN_TELEGRAM_CHAT_ID`, optional `KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS`.
 - Supabase: `KRYPTOMAN_SUPABASE_DB_URL`.
-- Secrets must be configured in Codespaces/GitHub secret storage; never commit them or send them in chat.
-- Apply `supabase/migrations/0001_kryptoman_memory.sql` to the KRYPTOMAN database before remote memory sync.
+- Secrets must remain in Codespaces/GitHub secret storage; never commit them or send them in chat.
+- Apply `supabase/migrations/0001_kryptoman_memory.sql` to the dedicated KRYPTOMAN database before remote memory sync.
 
-## Signal and execution boundaries
-
-- Up to 10 Bybit USDT linear perpetual contracts.
-- Eight frames: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d.
-- One combined scenario per symbol; at least four of five independent evidence families must agree.
-- Order book and external context remain secondary.
-- LONG/SHORT only after all quality gates; otherwise NO TRADE.
-- No private exchange account access and no order execution. User opens/closes trades manually.
+## Position and Order Book rules
+- Multiple positions per symbol are allowed; each has a unique ID and independent monitor state.
+- Telegram signal flow is watch signal -> user confirms actual fill -> position monitoring. Stopping monitoring does not close the exchange position.
+- Order Book remains supplemental. Its runtime scoring integration is held pending review of the legacy score/weight reference; do not delete or promote it to a directional decision source.
+- No private exchange account access, position sizing, leverage recommendation or order execution.
 
 ## Verification gates
-
 1. Python compilation and complete offline test suite.
-2. Component self-tests for memory, Telegram, news, risk and order book.
-3. Supabase connectivity and schema verification against the dedicated project.
-4. Telegram token/chat identity verification and a startup delivery receipt to the private owner chat.
-5. Start `main.py` only after all required secrets are present and checks pass.
+2. Component self-tests for memory, Telegram, news, risk, microstructure and Order Book.
+3. Strict MTF/CHoCH/temporal confirmation and scenario-geometry regression tests.
+4. Multiple same-symbol position persistence and per-position monitoring tests.
+5. Supabase connectivity and schema verification against the dedicated project.
+6. Telegram token/chat identity verification and a startup delivery receipt to the private owner chat.
+7. Historical/backtest signal-quality evaluation and 24/7 soak test.
 
-## Current handoff rule
-
-A repository branch update does not automatically modify an already-open Codespace working tree. After the adaptation branch is verified, synchronize that branch into `/workspaces/KRYPTOMAN` using Git in Codespaces, then run the checks there. Never delete runner credentials or local user data as part of source cleanup.
+A repository branch update does not automatically modify an already-open Codespace working tree. Synchronize the verified adaptation branch into `/workspaces/KRYPTOMAN` using Git in Codespaces. Preserve Runner credentials, local databases, ignored environment files and private user data.
