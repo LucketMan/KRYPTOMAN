@@ -15,7 +15,7 @@
 | Stale/missing data | Invalid/stale snapshots excluded; missing mandatory coverage fails closed |
 | Structural entry, SL and three TPs | Structural entry required; structural SL/targets; no synthetic targets |
 | Costs and TP floors | Fees/slippage/funding included; TP1 0.30%, TP2 0.50%, TP3 1.00% rechecked after tick rounding; TP2 Net R/R >=1.50 |
-| Profit protection | Activates after approx. +2% favorable price move; peak/giveback-based advisory warning; no automatic stop/order action |
+| Profit protection | Activates after approx. +2% favorable move; requires material net giveback plus fresh opposing-flow/CHoCH/reversal evidence; advisory only, no automatic stop/order action |
 | Multiple positions on same symbol | Registration and scenario suppression guards removed; unique position IDs and per-position monitoring retained |
 | Telegram two-step flow | Signal card -> ОТСЛЕЖИВАТЬ СИГНАЛ -> ОТКРЫЛ СДЕЛКУ -> actual fill price |
 | Telegram concise card | Updated to show symbol, side, Entry, SL, TP1-3, family count, confluence, 5m+15m+30m confirmation and Net R/R |
