@@ -7,10 +7,10 @@ The Codespaces snapshot was reviewed from the `kryptoman/adaptation` branch. Run
 ## Confirmed integration findings and changes
 
 - MAIN identifies itself as KRYPTOMAN AI and scans up to 10 Bybit USDT linear contracts over eight configured timeframes.
-- Telegram has durable delivery, private-chat validation, command authorization and inline callback handlers. It previously read only generic `TELEGRAM_*` environment names. It now prioritizes dedicated `KRYPTOMAN_TELEGRAM_*` variables while retaining compatibility with the generic names.
+- Telegram has durable delivery, private-chat validation, command authorization and inline callback handlers. The runtime now accepts only dedicated `KRYPTOMAN_TELEGRAM_*` variables. Generic `TELEGRAM_*` fallbacks were removed to prevent accidental delivery through credentials belonging to the legacy bot.
 - MAIN's dynamic Telegram component alias and NEWS worker label were renamed to KRYPTOMAN-specific identifiers.
 - Memory stores locally in SQLite and synchronizes to the PostgreSQL tables `public.knowledge_memory` and `public.market_observations`.
-- The Supabase Actions workflow previously passed `SUPABASE_DB_URL`, while the checker and runtime require `KRYPTOMAN_SUPABASE_DB_URL`. The workflow was corrected.
+- The Supabase runtime and checker now accept only `KRYPTOMAN_SUPABASE_DB_URL`; generic `SUPABASE_DB_URL` fallback was removed to prevent accidental connection to the legacy database.
 - A dedicated Supabase SQL migration was added with the exact columns expected by the memory sync code, fingerprint indexes and row-level security enabled.
 - README, migration instructions, signal policy and compliance documentation were rewritten for KRYPTOMAN.
 
@@ -22,6 +22,6 @@ The Supabase database schema and live connection cannot be certified from source
 
 ## Cleanup and validation
 
-The snapshot included recursive GitHub Runner work directories and stale KRYPTONITE audit/manifests. These are not application source and are being removed from the adaptation branch. Runner credentials, local databases, `.env` files and other private runtime data must remain outside Git and must not be deleted as part of source cleanup.
+The Codespaces apply workflow excludes Runner work directories, virtual environments, credentials, local databases and secret files. It also removes a short allow-list of obsolete diagnostic/audit files from the Codespace after copying the tracked KRYPTOMAN source. Runner credentials, local databases, `.env` files and other private runtime data must remain outside Git and must not be deleted as part of source cleanup.
 
 An offline CI workflow now compiles Python files and runs pytest on the adaptation branch. Its actual Actions result must be checked before MAIN is started.
