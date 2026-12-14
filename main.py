@@ -4778,6 +4778,10 @@ def calculate_profitability_scenario(report: dict) -> dict:
         result["reasons"].append("Отсутствуют корректные цена или ATR"); return result
     if direction not in ("LONG BIAS", "SHORT BIAS"):
         result["reasons"].append("Нет определённого направления"); return result
+    funding_rate = safe_float(report.get("funding_rate"))
+    if funding_rate is None:
+        result["reasons"].append("Funding rate недоступен или недостоверен; сценарий отклонён до получения свежих данных")
+        return result
     try:
         validate_risk_configuration()
     except Exception as exc:
@@ -4795,10 +4799,10 @@ def calculate_profitability_scenario(report: dict) -> dict:
     if fib_candidates:
         fib_level = max(fib_candidates) if is_long else min(fib_candidates)
         candidates.append((abs(fib_level - price), fib_level, "FIBONACCI"))
-    if candidates:
-        _, entry, entry_basis = min(candidates, key=lambda item: item[0])
-    else:
-        entry, entry_basis = price, "ATR_REFERENCE_PRICE"
+    if not candidates:
+        result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance или Fibonacci структуре")
+        return result
+    _, entry, entry_basis = min(candidates, key=lambda item: item[0])
     zone_half = atr * ENTRY_ZONE_ATR_WIDTH / 2.0
     entry_low, entry_high = entry - zone_half, entry + zone_half
     if entry_low <= 0:
@@ -4843,9 +4847,8 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # A too-close first pivot is skipped rather than invalidating otherwise
     # viable farther structural targets. No synthetic ATR targets are added.
     target_cost_rate = TAKER_FEE_RATE + SLIPPAGE_RATE_PER_SIDE
-    target_funding_rate = safe_float(report.get("funding_rate"))
-    target_funding_cost = (0.0 if target_funding_rate is None else
-                           entry * target_funding_rate * (1.0 if is_long else -1.0))
+    target_funding_rate = funding_rate
+    target_funding_cost = entry * target_funding_rate * (1.0 if is_long else -1.0)
     # ATR scales stop/entry geometry; keep the 8x-ATR horizon in volatile markets.
     # A 2% minimum search window prevents low ATR from making TP3>=1.00% unreachable.
     # Candidate objectives remain confirmed S/R, swing and Fibonacci levels only.
@@ -4973,10 +4976,9 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # Taker fee + slippage are charged on both entry and exit notionals.
     entry_cost_rate = TAKER_FEE_RATE + SLIPPAGE_RATE_PER_SIDE
     exit_cost_rate = TAKER_FEE_RATE + SLIPPAGE_RATE_PER_SIDE
-    funding_rate = safe_float(report.get("funding_rate"))
     # One funding interval is a transparent baseline, not a forecast of holding time.
     # Positive rate: longs pay; negative rate: shorts pay.
-    funding_cost = 0.0 if funding_rate is None else entry * funding_rate * (1.0 if is_long else -1.0)
+    funding_cost = entry * funding_rate * (1.0 if is_long else -1.0)
     risk_unit = abs(entry - stop) + entry * entry_cost_rate + stop * exit_cost_rate + max(funding_cost, 0.0)
     target_levels = (tp1, tp2, tp3)
     net_rewards = tuple(
@@ -4995,10 +4997,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     reasons, warnings = [], []
     if rr < MIN_REWARD_TO_RISK:
         reasons.append(f"Net Reward/Risk ниже минимума {MIN_REWARD_TO_RISK:.2f}")
-    if funding_rate is None:
-        warnings.append("Funding недоступен: расчёт приведён без funding")
-    else:
-        warnings.append(f"Funding учтён ориентировочно за один интервал {FUNDING_INTERVAL_HOURS} ч; фактический платёж зависит от времени удержания и settlement")
+    warnings.append(f"Funding учтён ориентировочно за один интервал {FUNDING_INTERVAL_HOURS} ч; фактический платёж зависит от времени удержания и settlement")
     # Do not claim an executable entry: require a future price confirmation and invalidate if structure breaks.
     confirmation = _build_entry_confirmation(direction, entry_low, entry_high)
     invalidation = (f"Отмена LONG: цена закрепляется ниже {stop:.8g} или теряется поддержка" if is_long
