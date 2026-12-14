@@ -6,5 +6,5 @@
 - Confirmed liquidity sweeps and failed breakouts contribute within STRUCTURE.
 - Volume Profile POC/VAH/VAL/HVN/LVN is an OHLCV typical-price approximation, not trade-level VPVR.
 - Structural stop/target geometry retains noise buffers, minimum distances and net reward/risk checks.
-- Order Book source code remains in the repository. The active MAIN path currently does not start its WebSocket collector or consume book data while its bounded supplemental scoring is awaiting comparison with the user's legacy reference. When restored, Order Book must only adjust context/score within a strict cap; it must never independently set LONG/SHORT or veto a valid technical setup merely because the feed is unavailable.
+- Order Book source code and WebSocket collector are active for the dynamically selected universe. Fresh, synchronized, symbol-matched depth imbalance is passed into bounded RISK context only; DECISIONS does not count it as a family or directional vote. The exact equivalence to the legacy scoring implementation still awaits comparison with the user's reference example. A missing/stale book cannot independently create LONG/SHORT or veto an otherwise valid technical setup.
 - No private exchange endpoints or order execution.
