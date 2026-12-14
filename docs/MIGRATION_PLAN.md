@@ -18,7 +18,7 @@ Python-only deterministic runtime: public Bybit USDT linear perpetual market dat
 ## Position and Order Book rules
 - Multiple positions per symbol are allowed; each has a unique ID and independent monitor state.
 - Telegram signal flow is watch signal -> user confirms actual fill -> position monitoring. Stopping monitoring does not close the exchange position.
-- Order Book remains supplemental. Its runtime scoring integration is held pending review of the legacy score/weight reference; do not delete or promote it to a directional decision source.
+- Order Book collector runs as optional context for the dynamically selected universe. Fresh synchronized depth imbalance may feed bounded RISK context only; it is not a technical family or directional vote. Exact legacy-score equivalence remains pending review of the user's reference implementation.
 - No private exchange account access, position sizing, leverage recommendation or order execution.
 
 ## Verification gates
