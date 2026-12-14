@@ -4,16 +4,28 @@
 
 - Bot username: @KRYPTOMAN_AI_bot
 - Telegram link: https://t.me/KRYPTOMAN_AI_bot
+- The owner supplied their numeric Telegram user ID in chat. Configure that value privately as described below; do not commit it to this public repository.
 - This bot is separate from the legacy KRYPTONITE bot. Never reuse the legacy bot token, webhook, polling process, database, or runtime configuration.
+
+## Required environment
+
+Set these values in the KRYPTOMAN deployment environment only:
+
+- `TELEGRAM_BOT_TOKEN`: fresh token issued by @BotFather specifically for @KRYPTOMAN_AI_bot.
+- `TELEGRAM_CHAT_ID`: the owner's numeric private chat ID.
+- `TELEGRAM_ALLOWED_USER_IDS`: the same owner ID (comma-separated list supported by the source Telegram module).
+- `TELEGRAM_STATE_DB`: a dedicated persistent SQLite path for KRYPTOMAN, not a legacy database.
+- `TELEGRAM_POLLING=true`: enable the dedicated bot's update polling after deployment.
+
+Never put the real token or owner ID in source code, commits, issues, logs, or chat messages. The token must never be reused from the legacy bot.
 
 ## One-time setup
 
 1. Open https://t.me/KRYPTOMAN_AI_bot in Telegram and press **Start**.
-2. Send `/start` once the bot runtime has been deployed with its own token. Until then, Telegram may show that the bot cannot respond.
-3. Obtain the numeric Telegram user ID for the owner using a trusted method; configure it as `TELEGRAM_ALLOWED_USER_ID`. Do not use a username as an authorization boundary.
-4. Create a fresh token for @KRYPTOMAN_AI_bot with @BotFather. Store it only as the deployment secret `TELEGRAM_BOT_TOKEN`. Never commit it or paste it into source files, issues, or chat.
-5. Configure a dedicated persistent state database path for KRYPTOMAN. Do not point it at any legacy KRYPTONITE database.
-6. Start only the KRYPTOMAN service with its own process/container and environment.
+2. Obtain the numeric Telegram user ID for the owner using a trusted method; it has been provided for this project and should be entered only in the private deployment environment.
+3. Create a fresh token for @KRYPTOMAN_AI_bot with @BotFather. Store it only as the deployment secret `TELEGRAM_BOT_TOKEN`.
+4. Configure the owner ID privately in both `TELEGRAM_CHAT_ID` and `TELEGRAM_ALLOWED_USER_IDS`.
+5. Start only the KRYPTOMAN service with its own token, environment, process/container, and persistent storage.
 
 ## Required isolation
 
@@ -32,4 +44,4 @@
 
 ## Current status
 
-The username is reserved by the project configuration. The bot token, owner user ID, runtime deployment, and live Telegram interaction have not yet been configured or verified.
+The username and owner authorization requirement are recorded. The owner ID was supplied but is intentionally not stored in this public repository. The fresh bot token, private environment values, runtime deployment, and live Telegram interaction have not yet been configured or verified.
