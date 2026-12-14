@@ -36,7 +36,7 @@ Set these environment variables in the KRYPTOMAN Codespace (or deployment secret
 - `KRYPTOMAN_TELEGRAM_POLLING=true`.
 - `KRYPTOMAN_TELEGRAM_STATE_DB=data/kryptoman_telegram.sqlite3`.
 
-The runtime retains backward compatibility with the older unprefixed Telegram variable names, but the prefixed KRYPTOMAN variables take priority. Never paste the bot token into chat or commit it to Git.
+The runtime accepts only the prefixed KRYPTOMAN variables; it will not fall back to credentials from another bot. Never paste the bot token into chat or commit it to Git.
 
 ## Dedicated Supabase configuration
 
