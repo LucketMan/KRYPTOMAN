@@ -1397,7 +1397,7 @@ class WhaleDatabase:
                 conn.execute("UPDATE whale_alerts SET status='SUPERSEDED' WHERE event_id=? AND status IN ('ACTIVE','REVIEW_REQUIRED')", (event_id,))
             return None, False
         explanation = "; ".join(reasons) + "; transfer alone does not establish buying, selling, ownership, or net capital flow"
-        alert_id = uuid.uuid5(uuid.NAMESPACE_URL, "krypton-whale:" + event_id).hex
+        alert_id = uuid.uuid5(uuid.NAMESPACE_URL, "kryptoman-whale:" + event_id).hex
         # This legacy column is retained for schema/API compatibility. It is a
         # threshold match score, not a probability or confidence in ownership.
         confidence = 1.0
