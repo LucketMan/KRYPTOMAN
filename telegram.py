@@ -1,4 +1,4 @@
-"""KRYPTONITE AI Telegram v1.36.17.
+"""KRYPTOMAN AI Telegram v1.36.17.
 
 Python standard-library only. Sends explicitly approved MAIN alerts, persists
 per-part delivery state, serializes duplicate delivery claims, retries only
@@ -424,7 +424,7 @@ def _api_impl(method: str, payload: Optional[dict] = None, *, timeout: Optional[
     url = _API_BASE.format(token=_TOKEN, method=method)
     data = urllib.parse.urlencode(payload or {}).encode("utf-8")
     request = urllib.request.Request(url, data=data,
-        headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": f"KRYPTONITE-Telegram/{VERSION}"}, method="POST")
+        headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": f"KRYPTOMAN-Telegram/{VERSION}"}, method="POST")
     try:
         with _OPENER.open(request, timeout=timeout or _TIMEOUT) as response:
             raw = response.read(2_000_001)
@@ -614,7 +614,7 @@ def _send_one(text: str, *, disable_notification: bool = False, reply_markup: Op
                         return
                 except Exception:
                     return
-        heartbeat = threading.Thread(target=renew_send_lock, name="KRYPTONITE-TELEGRAM-SEND-LOCK", daemon=True)
+        heartbeat = threading.Thread(target=renew_send_lock, name="KRYPTOMAN-TELEGRAM-SEND-LOCK", daemon=True)
         heartbeat.start()
         heartbeat_started = True
         _rate_limit_send()
@@ -1321,7 +1321,7 @@ def _queue_process_claimed(item: tuple) -> dict:
                 # The delivery-level lease is still independently fenced. The
                 # queue lease will expire and be recovered if the DB is unavailable.
                 return
-    beat = threading.Thread(target=heartbeat, name='KRYPTONITE-TELEGRAM-LEASE', daemon=True)
+    beat = threading.Thread(target=heartbeat, name='KRYPTOMAN-TELEGRAM-LEASE', daemon=True)
     try:
         beat.start()
     except Exception as exc:
@@ -1391,7 +1391,7 @@ def start_delivery_worker() -> dict:
             recovery = reconcile_state()
         except Exception as exc:
             return {"started": False, "reason": f"STATE_RECONCILIATION_FAILED: {type(exc).__name__}: {exc}"}
-        _QUEUE_THREAD = threading.Thread(target=_queue_worker_loop, name="KRYPTONITE-TELEGRAM-QUEUE", daemon=True)
+        _QUEUE_THREAD = threading.Thread(target=_queue_worker_loop, name="KRYPTOMAN-TELEGRAM-QUEUE", daemon=True)
         try:
             _QUEUE_THREAD.start()
         except Exception as exc:
@@ -1499,7 +1499,7 @@ def _ensure_future_watcher() -> bool:
             return True
         _FUTURE_WATCH_STOP.clear()
         thread = threading.Thread(target=_future_watcher_loop,
-            name="KRYPTONITE-TELEGRAM-FUTURE-WATCHER", daemon=True)
+            name="KRYPTOMAN-TELEGRAM-FUTURE-WATCHER", daemon=True)
         try:
             thread.start()
         except Exception:
@@ -2043,7 +2043,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             lines.append("Сценарий аналитический; сделку открываешь вручную.")
         return "\n".join(lines)
 
-    lines = [f"KRYPTONITE AI — {domain}"]
+    lines = [f"KRYPTOMAN AI — {domain}"]
     if domain == "POSITION MONITOR":
         if kind == "POSITION_CLOSED":
             lines.extend(["⚪ ПОЗИЦИЯ ЗАКРЫТА", f"{title}"])
@@ -2159,7 +2159,7 @@ def send_system_event(event_type: str, payload: dict, *, dedupe_key: Optional[st
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
     if not isinstance(payload, dict):
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
-    entity = str(payload.get("component") or "KRYPTONITE").strip()[:80]
+    entity = str(payload.get("component") or "KRYPTOMAN").strip()[:80]
     try:
         key = _event_identity(kind, payload, entity, dedupe_key)
     except ValueError as exc:
@@ -2273,7 +2273,7 @@ def get_notification_status(dedupe_key: str) -> dict:
 
 
 def get_status() -> dict:
-    return {"module": "KRYPTONITE TELEGRAM", "version": VERSION,
+    return {"module": "KRYPTOMAN TELEGRAM", "version": VERSION,
         "configured": is_configured(), "token_present": bool(_TOKEN),
         "chat_id_present": bool(_CHAT_ID), "polling_enabled": _POLLING_ENABLED, "polling": bool(_POLL_THREAD and _POLL_THREAD.is_alive()),
         "state_db": str(_DB_PATH), "allowed_user_count": len(_ALLOWED_USER_IDS), "timestamp": _utc()}
@@ -2286,7 +2286,7 @@ def _authorized_update(message: dict, chat_id: str) -> bool:
     sender_id = str(sender.get("id", ""))
     chat = message.get("chat") if isinstance(message.get("chat"), dict) else {}
     chat_type = str(chat.get("type", ""))
-    # KRYPTONITE is a private owner bot: an allow-listed user is still denied
+    # KRYPTOMAN is a private owner bot: an allow-listed user is still denied
     # when the update originates from a group, supergroup, or channel.
     if chat_type != "private":
         return False
@@ -2635,11 +2635,11 @@ def _handle_update(update: dict, *, poll_owner: Optional[str] = None,
     if command and command.startswith("/"):
         result = {"sent": True, "status": "NO_REPLY"}
         if command in ("/start", "/help"):
-            result = _reply(chat_id, "KRYPTONITE AI подключён. Команды: /status, /ping, /test, /close POSITION_ID, /help. Для /close сначала вручную закрой позицию на бирже; команда только фиксирует твоё подтверждение. Ордеров бот не отправляет.", dedupe_key=reply_key, **reply_fence)
+            result = _reply(chat_id, "KRYPTOMAN AI подключён. Команды: /status, /ping, /test, /close POSITION_ID, /help. Для /close сначала вручную закрой позицию на бирже; команда только фиксирует твоё подтверждение. Ордеров бот не отправляет.", dedupe_key=reply_key, **reply_fence)
         elif command == "/ping":
             result = _reply(chat_id, "PONG — Telegram connection is active.", dedupe_key=reply_key, **reply_fence)
         elif command == "/test":
-            result = _reply(chat_id, "KRYPTONITE AI Telegram test message queued for delivery.", dedupe_key=reply_key, **reply_fence)
+            result = _reply(chat_id, "KRYPTOMAN AI Telegram test message queued for delivery.", dedupe_key=reply_key, **reply_fence)
         elif command == "/close":
             parts = text_value.split()
             position_id = parts[1].strip() if len(parts) == 2 else ""
@@ -2913,7 +2913,7 @@ def start_command_listener(status_provider: Optional[Callable[[], Any]] = None) 
             _OFFSET = _load_offset()
         except Exception as exc:
             return {"started": False, "reason": f"STATE_DB_ERROR: {type(exc).__name__}: {exc}"}
-        _POLL_THREAD = threading.Thread(target=_poll_loop, name="KRYPTONITE-TELEGRAM-POLL", daemon=True)
+        _POLL_THREAD = threading.Thread(target=_poll_loop, name="KRYPTOMAN-TELEGRAM-POLL", daemon=True)
         try:
             _POLL_THREAD.start()
         except Exception as exc:
@@ -3640,8 +3640,8 @@ def self_test() -> dict:
             _version_node = next(n for n in _tree.body if isinstance(n, _ast.Assign) and any(isinstance(t, _ast.Name) and t.id == "VERSION" for t in n.targets))
             _version_value = _ast.literal_eval(_version_node.value)
             _source_text = Path(__file__).read_text(encoding="utf-8")
-            _ua_ok = (f"KRYPTONITE-Telegram/{_version_value}" in _source_text
-                      or 'f"KRYPTONITE-Telegram/{VERSION}"' in _source_text)
+            _ua_ok = (f"KRYPTOMAN-Telegram/{_version_value}" in _source_text
+                      or 'f"KRYPTOMAN-Telegram/{VERSION}"' in _source_text)
             if _version_value == VERSION and _ua_ok:
                 passed.append("module version matches outbound User-Agent")
             else:
