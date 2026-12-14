@@ -1,0 +1,40 @@
+KRYPTONITE AI 3.2.36 — PATCH INVENTORY / INSTALL STATUS
+
+This file describes the prepared patch set. It is NOT an installer. The patch has been prepared and tested in an isolated working copy and has NOT yet been installed in /workspaces/kryptonite-ai.
+
+Runtime files changed in the patch:
+- main.py — 3.2.36: TP1 >= 0.30%, TP2 >= 0.50%, TP3 >= 1.00%; background NEWS refresh.
+- news.py — 4.1.3: bounded Stack Exchange collection and Google News consent circuit breaker/cache.
+
+New regression tests:
+- test_news_latency_policy.py
+- test_news_background_refresh.py
+
+Existing tests updated:
+- test_spec_compliance.py — new TP policy and post-tick-rounding expectations.
+
+Documentation updated:
+- README.md
+- FULL_AUDIT_REPORT.md
+- RELEASE_AUDIT.md
+- RELEASE_MANIFEST.md
+- RELEASE_NOTES.txt
+- MASTER_TRADING_LOGIC_COMPLIANCE.md
+- SPEC_COMPLIANCE_MATRIX.md
+- MTF_TP_POLICY_UPDATE_2026-12-13.md
+- NEWS_PERFORMANCE_DIAGNOSTICS.md
+- SHA256SUMS_CURRENT_RUNTIME.txt
+- this inventory
+- MICROSTRUCTURE_RELEASE_NOTES.md (NEWS version reference only)
+
+Offline validation:
+- Python compilation: PASS
+- pytest: 204 PASS
+- unittest discovery: 198 PASS
+- NEWS self-tests: 41 PASS, 0 FAIL, 0 SKIP
+
+Retained safety gates: structural targets only; net-positive after fees/slippage/funding; TP2 Net R/R >= 1.50; tick-size rounding revalidation; MTF 4/5 and temporal confirmation; no automatic orders; explicit user confirmation before position monitoring.
+
+NEWS quality policy is unchanged: snippets are not full text and the full-text quality threshold remains 50%. The patch targets the causes behind the 507.30s live cycle with bounded requests, a consent redirect circuit breaker, and background refresh; live improvement must be measured after installation.
+
+No existing documents or operational data were deleted. No secrets, SQLite databases, JSONL archives, runtime state, locks, Supabase or Mindpipe settings were modified. The captured workspace showed MAIN PID 337060 running; do not start a second process. After the patch is installed, a controlled restart is needed before the new code is active.

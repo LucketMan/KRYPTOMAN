@@ -1,42 +1,40 @@
 # KRYPTOMAN migration plan
 
-## Source audit completed
+## Target
 
-- Inspected the uploaded KRYPTONITE archive: 109 ZIP entries.
-- Identified 15 runtime Python modules and the inherited regression suite.
-- Audited Telegram environment configuration, memory/Supabase connection expectations, entry point and documented trading constraints.
-- Excluded local SQLite databases, runtime state, caches, bytecode, provenance/hash manifests and credentials from the migrated package.
-- Built a sanitized KRYPTOMAN source archive and ran the inherited tests locally.
+Adapt the existing crypto agent into this repository without modifying the old bot or its repository.
 
-## Verified source behavior
+## Work stages
 
-- Bybit USDT linear perpetual market analysis using public market data.
-- Eight timeframes and five independent technical evidence families; the source documents a 4-of-5 gate and additional timeframe/structure confirmations.
-- Entry, SL and TP1-TP3 scenario calculation with net reward/risk checks.
-- Telegram durable delivery queue, retry/recovery, allow-listed command handling and manual position confirmation using the actual fill price.
-- Local-first SQLite memory with optional Supabase PostgreSQL synchronization.
-- The inherited project does not place, amend or close exchange orders.
+1. **Source audit**
+   - Inspect the complete archive and enumerate files, dependencies, entry points, callbacks, handlers, and tests.
+   - Identify secrets, local databases, generated files, and missing modules.
+2. **Architecture mapping**
+   - Separate market data, analysis, risk, signal formatting, position monitoring, persistence, and Telegram transport.
+   - Preserve validated trading logic where it is sound; document changes where behavior must change.
+3. **Telegram bot**
+   - Use a dedicated bot token supplied through deployment secrets.
+   - Rebuild the command menu and inline keyboards from verified source behavior.
+   - Ensure every callback is authorized, validated, idempotent where appropriate, and connected to a real handler.
+4. **Integration**
+   - Configure exchange/news providers through environment variables.
+   - Keep order placement disabled unless separately and explicitly designed and approved.
+5. **Verification**
+   - Run the inherited test suite, add callback and authorization tests, and run static checks.
+   - Document any tests that cannot run without external credentials.
+6. **Deployment handoff**
+   - Provide the exact environment-variable list and deployment instructions.
+   - Never commit bot tokens, API keys, chat identifiers, or private database contents.
 
-## Verification so far
+## Current status
 
-- Python compilation: passed.
-- Inherited pytest suite: 204 passed.
-- Telegram live token validation/delivery: not tested.
-- Supabase live connectivity/sync: not tested.
-- Persistent deployment: not performed.
+- Repository inspected: `LucketMan/KRYPTOMAN`.
+- Default branch: `main`.
+- Repository was empty before this bootstrap.
+- Source archive contents are not attached to this chat. Re-upload the complete ZIP here to begin the actual code migration.
 
-## Current repository handoff
+## Safety and data handling
 
-- Repository: `LucketMan/KRYPTOMAN`.
-- Import branch: `port/kryptoman-full-source`.
-- A safe archive-import script and workflow are committed to that branch.
-- The sanitized source archive must be uploaded to the branch root as `KRYPTOMAN_SOURCE.zip`; the workflow will unpack only allowed source/config/documentation files, discard the archive and commit the imported project.
-- The `main` branch is not changed by this import workflow.
-
-## Credentials and safety
-
-- Store the new bot token only as `TELEGRAM_BOT_TOKEN` in GitHub Actions/deployment secrets.
-- Set `TELEGRAM_CHAT_ID` and `TELEGRAM_ALLOWED_USER_IDS` as private deployment secrets.
-- Set `SUPABASE_DB_URL` only in the server-side runtime environment.
-- Never commit tokens, database passwords, API keys, runtime databases or state files.
-- Keep the original KRYPTONITE repository, database, bot and deployment untouched.
+- Do not copy `.env`, tokens, API keys, personal chat data, or live database files into Git.
+- Preserve the old bot and its deployment unchanged.
+- Do not claim a Telegram button is functional until its callback path is implemented and tested.
