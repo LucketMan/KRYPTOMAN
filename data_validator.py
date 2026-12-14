@@ -1,4 +1,4 @@
-"""KRYPTONITE AI - Data Validator 8.1
+"""KRYPTOMAN AI - Data Validator 8.1
 
 Independent validation layer for Bybit USDT Perpetual market data.
 
