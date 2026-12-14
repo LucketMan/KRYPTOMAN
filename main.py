@@ -4878,15 +4878,22 @@ def calculate_profitability_scenario(report: dict) -> dict:
     entry_low, entry_high = entry - zone_half, entry + zone_half
     if entry_low <= 0:
         result["reasons"].append("Entry zone содержит недопустимую цену"); return result
+    structure_context = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    mtf_structural = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
+    # Structural invalidation uses the nearest confirmed S/R or swing pivot
+    # beyond entry. ATR supplies only the noise buffer/fallback distance; it
+    # is never substituted for a missing structural entry or target.
+    stop_source_levels = list(side_levels)
+    stop_source_levels.extend(mtf_structural.get("supports" if is_long else "resistances", []) or [])
+    stop_swing_key = "swing_lows" if is_long else "swing_highs"
+    stop_swing_values = structure_context.get(stop_swing_key, [])
+    if isinstance(stop_swing_values, (list, tuple)):
+        stop_source_levels.extend(stop_swing_values)
+    stop_source_levels.extend(mtf_structural.get(stop_swing_key, []) or [])
+    stop_level = _nearest_level(_numeric_price_levels(stop_source_levels), entry, side)
     stop_distance = atr * STOP_LOSS_ATR_MULTIPLIER
-    structural = _nearest_level(side_levels, entry, side)
-    if structural is not None:
-        candidate_distance = abs(entry - structural)
-        # Put the stop beyond the next confirmed same-side structural pivot.
-        # The prior max(ATR stop, pivot distance) expression could only widen
-        # the stop; it never performed the documented structural tightening.
-        # Keep a noise buffer and a hard minimum, but use the nearer structural
-        # invalidation when it is genuinely closer than the ATR fallback.
+    if stop_level is not None:
+        candidate_distance = abs(entry - stop_level)
         if 0 < candidate_distance <= 2.0 * atr:
             structural_stop_distance = candidate_distance + max(0.15 * atr, entry * 0.00015)
             minimum_stop_distance = max(0.35 * atr, entry * 0.0003)
@@ -4896,9 +4903,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # ATR/R multiples. Combine confirmed S/R pivots, confirmed swing pivots,
     # and explicitly typed Fibonacci extension prices. If three ordered,
     # distinct structural objectives do not exist, fail closed (NO TRADE).
-    structure_context = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     target_source_levels = list(resistances if is_long else supports)
-    mtf_structural = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
     target_source_levels.extend(mtf_structural.get("resistances" if is_long else "supports", []) or [])
     swing_key = "swing_highs" if is_long else "swing_lows"
     swing_values = structure_context.get(swing_key, [])
