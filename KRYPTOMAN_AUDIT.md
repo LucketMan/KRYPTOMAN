@@ -16,7 +16,7 @@ Tracked source includes MAIN, Telegram, memory, news, Order Book, risk, data val
 - Same-side open-position scenario suppression and same-symbol registration restriction were removed so multiple independent positions on one symbol can be tracked by separate IDs.
 - Profit protection starts after approximately +2% favorable underlying-price movement, records maximum favorable price (highest for LONG / lowest for SHORT), and warns only when a material net giveback coincides with an independently detected technical threat. It never moves SL or executes orders.
 - Structural entry is required; the ATR-only price-reference fallback is rejected.
-- Fresh funding is required for a new scenario; fees, slippage and one funding interval are included in net geometry.
+- Fresh funding is required for a new scenario; fees, slippage and one conservative funding settlement are included consistently in scenario and actual-fill net geometry.
 - Telegram signal card is concise and shows trade geometry, family count, confluence score and 5m+15m+30m confirmation. First button is **ОТСЛЕЖИВАТЬ СИГНАЛ**; it reveals **ОТКРЫЛ СДЕЛКУ**. Actual fill price remains required before monitoring starts.
 - Entry approach/confirmation/missed/expiry notifications are short and avoid repeating volatile levels.
 - No private Bybit account access, automatic orders, position sizing or leverage recommendation.
