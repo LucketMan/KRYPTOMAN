@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify KRYPTOMAN's server-side Supabase PostgreSQL connection.
 
-Requires psycopg 3 and SUPABASE_DB_URL. This utility is read-only: it does
+Requires psycopg 3 and KRYPTOMAN_SUPABASE_DB_URL. This utility is read-only: it does
 not create, alter, insert, update, or delete database objects or records.
 """
 
@@ -26,9 +26,9 @@ REQUIRED_COLUMNS = {
 
 
 def main() -> int:
-    database_url = (os.getenv("SUPABASE_DB_URL") or "").strip()
+    database_url = (os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip()
     if not database_url:
-        print("ERROR: SUPABASE_DB_URL is not set in this server environment.")
+        print("ERROR: KRYPTOMAN_SUPABASE_DB_URL is not set in this server environment.")
         return 2
 
     try:
