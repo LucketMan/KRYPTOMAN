@@ -22,7 +22,7 @@ Tracked source includes MAIN, Telegram, memory, news, Order Book, risk, data val
 
 ## Order Book
 
-The Order Book module is retained. The current MAIN deployment does not start its WebSocket collector or consume its score. This is a temporary integration hold, not a permanent removal or a claim that the user chose to disable Order Book. The exact bounded supplemental scoring policy must be compared with the legacy reference implementation the user intends to provide. Do not change or delete the module before that comparison.
+The Order Book module is retained and its WebSocket collector is now started for the dynamically selected universe. Only fresh, synchronized, symbol-matched depth imbalance is passed into bounded RISK context; DECISIONS does not count it as a family or directional vote. The legacy scoring equivalence still needs comparison with the user's reference implementation.
 
 ## External integrations
 
