@@ -1,5 +1,5 @@
 """
-KRYPTONITE AI — MEMORY
+KRYPTOMAN AI — MEMORY
 Deterministic Python memory layer.
 
 Features:
@@ -16,17 +16,17 @@ Features:
 - No LLM/Ollama dependency and no trading/order functionality.
 
 Environment:
-    SUPABASE_DB_URL  PostgreSQL/Supabase connection string (optional)
-    KRYPTONITE_MEMORY_DIR  optional local data directory
-    KRYPTONITE_MEMORY_DB   optional full SQLite database path
-    KRYPTONITE_MEMORY_SYNC_ON_WRITE=1|0 (default 1)
-    KRYPTONITE_MEMORY_MAX_MB (default 512, minimum 16)
-    KRYPTONITE_MEMORY_MAX_SYNC_QUEUE (default 10000)
-    KRYPTONITE_MEMORY_CRITICAL_RESERVE_MB (default 64)
-    KRYPTONITE_MEMORY_MIN_FREE_DISK_MB (default 32)
-    KRYPTONITE_MEMORY_ARCHIVE_RETENTION_DAYS (default 180)
-    KRYPTONITE_MEMORY_OBSERVATION_RETENTION_DAYS (default 30)
-    KRYPTONITE_MEMORY_EVENT_RETENTION_DAYS (default 30)
+    KRYPTOMAN_SUPABASE_DB_URL  PostgreSQL/Supabase connection string (optional)
+    KRYPTOMAN_MEMORY_DIR  optional local data directory
+    KRYPTOMAN_MEMORY_DB   optional full SQLite database path
+    KRYPTOMAN_MEMORY_SYNC_ON_WRITE=1|0 (default 1)
+    KRYPTOMAN_MEMORY_MAX_MB (default 512, minimum 16)
+    KRYPTOMAN_MEMORY_MAX_SYNC_QUEUE (default 10000)
+    KRYPTOMAN_MEMORY_CRITICAL_RESERVE_MB (default 64)
+    KRYPTOMAN_MEMORY_MIN_FREE_DISK_MB (default 32)
+    KRYPTOMAN_MEMORY_ARCHIVE_RETENTION_DAYS (default 180)
+    KRYPTOMAN_MEMORY_OBSERVATION_RETENTION_DAYS (default 30)
+    KRYPTOMAN_MEMORY_EVENT_RETENTION_DAYS (default 30)
 
 The existing Supabase tables are expected to retain the columns used by the
 original memory.py:
@@ -62,7 +62,7 @@ except Exception:  # psycopg is optional; local memory remains available.
     psycopg = None
 
 
-LOGGER = logging.getLogger("kryptonite.memory")
+LOGGER = logging.getLogger("kryptoman.memory")
 MODULE_VERSION = "3.8.0"
 
 DEFAULT_RECENT_LIMIT = 10
@@ -163,20 +163,20 @@ _DB_LOCK = threading.RLock()
 
 _MEMORY_DIR = Path(
     os.getenv(
-        "KRYPTONITE_MEMORY_DIR",
+        "KRYPTOMAN_MEMORY_DIR",
         str(Path(__file__).resolve().parent / "data"),
     )
 ).expanduser()
 
 _DB_PATH = Path(
     os.getenv(
-        "KRYPTONITE_MEMORY_DB",
+        "KRYPTOMAN_MEMORY_DB",
         str(_MEMORY_DIR / "memory.sqlite3"),
     )
 ).expanduser()
 _PROCESS_SYNC_LOCK_PATH = Path(str(_DB_PATH) + ".sync.lock")
 
-_SYNC_ON_WRITE = os.getenv("KRYPTONITE_MEMORY_SYNC_ON_WRITE", "1").strip().lower() not in {
+_SYNC_ON_WRITE = os.getenv("KRYPTOMAN_MEMORY_SYNC_ON_WRITE", "1").strip().lower() not in {
     "0", "false", "no", "off"
 }
 
@@ -370,16 +370,16 @@ def get_connection():
     Raises a clear error if Supabase or psycopg is unavailable.
     Local storage does not depend on this function.
     """
-    database_url = os.getenv("SUPABASE_DB_URL")
+    database_url = os.getenv("KRYPTOMAN_SUPABASE_DB_URL")
     if not database_url:
-        raise RuntimeError("SUPABASE_DB_URL is not configured")
+        raise RuntimeError("KRYPTOMAN_SUPABASE_DB_URL is not configured")
     if psycopg is None:
         raise RuntimeError("psycopg is not installed; local memory is still available")
     return psycopg.connect(database_url, connect_timeout=10)
 
 
 def _remote_available() -> bool:
-    return bool((os.getenv("SUPABASE_DB_URL") or "").strip()) and psycopg is not None
+    return bool((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip()) and psycopg is not None
 
 
 def _log_event(connection: sqlite3.Connection, action: str, details: Dict[str, Any]) -> None:
@@ -439,9 +439,9 @@ def _queue_sync(
     # No remote endpoint configured means there is nothing to synchronize.
     # If a URL is configured but the service/driver is temporarily unavailable,
     # keep the durable queue for later recovery.
-    if not (os.getenv("SUPABASE_DB_URL") or "").strip():
+    if not (os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip():
         return
-    queue_cap = _env_int("KRYPTONITE_MEMORY_MAX_SYNC_QUEUE", DEFAULT_MAX_SYNC_QUEUE_RECORDS)
+    queue_cap = _env_int("KRYPTOMAN_MEMORY_MAX_SYNC_QUEUE", DEFAULT_MAX_SYNC_QUEUE_RECORDS)
     existing = connection.execute(
         "SELECT 1 FROM memory_sync_queue WHERE record_type=? AND fingerprint=?",
         (record_type, fingerprint),
@@ -973,7 +973,7 @@ def sync_pending(limit: int = 100) -> Dict[str, int]:
     attempted = synced = failed = 0
     with _SYNC_LOCK:
         with _local_connection() as connection:
-            queue_cap = _env_int("KRYPTONITE_MEMORY_MAX_SYNC_QUEUE", DEFAULT_MAX_SYNC_QUEUE_RECORDS)
+            queue_cap = _env_int("KRYPTOMAN_MEMORY_MAX_SYNC_QUEUE", DEFAULT_MAX_SYNC_QUEUE_RECORDS)
             queued = int(connection.execute("SELECT COUNT(*) FROM memory_sync_queue").fetchone()[0])
             slots = max(0, queue_cap - queued)
             if slots:
@@ -1710,7 +1710,7 @@ def memory_health() -> Dict[str, Any]:
         "module_version": MODULE_VERSION,
         "local_database": str(_DB_PATH),
         "local_database_bytes": db_bytes,
-        "supabase_configured": bool((os.getenv("SUPABASE_DB_URL") or "").strip()),
+        "supabase_configured": bool((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip()),
         "psycopg_available": psycopg is not None,
         "sync_on_write": _SYNC_ON_WRITE,
         "active_knowledge": knowledge,
@@ -1770,20 +1770,20 @@ def _env_float(name: str, default: float, minimum: float, maximum: float) -> flo
 
 def _max_storage_bytes() -> int:
     # Keep the same minimum in diagnostics, write checks and maintenance.
-    return _env_int("KRYPTONITE_MEMORY_MAX_MB", DEFAULT_MAX_STORAGE_MB, minimum=16) * 1024 * 1024
+    return _env_int("KRYPTOMAN_MEMORY_MAX_MB", DEFAULT_MAX_STORAGE_MB, minimum=16) * 1024 * 1024
 
 
 def _storage_pressure() -> bool:
     cap = _max_storage_bytes()
     critical = _env_float(
-        "KRYPTONITE_MEMORY_CRITICAL_RATIO", DEFAULT_STORAGE_CRITICAL_RATIO, 0.50, 1.0
+        "KRYPTOMAN_MEMORY_CRITICAL_RATIO", DEFAULT_STORAGE_CRITICAL_RATIO, 0.50, 1.0
     )
     return _storage_file_bytes()["total"] >= cap * critical
 
 
 def _critical_reserve_bytes() -> int:
     return _env_int(
-        "KRYPTONITE_MEMORY_CRITICAL_RESERVE_MB",
+        "KRYPTOMAN_MEMORY_CRITICAL_RESERVE_MB",
         DEFAULT_CRITICAL_RESERVE_MB,
         minimum=1,
     ) * 1024 * 1024
@@ -1799,7 +1799,7 @@ def _critical_reserve_available(required_bytes: int = 0) -> bool:
 
 def _disk_space_safe_for_write() -> bool:
     try:
-        minimum = _env_int("KRYPTONITE_MEMORY_MIN_FREE_DISK_MB", 32) * 1024 * 1024
+        minimum = _env_int("KRYPTOMAN_MEMORY_MIN_FREE_DISK_MB", 32) * 1024 * 1024
         return shutil.disk_usage(str(_DB_PATH.parent)).free >= minimum
     except OSError:
         # Unknown free-space state: fail closed for writes that may exhaust disk.
@@ -1943,7 +1943,7 @@ def _purge_expired_local_data(
     counts = {"knowledge_deleted": 0, "observations_deleted": 0,
               "events_deleted": 0, "critical_events_archived": 0, "queue_deleted": 0}
     batch_size = 250
-    remote_configured = bool((os.getenv("SUPABASE_DB_URL") or "").strip())
+    remote_configured = bool((os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or "").strip())
 
     with _local_connection() as connection:
         # Keyset pagination avoids materializing entire archive tables in RAM.
@@ -2122,16 +2122,16 @@ def enforce_storage_policy(
     if not (0.0 < warning_ratio < critical_ratio <= 1.0):
         raise ValueError("Require 0 < warning_ratio < critical_ratio <= 1")
     cap_mb = (max_storage_mb if max_storage_mb is not None else
-              _env_int("KRYPTONITE_MEMORY_MAX_MB", DEFAULT_MAX_STORAGE_MB, minimum=16))
+              _env_int("KRYPTOMAN_MEMORY_MAX_MB", DEFAULT_MAX_STORAGE_MB, minimum=16))
     cap = max(16, int(cap_mb)) * 1024 * 1024
     archive_days = max(1, int(archive_retention_days or _env_int(
-        "KRYPTONITE_MEMORY_ARCHIVE_RETENTION_DAYS", DEFAULT_ARCHIVE_RETENTION_DAYS)))
+        "KRYPTOMAN_MEMORY_ARCHIVE_RETENTION_DAYS", DEFAULT_ARCHIVE_RETENTION_DAYS)))
     obs_days = max(1, int(observation_retention_days or _env_int(
-        "KRYPTONITE_MEMORY_OBSERVATION_RETENTION_DAYS", DEFAULT_OBSERVATION_ARCHIVE_RETENTION_DAYS)))
+        "KRYPTOMAN_MEMORY_OBSERVATION_RETENTION_DAYS", DEFAULT_OBSERVATION_ARCHIVE_RETENTION_DAYS)))
     event_days = max(1, int(event_retention_days or _env_int(
-        "KRYPTONITE_MEMORY_EVENT_RETENTION_DAYS", DEFAULT_EVENT_RETENTION_DAYS)))
+        "KRYPTOMAN_MEMORY_EVENT_RETENTION_DAYS", DEFAULT_EVENT_RETENTION_DAYS)))
     event_cap = max(100, int(max_event_records or _env_int(
-        "KRYPTONITE_MEMORY_MAX_EVENTS", DEFAULT_MAX_EVENT_RECORDS)))
+        "KRYPTOMAN_MEMORY_MAX_EVENTS", DEFAULT_MAX_EVENT_RECORDS)))
 
     with _MAINTENANCE_LOCK, _DB_LOCK:
         before = _storage_file_bytes()
@@ -2140,8 +2140,8 @@ def enforce_storage_policy(
         # The purge phase below then applies the archive retention policy.
         archive_result = cleanup_memory(dry_run=False)
         backups_deleted = _rotate_managed_backups(
-            retention_days=_env_int("KRYPTONITE_MEMORY_BACKUP_RETENTION_DAYS", 14),
-            max_backups=_env_int("KRYPTONITE_MEMORY_MAX_BACKUPS", 3),
+            retention_days=_env_int("KRYPTOMAN_MEMORY_BACKUP_RETENTION_DAYS", 14),
+            max_backups=_env_int("KRYPTOMAN_MEMORY_MAX_BACKUPS", 3),
         )
         purge = _purge_expired_local_data(
             archive_retention_days=archive_days,
@@ -2161,7 +2161,7 @@ def enforce_storage_policy(
                 free = shutil.disk_usage(str(_DB_PATH.parent)).free
             except OSError:
                 free = 0
-            min_free = _env_int("KRYPTONITE_MEMORY_VACUUM_MIN_FREE_MB", DEFAULT_MIN_FREE_SPACE_MB_FOR_VACUUM) * 1024 * 1024
+            min_free = _env_int("KRYPTOMAN_MEMORY_VACUUM_MIN_FREE_MB", DEFAULT_MIN_FREE_SPACE_MB_FOR_VACUUM) * 1024 * 1024
             # VACUUM can need approximately one extra database-sized copy.
             required = max(min_free, current.get("database", 0) + min_free)
             if free >= required:
@@ -2177,10 +2177,10 @@ def enforce_storage_policy(
         status = "ok"
         if ratio_after >= critical_ratio:
             status = "critical"
-            LOGGER.error("KRYPTONITE MEMORY storage critical: %.1f%% of configured cap used", ratio_after * 100)
+            LOGGER.error("KRYPTOMAN MEMORY storage critical: %.1f%% of configured cap used", ratio_after * 100)
         elif ratio_after >= warning_ratio:
             status = "warning"
-            LOGGER.warning("KRYPTONITE MEMORY storage warning: %.1f%% of configured cap used", ratio_after * 100)
+            LOGGER.warning("KRYPTOMAN MEMORY storage warning: %.1f%% of configured cap used", ratio_after * 100)
         return {
             "status": status,
             "max_storage_bytes": cap,
@@ -2199,7 +2199,7 @@ def enforce_storage_policy(
             "compaction": compact_result,
             "storage_pressure": status == "critical",
             "protected_data_preserved": True,
-            "sync_queue_limit": _env_int("KRYPTONITE_MEMORY_MAX_SYNC_QUEUE", DEFAULT_MAX_SYNC_QUEUE_RECORDS),
+            "sync_queue_limit": _env_int("KRYPTOMAN_MEMORY_MAX_SYNC_QUEUE", DEFAULT_MAX_SYNC_QUEUE_RECORDS),
             "critical_reserve_bytes": _critical_reserve_bytes(),
             "critical_reserve_available": _critical_reserve_available(),
             "critical_overage_limit_bytes": cap + _critical_reserve_bytes(),
@@ -2248,7 +2248,7 @@ def get_memory_events_with_status(limit: int = 100) -> Dict[str, Any]:
     legacy_errors_count = 0
     scan_truncated = False
     archives_scanned = 0
-    max_archive_scan = max(1, min(_env_int("KRYPTONITE_MEMORY_MAX_ARCHIVE_SCAN", DEFAULT_MAX_ARCHIVE_SCAN), 100000))
+    max_archive_scan = max(1, min(_env_int("KRYPTOMAN_MEMORY_MAX_ARCHIVE_SCAN", DEFAULT_MAX_ARCHIVE_SCAN), 100000))
 
     def add_error(item: Dict[str, Any], legacy: bool = False) -> None:
         nonlocal errors_count, legacy_errors_count
@@ -2648,12 +2648,12 @@ def backup_memory(destination: Optional[str] = None) -> str:
     with _MAINTENANCE_LOCK, _DB_LOCK:
         if managed:
             _rotate_managed_backups(
-                retention_days=_env_int("KRYPTONITE_MEMORY_BACKUP_RETENTION_DAYS", 14),
-                max_backups=_env_int("KRYPTONITE_MEMORY_MAX_BACKUPS", 3),
+                retention_days=_env_int("KRYPTOMAN_MEMORY_BACKUP_RETENTION_DAYS", 14),
+                max_backups=_env_int("KRYPTOMAN_MEMORY_MAX_BACKUPS", 3),
             )
         try:
             required = (_DB_PATH.stat().st_size if _DB_PATH.exists() else 0) + \
-                _env_int("KRYPTONITE_MEMORY_MIN_FREE_DISK_MB", 32) * 1024 * 1024
+                _env_int("KRYPTOMAN_MEMORY_MIN_FREE_DISK_MB", 32) * 1024 * 1024
             free = shutil.disk_usage(str(target.parent)).free
         except OSError as exc:
             raise OSError("Cannot verify free disk space for memory backup") from exc
@@ -2664,8 +2664,8 @@ def backup_memory(destination: Optional[str] = None) -> str:
                 source.backup(backup)
         if managed:
             _rotate_managed_backups(
-                retention_days=_env_int("KRYPTONITE_MEMORY_BACKUP_RETENTION_DAYS", 14),
-                max_backups=_env_int("KRYPTONITE_MEMORY_MAX_BACKUPS", 3),
+                retention_days=_env_int("KRYPTOMAN_MEMORY_BACKUP_RETENTION_DAYS", 14),
+                max_backups=_env_int("KRYPTOMAN_MEMORY_MAX_BACKUPS", 3),
             )
     return str(target)
 
