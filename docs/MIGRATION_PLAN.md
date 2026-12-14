@@ -1,40 +1,37 @@
-# KRYPTOMAN migration plan
+# KRYPTOMAN implementation and verification
 
 ## Target
 
-Adapt the existing crypto agent into this repository without modifying the old bot or its repository.
+Maintain a fully separate KRYPTOMAN deployment: repository `LucketMan/KRYPTOMAN`, Telegram bot `@KRYPTOMAN_AI_bot`, and its own Supabase project. The legacy KRYPTONITE agent and repository must remain untouched.
 
-## Work stages
+## Integrated components
 
-1. **Source audit**
-   - Inspect the complete archive and enumerate files, dependencies, entry points, callbacks, handlers, and tests.
-   - Identify secrets, local databases, generated files, and missing modules.
-2. **Architecture mapping**
-   - Separate market data, analysis, risk, signal formatting, position monitoring, persistence, and Telegram transport.
-   - Preserve validated trading logic where it is sound; document changes where behavior must change.
-3. **Telegram bot**
-   - Use a dedicated bot token supplied through deployment secrets.
-   - Rebuild the command menu and inline keyboards from verified source behavior.
-   - Ensure every callback is authorized, validated, idempotent where appropriate, and connected to a real handler.
-4. **Integration**
-   - Configure exchange/news providers through environment variables.
-   - Keep order placement disabled unless separately and explicitly designed and approved.
-5. **Verification**
-   - Run the inherited test suite, add callback and authorization tests, and run static checks.
-   - Document any tests that cannot run without external credentials.
-6. **Deployment handoff**
-   - Provide the exact environment-variable list and deployment instructions.
-   - Never commit bot tokens, API keys, chat identifiers, or private database contents.
+The runtime is Python-only and uses public Bybit USDT linear perpetual market data. It combines market data validation, multi-timeframe decisions, structural risk, news, order book, microstructure, optional blockchain/whale context, durable local memory and Telegram delivery.
 
-## Current status
+## External configuration
 
-- Repository inspected: `LucketMan/KRYPTOMAN`.
-- Default branch: `main`.
-- Repository was empty before this bootstrap.
-- Source archive contents are not attached to this chat. Re-upload the complete ZIP here to begin the actual code migration.
+- Telegram: `KRYPTOMAN_TELEGRAM_BOT_TOKEN`, `KRYPTOMAN_TELEGRAM_CHAT_ID`, optional `KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS`.
+- Supabase: `KRYPTOMAN_SUPABASE_DB_URL`.
+- Secrets must be configured in Codespaces/GitHub secret storage; never commit them or send them in chat.
+- Apply `supabase/migrations/0001_kryptoman_memory.sql` to the KRYPTOMAN database before remote memory sync.
 
-## Safety and data handling
+## Signal and execution boundaries
 
-- Do not copy `.env`, tokens, API keys, personal chat data, or live database files into Git.
-- Preserve the old bot and its deployment unchanged.
-- Do not claim a Telegram button is functional until its callback path is implemented and tested.
+- Up to 10 Bybit USDT linear perpetual contracts.
+- Eight frames: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d.
+- One combined scenario per symbol; at least four of five independent evidence families must agree.
+- Order book and external context remain secondary.
+- LONG/SHORT only after all quality gates; otherwise NO TRADE.
+- No private exchange account access and no order execution. User opens/closes trades manually.
+
+## Verification gates
+
+1. Python compilation and complete offline test suite.
+2. Component self-tests for memory, Telegram, news, risk and order book.
+3. Supabase connectivity and schema verification against the dedicated project.
+4. Telegram token/chat identity verification and a startup delivery receipt to the private owner chat.
+5. Start `main.py` only after all required secrets are present and checks pass.
+
+## Current handoff rule
+
+A repository branch update does not automatically modify an already-open Codespace working tree. After the adaptation branch is verified, synchronize that branch into `/workspaces/KRYPTOMAN` using Git in Codespaces, then run the checks there. Never delete runner credentials or local user data as part of source cleanup.
