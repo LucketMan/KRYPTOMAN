@@ -10,7 +10,7 @@ It uses public market data only. It does not access private Bybit accounts, plac
 - `telegram.py` — private-owner Telegram delivery, two-step signal tracking/entry confirmation, per-position monitoring controls.
 - `decisions.py` — five capped independent technical families and deterministic preliminary scoring.
 - `risk.py`, `emergency_risk.py` — public-market risk assessment and independent emergency monitoring.
-- `orderbook.py` — retained module; supplemental scoring integration is pending comparison with the user's legacy reference. It must never become the primary directional driver.
+- `orderbook.py` — optional WebSocket depth collector; fresh validated depth imbalance is used only as bounded RISK context, never as a directional family or standalone LONG/SHORT signal. Legacy-score equivalence awaits the user's reference implementation.
 - `memory.py` — local-first SQLite memory with durable synchronization to the dedicated Supabase PostgreSQL database.
 - `news.py`, `blockchain.py`, `whales.py` — optional public context sources; they cannot independently create a trade signal.
 - `data_validator.py`, `adapter.py`, `models.py`, `fibonacci.py`, `microstructure.py` — validated data contracts, structure, Fibonacci and public trade-flow analysis.
