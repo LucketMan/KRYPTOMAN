@@ -24,4 +24,4 @@ The Supabase database schema and live connection cannot be certified from source
 
 The Codespaces apply workflow excludes Runner work directories, virtual environments, credentials, local databases and secret files. It also removes a short allow-list of obsolete diagnostic/audit files from the Codespace after copying the tracked KRYPTOMAN source. Runner credentials, local databases, `.env` files and other private runtime data must remain outside Git and must not be deleted as part of source cleanup.
 
-An offline CI workflow now compiles Python files and runs pytest on the adaptation branch. Its actual Actions result must be checked before MAIN is started.
+An offline CI workflow now compiles Python files and runs pytest on the adaptation branch: 194 passed and 10 optional Blockchain 26.9 contract tests were skipped in the last fully completed run. The Codespaces apply workflow copied the adaptation files into `/workspaces/KRYPTOMAN`; a subsequent local test run and live credential checks are still required.
