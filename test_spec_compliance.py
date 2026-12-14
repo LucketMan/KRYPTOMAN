@@ -1,4 +1,4 @@
-"""Offline regression tests for the KRYPTONITE AI 3.2.29 requirements rebuild."""
+"""Offline regression tests for the kryptomanITE AI 3.2.29 requirements rebuild."""
 import math
 import time
 import unittest
@@ -44,7 +44,7 @@ class SpecComplianceTests(unittest.TestCase):
         source = inspect.getsource(telegram.send_position_event)
         self.assertIn('kind != "POSITION_CLOSED"', source)
         self.assertIn('"🔴 ЗАВЕРШИТЬ ОТСЛЕЖИВАНИЕ"', source)
-        self.assertIn("krypton:monitor_stop:", source)
+        self.assertIn("kryptoman:monitor_stop:", source)
         self.assertIn("user_confirmed_open", source)
         self.assertNotIn("place_order", source)
 
@@ -81,7 +81,7 @@ class SpecComplianceTests(unittest.TestCase):
                     "message": {"message_id": 77,
                                 "chat": {"id": 12345, "type": "private"},
                                 "text": "⚪ МОНИТОРИНГ ОСТАНОВЛЕН\nПозиция: POS-RESUME-1"},
-                    "data": "krypton:monitor_resume:POS-RESUME-1"}
+                    "data": "kryptoman:monitor_resume:POS-RESUME-1"}
         with patch.object(telegram, "_CHAT_ID", "12345"), \
              patch.object(telegram, "_ALLOWED_USER_IDS", set()), \
              patch.object(telegram, "_POSITION_MONITOR_RESUME_HANDLER",
@@ -96,13 +96,13 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(method, "editMessageText")
         self.assertIn("🔴 МОНИТОРИНГ АКТИВЕН", payload["text"])
         update_source = __import__("inspect").getsource(telegram._handle_update)
-        self.assertEqual(update_source.count('resume_match = re.fullmatch(r"krypton:monitor_resume:'), 1)
+        self.assertEqual(update_source.count('resume_match = re.fullmatch(r"kryptoman:monitor_resume:'), 1)
         import json
         markup = payload["reply_markup"]
         self.assertIsInstance(markup, str)
         button = json.loads(markup)["inline_keyboard"][0][0]
         self.assertEqual(button["text"], "🔴 ЗАВЕРШИТЬ ОТСЛЕЖИВАНИЕ")
-        self.assertEqual(button["callback_data"], "krypton:monitor_stop:POS-RESUME-1")
+        self.assertEqual(button["callback_data"], "kryptoman:monitor_stop:POS-RESUME-1")
 
     def test_release_component_versions_are_matched(self):
         self.assertEqual(main.VERSION, "3.2.36")
@@ -1157,7 +1157,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertIsInstance(reply_markup, dict)
         buttons = reply_markup.get("inline_keyboard", [])
         self.assertEqual(len(buttons), 1)
-        self.assertEqual(buttons[0][0]["callback_data"], "krypton:monitor_stop:POS-SCENARIO123")
+        self.assertEqual(buttons[0][0]["callback_data"], "kryptoman:monitor_stop:POS-SCENARIO123")
         self.assertNotIn("ОТКРЫЛ СДЕЛКУ", buttons[0][0]["text"])
 
     def test_unified_signal_card_has_purple_marker_mtf_and_risk_amounts(self):
@@ -1211,7 +1211,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(len(markup["inline_keyboard"][0]), 1)
         entry_button = markup["inline_keyboard"][0][0]
         self.assertEqual(entry_button["text"], "ОТКРЫЛ СДЕЛКУ")
-        self.assertEqual(entry_button["callback_data"], "krypton:enter:SCENARIO123")
+        self.assertEqual(entry_button["callback_data"], "kryptoman:enter:SCENARIO123")
 
         short_report = dict(report)
         short_report["direction"] = "SHORT BIAS"
