@@ -6,13 +6,13 @@ transient failures, and optionally handles an allow-listed command set through a
 Never places, changes, or manages exchange orders.
 
 Environment:
-  TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (required; TELEGRAM_CHAT_ID must be a positive
+  KRYPTOMAN_TELEGRAM_BOT_TOKEN, KRYPTOMAN_TELEGRAM_CHAT_ID (required; chat ID must be a positive
       numeric private-user chat ID, never a group/channel ID)
-  TELEGRAM_STATE_DB (optional; defaults beside this file)
-  TELEGRAM_POLLING (default true when configured)
+  KRYPTOMAN_TELEGRAM_STATE_DB (optional; defaults beside this file)
+  KRYPTOMAN_TELEGRAM_POLLING (default true when configured)
   TELEGRAM_REQUEST_TIMEOUT (default 12 seconds)
   TELEGRAM_MAX_RETRIES (default 3)
-  TELEGRAM_ALLOWED_USER_IDS (optional comma-separated Telegram user IDs;
+  KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS (optional comma-separated Telegram user IDs;
       recommended/required for group chats; private chat defaults to chat ID)
   TELEGRAM_IN_PROGRESS_TTL (default 900 seconds)
 
@@ -123,19 +123,19 @@ _POSITION_CONFIRMATION_VALIDATOR: Optional[Callable[[str], Any]] = None
 _POSITION_CLOSE_HANDLER: Optional[Callable[..., Any]] = None
 _POSITION_MONITOR_STOP_HANDLER: Optional[Callable[..., Any]] = None
 _POSITION_MONITOR_RESUME_HANDLER: Optional[Callable[..., Any]] = None
-_TOKEN = (os.getenv("KRYPTOMAN_TELEGRAM_BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+_TOKEN = (os.getenv("KRYPTOMAN_TELEGRAM_BOT_TOKEN") or "").strip()
 try:
-    _CHAT_ID = _validate_private_chat_id((os.getenv("KRYPTOMAN_TELEGRAM_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID") or ""))
+    _CHAT_ID = _validate_private_chat_id((os.getenv("KRYPTOMAN_TELEGRAM_CHAT_ID") or ""))
 except ValueError as _chat_id_error:
     _CHAT_ID = ""
     print(f"TELEGRAM configuration warning: {type(_chat_id_error).__name__}; private chat ID rejected")
 _TIMEOUT = _env_float("TELEGRAM_REQUEST_TIMEOUT", 12.0, 3.0, 60.0)
 _MAX_RETRIES = _env_int("TELEGRAM_MAX_RETRIES", 3, 1, 8)
 _IN_PROGRESS_TTL = max(180, 3 * _TIMEOUT + 30, _env_int("TELEGRAM_IN_PROGRESS_TTL", 900, 60, 86400))
-_DB_PATH = Path((os.getenv("KRYPTOMAN_TELEGRAM_STATE_DB") or os.getenv("TELEGRAM_STATE_DB") or str(Path(__file__).resolve().with_name("telegram_state.sqlite3")))).expanduser()
-_ALLOWED_USER_IDS = {x.strip() for x in (os.getenv("KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS") or os.getenv("TELEGRAM_ALLOWED_USER_IDS") or "").split(",") if x.strip()}
+_DB_PATH = Path((os.getenv("KRYPTOMAN_TELEGRAM_STATE_DB") or str(Path(__file__).resolve().with_name("kryptoman_telegram.sqlite3")))).expanduser()
+_ALLOWED_USER_IDS = {x.strip() for x in (os.getenv("KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS") or "").split(",") if x.strip()}
 _OFFSET = 0
-_POLLING_ENABLED = (os.getenv("KRYPTOMAN_TELEGRAM_POLLING") or os.getenv("TELEGRAM_POLLING") or "true").strip().lower() not in {"0", "false", "no", "off"}
+_POLLING_ENABLED = (os.getenv("KRYPTOMAN_TELEGRAM_POLLING") or "true").strip().lower() not in {"0", "false", "no", "off"}
 _ASYNC_CAPACITY = _env_int("TELEGRAM_ASYNC_QUEUE_CAPACITY", 100, 4, 1000)
 _MAX_QUEUE_ATTEMPTS = _env_int("TELEGRAM_QUEUE_MAX_ATTEMPTS", 8, 1, 30)
 _QUEUE_LEASE_INTERVAL = max(15.0, min(120.0, _IN_PROGRESS_TTL / 3.0))
