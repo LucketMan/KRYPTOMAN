@@ -1245,8 +1245,8 @@ class SpecComplianceTests(unittest.TestCase):
                         "message_id": 77, "text": "BTCUSDT — CONFIRMED SETUP\\nScenario ID: SCENARIO123"},
             "data": "kryptoman:watch:SCENARIO123",
         }}
-        with patch.object(telegram, "_authorized_sender", return_value=True), \\
-             patch.object(telegram, "_api", return_value={}) as api_call, \\
+        with patch.object(telegram, "_authorized_sender", return_value=True), \
+             patch.object(telegram, "_api", return_value={}) as api_call, \
              patch.object(telegram, "_answer_callback"):
             self.assertTrue(telegram._handle_update(update))
         self.assertEqual(api_call.call_args.args[0], "editMessageReplyMarkup")
