@@ -1987,7 +1987,6 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             short_lines.append("Цена подошла к зоне входа." if approach == "APPROACHING" else "Цена вошла в зону входа.")
         elif kind == "ENTRY_CONDITION_CONFIRMED":
             short_lines.append("Условие входа подтверждено закрытой 5m-свечой после ретеста.")
-            short_lines.append("Если уже открыл вручную — нажми «ОТКРЫЛ СДЕЛКУ» на карточке сигнала.")
         elif kind == "ENTRY_MISSED":
             short_lines.append("Цель TP1 пройдена до подтверждения входа. Поздний вход не рекомендуется.")
         else:
