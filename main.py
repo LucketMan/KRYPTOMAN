@@ -6599,16 +6599,22 @@ def _run_market_scan_impl() -> None:
             _TICKER_MARKET_CONTEXT[symbol] = collect_derivatives_context(symbol)
         except Exception as exc:
             _TICKER_MARKET_CONTEXT.setdefault(symbol, {}).update({"derivatives_status": "UNAVAILABLE", "derivatives_errors": [f"{type(exc).__name__}: {exc}"]})
-    orderbook_start = ensure_orderbook_engine(SYMBOLS)
+    # Order Book is intentionally disabled for this deployment. The technical
+    # signal path must not start a WebSocket collector or depend on order-book data.
+    orderbook_start = {"status": "DISABLED_BY_USER", "error": None}
     blockchain_report = get_blockchain_component_report()
-    print(f"ORDERBOOK: {orderbook_start.get('status')} | error={orderbook_start.get('error')}")
+    print("ORDERBOOK: DISABLED (not started; not used for signal decisions)")
     print(f"BLOCKCHAIN: {blockchain_start.get('status')} | collector_running={blockchain_report.get('collector_running')}")
     cycle_id = uuid.uuid4().hex[:12]
     cycle_started_at = utc_now()
     for symbol in SYMBOLS:
-        # Freeze one ORDERBOOK view and one fresh ticker quote per symbol for all
-        # timeframes in this scan. Candle closes remain indicator inputs only.
-        orderbook_cycle_snapshot = get_orderbook_component_report(symbol)
+        # Order Book is disabled. Pass an explicitly unavailable report so no
+        # book data can affect direction, approval or scenario quality.
+        orderbook_cycle_snapshot = {
+            "symbol": symbol, "book_valid": False, "analysis_ready": False,
+            "signals": {}, "metrics": {}, "signal_validity": {},
+            "warnings": ["Order Book disabled by user; technical analysis proceeds without it"],
+        }
         try:
             live_quote = get_live_market_quote(symbol)
             _TICKER_MARKET_CONTEXT.setdefault(symbol, {}).update(
@@ -7284,7 +7290,7 @@ def main() -> None:
             f"command listener={'active' if telegram_start.get('started') else 'inactive'} "
             f"({telegram_start.get('reason', 'ok')})"
         )
-        print("Python-only | Bybit public market data only | no account/wallet access | no amount sizing | no leverage recommendation | NEWS + DECISIONS + RISK + MEMORY + WHALES + ORDERBOOK + OPTIONAL BLOCKCHAIN (OFF BY DEFAULT) + FIBONACCI + TELEGRAM ALERTS")
+        print("Python-only | Bybit public market data only | no account/wallet access | no amount sizing | no leverage recommendation | NEWS + DECISIONS + RISK + MEMORY + WHALES + ORDERBOOK DISABLED + OPTIONAL BLOCKCHAIN (OFF BY DEFAULT) + FIBONACCI + TELEGRAM ALERTS")
         print("No LLM/Ollama | No automatic trading | Position monitor requires explicit user confirmation")
         consecutive_failures = 0
         while True:
