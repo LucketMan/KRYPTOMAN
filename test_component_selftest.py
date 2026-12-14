@@ -19,7 +19,7 @@ class ComponentSelfTests(unittest.TestCase):
             "p=r.get('passed',0); f=r.get('failed',0); "
             "p=len(p) if isinstance(p,list) else int(p); "
             "f=len(f) if isinstance(f,list) else int(f); "
-            "print(json.dumps({'passed':p,'failed':f,'ok':bool(r.get('ok',f==0))}))"
+            "print(json.dumps({'passed':p,'failed':f,'failed_items':r.get('failed',[]),'ok':bool(r.get('ok',f==0))}))"
         )
         proc = subprocess.run([sys.executable, "-c", code], cwd=ROOT,
                               capture_output=True, text=True, timeout=120)
