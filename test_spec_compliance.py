@@ -273,6 +273,38 @@ class SpecComplianceTests(unittest.TestCase):
         ]
         self.assertAlmostEqual(main.calculate_vwap(candles), 102.0)
 
+    def test_orderbook_is_risk_context_only_and_never_changes_directional_scores(self):
+        base = {
+            "symbol": "BTCUSDT", "direction": "LONG BIAS",
+            "decisions_report": {"approved": True, "direction": "LONG",
+                                 "directional_votes": 4, "score_long": 8.0, "score_short": 1.0},
+            "orderbook_report": {"book_valid": True, "analysis_ready": True,
+                                "signal_validity": {"liquidity": True},
+                                "signals": {"liquidity": {"imbalance": 0.8, "depth_data_complete": True}}},
+            "derivatives_report": {"ready_for_analysis": False},
+            "multi_timeframe_alignment": {"status": "ALIGNED"},
+        }
+        with patch.object(main, "get_whale_component_report",
+                          return_value={"status": "UNAVAILABLE", "alerts": []}):
+            supportive = main.build_component_consensus(base, {"status": "UNAVAILABLE", "articles": []})
+            opposing_report = dict(base)
+            opposing_report["orderbook_report"] = {
+                "book_valid": True, "analysis_ready": True,
+                "signal_validity": {"liquidity": True},
+                "signals": {"liquidity": {"imbalance": -0.8, "depth_data_complete": True}},
+            }
+            opposing = main.build_component_consensus(opposing_report, {"status": "UNAVAILABLE", "articles": []})
+        for result in (supportive, opposing):
+            self.assertEqual(result["direction"], "LONG")
+            self.assertEqual(result["score_long"], 8.0)
+            self.assertEqual(result["score_short"], 1.0)
+            self.assertFalse(result["context_only_sources"]["orderbook"]["directional_vote"])
+            self.assertFalse(result["context_only_sources"]["orderbook"]["score_applied_to_trade_direction"])
+            self.assertEqual(result["context_only_sources"]["orderbook"]["role"], "RISK_CONTEXT_ONLY")
+        self.assertEqual(supportive["context_only_sources"]["orderbook"]["risk_context_signal"], "SUPPORTIVE")
+        self.assertEqual(opposing["context_only_sources"]["orderbook"]["risk_context_signal"], "CONFLICTING")
+        self.assertIn("ORDERBOOK_TECHNICAL_DISAGREEMENT", opposing["directional_conflicts"])
+
     def test_secondary_sources_cannot_restore_direction_blocked_by_unified_mtf_gate(self):
         report = {"symbol": "BTCUSDT", "direction": "NEUTRAL",
                   "decisions_report": {"approved": True, "direction": "LONG",
