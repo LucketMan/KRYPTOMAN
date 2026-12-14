@@ -6,5 +6,5 @@
 - Confirmed liquidity sweeps and failed breakouts contribute within market structure.
 - Volume Profile POC/VAH/VAL/HVN/LVN is an OHLCV typical-price approximation, not trade-level VPVR.
 - Structural stop/target geometry retains noise buffers, minimum distances and net reward/risk checks.
-- Order-book evidence remains secondary; stale or unsynchronized book data cannot determine signal direction.
+- Order Book is disabled in the active KRYPTOMAN runtime by user choice; no book data is consumed by MAIN.
 - No private exchange endpoints or order execution.
