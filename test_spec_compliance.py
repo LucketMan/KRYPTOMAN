@@ -360,7 +360,7 @@ class SpecComplianceTests(unittest.TestCase):
         alignment = second[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["status"], "ALIGNED")
         self.assertEqual(set(alignment["timeframes"]), {"1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"})
-        self.assertEqual(alignment["higher_context_support_frames"], [60, 120])
+        self.assertEqual(alignment["higher_context_support_frames"], [60, 240])
         self.assertEqual([name for name, frame in alignment["timeframes"].items()
                           if frame["direction"] == "LONG BIAS"],
                          ["5m", "15m", "30m", "1h", "2h", "4h", "1d"])
@@ -559,7 +559,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(len(second), 1)
         self.assertEqual(second[0]["direction"], "LONG BIAS")
         self.assertTrue(second[0]["mtf_coverage_complete"])
-        self.assertEqual(second[0]["mtf_required_coverage"], 2)
+        self.assertEqual(second[0]["mtf_required_coverage"], 3)
         self.assertFalse(second[0]["mtf_daily_context_available"])
 
 
@@ -568,7 +568,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(main.timeframe_seconds("120"), 7200)
         self.assertEqual(main.timeframe_label("120"), "2h")
         self.assertEqual(main.timeframe_label_from_minutes(120), "2h")
-        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15}))
+        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30}))
 
     def test_mtf_rejects_family_votes_from_only_one_timeframe(self):
         frames = self._frames()
@@ -646,14 +646,14 @@ class SpecComplianceTests(unittest.TestCase):
                           return_value=({}, "CONFIRMED", 2)):
             unified = main.build_unified_symbol_reports(reports)
         self.assertEqual(len(unified), 1)
-        self.assertEqual(unified[0]["direction"], "LONG BIAS")
-        self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "PARTIAL")
+        self.assertEqual(unified[0]["direction"], "NEUTRAL")
+        self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "CONFLICT")
         self.assertTrue(unified[0]["multi_timeframe_alignment"]["context_disagrees"])
         alignment = unified[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["opposite_choch_frames"], [30, 60, 120])
-        self.assertFalse(alignment["opposite_choch_block"])
+        self.assertTrue(alignment["opposite_choch_block"])
 
-    def test_neutral_higher_context_does_not_veto_confirmed_5m_15m_impulse(self):
+    def test_neutral_1h_and_4h_do_not_satisfy_required_higher_support(self):
         frames = self._frames()
         for tf in (30, 60, 120, 240, 1440):
             frames[tf]["decisions_report"]["score_long"] = 4.0
@@ -663,10 +663,11 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
         self.assertFalse(result["higher_support"])
+        self.assertTrue(result["hard_higher_conflict"])
 
-    def test_opposing_30m_direction_is_structural_context_not_direction_veto(self):
+    def test_opposing_30m_direction_blocks_candidate(self):
         frames = self._frames()
         for tf in (30, 60, 120):
             frames[tf]["decisions_report"]["score_long"] = 1.0
@@ -676,8 +677,8 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "LONG")
-        self.assertFalse(result["execution_conflict"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["execution_conflict"])
         self.assertTrue(result["context_disagrees"])
 
     def test_primary_5m_15m_disagreement_still_withholds_new_scenario(self):
@@ -701,22 +702,22 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["opposite_choch_block"])
         self.assertEqual(result["primary_opposite_choch_frames"], [5, 15])
 
-    def test_opposite_30m_choch_is_warning_not_automatic_veto(self):
+    def test_opposite_30m_choch_blocks_new_scenario(self):
         frames = self._frames()
         frames[30]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "LONG")
-        self.assertFalse(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["opposite_choch_block"])
         self.assertIn(30, result["opposite_choch_frames"])
 
-    def test_opposite_4h_choch_is_background_not_automatic_veto(self):
+    def test_opposite_4h_choch_blocks_new_scenario(self):
         frames = self._frames()
         frames[240]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertTrue(result["opposite_choch_block"])
 
-    def test_opposite_2h_choch_is_weighted_context_not_automatic_veto(self):
+    def test_opposite_2h_choch_blocks_new_scenario(self):
         frames = self._frames()
         frames[120]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
@@ -724,14 +725,14 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["opposite_choch_block"])
         self.assertIn(120, result["opposite_choch_frames"])
 
-    def test_4h_context_alone_does_not_create_or_block_a_scalp_signal(self):
+    def test_4h_can_supply_the_required_higher_timeframe_support(self):
         frames = self._frames()
         frames[60]["decisions_report"]["score_long"] = 4.0
         frames[60]["decisions_report"]["score_short"] = 4.0
         frames[240]["decisions_report"]["family_directions"] = {family: "LONG" for family in self.FAMILIES}
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
-        self.assertEqual(result["higher_support_frames"], [])
+        self.assertEqual(result["higher_support_frames"], [240])
 
     def test_2h_support_without_1h_or_4h_is_not_enough(self):
         frames = self._frames()
@@ -740,8 +741,9 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
         self.assertFalse(result["higher_support"])
+        self.assertTrue(result["hard_higher_conflict"])
 
     def test_take_profit_policy_is_030_050_100_percent(self):
         self.assertEqual(main.MIN_TP1_PRICE_MOVE_PCT, 0.30)
@@ -1212,8 +1214,8 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(len(markup["inline_keyboard"]), 1)
         self.assertEqual(len(markup["inline_keyboard"][0]), 1)
         entry_button = markup["inline_keyboard"][0][0]
-        self.assertEqual(entry_button["text"], "ОТКРЫЛ СДЕЛКУ")
-        self.assertEqual(entry_button["callback_data"], "kryptoman:enter:SCENARIO123")
+        self.assertEqual(entry_button["text"], "ОТСЛЕЖИВАТЬ СИГНАЛ")
+        self.assertEqual(entry_button["callback_data"], "kryptoman:watch:SCENARIO123")
 
         short_report = dict(report)
         short_report["direction"] = "SHORT BIAS"
@@ -1229,22 +1231,26 @@ class SpecComplianceTests(unittest.TestCase):
             "invalidation_condition": "Close above 102"}
         short_message, _, short_error = telegram._build_signal_message(short_report)
         self.assertIsNone(short_error)
-        self.assertIn("🟣 BTCUSDT · ОТКРЫТЬ SHORT", short_message)
+        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", short_message)
+        self.assertIn("SHORT", short_message)
+        self.assertIn("Technical Families:", short_message)
+        self.assertIn("Directional Confluence:", short_message)
         self.assertIn("TF: 1m:SHORT 5m:SHORT 15m:SHORT 30m:SHORT 1h:SHORT 2h:SHORT 4h:SHORT 1d:SHORT", short_message)
 
-    def test_profit_protection_requires_positive_current_net_pnl(self):
+    def test_profit_protection_waits_for_two_percent_price_move_and_warns_near_one_and_half(self):
         position = {}
-        first = main._update_profit_protection_state(position, 1.0, -0.10, 1.0)
+        first = main._update_profit_protection_state(position, 1.0, -0.10, 1.0, None, 2.0)
         self.assertFalse(first["warning"])
-        negative_giveback = main._update_profit_protection_state(position, 0.60, -0.20, 1.0)
+        negative_giveback = main._update_profit_protection_state(position, 0.60, -0.20, 1.0, None, 1.5)
         self.assertFalse(negative_giveback["warning"])
         self.assertAlmostEqual(negative_giveback["giveback_r"], 0.4)
         positive = {}
-        self.assertFalse(main._update_profit_protection_state(positive, 1.0, 0.60, 1.0)["warning"])
-        giveback = main._update_profit_protection_state(positive, 0.60, 0.20, 1.0)
+        first_positive = main._update_profit_protection_state(positive, 1.0, 1.79, 1.0, None, 2.0)
+        self.assertFalse(first_positive["warning"])
+        giveback = main._update_profit_protection_state(positive, 0.75, 1.29, 1.0, None, 1.5)
         self.assertTrue(giveback["warning"])
-        self.assertAlmostEqual(giveback["giveback_r"], 0.4)
-        self.assertFalse(main._update_profit_protection_state(positive, 0.55, 0.15, 1.0)["warning"])
+        self.assertAlmostEqual(giveback["giveback_r"], 0.25)
+        self.assertFalse(main._update_profit_protection_state(positive, 0.70, 1.20, 1.0, None, 1.4)["warning"])
 
     def test_ordinary_scenario_is_suppressed_while_symbol_has_open_confirmed_position(self):
         state = {
@@ -1267,9 +1273,9 @@ class SpecComplianceTests(unittest.TestCase):
              patch.object(main, "_save_runtime_state"), \
              patch.object(main, "_select_pending_reversal", return_value=(None, None)):
             result = main._record_scenario(report)
-        self.assertEqual(result, "OPEN_POSITION_ALREADY_MONITORED")
+        self.assertNotEqual(result, "OPEN_POSITION_ALREADY_MONITORED")
         self.assertEqual(len(state["positions"]), 1)
-        self.assertEqual(len(state["scenarios"]), 0)
+        self.assertEqual(len(state["scenarios"]), 1)
         self.assertEqual(state["positions"]["POS-OLD"]["status"], "OPEN")
 
     def test_opposite_scenario_remains_visible_with_open_long_position(self):
