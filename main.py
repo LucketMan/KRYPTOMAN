@@ -2109,20 +2109,6 @@ def _expire_stale_scenarios() -> dict:
     return {"expired": len(transitions), "notifications_queued": queued}
 
 
-def _has_open_confirmed_position_for_symbol(state: dict, symbol: str) -> bool:
-    target = str(symbol or "").upper()
-    if not isinstance(state, dict) or not target:
-        return False
-    positions = state.get("positions")
-    if not isinstance(positions, dict):
-        return False
-    return any(isinstance(position, dict)
-               and str(position.get("symbol") or "").upper() == target
-               and position.get("status") == "OPEN"
-               and position.get("confirmed_by_user") is True
-               for position in positions.values())
-
-
 def _supersede_active_preentry_scenarios(state: dict, symbol: str, timeframe: str,
                                           new_scenario_id: str, now: str) -> list[tuple[str, dict]]:
     """Retire stale unentered scenarios when a new approved structure replaces them."""
