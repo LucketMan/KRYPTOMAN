@@ -1,4 +1,4 @@
-# KRYPTONITE AI — master trading logic compliance (3.2.36)
+# KRYPTOMAN AI — master trading logic compliance (3.2.36)
 
 1. 1m early detection: monitor momentum shifts, micro-reversals, volume/impulse spikes, local breakouts/failures, liquidity sweeps and BOS/CHoCH/MSS changes without waiting for a 5m/15m close. An early warning is not permission to enter.
 2. Timeframe roles: 1m timing-only; 5m main entry; 15m impulse confirmation; 30m mandatory structure; 1h or 4h must support direction; 2h adds context; 1d is context-only and never votes/vetoes. Existing settings are preserved.
