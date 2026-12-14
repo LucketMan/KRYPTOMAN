@@ -4890,7 +4890,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     if isinstance(stop_swing_values, (list, tuple)):
         stop_source_levels.extend(stop_swing_values)
     stop_source_levels.extend(mtf_structural.get(stop_swing_key, []) or [])
-    stop_level = _nearest_level(_numeric_price_levels(stop_source_levels), entry, side)
+    stop_level = _nearest_level([float(level) for level in stop_source_levels if valid_number(level) and level > 0], entry, side)
     stop_distance = atr * STOP_LOSS_ATR_MULTIPLIER
     if stop_level is not None:
         candidate_distance = abs(entry - stop_level)
