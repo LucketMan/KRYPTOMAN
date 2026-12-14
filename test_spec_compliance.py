@@ -753,7 +753,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_exact_tp_floor_boundaries_are_accepted_when_other_gates_pass(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 0.01, "direction": "LONG BIAS",
-            "support_levels": [99.9], "resistance_levels": [100.3, 100.5, 101.0],
+            "support_levels": [99.9], "resistance_levels": [100.1997, 100.3995, 100.899],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         with patch.object(main, "TAKER_FEE_RATE", 0.000001), \
@@ -761,12 +761,12 @@ class SpecComplianceTests(unittest.TestCase):
             result = main.calculate_profitability_scenario(report)
         self.assertTrue(result["scenario_created"], result["reasons"])
         self.assertEqual((result["take_profit_1"], result["take_profit_2"], result["take_profit_3"]),
-                         (100.3, 100.5, 101.0))
+                         (100.1997, 100.3995, 100.899))
 
     def test_tick_rounding_cannot_reduce_tp1_below_030_percent_floor(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.2, "atr14": 0.3, "direction": "LONG BIAS",
-            "support_levels": [99.0], "resistance_levels": [100.51, 101.5, 102.0],
+            "support_levels": [100.1], "resistance_levels": [100.41, 101.5, 102.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         with patch.dict(main._INSTRUMENT_DETAILS, {"BTCUSDT": {"tick_size": 0.1}}, clear=False):
@@ -806,16 +806,15 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["scenario_created"])
         self.assertEqual((result["take_profit_1"], result["take_profit_2"], result["take_profit_3"]),
                          (102.0, 104.0, 106.0))
-        self.assertAlmostEqual(result["net_roi_on_margin_pct_reference_10x"],
-                               result["net_profit_on_notional_pct"] * 10.0)
         self.assertIsNone(result["net_profit_on_margin_pct"])
-        self.assertEqual(result["roi_reference_leverage"], 10.0)
-        self.assertTrue(result["roi_is_reference_only"])
+        self.assertIsNone(result.get("leverage"))
+        self.assertNotIn("roi_reference_leverage", result)
+        self.assertNotIn("net_roi_on_margin_pct_reference_10x", result)
 
     def test_scenario_skips_unprofitable_nearby_structural_target(self):
         report = {
             "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
-            "support_levels": [98.5], "resistance_levels": [100.1, 102.0, 104.0, 106.0],
+            "support_levels": [99.9], "resistance_levels": [100.1, 102.0, 104.0, 106.0],
             "market_structure": {"swing_highs": [100.1, 102.0, 104.0]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
