@@ -1200,15 +1200,17 @@ class SpecComplianceTests(unittest.TestCase):
         }
         message, key, error = telegram._build_signal_message(report)
         self.assertIsNone(error)
-        self.assertIn("🟣 BTCUSDT · ОТКРЫТЬ LONG", message)
-        self.assertIn("TF: 1m:LONG 5m:LONG 15m:LONG 30m:LONG 1h:LONG 2h:LONG 4h:NEUTRA 1d:SHORT", message)
-        self.assertIn("SL: 98 | TP1/2/3: 102 / 104 / 106", message)
-        self.assertIn("Net R/R: 2.000", message)
-        self.assertNotIn("MTF:", message)
+        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", message)
+        self.assertIn("LONG", message)
+        self.assertIn("Entry: 99.8 – 100.2", message)
+        self.assertIn("SL: 98 | TP1: 102 | TP2: 104 | TP3: 106", message)
+        self.assertIn("Technical Families: 4/5", message)
+        self.assertIn("Directional Confluence: 8.0/10", message)
+        self.assertIn("Confirmation: 5m + 15m + 30m", message)
+        self.assertIn("Net R/R (TP2): 2.000", message)
+        self.assertNotIn("@10x", message)
         self.assertNotIn("Whales", message)
         self.assertNotIn("Deriv", message)
-        self.assertIn("Условие: 5m close above 100.2", message)
-        self.assertIn("Отмена: Close below 98", message)
         self.assertLessEqual(len(message.splitlines()), 11)
         markup = telegram._signal_confirmation_markup(message)
         self.assertEqual(len(markup["inline_keyboard"]), 1)
@@ -1252,7 +1254,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertAlmostEqual(giveback["giveback_r"], 0.25)
         self.assertFalse(main._update_profit_protection_state(positive, 0.70, 1.20, 1.0, None, 1.4)["warning"])
 
-    def test_ordinary_scenario_is_suppressed_while_symbol_has_open_confirmed_position(self):
+    def test_new_same_symbol_scenario_is_allowed_while_position_is_open(self):
         state = {
             "positions": {"POS-OLD": {"symbol": "BTCUSDT", "side": "LONG", "status": "OPEN", "confirmed_by_user": True}},
             "scenarios": {}, "alerted": {}, "pending_reversal_scans": {},
@@ -1277,6 +1279,22 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(len(state["positions"]), 1)
         self.assertEqual(len(state["scenarios"]), 1)
         self.assertEqual(state["positions"]["POS-OLD"]["status"], "OPEN")
+
+    def test_multiple_user_confirmed_positions_on_same_symbol_are_independent(self):
+        state = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+                 "pending_reversal_scans": {}, "decision_history": {}}
+        first = {"position_id": "POS-FIRST", "symbol": "BTCUSDT", "side": "LONG",
+                 "entry_price": 100.0, "stop_loss": 99.0, "confirmed_by_user": True}
+        second = {"position_id": "POS-SECOND", "symbol": "BTCUSDT", "side": "LONG",
+                  "entry_price": 101.0, "stop_loss": 100.0, "confirmed_by_user": True}
+        with patch.object(main, "RUNTIME_STATE", state), \\
+             patch.object(main, "_load_runtime_state", return_value=state), \\
+             patch.object(main, "_save_runtime_state"):
+            main.register_confirmed_position(first)
+            main.register_confirmed_position(second)
+        self.assertEqual(set(state["positions"]), {"POS-FIRST", "POS-SECOND"})
+        self.assertTrue(all(item["confirmed_by_user"] and item["status"] == "OPEN"
+                            for item in state["positions"].values()))
 
     def test_opposite_scenario_remains_visible_with_open_long_position(self):
         state = {
