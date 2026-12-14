@@ -279,7 +279,9 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             position = {"peak_net_pnl_pct": None, "last_profit_giveback_alert_bucket": None}
             peak = main._update_profit_protection_state(position, None, 1.79, 1.0, 0.20, 2.0)
             self.assertFalse(peak["warning"], side)
-            retreat = main._update_profit_protection_state(position, None, 1.29, 1.0, 0.20, 1.5)
+            retreat = main._update_profit_protection_state(
+                position, None, 1.29, 1.0, 0.20, 1.5, threat_confirmed=True
+            )
             self.assertTrue(retreat["warning"], side)
             self.assertAlmostEqual(retreat["peak_net_pnl_pct"], 1.79)
             self.assertAlmostEqual(retreat["giveback_net_pct"], 0.50)
@@ -291,7 +293,9 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         early = main._update_profit_protection_state(position, None, 1.62, 1.0, 0.80, 1.8)
         self.assertFalse(early["warning"])
         self.assertAlmostEqual(early["giveback_threshold_pct"], 0.60)
-        timely = main._update_profit_protection_state(position, None, 1.19, 1.0, 0.80, 1.4)
+        timely = main._update_profit_protection_state(
+            position, None, 1.19, 1.0, 0.80, 1.4, threat_confirmed=True
+        )
         self.assertTrue(timely["warning"])
         self.assertGreaterEqual(timely["current_net_pnl_pct"], 1.0)
 
