@@ -14,7 +14,7 @@ Tracked source includes MAIN, Telegram, memory, news, Order Book, risk, data val
 - Included 4h in the directional evidence aggregation and diagnostics.
 - Ranked universe remains dynamic and now preflights fresh 5m/15m/30m history before admitting a contract.
 - Removed the same-side open-position scenario suppression and the same-symbol registration restriction so multiple independent positions on one symbol can be tracked by separate IDs.
-- Profit protection now activates after approximately +2% favorable underlying-price movement and uses peak net-profit giveback to warn; it does not move SL or execute orders.
+- Profit protection now tracks the +2% favorable move and peak net profit; a giveback warning also requires fresh opposing 5m trade flow, opposite CHoCH or developing reversal evidence. It does not move SL or execute orders.
 - Structural entry is required; the previous ATR-only price-reference fallback is rejected.
 - A fresh funding rate is required for a new scenario; fees, slippage and one funding interval are included in net geometry.
 - Telegram signal card is shorter and shows the required trade geometry, family count, confluence score and 5m+15m+30m confirmation. The first button is **ОТСЛЕЖИВАТЬ СИГНАЛ**; it reveals **ОТКРЫЛ СДЕЛКУ**. Actual fill price remains required before monitoring starts.
