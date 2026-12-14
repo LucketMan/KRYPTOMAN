@@ -18,7 +18,7 @@ create index if not exists idx_kryptoman_knowledge_collected_at
     on public.knowledge_memory (collected_at desc);
 create index if not exists idx_kryptoman_knowledge_category
     on public.knowledge_memory (category);
-create index if not exists idx_kryptoman_knowledge_fingerprint
+create unique index if not exists idx_kryptoman_knowledge_fingerprint
     on public.knowledge_memory ((metadata ->> '_memory_fingerprint'))
     where metadata ? '_memory_fingerprint';
 
@@ -33,7 +33,7 @@ create table if not exists public.market_observations (
 
 create index if not exists idx_kryptoman_market_observations_symbol_time
     on public.market_observations (symbol, timeframe, created_at desc);
-create index if not exists idx_kryptoman_market_observations_fingerprint
+create unique index if not exists idx_kryptoman_market_observations_fingerprint
     on public.market_observations ((observation ->> '_memory_fingerprint'))
     where observation ? '_memory_fingerprint';
 
@@ -41,3 +41,8 @@ comment on table public.knowledge_memory is
     'KRYPTOMAN-only knowledge/news/context memory; do not share with legacy agents.';
 comment on table public.market_observations is
     'KRYPTOMAN-only Bybit public-market observations; no private account data.';
+
+-- Block direct access through the public Data API. The server-side database
+-- connection used by KRYPTOMAN is the trusted writer and owns these tables.
+alter table public.knowledge_memory enable row level security;
+alter table public.market_observations enable row level security;
