@@ -370,7 +370,7 @@ def get_connection():
     Raises a clear error if Supabase or psycopg is unavailable.
     Local storage does not depend on this function.
     """
-    database_url = (os.getenv("KRYPTOMAN_SUPABASE_DB_URL") or os.getenv("SUPABASE_DB_URL"))
+    database_url = os.getenv("KRYPTOMAN_SUPABASE_DB_URL")
     if not database_url:
         raise RuntimeError("KRYPTOMAN_SUPABASE_DB_URL is not configured")
     if psycopg is None:
