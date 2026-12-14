@@ -11,6 +11,12 @@ import os
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from supabase_connection import connect as connect_supabase
+
 try:
     import psycopg
 except ImportError:
@@ -58,7 +64,7 @@ def main() -> int:
         return 2
 
     try:
-        with psycopg.connect(database_url, connect_timeout=10) as conn:
+        with connect_supabase(database_url, connect_timeout=10) as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT 1")
                 if cur.fetchone() != (1,):
