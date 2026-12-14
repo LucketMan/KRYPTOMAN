@@ -372,9 +372,11 @@ _NEWS_LAST_RUN_MONO = 0.0
 _NEWS_REFRESH_IN_PROGRESS = False
 _POSITION_MONITOR_INTERVAL_SECONDS = 15
 _POSITION_TECHNICAL_REFRESH_SECONDS = 60
-# Profit protection is a warning threshold, not an automatic trailing stop.
-PROFIT_PROTECTION_MIN_PEAK_R = 0.35
-PROFIT_PROTECTION_GIVEBACK_R = 0.15
+# Start profit-protection evaluation after about +2% underlying-price movement.
+# The alert is advisory only; no automatic stop movement or position closure.
+PROFIT_PROTECTION_ACTIVATION_PRICE_MOVE_PCT = 2.0
+PROFIT_PROTECTION_GIVEBACK_MIN_PCT = 0.35
+PROFIT_PROTECTION_GIVEBACK_MAX_PCT = 0.75
 PROFIT_PROTECTION_PEAK_BUCKET_R = 0.25
 PROFIT_MILESTONE_STEP_R = 0.50
 _POSITION_TECHNICAL_CACHE: dict[str, dict[str, Any]] = {}
@@ -544,11 +546,6 @@ def register_confirmed_position(position: dict) -> dict:
     with RUNTIME_STATE_LOCK:
         if record["position_id"] in state["positions"]:
             raise ValueError(f"position_id already exists and cannot be overwritten: {record['position_id']}")
-        if _has_open_confirmed_position_for_symbol(state, record["symbol"]):
-            raise ValueError(
-                f"An open user-confirmed position already exists for {record['symbol']}; "
-                "monitor the existing position instead of registering a duplicate entry"
-            )
         state["positions"][record["position_id"]] = record
         _save_runtime_state()
     print(f"POSITION MONITOR: registered user-confirmed {record['side']} {record['symbol']} ({record['position_id']})")
@@ -710,16 +707,10 @@ def _queue_reversal_scan_for_position(position: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Apply the short-horizon MTF policy.
-
-    5m is the execution anchor and 15m is the required impulse confirmation.
-    30m contributes market-structure evidence; 1h/2h contribute weighted
-    confirmation; 4h/1d are background context. Higher-frame disagreement
-    is reported but cannot veto an otherwise valid 5m/15m scalp by itself.
-    Four of five independent technical families must still align across
-    multiple intraday frames. Order Book is supplemental, never a vote.
+    """Enforce the 14-Dec master policy: 4/5 families, 5m/15m/30m agreement,
+    1h-or-4h support, and explicit opposing-CHoCH vetoes. 1m and 1d are context only.
     """
-    weights = {1: 0.10, 5: 1.50, 15: 1.50, 30: 0.75, 60: 0.40, 120: 0.35, 240: 0.0, 1440: 0.0}
+    weights = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
     for raw_tf, item in (frame_reports or {}).items():
@@ -739,7 +730,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         usable[tf] = {"item": item, "decision": decision, "long": long_score,
                       "short": short_score, "direction": ("LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN
                       else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN else "NEUTRAL")}
-    directional_tfs = (5, 15, 30, 60, 120)
+    directional_tfs = (5, 15, 30, 60, 120, 240)
     family_tfs = {tf: usable[tf] for tf in directional_tfs if tf in usable}
     coverage = len(usable)
     required_coverage = _MTF_REQUIRED_TIMEFRAMES.issubset(usable)
@@ -774,31 +765,25 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
-    support_frames = [tf for tf in (60, 120) if tf in usable and usable[tf]["direction"] == candidate]
+    support_frames = [tf for tf in (60, 240) if tf in usable and usable[tf]["direction"] == candidate]
     higher_support = candidate != "NEUTRAL" and bool(support_frames)
-    # Only the actual execution and impulse-confirmation frames are directional
-    # hard gates. 30m is structural context; 1h/2h/4h disagreement is visible
-    # to the user but cannot independently cancel a qualified scalp setup.
-    primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15)}
-    execution_conflict = candidate != "NEUTRAL" and any(
-        value != candidate for value in primary_directions.values()
-    )
+    primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
+    execution_conflict = candidate != "NEUTRAL" and any(value != candidate for value in primary_directions.values())
     opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
     primary_opposite_choch_frames = [tf for tf in (5, 15) if tf in usable
                                      and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
-    higher_opposite_choch_frames = [tf for tf in (30, 60, 120) if tf in usable
+    higher_opposite_choch_frames = [tf for tf in (30, 60, 120, 240) if tf in usable
                                     and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
     opposite_choch_frames = sorted(primary_opposite_choch_frames + higher_opposite_choch_frames)
-    # A single higher-timeframe CHoCH is a warning, not an automatic veto.
-    # Require both 5m and 15m to independently print opposite CHoCH.
-    opposite_choch_block = candidate != "NEUTRAL" and len(primary_opposite_choch_frames) == 2
-    hard_higher_conflict = False
-    context_support_frames = support_frames
+    opposite_choch_block = candidate != "NEUTRAL" and (
+        len(primary_opposite_choch_frames) == 2 or bool(higher_opposite_choch_frames)
+    )
+    hard_higher_conflict = candidate != "NEUTRAL" and not higher_support
     opposite_side = "SHORT" if candidate == "LONG" else "LONG"
     context_opposite_frames = [tf for tf, row in usable.items()
                                if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
-    context_conflict = execution_conflict or opposite_choch_block
+    context_conflict = execution_conflict or hard_higher_conflict or opposite_choch_block
     if not required_coverage or execution_conflict or hard_higher_conflict or opposite_choch_block:
         direction = "NEUTRAL"
     else:
@@ -811,8 +796,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             "daily_context_available": 1440 in usable,
             "timing_frame_direction": usable.get(1, {}).get("direction"),
             "daily_context_direction": usable.get(1440, {}).get("direction"),
-            "directional_frames": sorted(family_tfs),
-            "complete": required_coverage, "family_aggregate": family_aggregate,
+            "directional_frames": sorted(family_tfs), "complete": required_coverage,
+            "family_aggregate": family_aggregate,
             "family_long_votes": family_long_votes, "family_short_votes": family_short_votes,
             "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
             "dominance": round(dominance, 8), "higher_context": higher,
@@ -824,7 +809,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             "higher_opposite_choch_frames": higher_opposite_choch_frames,
             "opposite_choch_context_only": False,
             "primary_directions": primary_directions, "execution_conflict": execution_conflict,
-            "context_conflict": context_conflict, "context_support_frames": context_support_frames,
+            "context_conflict": context_conflict, "context_support_frames": support_frames,
             "context_disagrees": context_disagrees, "context_opposite_frames": context_opposite_frames,
             "frame_directions": frame_directions, "weights": weights}
 
@@ -1046,7 +1031,8 @@ def _advance_position_reversal_state(previous: dict, assessment: dict) -> tuple[
 def _update_profit_protection_state(position: dict, current_r: Optional[float],
                                       current_net_pct: Optional[float] = None,
                                       initial_risk_pct: Optional[float] = None,
-                                      atr_pct_5m: Optional[float] = None) -> dict:
+                                      atr_pct_5m: Optional[float] = None,
+                                      current_price_move_pct: Optional[float] = None) -> dict:
     """Track peak R and net-price PnL; warn before a material profit giveback.
 
     Percent thresholds adapt to the original stop distance, with conservative
@@ -1058,18 +1044,26 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
     prior_peak = safe_float(position.get("peak_r_multiple"))
     peak = prior_peak
     giveback = None
-    r_eligible = False
     if current_r is not None and valid_number(current_r):
         peak = max(prior_peak if prior_peak is not None else current_r, current_r)
         position["peak_r_multiple"] = peak
         position["peak_r_updated_at"] = utc_now() if prior_peak is None or peak > prior_peak else position.get("peak_r_updated_at")
         giveback = peak - current_r
-        r_eligible = peak >= PROFIT_PROTECTION_MIN_PEAK_R and giveback >= PROFIT_PROTECTION_GIVEBACK_R
 
     prior_net_peak = safe_float(position.get("peak_net_pnl_pct"))
     net_peak = prior_net_peak
     net_giveback = None
-    activation_pct = None
+    price_move = (current_price_move_pct if current_price_move_pct is not None
+                  else current_net_pct)
+    prior_price_peak = safe_float(position.get("peak_price_move_pct"))
+    price_peak = prior_price_peak
+    if price_move is not None and valid_number(price_move):
+        price_peak = max(prior_price_peak if prior_price_peak is not None else price_move, price_move)
+        position["peak_price_move_pct"] = price_peak
+        if prior_price_peak is None or price_peak > prior_price_peak:
+            position["peak_price_move_updated_at"] = utc_now()
+
+    activation_pct = PROFIT_PROTECTION_ACTIVATION_PRICE_MOVE_PCT
     giveback_threshold_pct = None
     percent_eligible = False
     if current_net_pct is not None and valid_number(current_net_pct):
@@ -1078,23 +1072,24 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
         if prior_net_peak is None or net_peak > prior_net_peak:
             position["peak_net_pnl_updated_at"] = utc_now()
         net_giveback = net_peak - current_net_pct
-        risk_pct = safe_float(initial_risk_pct)
-        # Activate at 35% of original stop-distance, bounded to 0.35–0.75%
-        # of underlying price. If no valid initial stop exists, use the floor.
-        activation_pct = max(0.35, min(0.75, risk_pct * 0.35 if risk_pct is not None and risk_pct > 0 else 0.35))
-        # Blend peak-profit retracement with 0.75 x the live 5m ATR%.
-        # The 0.12–0.45% bounds dampen noise without allowing a large giveback.
         atr_giveback = (atr_pct_5m * 0.75
                         if atr_pct_5m is not None and valid_number(atr_pct_5m) and atr_pct_5m > 0
                         else 0.0)
-        giveback_threshold_pct = max(0.12, min(0.45, max(max(net_peak, 0.0) * 0.18, atr_giveback)))
-        percent_eligible = (net_peak >= activation_pct and net_giveback >= giveback_threshold_pct)
+        # At a +2% underlying move, a 25% peak-net giveback (bounded 0.35–0.75%)
+        # aims to warn while roughly 1–1.5% of the move may still remain.
+        giveback_threshold_pct = max(
+            PROFIT_PROTECTION_GIVEBACK_MIN_PCT,
+            min(PROFIT_PROTECTION_GIVEBACK_MAX_PCT, max(max(net_peak, 0.0) * 0.25, atr_giveback))
+        )
+        percent_eligible = (price_peak is not None
+                            and price_peak >= activation_pct
+                            and net_peak > 0.0
+                            and net_giveback >= giveback_threshold_pct)
 
-    bucket = int(net_peak / 0.25) if net_peak is not None and net_peak > 0 else (
+    bucket = int(price_peak / 0.25) if price_peak is not None and price_peak > 0 else (
         int(peak / PROFIT_PROTECTION_PEAK_BUCKET_R) if peak is not None and peak > 0 else 0)
     already_alerted = position.get("last_profit_giveback_alert_bucket") == bucket
-    # R-multiple alone must never trigger profit protection: costs can leave net PnL negative.
-    # Require a currently positive net result, a meaningful positive net peak and a real giveback.
+    # Require a currently positive net result and a real giveback after the +2% move.
     net_profit_protection_eligible = (current_net_pct is not None and valid_number(current_net_pct)
                                       and current_net_pct > 0.0 and percent_eligible)
     warning = bool(net_profit_protection_eligible and not already_alerted)
@@ -1102,6 +1097,8 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
         position["last_profit_giveback_alert_bucket"] = bucket
     return {"warning": warning, "peak_r": peak, "current_r": current_r,
             "giveback_r": giveback, "peak_net_pnl_pct": net_peak,
+            "peak_price_move_pct": price_peak,
+            "current_price_move_pct": price_move,
             "current_net_pnl_pct": current_net_pct, "giveback_net_pct": net_giveback,
             "activation_threshold_pct": activation_pct,
             "giveback_threshold_pct": giveback_threshold_pct,
@@ -1244,7 +1241,8 @@ def _position_monitor_once() -> None:
                     live["r_multiple"] = ((mark - entry) * sign / initial_risk_per_unit) if initial_risk_per_unit and initial_risk_per_unit > 0 else None
                     profit_protection = _update_profit_protection_state(
                         live, live.get("r_multiple"), live.get("unrealized_pnl_pct"),
-                        live.get("initial_risk_pct"), technical_assessment.get("atr_pct_5m")
+                        live.get("initial_risk_pct"), technical_assessment.get("atr_pct_5m"),
+                        live.get("unrealized_pnl_pct_gross")
                     )
                     live["profit_protection"] = profit_protection
                     profit_milestone = _update_profit_milestone_state(live, live.get("r_multiple"))
@@ -2102,18 +2100,8 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
-    # Prevent duplicate entries in the already-open direction, but keep the
-    # scanner free to surface a valid opposite-direction opportunity.
-    with RUNTIME_STATE_LOCK:
-        open_position = next((item for item in state.get("positions", {}).values()
-            if isinstance(item, dict)
-            and str(item.get("symbol") or "").upper() == symbol
-            and item.get("status") == "OPEN"
-            and item.get("confirmed_by_user") is True), None)
-        if (reversal_position_id is None and isinstance(open_position, dict)
-                and str(open_position.get("side") or "").upper() == report_direction):
-            print(f"SCENARIO SUPPRESSED | {symbol} | reason=DUPLICATE_OPEN_DIRECTION")
-            return "OPEN_POSITION_ALREADY_MONITORED"
+    # Each approved scenario has its own ID. Multiple user-confirmed positions
+    # on the same symbol and in the same direction are explicitly supported.
     if reversal_position_id:
         with RUNTIME_STATE_LOCK:
             source_position = state.get("positions", {}).get(reversal_position_id)
@@ -3698,14 +3686,12 @@ def get_all_linear_usdt_perpetuals(force_refresh: bool = False) -> list[str]:
 
 
 def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) -> tuple[list[str], int, list[tuple[str, str]]]:
-    """Select the top *top_n* ranked contracts with usable intraday history.
+    """Select top-ranked contracts with fresh 5m/15m/30m intraday history.
 
-    The primary 5m/15m impulse pair is preflighted before admission. A
-    candidate with missing, short, stale or invalid primary candles is skipped
-    and the next ranked contract is tried. 30m/1h/2h/4h/1d are fetched later
-    as context and cannot independently veto the symbol. Successful snapshots
-    are cached for the immediately following scan so preflight does not double
-    the candle REST traffic.
+    Missing, short, stale or invalid mandatory execution/confirmation candles
+    reject a candidate and the next ranked contract is tried. Higher frames are
+    validated during the scan; 1h or 4h support is required for a signal.
+    Successful snapshots are cached to avoid duplicate REST requests.
     """
     if not isinstance(ranked_symbols, list) or not isinstance(top_n, int) or isinstance(top_n, bool) or top_n < 1:
         raise ValueError("Invalid ranked universe selection")
@@ -3714,7 +3700,7 @@ def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) ->
     selected: list[str] = []
     rejected: list[tuple[str, str]] = []
     checked = 0
-    required_frames = ("5", "15")
+    required_frames = ("5", "15", "30")
     for symbol in ranked_symbols:
         if len(selected) >= top_n:
             break
@@ -5951,20 +5937,23 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     k_confirmed = _position_alert_dedupe_key("POS-test", "REVERSAL_WARNING", {}, reversal_c, {}, {}, 0)
     checks["reversal escalation stages have independent durable alert identities"] = len({k_early, k_developing, k_confirmed}) == 3
     profit = {"peak_r_multiple": None}
-    first_profit = _update_profit_protection_state(profit, 0.60, -0.10, 1.0)
-    giveback = _update_profit_protection_state(profit, 0.40, -0.20, 1.0)
-    repeated_giveback = _update_profit_protection_state(profit, 0.30, -0.30, 1.0)
+    first_profit = _update_profit_protection_state(profit, 0.60, -0.10, 1.0, None, 0.50)
+    giveback = _update_profit_protection_state(profit, 0.40, -0.20, 1.0, None, 0.40)
+    repeated_giveback = _update_profit_protection_state(profit, 0.30, -0.30, 1.0, None, 0.30)
     checks["R giveback alone never warns while current net PnL is negative"] = (not first_profit["warning"] and not giveback["warning"] and not repeated_giveback["warning"])
     positive_profit = {"peak_r_multiple": None}
-    positive_first = _update_profit_protection_state(positive_profit, 0.60, 0.60, 1.0)
-    positive_giveback = _update_profit_protection_state(positive_profit, 0.40, 0.40, 1.0)
-    checks["profit protection requires positive current net PnL and material net giveback"] = (not positive_first["warning"] and positive_giveback["warning"])
+    positive_first = _update_profit_protection_state(positive_profit, 1.0, 1.79, 1.0, None, 2.00)
+    positive_giveback = _update_profit_protection_state(positive_profit, 0.75, 1.29, 1.0, None, 1.50)
+    checks["profit protection waits for +2% price move then warns near +1.5% retained move"] = (
+        not positive_first["warning"] and positive_giveback["warning"]
+    )
     adaptive_profit = {"peak_net_pnl_pct": None, "last_profit_giveback_alert_bucket": None}
-    adaptive_first = _update_profit_protection_state(adaptive_profit, None, 2.00, 1.0)
-    adaptive_giveback = _update_profit_protection_state(adaptive_profit, None, 1.62, 1.0)
-    checks["net-profit protection activates on a 2% move and warns before most profit is given back"] = (
+    adaptive_first = _update_profit_protection_state(adaptive_profit, None, 1.79, 1.0, None, 2.00)
+    adaptive_giveback = _update_profit_protection_state(adaptive_profit, None, 1.29, 1.0, None, 1.50)
+    checks["net-profit protection activates on a 2% price move and warns near +1.5% retained move"] = (
         not adaptive_first["warning"] and adaptive_giveback["warning"]
-        and adaptive_giveback["peak_net_pnl_pct"] == 2.0
+        and adaptive_giveback["peak_net_pnl_pct"] == 1.79
+        and adaptive_giveback["peak_price_move_pct"] == 2.0
         and adaptive_giveback["giveback_net_pct"] >= adaptive_giveback["giveback_threshold_pct"]
     )
     adaptive_repeat = _update_profit_protection_state(adaptive_profit, None, 1.50, 1.0)
@@ -5980,18 +5969,18 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     return {"passed": sum(checks.values()), "failed": len(checks)-sum(checks.values()), "checks": checks}
 
 
-_MTF_WEIGHTS = {1: 0.10, 5: 1.50, 15: 1.50, 30: 0.75, 60: 0.40, 120: 0.35, 240: 0.0, 1440: 0.10}
-# 5m is the execution anchor and 15m is the required impulse confirmation.
-# 30m is structure; 1h/2h add weighted evidence; 4h/1d are background only.
-_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15})
+_MTF_WEIGHTS = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
+# Mandatory intraday alignment: 5m + 15m + 30m; at least 1h or 4h must support.
+# 1m is timing-only; 1d is context-only and never votes.
+_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30})
 
 
 def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
     """Collapse timeframe-level analyses into exactly one scenario candidate per symbol.
 
-    The 5m report supplies the execution/entry reference. 15m must confirm
-    the impulse; 30m contributes structure, 1h/2h add weighted evidence, and
-    4h/1d provide background context without automatic directional vetoes.
+    The unified scenario requires directional agreement on 5m, 15m and 30m,
+    plus support from 1h or 4h. Opposing CHoCH on 30m/1h/2h/4h or on both
+    5m and 15m blocks the setup; 1m and 1d remain context-only.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:
@@ -6059,9 +6048,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         total_directional_score = long_score + short_score
         mtf_dominance = (max(long_score, short_score) / total_directional_score
                          if total_directional_score > 0 else 0.0)
-        # Only 5m and 15m are mandatory for execution/impulse coverage.
-        # 30m structure and 1h/2h evidence affect the unified score but are not
-        # hard alignment gates; 4h and 1d remain background context.
+        # The strict master policy requires fresh 5m, 15m and 30m snapshots;
+        # directional agreement and 1h-or-4h support are checked by the shared evaluator.
         required_timeframes = set(_MTF_REQUIRED_TIMEFRAMES)
         available_timeframes = {row[0] for row in usable}
         enough_coverage = required_timeframes.issubset(available_timeframes)
@@ -6328,32 +6316,34 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         })
         base["decisions_report"] = decision
         base["mtf_frame_details"] = frame_details
-        # Only the five directional scalp frames may contribute to a
-        # structure-conflict veto. 1m timing and 1d context remain visible in
-        # frame_details but cannot block an otherwise qualified scalp setup.
+        # Intraday frames 5m through 4h contribute to structure vetoes.
+        # 1m timing and 1d context remain visible but never vote or veto.
         all_structure_events = [frame_details[name].get("structure_event") for name in directional_frames]
         primary_structure_events = [frame_details[name].get("structure_event")
                                     for name in ("5m", "15m") if name in frame_details]
+        veto_structure_frames = ("30m", "1h", "2h", "4h")
+        senior_veto_structure_events = [frame_details[name].get("structure_event")
+                                        for name in veto_structure_frames if name in frame_details]
         candidate_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
         opposite_choch = ("CHOCH_BEARISH" if candidate_side == "LONG" else "CHOCH_BULLISH") if candidate_side else None
         opposite_choch_count = sum(1 for event in all_structure_events if event == opposite_choch)
         primary_opposite_choch_count = sum(1 for event in primary_structure_events if event == opposite_choch)
-        senior_opposite_choch_frames = [name for name in directional_frames
-                                        if name not in ("5m", "15m")
+        senior_opposite_choch_frames = [name for name in veto_structure_frames
+                                        if name in frame_details
                                         and frame_details[name].get("structure_event") == opposite_choch]
         base["indicator_context_mtf"] = {
             "bollinger_squeezes": sum(1 for data in frame_details.values() if data.get("bollinger_state") == "SQUEEZE"),
             "bollinger_confirmed_breakouts": sum(1 for data in frame_details.values() if data.get("bollinger_state") in ("CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN")),
             "fibonacci_reactions": sum(1 for data in frame_details.values() if data.get("fibonacci_reaction") is True),
-            # Signal-quality veto is restricted to both primary frames; senior
-            # CHoCH remains visible as a risk warning and never auto-vetoes.
-            "structure_events": primary_structure_events,
+            # Either 5m+15m opposite CHoCH together or any 30m/1h/2h/4h
+            # opposite CHoCH blocks a new scenario.
+            "structure_events": primary_structure_events + senior_veto_structure_events,
             "all_structure_events": all_structure_events,
             "opposite_choch_count": opposite_choch_count,
             "primary_opposite_choch_count": primary_opposite_choch_count,
             "senior_opposite_choch_frames": senior_opposite_choch_frames,
-            "structure_conflict": primary_opposite_choch_count >= 2,
-            "interpretation": "PRIMARY_5M_15M_STRUCTURE_WITH_SENIOR_RISK_CONTEXT",
+            "structure_conflict": primary_opposite_choch_count >= 2 or bool(senior_opposite_choch_frames),
+            "interpretation": "5M_15M_PAIR_AND_30M_1H_2H_4H_OPPOSING_CHOCH_VETO",
         }
         base["mtf_coverage_complete"] = enough_coverage
         base["mtf_required_coverage"] = len(available_timeframes & required_timeframes)
