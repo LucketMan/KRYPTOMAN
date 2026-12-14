@@ -78,6 +78,7 @@ jobs:
               "SHA256SUMS_CURRENT_RUNTIME.txt", "SNAPSHOT_PROVENANCE.txt",
               "snapshot_manifest.txt", "CODESPACE_STATUS.txt",
               "CODESPACES_REPORT.txt", "codespaces_diagnostics.txt",
+              "fibonacci_engine.py",
           ]
           removed = []
           for item in stale:
