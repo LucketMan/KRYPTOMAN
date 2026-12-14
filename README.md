@@ -40,7 +40,7 @@ The runtime accepts only the prefixed KRYPTOMAN variables; it will not fall back
 
 ## Dedicated Supabase configuration
 
-Set `KRYPTOMAN_SUPABASE_DB_URL` to the PostgreSQL connection string for the **KRYPTOMAN Supabase project**, using the Supabase database password in the URI-encoded connection string. Do not use the old agent's database. The runtime keeps SQLite as its local durable source and synchronizes queued memory records to Supabase.
+Set `KRYPTOMAN_SUPABASE_DB_URL` to the PostgreSQL connection string for the **KRYPTOMAN Supabase project**, using the Supabase database password in the URI-encoded connection string. This variable is intentionally separate; the runtime will not fall back to a generic or legacy database URL. The runtime keeps SQLite as its local durable source and synchronizes queued memory records to Supabase.
 
 Before enabling remote sync, apply `supabase/migrations/0001_kryptoman_memory.sql` in the KRYPTOMAN Supabase SQL Editor. Then run:
 
