@@ -1,4 +1,4 @@
-"""KRYPTONITE AI — deterministic Fibonacci swing engine, version 4.4.0.
+"""KRYPTOMAN AI — deterministic Fibonacci swing engine, version 4.4.0.
 
 Consumes completed OHLC candles in chronological order. Detects confirmed,
 alternating pivots and selects the latest qualifying impulse. ATR is causal;
