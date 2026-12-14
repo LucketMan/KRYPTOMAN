@@ -1,4 +1,4 @@
-"""Validated shared data models for KRYPTONITE AI (v2.1).
+"""Validated shared data models for KRYPTOMAN AI (v2.1).
 
 Corrected implementation retaining the v2.1 module/version name for
 compatibility with Fibonacci 4.4.0.
