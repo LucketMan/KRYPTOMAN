@@ -1821,13 +1821,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     net_profit_per_unit = _finite_number(scenario.get("net_profit_tp2_per_unit"))
     if net_profit_per_unit is None:
         net_profit_per_unit = _finite_number(scenario.get("net_profit_per_unit"))
-    roi_reference_10x = _finite_number(scenario.get("net_roi_on_margin_pct_reference_10x"))
-    if roi_reference_10x is None and expected_profit_tp2_pct is not None:
-        roi_reference_10x = expected_profit_tp2_pct * 10.0
-    net_unit_text = f"{net_profit_per_unit:+.6g}/ед." if net_profit_per_unit is not None else "—"
-    net_percent_text = f"{expected_profit_tp2_pct:+.3f}% цены" if expected_profit_tp2_pct is not None else "Net %: —"
-    roi_text = f"≈{roi_reference_10x:.2f}% маржи @10x*" if roi_reference_10x is not None else "ROI @10x: —"
-    price_text = f"{current_price:g}" if current_price is not None else "—"
+    net_percent_text = f"{expected_profit_tp2_pct:+.3f}% цены" if expected_profit_tp2_pct is not None else "—"
     def _tf_direction(tf):
         value = str((mtf_frames.get(tf) or {}).get("direction") or "—").upper().replace(" BIAS", "")
         return _brief(value, 6)
@@ -1847,32 +1841,32 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     timing = _brief((mtf_frames.get("1m") or {}).get("direction") or "—", 12)
     daily = _brief((mtf_frames.get("1d") or {}).get("direction") or "—", 12)
     lines = [
-        f"🟣 {symbol} · ОТКРЫТЬ {direction}",
-        f"Вход: {entry_zone} | Сейчас: {price_text}",
-        f"SL: {stop:g} | TP1/2/3: {tp1:g} / {tp2:g} / {tp3:g}",
-        f"Net R/R: {rr_tp2} | Net TP2: {net_percent_text} ({net_unit_text})",
-        f"Подтверждение: {confirmed_groups}/5 групп | {roi_text}",
-        f"TF: {mtf_compact}",
-        f"Условие: {_brief(scenario.get('entry_confirmation'),75)}",
-        f"Отмена: {_brief(scenario.get('invalidation_condition'),65)}",
+        f"🟣 {symbol} — CONFIRMED SETUP",
+        direction,
+        f"Entry: {entry_zone}",
+        f"SL: {stop:g} | TP1: {tp1:g} | TP2: {tp2:g} | TP3: {tp3:g}",
+        f"Technical Families: {confirmed_groups}/5",
+        f"Directional Confluence: {confidence:.1f}/10",
+        "Confirmation: 5m + 15m + 30m",
+        f"Net R/R (TP2): {rr_tp2}",
     ]
     reversal_from = str(report.get("reversal_from_direction") or "").upper()
     if reversal_from in ("LONG", "SHORT"):
-        lines.append(f"Смена направления: закрой прежний {reversal_from} вручную.")
+        lines.append(f"Закрой прежний {reversal_from} вручную; новый вход подтверждай отдельно.")
     lines.append(f"Scenario ID: {scenario_id}")
-    lines.append("Сделку открываешь вручную. Нажми кнопку только после фактического открытия.")
+    lines.append("Все торговые действия выполняются вручную.")
     return "\n".join(lines), str(dedupe_key), None
 
 
 def _signal_confirmation_markup(message: str) -> Optional[dict]:
-    """Attach the single explicit manual-entry confirmation action to a signal."""
+    """First follow the scenario; only then reveal the actual-fill confirmation."""
     match = re.search(r"(?m)^Scenario ID: ([A-Za-z0-9_-]{1,48})$", str(message)) or re.search(r"(?m)^ID: ([A-Za-z0-9_-]{1,48})$", str(message))
     if not match:
         return None
     scenario_id = match.group(1)
     return {"inline_keyboard": [[{
-        "text": "ОТКРЫЛ СДЕЛКУ",
-        "callback_data": f"kryptoman:enter:{scenario_id}",
+        "text": "ОТСЛЕЖИВАТЬ СИГНАЛ",
+        "callback_data": f"kryptoman:watch:{scenario_id}",
     }]]}
 
 
@@ -2522,12 +2516,34 @@ def _handle_update(update: dict, *, poll_owner: Optional[str] = None,
         watch_match = re.fullmatch(r"kryptoman:watch:([A-Za-z0-9_-]{1,48})", data)
         if watch_match:
             scenario_id = watch_match.group(1)
-            _answer_callback(callback_id, "Сценарий уже находится под наблюдением")
-            result = _reply(
-                chat_id,
-                f"🔎 СИГНАЛ ОТСЛЕЖИВАЕТСЯ\nScenario ID: {scenario_id}\nБот продолжит присылать обновления сценария. Это не подтверждает открытие сделки.",
-                dedupe_key=f"scenario-watch-ack:{scenario_id}:{user_id}", **reply_fence)
-            return _reply_is_durably_accepted(result)
+            message_id = message.get("message_id")
+            if not isinstance(message_id, int) or isinstance(message_id, bool):
+                _answer_callback(callback_id, "Не удалось обновить карточку сигнала")
+                return True
+            next_markup = {"inline_keyboard": [[{
+                "text": "ОТКРЫЛ СДЕЛКУ",
+                "callback_data": f"kryptoman:enter:{scenario_id}",
+            }]]}
+            try:
+                _api("editMessageReplyMarkup", {
+                    "chat_id": chat_id, "message_id": message_id,
+                    "reply_markup": json.dumps(next_markup, separators=(",", ":")),
+                })
+                _answer_callback(callback_id, "Сигнал отслеживается. После реального входа нажми «ОТКРЫЛ СДЕЛКУ».")
+                return True
+            except Exception as watch_exc:
+                print(f"TELEGRAM watch-button update warning: {type(watch_exc).__name__}: {watch_exc}")
+                fallback = send_message_async(
+                    f"🔎 СИГНАЛ ОТСЛЕЖИВАЕТСЯ\nScenario ID: {scenario_id}\nПосле фактического ручного входа подтверди сделку:",
+                    dedupe_key=f"scenario-watch-ack:{scenario_id}:{user_id}",
+                    priority=82, reply_markup=next_markup,
+                )
+                _answer_callback(callback_id, "Карточка не обновилась; отправляю кнопку подтверждения отдельно")
+                try:
+                    result = fallback.result(timeout=_TIMEOUT + 5.0)
+                    return bool(isinstance(result, dict) and (result.get("queued") or result.get("sent") or result.get("status") in ("QUEUED", "QUEUED_FOR_DELIVERY", "SENT")))
+                except Exception:
+                    return False
         stop_match = re.fullmatch(r"kryptoman:monitor_stop:(POS-[A-Za-z0-9_-]{1,36})", data)
         if stop_match:
             if _POSITION_MONITOR_STOP_HANDLER is None:
