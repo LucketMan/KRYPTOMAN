@@ -5449,9 +5449,9 @@ def build_symbol_news_report(news_report: dict, symbol: str) -> dict:
 def build_component_consensus(report: dict, symbol_news: dict) -> dict:
     """Aggregate independent evidence without naive voting.
 
-    The DECISIONS scores are the technical baseline. Fresh order-book
-    imbalance can add or subtract evidence. Derivatives crowding is a
-    counter-risk, not proof of reversal. NEWS event labels are used only when
+    The DECISIONS scores are the technical baseline. Order Book is recorded
+    only as bounded RISK context and never changes directional scores.
+    Derivatives crowding is a counter-risk, not proof of reversal. NEWS event labels are used only when
     independently corroborated and are classified conservatively. Raw whale
     transfers and native-chain transfers are context only unless a verified
     exchange-flow report provides interpretable provenance.
@@ -5503,29 +5503,29 @@ def build_component_consensus(report: dict, symbol_news: dict) -> dict:
                 and validity.get("liquidity") is True and imbalance is not None
                 and -1.0 <= imbalance <= 1.0)
     ob_direction = None
-    ob_weight = 0.0
-    technical_margin = abs(technical_long - technical_short)
-    if ob_ready and abs(imbalance) >= 0.15:
-        ob_direction = "LONG" if imbalance > 0 else "SHORT"
-        # ORDERBOOK is confirmation only: it cannot create a directional
-        # signal from a neutral/weak technical baseline and cannot reverse it.
-        if technical_direction is not None and technical_margin >= MIN_DIRECTIONAL_SCORE_MARGIN:
-            if ob_direction == technical_direction:
-                ob_weight = min(0.5, 0.15 + (abs(imbalance) - 0.15) * 0.35)
-                if ob_direction == "LONG":
-                    long_score += ob_weight
-                else:
-                    short_score += ob_weight
-                confirmations.append(f"ORDERBOOK_{ob_direction}_SECONDARY_CONFIRMATION")
+    ob_risk_signal = "UNAVAILABLE"
+    if ob_ready:
+        if abs(imbalance) >= 0.15:
+            ob_direction = "LONG" if imbalance > 0 else "SHORT"
+            if technical_direction is None:
+                ob_risk_signal = "UNCLASSIFIED"
+            elif ob_direction == technical_direction:
+                ob_risk_signal = "SUPPORTIVE"
             else:
+                ob_risk_signal = "CONFLICTING"
                 conflicts.append("ORDERBOOK_TECHNICAL_DISAGREEMENT")
-                warnings.append("Orderbook disagrees with the technical baseline; it is recorded as a conflict and cannot reverse the technical direction.")
+                warnings.append("Order Book conflicts with the technical baseline; recorded as RISK context only and does not alter direction or technical scores.")
         else:
-            warnings.append("Orderbook directional evidence ignored because the technical baseline is neutral or below its minimum edge.")
-    context["orderbook"] = {"status": "READY" if ob_ready else "NOT_READY",
-                            "imbalance": imbalance, "direction": ob_direction,
-                            "weight": round(ob_weight, 3),
-                            "role": "SECONDARY_CONFIRMATION_ONLY"}
+            ob_risk_signal = "BALANCED"
+    context["orderbook"] = {
+        "status": "READY" if ob_ready else "NOT_READY",
+        "imbalance": imbalance, "direction": ob_direction,
+        "risk_context_signal": ob_risk_signal,
+        "role": "RISK_CONTEXT_ONLY",
+        "directional_vote": False,
+        "score_applied_to_trade_direction": False,
+        "legacy_scoring_integration": "PENDING_USER_REFERENCE",
+    }
 
     # Derivatives: positioning extremes increase reversal/crowding risk but are
     # not treated as a standalone direction prediction.
