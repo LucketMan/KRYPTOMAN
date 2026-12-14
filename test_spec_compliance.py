@@ -1270,16 +1270,21 @@ class SpecComplianceTests(unittest.TestCase):
         negative_giveback = main._update_profit_protection_state(position, 0.60, -0.20, 1.0, None, 1.5)
         self.assertFalse(negative_giveback["warning"])
         self.assertAlmostEqual(negative_giveback["giveback_r"], 0.4)
-        positive = {}
-        first_positive = main._update_profit_protection_state(positive, 1.0, 1.79, 1.0, None, 2.0)
+        positive = {"side": "LONG", "entry_price": 100.0, "peak_favorable_price": 100.0}
+        first_positive = main._update_profit_protection_state(
+            positive, 1.0, 1.79, 1.0, None, 2.0, current_price=102.0
+        )
         self.assertFalse(first_positive["warning"])
         giveback = main._update_profit_protection_state(
-            positive, 0.75, 1.29, 1.0, None, 1.5, threat_confirmed=True
+            positive, 0.75, 1.29, 1.0, None, 1.5,
+            current_price=101.5, threat_confirmed=True
         )
         self.assertTrue(giveback["warning"])
         self.assertAlmostEqual(giveback["giveback_r"], 0.25)
+        self.assertEqual(giveback["peak_favorable_price"], 102.0)
         self.assertFalse(main._update_profit_protection_state(
-            positive, 0.70, 1.20, 1.0, None, 1.4, threat_confirmed=False
+            positive, 0.70, 1.20, 1.0, None, 1.4,
+            current_price=101.4, threat_confirmed=False
         )["warning"])
 
     def test_new_same_symbol_scenario_is_allowed_while_position_is_open(self):
