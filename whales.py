@@ -1,4 +1,4 @@
-"""KRYPTONITE AI — WHALES.PY v3.7.1
+"""KRYPTOMAN AI — WHALES.PY v3.7.1
 
 Deterministic multi-chain whale activity tracker consuming normalized facts from
 BLOCKCHAIN.PY. This module does not collect blocks, execute trades, infer wallet
@@ -53,7 +53,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 
 VERSION = "3.7.1"
 NETWORKS = ("BTC", "ETH", "BNB", "POL", "ARB", "OP", "BASE", "SOL", "TRX", "XRP")
-DEFAULT_DB_PATH = Path(os.environ.get("KRYPTONITE_WHALES_DB", "data/whales.sqlite3"))
+DEFAULT_DB_PATH = Path(os.environ.get("KRYPTOMAN_WHALES_DB", "data/kryptoman_whales.sqlite3"))
 DEFAULT_EVENT_LIMIT = 100000
 MAX_EVENT_LIMIT = 100000
 MAX_ALERTS = 500
@@ -82,7 +82,7 @@ DEFAULT_NATIVE_THRESHOLDS = {
     "SOL:SOL": Decimal("10000"), "TRX:TRX": Decimal("10000000"),
     "XRP:XRP": Decimal("1000000"),
 }
-LOG = logging.getLogger("KRYPTONITE.WHALES")
+LOG = logging.getLogger("KRYPTOMAN.WHALES")
 
 
 class WhaleError(Exception):
