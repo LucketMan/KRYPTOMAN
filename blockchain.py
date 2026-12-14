@@ -2995,7 +2995,8 @@ class NetworkCollector:
         if program not in ("spl-token", "spl-token-2022") and program_id not in token_programs:
             return
 
-        parsed = instruction.get("parsed")        kind = None
+        parsed = instruction.get("parsed")
+        kind = None
         info = None
         if isinstance(parsed, dict):
             kind = parsed.get("type")
