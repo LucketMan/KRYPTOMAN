@@ -1,21 +1,28 @@
-# KRYPTOMAN — implementation and verification matrix
+# KRYPTOMAN — 14 December master-spec compliance matrix
 
-| Requirement | Implementation / verification |
+| Requirement | Current implementation / status |
 |---|---|
-| Dedicated project identity | Runtime and repository use KRYPTOMAN; legacy agent repository remains untouched |
-| Bybit USDT perpetuals | Public linear market-data endpoints in MAIN |
-| Up to 10 symbols | Configured universe cap in MAIN |
-| Eight timeframes | 1m / 5m / 15m / 30m / 1h / 2h / 4h / 1d |
-| Unified per-symbol scenario | MAIN aggregates timeframe evidence into one scenario |
-| Quality gate | Four of five independent technical evidence families plus temporal/structure checks |
-| Mandatory temporal confirmation | 5m/15m/30m agreement and support from 1h or 4h; 1m timing-only, 1d context-only |
-| LONG / SHORT / NO TRADE | Signal engine and strict approval gates |
-| Order Book runtime | DISABLED by user choice; MAIN does not start its WebSocket collector or consume book data |
-| Telegram source configuration | Dedicated KRYPTOMAN variables, private-chat validation, durable delivery and callback handlers |
-| Telegram live identity | PASSED in latest GitHub Actions run: @KRYPTOMAN_AI_bot and configured private chat verified |
-| Supabase memory | Local-first SQLite queue plus dedicated KRYPTOMAN PostgreSQL schema migration |
-| Supabase live connection/schema | NOT VERIFIED: IPv4 Session Pooler is reachable; PostgreSQL rejects authentication for effective user `postgres`; correct URI username/password, then rerun schema checker |
-| Manual position confirmation | COMPLIANT: after the user manually opens a trade and presses the inline button, Telegram asks only for the actual fill price; user controls size/leverage; monitoring starts after price confirmation |
-| Runtime secrets | GitHub Actions secrets are separate from interactive Codespaces Secrets; both stores must be configured for their respective execution environments |
-| Manual execution only | No private Bybit account access or exchange order placement |
-| Offline tests | Latest Codespaces compile and offline regression test steps passed |
+| Dynamic top-10 Bybit USDT perpetual universe | Implemented: turnover, spread, top depth, OI notional and activity ranking; no fixed-list fallback |
+| Eight configured timeframes | Implemented: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d |
+| 1m timing / 1d context only | Implemented in shared MTF weights and reporting |
+| Five independent technical families | Implemented in `decisions.py`; family caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0, total 10 |
+| Four of five families | Implemented: same-side family requirement, cross-timeframe family evidence |
+| Two intraday frames per counted family | Implemented in shared MTF aggregation |
+| 5m + 15m + 30m directional agreement | Enforced by shared MTF evaluator; mandatory coverage is {5,15,30} |
+| 1h or 4h directional support | Enforced; 2h alone does not satisfy this gate |
+| Two consecutive closed 5m candles | Implemented with distinct contiguous candle timestamps and persisted confirmation state |
+| Opposing CHoCH veto | 30m/1h/2h/4h individually veto; both 5m and 15m together veto; 1m/1d are context only |
+| Stale/missing data | Invalid/stale snapshots excluded; missing mandatory coverage fails closed |
+| Structural entry, SL and three TPs | Structural entry required; structural SL/targets; no synthetic targets |
+| Costs and TP floors | Fees/slippage/funding included; TP1 0.30%, TP2 0.50%, TP3 1.00% rechecked after tick rounding; TP2 Net R/R >=1.50 |
+| Profit protection | Activates after approx. +2% favorable price move; peak/giveback-based advisory warning; no automatic stop/order action |
+| Multiple positions on same symbol | Registration and scenario suppression guards removed; unique position IDs and per-position monitoring retained |
+| Telegram two-step flow | Signal card -> ОТСЛЕЖИВАТЬ СИГНАЛ -> ОТКРЫЛ СДЕЛКУ -> actual fill price |
+| Telegram concise card | Updated to show symbol, side, Entry, SL, TP1-3, family count, confluence, 5m+15m+30m confirmation and Net R/R |
+| Order Book | Module retained. Runtime collection/scoring remains pending the user's reference scoring example; never a primary direction source |
+| News / blockchain / whales | Supplemental context; not standalone trade gates |
+| Manual execution only | No private Bybit account access, sizing, leverage recommendation or order execution |
+| Telegram live identity | Previously verified: @KRYPTOMAN_AI_bot and configured private chat |
+| Supabase live connection/schema | NOT VERIFIED: Session Pooler reachable over IPv4; PostgreSQL rejected authentication for effective user `postgres`; schema check pending |
+| Regression suite after 14-Dec changes | Pending current GitHub Actions/Codespaces verification |
+| Historical signal-quality/backtest and 24/7 soak | Not yet verified; required before production readiness |
