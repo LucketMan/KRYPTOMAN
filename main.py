@@ -535,8 +535,9 @@ def _build_confirmed_position_record(position: dict) -> dict:
             "tp2_hit_at_confirmation": bool(position.get("tp2_hit_at_confirmation")),
             "tp3_hit_at_confirmation": bool(position.get("tp3_hit_at_confirmation")),
             "initial_stop_loss": stop, "initial_risk_pct": (abs(entry - stop) / entry * 100.0) if stop is not None else None,
-            "peak_r_multiple": None, "peak_net_pnl_pct": None, "last_profit_milestone_bucket": 0,
-            "last_profit_giveback_alert_bucket": None}
+            "peak_r_multiple": None, "peak_net_pnl_pct": None,
+            "peak_favorable_price": entry, "peak_price_move_pct": 0.0,
+            "last_profit_milestone_bucket": 0, "last_profit_giveback_alert_bucket": None}
 
 
 def register_confirmed_position(position: dict) -> dict:
@@ -1072,6 +1073,7 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
                                       initial_risk_pct: Optional[float] = None,
                                       atr_pct_5m: Optional[float] = None,
                                       current_price_move_pct: Optional[float] = None,
+                                      current_price: Optional[float] = None,
                                       threat_confirmed: bool = False) -> dict:
     """Track peak R and net-price PnL; warn before a material profit giveback.
 
@@ -1089,6 +1091,23 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
         position["peak_r_multiple"] = peak
         position["peak_r_updated_at"] = utc_now() if prior_peak is None or peak > prior_peak else position.get("peak_r_updated_at")
         giveback = peak - current_r
+
+    entry_price = safe_float(position.get("entry_price"))
+    current_price_value = safe_float(current_price)
+    prior_favorable_price = safe_float(position.get("peak_favorable_price"))
+    favorable_price = prior_favorable_price
+    if current_price_value is not None and current_price_value > 0:
+        side = str(position.get("side") or "").upper()
+        baseline = prior_favorable_price if prior_favorable_price is not None else entry_price
+        if baseline is None:
+            baseline = current_price_value
+        if side == "LONG":
+            favorable_price = max(baseline, current_price_value)
+        elif side == "SHORT":
+            favorable_price = min(baseline, current_price_value)
+        else:
+            favorable_price = current_price_value
+        position["peak_favorable_price"] = favorable_price
 
     prior_net_peak = safe_float(position.get("peak_net_pnl_pct"))
     net_peak = prior_net_peak
@@ -1133,13 +1152,16 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
     # Require a currently positive net result and a real giveback after the +2% move.
     net_profit_protection_eligible = (current_net_pct is not None and valid_number(current_net_pct)
                                       and current_net_pct > 0.0 and percent_eligible)
-    warning = bool(net_profit_protection_eligible and not already_alerted)
+    warning = bool(net_profit_protection_eligible and threat_confirmed is True and not already_alerted)
     if warning:
         position["last_profit_giveback_alert_bucket"] = bucket
     return {"warning": warning, "peak_r": peak, "current_r": current_r,
             "giveback_r": giveback, "peak_net_pnl_pct": net_peak,
             "peak_price_move_pct": price_peak,
+            "peak_favorable_price": favorable_price,
+            "current_price": current_price_value,
             "current_price_move_pct": price_move,
+            "threat_confirmed": threat_confirmed is True,
             "current_net_pnl_pct": current_net_pct, "giveback_net_pct": net_giveback,
             "activation_threshold_pct": activation_pct,
             "giveback_threshold_pct": giveback_threshold_pct,
@@ -1286,6 +1308,7 @@ def _position_monitor_once() -> None:
                         live, live.get("r_multiple"), live.get("unrealized_pnl_pct"),
                         live.get("initial_risk_pct"), technical_assessment.get("atr_pct_5m"),
                         live.get("unrealized_pnl_pct_gross"),
+                        current_price=mark,
                         threat_confirmed=technical_assessment.get("profit_protection_threat") is True,
                     )
                     live["profit_protection"] = profit_protection
