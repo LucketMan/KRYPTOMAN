@@ -27,6 +27,11 @@ jobs:
           test -d "$SOURCE"
           test -f "$SOURCE/.git/HEAD"
 
+          # The self-hosted runner's work directory is inside SOURCE.
+          # Remove leftovers from previous recursive snapshots and never copy
+          # runner internals back into the repository.
+          rm -rf "$DEST/_work" "$DEST/externals"
+
           python3 - <<'PY'
           import os, shutil
           from pathlib import Path
@@ -38,12 +43,13 @@ jobs:
               ".git", ".github", ".venv", "venv", "node_modules",
               "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
               ".tox", ".nox", "dist", "build", ".coverage", "_diag",
-              ".idea", ".vscode-server"
+              ".idea", ".vscode-server", "_work", "externals"
           }
           excluded_root_names = {
               ".runner", ".path", ".credentials", ".credentials_rsaparams",
               "config.sh", "env.sh", "run.sh", "run-helper.sh",
-              "run-helper.cmd.template", "safe_sleep.sh", "svc.sh"
+              "run-helper.cmd.template", "safe_sleep.sh", "svc.sh",
+              "RUNNER_LOG.txt"
           }
           allowed_suffixes = {
               ".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".ini"
@@ -62,8 +68,8 @@ jobs:
               ]
 
               for filename in files:
-                  rel = (rel_dir / filename)
-                  if rel.parts and rel.parts[0] == ".github":
+                  rel = rel_dir / filename
+                  if ".github" in rel.parts:
                       continue
                   if rel.parts and rel.parts[0] in excluded_root_names:
                       continue
@@ -80,7 +86,7 @@ jobs:
                   shutil.copy2(source_file, target_file)
                   copied += 1
 
-          print(f"Copied {copied} safe files from Codespaces.")
+          print(f"Copied {copied} safe project files from Codespaces.")
           PY
 
       - name: Commit snapshot to working branch
