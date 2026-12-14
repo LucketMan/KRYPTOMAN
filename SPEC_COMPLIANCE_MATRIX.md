@@ -2,17 +2,19 @@
 
 | Requirement | Implementation / verification |
 |---|---|
-| Dedicated project identity | Repository branch and runtime branding use KRYPTOMAN; old agent repository is untouched |
+| Dedicated project identity | Runtime and repository use KRYPTOMAN; legacy agent repository remains untouched |
 | Bybit USDT perpetuals | Public linear market-data endpoints in MAIN |
 | Up to 10 symbols | Configured universe cap in MAIN |
 | Eight timeframes | 1m / 5m / 15m / 30m / 1h / 2h / 4h / 1d |
 | Unified per-symbol scenario | MAIN aggregates timeframe evidence into one scenario |
-| Quality gate | Four of five independent evidence families plus temporal/structure checks |
+| Quality gate | Four of five independent technical evidence families plus temporal/structure checks |
+| Mandatory temporal confirmation | 5m/15m/30m agreement and support from 1h or 4h; 1m timing-only, 1d context-only |
 | LONG / SHORT / NO TRADE | Signal engine and strict approval gates |
-| Order book secondary | ORDERBOOK is supplementary, not the primary directional source |
-| Telegram | Dedicated @KRYPTOMAN_AI_bot variables, private-chat validation, durable delivery and callback handlers |
+| Order book secondary | Supplementary evidence; cannot independently create direction |
+| Telegram source configuration | Dedicated KRYPTOMAN variables, private-chat validation, durable delivery and callback handlers |
+| Telegram live identity | PASSED in latest GitHub Actions run: @KRYPTOMAN_AI_bot and configured private chat verified |
 | Supabase memory | Local-first SQLite queue plus dedicated KRYPTOMAN PostgreSQL schema migration |
+| Supabase live connection/schema | NOT VERIFIED: current URL resolves to IPv6 unreachable from the runner; switch to IPv4-compatible Session Pooler and rerun checker |
+| Runtime secrets | GitHub Actions secrets are separate from interactive Codespaces Secrets; both stores must be configured for their respective execution environments |
 | Manual execution only | No private Bybit account access or exchange order placement |
-| Offline tests | Automated CI workflow added; final result must be read from its Actions run |
-| Live Telegram | Not yet certified until actual token/chat ID are configured and startup receipt is received |
-| Live Supabase | Not yet certified until SQL migration is applied and read-only connection check passes |
+| Offline tests | Latest Codespaces compile and offline regression test steps passed |
