@@ -1992,8 +1992,13 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             short_lines.append("Цель TP1 пройдена до подтверждения входа. Поздний вход не рекомендуется.")
         else:
             short_lines.append("Срок сценария истёк. Новый вход по этой карточке не рассматривай.")
-        if entity and entity != "None":
-            short_lines.append(f"Scenario ID: {entity}")
+        if kind == "ENTRY_CONDITION_CONFIRMED":
+            if entity and entity != "None":
+                short_lines.append(f"Scenario ID: {entity}")
+            short_lines.append("Если открыл вручную — подтверди сделку на исходной карточке.")
+        else:
+            id_text = f"Scenario ID: {entity}" if entity and entity != "None" else "Сценарий"
+            short_lines.append(f"{id_text} · Сценарий аналитический; сделку открываешь вручную.")
         # The original signal card already contains the actionable price
         # levels. Avoid repeating a volatile tick in low-value lifecycle notices.
         return "\n".join(short_lines)
