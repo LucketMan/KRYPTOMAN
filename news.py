@@ -5385,7 +5385,7 @@ def save_verified_news_to_memory(records):
     sync_function = getattr(memory_module, "sync_pending", None)
     health = {
         "status": "health_unavailable",
-        "supabase_configured": bool(os.getenv("KRYPTOMAN_SUPABASE_DB_URL", "").strip()),
+        "supabase_configured": bool(os.getenv("KRYPTOMAN_KRYPTOMAN_SUPABASE_DB_URL", "").strip()),
         "health_api_available": callable(health_function),
         "sync_api_available": callable(sync_function),
     }
