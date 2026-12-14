@@ -15,6 +15,7 @@
 | Telegram live identity | PASSED in latest GitHub Actions run: @KRYPTOMAN_AI_bot and configured private chat verified |
 | Supabase memory | Local-first SQLite queue plus dedicated KRYPTOMAN PostgreSQL schema migration |
 | Supabase live connection/schema | NOT VERIFIED: current URL resolves to IPv6 unreachable from the runner; switch to IPv4-compatible Session Pooler and rerun checker |
+| Post-confirmation size/leverage workflow | NOT IMPLEMENTED: current Telegram callback asks only for actual fill price; risk.py intentionally excludes leverage, margin and position sizing |
 | Runtime secrets | GitHub Actions secrets are separate from interactive Codespaces Secrets; both stores must be configured for their respective execution environments |
 | Manual execution only | No private Bybit account access or exchange order placement |
 | Offline tests | Latest Codespaces compile and offline regression test steps passed |
