@@ -909,8 +909,8 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
     frame_rows = [(TIMEFRAME_MINUTES[tf], report.get("direction"), report) for tf, report in collected.items()]
     coverage = len(frame_rows)
     # Early reversal evidence is calculated only for a user-confirmed OPEN
-    # position. 5m/15m are the primary reversal pair; 1m can refine timing but
-    # cannot create a warning or advance the confirmation state by itself.
+    # position. 5m/15m are the primary pair; 1m may raise an EARLY warning only,
+    # but cannot confirm or advance a reversal to DEVELOPING/CONFIRMED by itself.
     lower = {tf: item for tf, item in collected.items() if tf in ("1", "5", "15")}
     primary_lower = {tf: item for tf, item in lower.items() if tf in ("5", "15")}
     opposite_bias = "SHORT BIAS" if side == "LONG" else "LONG BIAS"
@@ -3481,10 +3481,9 @@ def _apply_decisions_preliminary(report: dict, orderbook_report: dict, blockchai
         report["warnings"] = unique_messages(list(report.get("warnings", [])) + contract_errors)
         return report
 
-    # A technical side is exposed to MAIN only after DECISIONS has passed its
-    # 4-of-5 family requirement and dominance threshold. A leading raw score
-    # with insufficient families remains NEUTRAL and cannot be revived by
-    # orderbook/news/derivatives in downstream consensus.
+    # DECISIONS supplies capped per-family evidence and a preliminary single-
+    # frame label. MAIN applies the final 4-of-5 rule only after cross-timeframe
+    # aggregation; Order Book/news/derivatives cannot add technical-family votes.
     direction = preliminary["direction"] if preliminary.get("approved") is True else "NEUTRAL"
     report["direction"] = "LONG BIAS" if direction == "LONG" else "SHORT BIAS" if direction == "SHORT" else "NEUTRAL"
     report["long_score"] = float(preliminary["score_long"])
@@ -6135,7 +6134,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                "Shared MTF evaluator withheld candidate: 5m/15m confirmation, cross-frame family evidence, or confirmed opposing 5m+15m structure is insufficient/conflicting."
+                "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
             )
         direction = raw_direction
         temporal_status = "NO_CANDIDATE"
