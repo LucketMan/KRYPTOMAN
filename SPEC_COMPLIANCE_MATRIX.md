@@ -24,12 +24,12 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Concise Telegram signal | Shows symbol, side, Entry, SL, TP1-3, family count, directional confluence and 5m/15m/30m confirmation. |
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Order Book's legacy-score equivalence remains pending the user's reference implementation. |
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
-| Telegram live identity | **PASS** in Codespaces apply run `49416131338` for `@KRYPTOMAN_AI_bot` and configured private destination. |
+| Telegram live identity | **PASS** in Codespaces apply run `49418771115` for `@KRYPTOMAN_AI_bot` and configured private destination. |
 | Supabase live connection/schema | **NOT VERIFIED.** IPv4 Session Pooler is reached, but PostgreSQL rejects authentication for effective user `postgres`; correct project-specific pooler username/password must be verified. Schema/migration status remains unknown. |
-| Offline regression suite | **PASS** before strict-stop correction: 207 passed, 10 skipped; new test is added and must pass in the next CI run. |
-| Codespaces source apply | **SYNCED** at run `49416131338`: tracked project files copied, dependencies checked, Python compilation passed and 207 tests passed. Workflow conclusion is failure only at the final Supabase authentication check. New strict-stop correction will sync after CI push. |
+| Offline regression suite | **PASS** after strict-stop correction: **208 passed, 10 skipped** on revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`. |
+| Codespaces source apply | **SYNCED** at run `49418771115`: 51 tracked files copied/updated, 0 stale files removed, dependencies checked, Python compilation passed and 208 tests passed. Workflow conclusion is failure only at the final Supabase authentication check. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
 
-The source is synchronized to Codespaces and prior offline regression checks pass. KRYPTOMAN is **not production-certified**: Supabase authentication/schema, historical/backtest quality, live Telegram delivery after credential changes and sustained 24/7 runtime remain open gates.
+The source is synchronized to Codespaces and offline regression checks pass with 208 passed and 10 skipped. KRYPTOMAN is **not production-certified**: Supabase authentication/schema, historical/backtest quality, live Telegram delivery after credential changes and sustained 24/7 runtime remain open gates.

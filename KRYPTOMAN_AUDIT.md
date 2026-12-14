@@ -19,9 +19,9 @@ Audited the existing `kryptoman/adaptation` branch in `LucketMan/KRYPTOMAN`, its
 - No private Bybit account access, wallet access, automatic orders, position sizing, leverage recommendation or LLM-based trade decisions.
 
 ## Regression and Codespaces verification
-- Branch revision at audit start: `5a26394c0fdfda41863985b675fd78eacef185f9`; strict-stop correction is being validated in the following commit.
-- Latest completed offline CI before the correction: **PASS**, 207 passed, 10 skipped.
-- Latest Codespaces apply run: `49416131338`. File synchronization, dependency check, Python compilation and the full offline suite all completed successfully in `/workspaces/KRYPTOMAN`.
+- Verified branch revision: `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`.
+- Latest offline CI after the correction: **PASS**, 208 passed, 10 skipped.
+- Latest Codespaces apply run: `49418771115`. It copied/updated 51 tracked project files, removed 0 stale files, passed dependency checks and Python compilation, and completed the offline suite with 208 passed, 10 skipped.
 - Telegram identity check passed: `@KRYPTOMAN_AI_bot`; configured private chat and bot identity verified.
 - The apply workflow is marked failed only because the final Supabase step rejected PostgreSQL authentication. This does not undo the already completed file synchronization or tests.
 
