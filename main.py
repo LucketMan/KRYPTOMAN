@@ -1167,7 +1167,6 @@ def _update_profit_protection_state(position: dict, current_r: Optional[float],
             "giveback_threshold_pct": giveback_threshold_pct,
             "atr_pct_5m": atr_pct_5m,
             "percent_triggered": percent_eligible,
-            "threat_confirmed": threat_confirmed is True,
             "peak_bucket": bucket}
 
 
