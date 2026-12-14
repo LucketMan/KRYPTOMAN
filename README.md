@@ -10,7 +10,7 @@ It uses public market data only. It does not access private Bybit accounts, plac
 - `telegram.py` — dedicated Telegram delivery, private-owner authorization, commands and inline callbacks.
 - `memory.py` — local-first SQLite memory with durable synchronization to the dedicated Supabase PostgreSQL database.
 - `news.py` — public crypto news collection and deterministic analysis.
-- `orderbook.py` — public Bybit order-book analysis; secondary evidence only.
+- `orderbook.py` — retained for isolated tests/maintenance, but not started or used by MAIN; Order Book is disabled by user.
 - `data_validator.py`, `adapter.py`, `models.py` — validated data contracts.
 - `decisions.py`, `risk.py`, `emergency_risk.py` — multi-timeframe decisions and market-risk controls.
 - `fibonacci.py`, `microstructure.py` — structure, Fibonacci and public trade-flow context.
