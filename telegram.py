@@ -1997,7 +1997,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
         current = payload.get("current_price", payload.get("price"))
         if current is not None:
             short_lines.append(f"Цена: {str(current)[:32]}")
-        return "\\n".join(short_lines)
+        return "\n".join(short_lines)
     if domain == "SYSTEM" and kind == "MARKET_EARLY_WARNING":
         stage = str(payload.get("stage") or "EARLY WARNING").upper()[:32]
         lines = ["⚠️ РАННЕЕ ДВИЖЕНИЕ РЫНКА", f"{symbol} · {direction}", f"Стадия: {stage}"]
