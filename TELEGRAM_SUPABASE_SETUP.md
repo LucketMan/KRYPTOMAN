@@ -37,7 +37,7 @@ The latest Codespaces apply run `49538914859` passed for @KRYPTOMAN_AI_bot and t
 
 ### Current verification — 15 December 2026
 
-After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was updated in GitHub Actions Secrets, latest check run [49538123065](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49538123065) passed:
+After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was updated in GitHub Actions Secrets, latest check run [49540179373](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49540179373) passed:
 - PostgreSQL connection established.
 - Required columns in `public.knowledge_memory` and `public.market_observations` verified.
 - Read permissions verified.
