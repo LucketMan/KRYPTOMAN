@@ -47,14 +47,13 @@ Never paste tokens into chat or commit them to Git.
 
 Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYPTOMAN Supabase project. Apply `supabase/migrations/0001_kryptoman_memory.sql` in its SQL Editor, then run `python tools/check_supabase.py`. Local SQLite remains the durable source while remote sync is queued/retried.
 
-Latest known connection attempt reached the IPv4 Session Pooler but PostgreSQL rejected authentication for effective user `postgres`; connectivity/schema are not certified.
+**Latest credential verification:** after the database password and GitHub Actions secret were updated, latest-branch Supabase check [49493394370](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49493394370) passed. PostgreSQL connected, required columns in `public.knowledge_memory` and `public.market_observations` were verified, and read permissions passed without modifying data.
 
 ## Latest verification status — 15 December 2026
 
-- Codespaces apply run `49418771115`: source synchronization, dependency check, Python compilation and regression tests completed successfully.
-- Offline suite after the strict-stop correction: **208 passed, 10 skipped**.
-- Telegram identity check: **PASS** for `@KRYPTOMAN_AI_bot`.
-- Supabase: **NOT VERIFIED**; PostgreSQL rejects authentication for user `postgres`. The Session Pooler must use the project-specific username `postgres.<project-ref>`; schema status is unknown.
+- Latest offline verification: **PASS**, 208 passed, 10 skipped.
+- Latest Codespaces apply [49493455776](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49493455776): **PASS** — sync, compilation, offline tests, Telegram identity and Supabase checks succeeded.
+- Latest Supabase connection/schema check [49493394370](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49493394370): **PASS**.
 - Historical/backtest quality and a sustained 24/7 run remain unverified. The system is not production-ready.
 
 ## Install and run

@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspaces/KRYPTOMAN/main.py", line 7395, in <module>
+    main()
+    ~~~~^^
+  File "/workspaces/KRYPTOMAN/main.py", line 7281, in main
+    telegram_identity = telegram_component.verify_identity("KRYPTOMAN_AI_bot")
+  File "/workspaces/KRYPTOMAN/telegram.py", line 551, in verify_identity
+    raise TelegramError("KRYPTOMAN Telegram is not configured; set the dedicated bot token and private chat ID", retryable=False)
+kryptoman_telegram.TelegramError: KRYPTOMAN Telegram is not configured; set the dedicated bot token and private chat ID
