@@ -705,11 +705,7 @@ def _find_open_confirmed_position(symbol: str, state: Optional[dict] = None) -> 
 
 
 def _queue_reversal_scan_for_position(position: dict) -> dict:
-    """Do not create a second LONG/SHORT signal while a user-confirmed position is open.
-
-    Reversal risk is still reported by the position monitor as a position-protection
-    alert; it is never converted into a new entry signal for the same symbol.
-    """
+    """Keep reversal assessment as a position alert, never as a second entry signal."""
     if not isinstance(position, dict) or position.get("confirmed_by_user") is not True:
         return {"queued": False, "reason": "POSITION_NOT_USER_CONFIRMED"}
     return {
@@ -718,41 +714,6 @@ def _queue_reversal_scan_for_position(position: dict) -> dict:
         "symbol": str(position.get("symbol") or "").strip().upper(),
         "position_id": str(position.get("position_id") or ""),
     }
-    symbol = str(position.get("symbol") or "").strip().upper()
-    side = str(position.get("side") or "").strip().upper()
-    position_id = str(position.get("position_id") or "").strip()
-    if not re.fullmatch(r"[A-Z0-9]{2,26}USDT", symbol) or side not in ("LONG", "SHORT") or not position_id:
-        return {"queued": False, "reason": "INVALID_POSITION_IDENTITY"}
-    expected = "SHORT BIAS" if side == "LONG" else "LONG BIAS"
-    state = _load_runtime_state()
-    with RUNTIME_STATE_LOCK:
-        current_position = state.get("positions", {}).get(position_id)
-        if isinstance(current_position, dict) and current_position.get("status") != "OPEN":
-            return {"queued": False, "reason": "POSITION_NOT_OPEN"}
-        if isinstance(current_position, dict) and current_position.get("reversal_scenario_id"):
-            return {"queued": False, "reason": "REVERSAL_SCENARIO_ALREADY_ISSUED",
-                    "scenario_id": current_position.get("reversal_scenario_id")}
-        pending_map = state.setdefault("pending_reversal_scans", {})
-        existing = pending_map.get(position_id)
-        if isinstance(existing, dict):
-            return {"queued": True, "symbol": symbol, "position_id": position_id,
-                    "expected_direction": expected, "already_pending": True}
-        same_side_pending = [item for key, item in pending_map.items()
-                             if key != position_id and isinstance(item, dict)
-                             and str(item.get("symbol", "")).upper() == symbol
-                             and str(item.get("expected_direction", "")).upper() == expected]
-        if same_side_pending:
-            return {"queued": False, "reason": "AMBIGUOUS_SAME_SYMBOL_REVERSAL",
-                    "symbol": symbol, "expected_direction": expected,
-                    "pending_position_ids": [str(item.get("position_id", "")) for item in same_side_pending]}
-        pending_map[position_id] = {
-            "symbol": symbol, "position_id": position_id,
-            "from_direction": side, "expected_direction": expected,
-            "requested_at": utc_now(),
-        }
-        _save_runtime_state()
-    return {"queued": True, "symbol": symbol, "position_id": position_id,
-            "expected_direction": expected}
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
