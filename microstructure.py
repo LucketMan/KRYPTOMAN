@@ -134,13 +134,13 @@ def calculate_volume_profile(candles: Any, *, bins: int = 24, value_area_fractio
     valid = []
     for candle in candles:
         if not isinstance(candle, dict):
-            continue
+            return result
         high, low = _finite(candle.get("high")), _finite(candle.get("low"))
         close, volume = _finite(candle.get("close")), _finite(candle.get("volume"))
         if (high is None or low is None or close is None or volume is None
                 or low <= 0 or high < low or volume < 0
                 or close < low or close > high):
-            continue
+            return result
         valid.append((low, high, volume))
     if len(valid) < 4:
         return result
