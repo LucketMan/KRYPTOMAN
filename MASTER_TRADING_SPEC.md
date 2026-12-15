@@ -1,4 +1,4 @@
-# KRYPTONITE AI — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
+# KRYPTOMAN AI — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
 **Дата:** 14 декабря 2026 года  
 **Адаптация:** KRYPTOMAN (отдельный бот и репозиторий)  
