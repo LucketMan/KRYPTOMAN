@@ -1,5 +1,9 @@
 name: Codespaces snapshot to GitHub
 
+concurrency:
+  group: kryptoman-codespaces-snapshot
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
