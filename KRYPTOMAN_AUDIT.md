@@ -1,37 +1,33 @@
 # KRYPTOMAN source audit — 15 December 2026
 
 ## Scope and controlling specification
-Audited the existing `kryptoman/adaptation` branch in `LucketMan/KRYPTOMAN`, its Python modules, regression tests, Markdown/TXT specifications, Supabase migration, and Codespaces apply workflow. The controlling policy remains [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md), with a plain-text copy at [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt). No new project or replacement architecture was created.
+Audited branch `kryptoman/adaptation` in `LucketMan/KRYPTOMAN`, the Python source tree, regression tests, Markdown/TXT documentation, Supabase migration, and Codespaces apply workflow. The controlling policy is [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md); [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt) is its plain-text counterpart. KRYPTOMAN remains separate from the legacy KRYPTONITE project.
 
-## Source compliance
-- Dynamic Bybit USDT perpetual selection ranks the active universe and selects up to 10 symbols using turnover, spread, executable depth, OI notional and activity; no fixed-list fallback.
-- All eight requested timeframes are configured. 1m is timing/context only and 1d does not vote on intraday direction.
-- The five deterministic technical families are independently capped at 2.5 / 2.0 / 2.0 / 2.5 / 1.0 (10 total); correlated indicators are combined within their family.
-- The unified MTF gate requires 4/5 families, each on at least two intraday frames, agreement on 5m/15m/30m, and support from 1h or 4h. Missing required frames fail closed.
-- Temporal confirmation advances only on two distinct contiguous completed 5m candles and persists the sequence.
-- Opposing CHoCH on 30m/1h/2h/4h individually vetoes; opposing CHoCH on both 5m and 15m also vetoes.
-- Entry and all three TPs use real structural levels. TP travel floors 0.30% / 0.50% / 1.00%, conservative tick rounding, costs/funding and TP2 Net R/R >=1.50 are checked.
-- **Correction:** a Stop Loss must be anchored to a confirmed structural invalidation pivot. ATR adds only a noise buffer; if no structural stop exists, the scenario is rejected rather than using an ATR-only fallback.
-- Profit protection tracks favorable-price and net-PnL peaks, evaluates after about +2% favorable price movement and alerts only with material giveback plus a fresh technical threat. It never changes SL or executes trades.
+## Source and regression status
+The branch contains the runtime modules, dedicated Telegram/Supabase integrations, migration, workflows and regression tests. The latest source revision audited is `2d0e1c5622ae9a9328879d8f5dec4c6c3a1a69f8`.
+- Dynamic Bybit USDT perpetual universe selects up to 10 symbols; no fixed-list fallback.
+- Eight timeframes are configured: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. 1m is timing/context only; 1d is context only.
+- Five deterministic technical families use caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; correlated indicators do not create extra votes.
+- Unified MTF gate requires 4/5 aligned families, each counted family supported on at least two intraday frames, agreement on 5m/15m/30m, support from 1h or 4h, two distinct contiguous completed 5m candles, and the specified opposing-CHoCH vetoes.
+- Missing, stale or invalid mandatory data fails closed. Entry, structural invalidation SL and all three TPs must be structurally justified. ATR may add a buffer but cannot replace the structural stop.
+- TP travel floors are 0.30% / 0.50% / 1.00%; costs, funding, tick rounding and TP2 Net R/R >=1.50 are checked.
+- Profit protection tracks favorable-price and net-PnL peaks and requires material giveback plus a fresh technical threat. It is alert-only.
 - Multiple user-confirmed positions, including repeated positions on the same symbol/side, use independent IDs and persisted monitoring state.
-- Telegram provides the watch-signal/manual-fill workflow and concise signal cards. Stopping monitoring does not close an exchange position.
-- Order Book, OI, funding, blockchain, whales and news remain supplemental; they cannot create directional votes or trades. Exact legacy Order Book score equivalence remains pending the user's reference implementation.
+- Telegram uses the watch-signal -> manual fill confirmation -> position monitoring flow. Stopping monitoring does not close an exchange position.
+- Order Book, OI, funding, blockchain, whales and news are supplemental context only. Exact legacy Order Book score equivalence remains pending the user's reference implementation.
 - No private Bybit account access, wallet access, automatic orders, position sizing, leverage recommendation or LLM-based trade decisions.
 
-## Regression and Codespaces verification
-- Verified branch revision: `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`.
-- Latest offline CI after the correction: **PASS**, 208 passed, 10 skipped.
-- Latest Codespaces apply run: `49418771115`. It copied/updated 51 tracked project files, removed 0 stale files, passed dependency checks and Python compilation, and completed the offline suite with 208 passed, 10 skipped.
-- Telegram identity check passed: `@KRYPTOMAN_AI_bot`; configured private chat and bot identity verified.
-- The apply workflow is marked failed only because the final Supabase step rejected PostgreSQL authentication. This does not undo the already completed file synchronization or tests.
+## Verification results
+- Offline CI on revision `2d0e1c5622ae9a9328879d8f5dec4c6c3a1a69f8`: **PASS** (208 passed, 10 skipped).
+- Previous Codespaces apply run `49418970444`: source synchronization, dependency installation, compilation and offline tests completed; run failed at the Supabase step before the database password was corrected.
+- Telegram identity check previously passed for `@KRYPTOMAN_AI_bot` and the configured private destination.
+- Supabase check rerun `49418771167` after the password/secret update: **PASS**. PostgreSQL connection established; required columns in `public.knowledge_memory` and `public.market_observations` verified; read permissions verified; no data changed. This check used source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`.
+- A second Supabase check for the latest branch revision `2d0e1c5622ae9a9328879d8f5dec4c6c3a1a69f8` is being rerun as `49418970465`; its final result must be checked before declaring that exact revision database-verified.
 
-## Supabase status
-**NOT VERIFIED.** The IPv4 Session Pooler is reachable, but PostgreSQL returns `password authentication failed for user "postgres"`. The expected Session Pooler login is project-specific (`postgres.<project-ref>`); the current secret is being presented as user `postgres`. Do not paste credentials into chat. Recheck the username and password in the repository Actions secret and Codespaces secret, then run the read-only `python tools/check_supabase.py`. The migration `supabase/migrations/0001_kryptoman_memory.sql` remains available; it must be applied in the dedicated KRYPTOMAN Supabase SQL Editor only after confirming the correct project.
-
-## Files and cleanup
-The repository tree contains the required Python modules, tests, SQL migration, workflows and current documentation. No tracked source module or document was identified as safe to delete. No project files were removed. Runtime secrets, `.env`, local SQLite data, Git metadata and runner credentials remain protected by the apply workflow.
+## Documentation audit and cleanup
+The master Markdown and TXT specifications agree. README, compliance matrix, setup instructions and this audit are kept aligned with the controlling specification and live verification evidence. The standalone MTF correction note duplicates rules now incorporated into the master specification and is removed; the historical correction remains represented by the controlling specification and regression tests. No source module, test, migration or workflow was identified as safe to delete.
 
 ## Remaining release gates
-Historical/backtest signal quality, sustained 24/7 soak testing, live Telegram delivery after any credential changes, and Supabase authentication/schema verification remain open. Offline tests alone do not certify live trading readiness.
+The exact latest-branch Supabase rerun, synchronization of the documentation updates into the Codespace, historical/backtest signal-quality evaluation, sustained 24/7 soak testing and post-change live Telegram delivery remain to be verified. Offline tests and database connectivity do not prove trading performance or 24/7 stability.
 
 **Release status: NOT PRODUCTION-READY.**
