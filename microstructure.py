@@ -112,64 +112,91 @@ def analyze_trade_flow(
 
 
 def calculate_volume_profile(candles: Any, *, bins: int = 24, value_area_fraction: float = 0.70) -> dict:
-    """Approximate a volume profile by assigning each candle's volume to its typical price.
+    """Build a bounded OHLCV range-distribution profile (not trade-level VPVR).
 
-    This is not trade-level VPVR. The explicit approximation marker prevents
-    false precision and makes it unsuitable as a standalone signal vote.
+    Each candle's volume is distributed uniformly across its observed low-high
+    range. This avoids assigning all candle volume to one typical-price point,
+    which can create misleadingly concentrated nodes. The estimate remains
+    approximate and is context-only; it must never be treated as trade-level
+    volume-at-price or as a standalone directional vote.
     """
-    result = {"status": "UNAVAILABLE", "method": "OHLCV_TYPICAL_PRICE_APPROXIMATION",
+    result = {"status": "UNAVAILABLE", "method": "OHLCV_RANGE_DISTRIBUTION_APPROXIMATION",
               "approximate": True, "poc": None, "vah": None, "val": None,
               "hvn": [], "lvn": [], "bins": [], "total_volume": 0.0}
-    if not isinstance(candles, (list, tuple)) or not isinstance(bins, int) or isinstance(bins, bool) or not 4 <= bins <= 200:
+    if (not isinstance(candles, (list, tuple))
+            or not isinstance(bins, int) or isinstance(bins, bool) or not 4 <= bins <= 200
+            or not isinstance(value_area_fraction, (int, float))
+            or isinstance(value_area_fraction, bool)
+            or not math.isfinite(float(value_area_fraction))
+            or not 0.5 <= float(value_area_fraction) <= 0.95):
         return result
-    if not 0.5 <= value_area_fraction <= 0.95:
-        return result
+
     valid = []
     for candle in candles:
         if not isinstance(candle, dict):
             continue
         high, low = _finite(candle.get("high")), _finite(candle.get("low"))
         close, volume = _finite(candle.get("close")), _finite(candle.get("volume"))
-        if high is None or low is None or close is None or volume is None or low <= 0 or high < low or volume < 0:
+        if (high is None or low is None or close is None or volume is None
+                or low <= 0 or high < low or volume < 0
+                or close < low or close > high):
             continue
-        typical = (high + low + close) / 3.0
-        if low <= typical <= high:
-            valid.append((typical, volume))
+        valid.append((low, high, volume))
     if len(valid) < 4:
         return result
-    lo = min(x[0] for x in valid)
-    hi = max(x[0] for x in valid)
-    if hi <= lo:
+
+    lo = min(row[0] for row in valid)
+    hi = max(row[1] for row in valid)
+    if not math.isfinite(lo) or not math.isfinite(hi) or hi <= lo:
         return result
     step = (hi - lo) / bins
     volumes = [0.0] * bins
-    for price, volume in valid:
-        index = min(bins - 1, max(0, int((price - lo) / step)))
-        volumes[index] += volume
+
+    for candle_low, candle_high, volume in valid:
+        if volume <= 0:
+            continue
+        candle_range = candle_high - candle_low
+        if candle_range <= 0:
+            index = min(bins - 1, max(0, int((candle_low - lo) / step)))
+            volumes[index] += volume
+            continue
+        first = min(bins - 1, max(0, int((candle_low - lo) / step)))
+        last = min(bins - 1, max(0, int(math.ceil((candle_high - lo) / step) - 1)))
+        for index in range(first, last + 1):
+            bin_low = lo + index * step
+            bin_high = lo + (index + 1) * step
+            overlap = max(0.0, min(candle_high, bin_high) - max(candle_low, bin_low))
+            if overlap > 0:
+                volumes[index] += volume * (overlap / candle_range)
+
     total = sum(volumes)
-    if total <= 0:
+    if not math.isfinite(total) or total <= 0:
         return result
     poc_index = max(range(bins), key=lambda i: (volumes[i], -i))
     left = right = poc_index
     accumulated = volumes[poc_index]
-    target = total * value_area_fraction
+    target = total * float(value_area_fraction)
     while accumulated < target and (left > 0 or right < bins - 1):
-        lv = volumes[left - 1] if left > 0 else -1.0
-        rv = volumes[right + 1] if right < bins - 1 else -1.0
-        if rv > lv:
+        left_volume = volumes[left - 1] if left > 0 else -1.0
+        right_volume = volumes[right + 1] if right < bins - 1 else -1.0
+        if right_volume > left_volume:
             right += 1
             accumulated += volumes[right]
         else:
             left -= 1
             accumulated += volumes[left]
-    centers = [lo + (i + 0.5) * step for i in range(bins)]
+
+    centers = [lo + (index + 0.5) * step for index in range(bins)]
     mean_volume = total / bins
     result.update({
-        "status": "READY", "poc": centers[poc_index], "vah": lo + (right + 1) * step,
-        "val": lo + left * step, "total_volume": total,
-        "bins": [{"price": centers[i], "volume": volumes[i]} for i in range(bins)],
-        "hvn": [centers[i] for i, v in enumerate(volumes) if v >= mean_volume * 1.5],
-        "lvn": [centers[i] for i, v in enumerate(volumes) if v <= mean_volume * 0.35],
+        "status": "READY", "poc": centers[poc_index],
+        "vah": lo + (right + 1) * step, "val": lo + left * step,
+        "total_volume": total,
+        "bins": [{"price": centers[index], "volume": volumes[index]} for index in range(bins)],
+        "hvn": [centers[index] for index, value in enumerate(volumes)
+                if value >= mean_volume * 1.5],
+        "lvn": [centers[index] for index, value in enumerate(volumes)
+                if value <= mean_volume * 0.35],
     })
     return result
 
