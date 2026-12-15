@@ -871,6 +871,9 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
                         or getattr(validation, "fresh", None) is not True
                         or getattr(validation, "ready_for_analysis", None) is not True):
                     raise RuntimeError("stale/invalid candle data")
+                if tf == "D" and len(candles) < MIN_CANDLES_REQUIRED:
+                    print(f"DAILY CONTEXT UNAVAILABLE | {symbol} | completed_candles={len(candles)} | required_for_EMA200={MIN_CANDLES_REQUIRED} | intraday_monitor_continues")
+                    continue
                 technical = analyze_market(candles, symbol, tf)
                 technical["microstructure"] = microstructure_component.analyze_microstructure(
                     candles, trade_flow_snapshot.get("trades", []) if tf == "5" else [],
@@ -5846,19 +5849,69 @@ def _advance_early_market_warning_state(previous: dict, event: Optional[dict], c
     return state, notification
 
 
-# Local, append-only diagnostics. Runtime logs are intentionally git-ignored.
+# Bounded local diagnostics. Runtime logs are intentionally git-ignored.
 _MARKET_AUDIT_LOCK = threading.Lock()
 _MARKET_AUDIT_PATH = Path(__file__).resolve().parent / "logs" / "market_scan_audit.jsonl"
+_MARKET_AUDIT_MAX_AGE_SECONDS = 48 * 60 * 60
+_MARKET_AUDIT_MAX_BYTES = 50 * 1024 * 1024
+_MARKET_AUDIT_PRUNE_INTERVAL_SECONDS = 300
+_MARKET_AUDIT_LAST_PRUNE_MONO = 0.0
+
+
+def _prune_market_audit_file(force: bool = False) -> dict:
+    """Retain at most 48 hours and 50 MiB, removing oldest records first."""
+    global _MARKET_AUDIT_LAST_PRUNE_MONO
+    now_mono = time.monotonic()
+    try:
+        if not _MARKET_AUDIT_PATH.exists():
+            return {"removed": 0, "status": "NO_FILE"}
+        current_size = _MARKET_AUDIT_PATH.stat().st_size
+        if (not force and now_mono - _MARKET_AUDIT_LAST_PRUNE_MONO < _MARKET_AUDIT_PRUNE_INTERVAL_SECONDS
+                and current_size <= _MARKET_AUDIT_MAX_BYTES):
+            return {"removed": 0, "status": "SKIPPED_INTERVAL"}
+        cutoff = datetime.now(timezone.utc) - timedelta(seconds=_MARKET_AUDIT_MAX_AGE_SECONDS)
+        kept_reversed = []
+        kept_bytes = 0
+        removed = 0
+        with _MARKET_AUDIT_PATH.open("r", encoding="utf-8") as source:
+            for line in reversed(source.readlines()):
+                size = len(line.encode("utf-8"))
+                keep = True
+                try:
+                    item = json.loads(line)
+                    stamp = item.get("observed_at") or item.get("timestamp") or item.get("created_at")
+                    if stamp:
+                        parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+                        if parsed.tzinfo is None:
+                            parsed = parsed.replace(tzinfo=timezone.utc)
+                        keep = parsed >= cutoff
+                except (ValueError, TypeError, json.JSONDecodeError):
+                    pass
+                if keep and kept_bytes + size <= _MARKET_AUDIT_MAX_BYTES:
+                    kept_reversed.append(line)
+                    kept_bytes += size
+                else:
+                    removed += 1
+        temporary = _MARKET_AUDIT_PATH.with_suffix(".jsonl.tmp")
+        with temporary.open("w", encoding="utf-8") as target:
+            target.writelines(reversed(kept_reversed))
+        temporary.replace(_MARKET_AUDIT_PATH)
+        _MARKET_AUDIT_LAST_PRUNE_MONO = now_mono
+        return {"removed": removed, "kept_bytes": kept_bytes, "status": "PRUNED"}
+    except Exception as exc:
+        print(f"MARKET AUDIT PRUNE FAILED | {type(exc).__name__}: {exc}")
+        return {"removed": 0, "status": "ERROR"}
 
 
 def _append_market_audit_record(record: dict) -> bool:
-    """Append one complete JSONL diagnostic record without affecting the scan."""
+    """Append one JSONL diagnostic record and enforce bounded retention."""
     try:
         _MARKET_AUDIT_PATH.parent.mkdir(parents=True, exist_ok=True)
         line = json.dumps(record, ensure_ascii=False, separators=(",", ":"), default=str)
         with _MARKET_AUDIT_LOCK:
             with _MARKET_AUDIT_PATH.open("a", encoding="utf-8") as audit_file:
                 audit_file.write(line + "\n")
+            _prune_market_audit_file()
         return True
     except Exception as exc:
         print(f"MARKET AUDIT WRITE FAILED | {type(exc).__name__}: {exc}")
@@ -6743,6 +6796,9 @@ def _run_market_scan_impl() -> None:
                         or getattr(market_validation, "fresh", None) is not True
                         or getattr(market_validation, "ready_for_analysis", None) is not True):
                     raise RuntimeError("Market data validation/readiness failed: " + "; ".join(map(str, getattr(market_validation, "errors", []) or [])) + "; " + "; ".join(map(str, getattr(market_validation, "warnings", []) or [])))
+                if timeframe == "D" and len(candles) < MIN_CANDLES_REQUIRED:
+                    print(f"DAILY CONTEXT UNAVAILABLE | {symbol} | completed_candles={len(candles)} | required_for_EMA200={MIN_CANDLES_REQUIRED} | scanner_continues")
+                    continue
                 report = analyze_market(candles, symbol, timeframe)
                 report["microstructure"] = microstructure_component.analyze_microstructure(
                     candles, trade_flow_snapshot.get("trades", []) if timeframe == "5" else [],

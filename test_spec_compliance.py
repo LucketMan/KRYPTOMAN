@@ -1791,7 +1791,7 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
             "price": 99.0,
         }
 
-    def test_early_warning_is_sent_to_existing_system_telegram_event_queue(self):
+    def test_early_warning_is_logged_but_never_queued_to_telegram(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(domain, event_type, payload, dedupe_key):
@@ -1801,15 +1801,12 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
              patch.object(main, "_save_runtime_state", return_value=None), \
              patch.object(main, "_queue_telegram_operational_event", side_effect=capture):
             result = main._emit_early_market_warnings([self._report()])
-        self.assertEqual(result["warnings_queued"], 1)
+        self.assertEqual(result["warnings_queued"], 0)
         self.assertEqual(result["warnings_logged"], 1)
-        self.assertEqual(len(queued), 1)
-        self.assertEqual(queued[0][0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
-        self.assertEqual(queued[0][2]["symbol"], "BTCUSDT")
-        self.assertEqual(queued[0][2]["direction"], "SHORT")
-        self.assertIn("CHOCH_BEARISH", queued[0][2]["details"])
+        self.assertTrue(result["telegram_suppressed"])
+        self.assertEqual(queued, [])
 
-    def test_unchanged_early_warning_candle_is_not_queued_twice(self):
+    def test_repeated_early_warning_candles_are_logged_without_telegram_queue(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(*args):
@@ -1821,9 +1818,11 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
              patch.object(main, "_queue_telegram_operational_event", side_effect=capture):
             first = main._emit_early_market_warnings([report])
             second = main._emit_early_market_warnings([report])
-        self.assertEqual(first["warnings_queued"], 1)
+        self.assertEqual(first["warnings_queued"], 0)
         self.assertEqual(second["warnings_queued"], 0)
-        self.assertEqual(len(queued), 1)
+        self.assertTrue(first["telegram_suppressed"])
+        self.assertTrue(second["telegram_suppressed"])
+        self.assertEqual(queued, [])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

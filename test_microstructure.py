@@ -73,6 +73,28 @@ class VolumeProfileTests(unittest.TestCase):
         rows=[dict(x,volume=0) for x in candles()]
         self.assertEqual(m.calculate_volume_profile(rows)["status"],"UNAVAILABLE")
 
+    def test_profile_distributes_volume_across_candle_ranges(self):
+        rows = candles(12)
+        result = m.calculate_volume_profile(rows, bins=12)
+        self.assertEqual(result["status"], "READY")
+        self.assertAlmostEqual(result["total_volume"], sum(row["volume"] for row in rows), places=8)
+        self.assertEqual(result["method"], "OHLCV_RANGE_DISTRIBUTION_APPROXIMATION")
+
+    def test_profile_levels_stay_inside_observed_price_range(self):
+        rows = candles(12)
+        result = m.calculate_volume_profile(rows, bins=12)
+        observed_low = min(row["low"] for row in rows)
+        observed_high = max(row["high"] for row in rows)
+        self.assertGreaterEqual(result["val"], observed_low)
+        self.assertLessEqual(result["vah"], observed_high)
+        self.assertGreaterEqual(result["poc"], result["val"])
+        self.assertLessEqual(result["poc"], result["vah"])
+
+    def test_profile_rejects_close_outside_candle_range(self):
+        rows = candles(10)
+        rows[-1]["close"] = rows[-1]["high"] + 10
+        self.assertEqual(m.calculate_volume_profile(rows)["status"], "UNAVAILABLE")
+
 class KeltnerTests(unittest.TestCase):
     def test_keltner_ready(self):
         self.assertEqual(m.calculate_keltner(candles())["status"],"READY")
