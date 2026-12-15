@@ -7402,6 +7402,22 @@ def replay_pending_position_confirmation_buttons() -> dict:
 
 # ------------------------------ CONTINUOUS MONITORING ------------------------------
 def main() -> None:
+    # Diagnose missing configuration before attempting the live Telegram check.
+    # Never print token/chat values: only report whether each setting is present.
+    telegram_status = telegram_component.get_status()
+    if not telegram_status.get("configured"):
+        env_path = Path(__file__).resolve().with_name(".env")
+        print("TELEGRAM CONFIGURATION ERROR: required KRYPTOMAN credentials are missing.")
+        print(f"Expected local .env file: {env_path}")
+        print(f".env file exists: {'YES' if env_path.is_file() else 'NO'}")
+        print("KRYPTOMAN_TELEGRAM_BOT_TOKEN: "
+              + ("PRESENT" if telegram_status.get("token_present") else "MISSING"))
+        print("KRYPTOMAN_TELEGRAM_CHAT_ID: "
+              + ("PRESENT" if telegram_status.get("chat_id_present") else "MISSING"))
+        print("Add the two exact variable names to the process environment or this .env file.")
+        print("Never paste credential values into chat or commit .env to Git.")
+        raise SystemExit(2)
+
     # Refuse to scan unless the configured token is the dedicated KRYPTOMAN bot
     # and its destination is the configured private owner chat.
     telegram_identity = telegram_component.verify_identity("KRYPTOMAN_AI_bot")

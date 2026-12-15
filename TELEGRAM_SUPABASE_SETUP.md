@@ -13,6 +13,20 @@ For running `python main.py` directly inside Codespaces, provide these values th
 
 To let GitHub Actions verify the bot during the Codespaces apply workflow, also add the token and chat ID under repository **Settings → Secrets and variables → Actions**, using the same secret names. Repository Actions secrets do not automatically appear in an interactive Codespace terminal. Workflows must never print secret values.
 
+Before starting MAIN, run this safe configuration check from the project root:
+
+```bash
+python tools/check_telegram_config.py
+```
+
+For a read-only live check of the token identity and private destination (Telegram getMe/getChat; no message is sent):
+
+```bash
+python tools/check_telegram_config.py --live
+```
+
+The check reports only whether values are present; it never prints the token or chat ID. The local `.env` must be beside `main.py` at `/workspaces/KRYPTOMAN/.env`. If using Codespaces Secrets, restart/rebuild the Codespace after changing them so the terminal receives the new environment.
+
 The signal workflow is two-step:
 1. The setup card offers **ОТСЛЕЖИВАТЬ СИГНАЛ**.
 2. Pressing it reveals **ОТКРЫЛ СДЕЛКУ** on that card.
