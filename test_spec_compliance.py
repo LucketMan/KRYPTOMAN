@@ -1385,7 +1385,7 @@ class SpecComplianceTests(unittest.TestCase):
         main._update_profit_protection_state(short_peak, 0.75, 1.29, 1.0, None, 1.5, current_price=99.0)
         self.assertEqual(short_peak["peak_favorable_price"], 98.0)
 
-    def test_new_same_symbol_scenario_is_allowed_while_position_is_open(self):
+    def test_same_symbol_scenario_is_suppressed_while_position_is_open(self):
         state = {
             "positions": {"POS-OLD": {"symbol": "BTCUSDT", "side": "LONG", "status": "OPEN", "confirmed_by_user": True}},
             "scenarios": {}, "alerted": {}, "pending_reversal_scans": {},
@@ -1402,32 +1402,14 @@ class SpecComplianceTests(unittest.TestCase):
                 "take_profit_2": 104.0, "take_profit_3": 106.0,
             },
         }
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state"), \
-             patch.object(main, "_select_pending_reversal", return_value=(None, None)):
+        with patch.object(main, "_load_runtime_state", return_value=state):
             result = main._record_scenario(report)
-        self.assertNotEqual(result, "OPEN_POSITION_ALREADY_MONITORED")
+        self.assertEqual(result, "OPEN_POSITION_ALREADY_MONITORED")
         self.assertEqual(len(state["positions"]), 1)
-        self.assertEqual(len(state["scenarios"]), 1)
+        self.assertEqual(len(state["scenarios"]), 0)
         self.assertEqual(state["positions"]["POS-OLD"]["status"], "OPEN")
 
-    def test_multiple_user_confirmed_positions_on_same_symbol_are_independent(self):
-        state = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
-                 "pending_reversal_scans": {}, "decision_history": {}}
-        first = {"position_id": "POS-FIRST", "symbol": "BTCUSDT", "side": "LONG",
-                 "entry_price": 100.0, "stop_loss": 99.0, "confirmed_by_user": True}
-        second = {"position_id": "POS-SECOND", "symbol": "BTCUSDT", "side": "LONG",
-                  "entry_price": 101.0, "stop_loss": 100.0, "confirmed_by_user": True}
-        with patch.object(main, "RUNTIME_STATE", state), \
-             patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state"):
-            main.register_confirmed_position(first)
-            main.register_confirmed_position(second)
-        self.assertEqual(set(state["positions"]), {"POS-FIRST", "POS-SECOND"})
-        self.assertTrue(all(item["confirmed_by_user"] and item["status"] == "OPEN"
-                            for item in state["positions"].values()))
-
-    def test_opposite_scenario_remains_visible_with_open_long_position(self):
+    def test_same_symbol_opposite_direction_is_also_suppressed(self):
         state = {
             "positions": {"POS-OLD": {"symbol": "BTCUSDT", "side": "LONG", "status": "OPEN", "confirmed_by_user": True}},
             "scenarios": {}, "alerted": {}, "pending_reversal_scans": {},
@@ -1435,22 +1417,51 @@ class SpecComplianceTests(unittest.TestCase):
         report = {
             "symbol": "BTCUSDT", "direction": "SHORT BIAS", "timeframe": "5m",
             "timestamp_utc": "2026-12-12T12:05:00+00:00",
-            "signal_approved": False, "final_approved": False,
-            "profitability_scenario": {
-                "scenario_created": True, "entry_state": "WAITING_FOR_ENTRY",
-                "scenario_status": "CANDIDATE", "entry_price": 100.0,
-                "entry_zone_low": 99.8, "entry_zone_high": 100.2,
-                "stop_loss": 102.0, "take_profit_1": 98.0,
-                "take_profit_2": 96.0, "take_profit_3": 94.0,
-            },
+            "profitability_scenario": {"scenario_created": True},
         }
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state"), \
-             patch.object(main, "_select_pending_reversal", return_value=(None, "NO_PENDING_REVERSAL")):
-            result = main._record_scenario(report)
-        self.assertEqual(result, "NOT_QUEUED")
-        self.assertEqual(len(state["scenarios"]), 1)
-        self.assertEqual(state["positions"]["POS-OLD"]["status"], "OPEN")
+        with patch.object(main, "_load_runtime_state", return_value=state):
+            self.assertEqual(main._record_scenario(report), "OPEN_POSITION_ALREADY_MONITORED")
+        self.assertEqual(state["scenarios"], {})
+
+    def test_position_monitoring_stop_does_not_unlock_symbol_for_new_signals(self):
+        state = {"positions": {"POS-OLD": {
+            "symbol": "BTCUSDT", "side": "LONG", "status": "OPEN",
+            "confirmed_by_user": True, "monitoring_enabled": False,
+        }}}
+        self.assertEqual(main._open_confirmed_position_symbols(state), {"BTCUSDT"})
+
+    def test_closed_position_unlocks_symbol_for_entry_scanner(self):
+        state = {"positions": {"POS-OLD": {
+            "symbol": "BTCUSDT", "side": "LONG", "status": "CLOSED",
+            "confirmed_by_user": True,
+        }}}
+        self.assertEqual(main._open_confirmed_position_symbols(state), set())
+
+    def test_reversal_warning_stays_position_only_and_never_queues_entry_scan(self):
+        result = main._queue_reversal_scan_for_position({
+            "symbol": "BTCUSDT", "side": "LONG", "position_id": "POS-OLD",
+            "confirmed_by_user": True, "status": "OPEN",
+        })
+        self.assertFalse(result["queued"])
+        self.assertEqual(result["reason"], "POSITION_MONITOR_ONLY_POLICY")
+
+    def test_only_one_user_confirmed_open_position_per_symbol_is_allowed(self):
+        state = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+                 "pending_reversal_scans": {}, "decision_history": {}}
+        first = {"position_id": "POS-FIRST", "symbol": "BTCUSDT", "side": "LONG",
+                 "entry_price": 100.0, "stop_loss": 99.0, "confirmed_by_user": True}
+        second = {"position_id": "POS-SECOND", "symbol": "BTCUSDT", "side": "SHORT",
+                  "entry_price": 101.0, "stop_loss": 102.0, "confirmed_by_user": True}
+        with patch.object(main, "RUNTIME_STATE", state), \
+             patch.object(main, "_load_runtime_state", return_value=state), \
+             patch.object(main, "_save_runtime_state"):
+            main.register_confirmed_position(first)
+            with self.assertRaisesRegex(ValueError, "already has an open user-confirmed position"):
+                main.register_confirmed_position(second)
+        self.assertEqual(set(state["positions"]), {"POS-FIRST"})
+        self.assertTrue(state["positions"]["POS-FIRST"]["confirmed_by_user"])
+        self.assertEqual(state["positions"]["POS-FIRST"]["status"], "OPEN")
+
 
     def test_entry_confirmation_requires_retest_then_later_5m_close_with_volume(self):
         snapshot = {
