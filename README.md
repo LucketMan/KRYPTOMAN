@@ -47,14 +47,14 @@ Never paste tokens into chat or commit them to Git.
 
 Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYPTOMAN Supabase project. Apply `supabase/migrations/0001_kryptoman_memory.sql` in its SQL Editor, then run `python tools/check_supabase.py`. Local SQLite remains the durable source while remote sync is queued/retried.
 
-**Latest credential verification:** after the database password and GitHub Actions secret were updated, Supabase check run [49418771167](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49418771167) passed. PostgreSQL connected, required columns in `public.knowledge_memory` and `public.market_observations` were verified, and read permissions passed without modifying data. The check used revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`; a repeat check against the latest branch revision is tracked in the audit.
+**Latest credential verification:** after the database password and GitHub Actions secret were updated, latest-branch Supabase check [49493394370](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49493394370) passed. PostgreSQL connected, required columns in `public.knowledge_memory` and `public.market_observations` were verified, and read permissions passed without modifying data.
 
 ## Latest verification status — 15 December 2026
 
-- Latest branch offline verification at `2d0e1c5622ae9a9328879d8f5dec4c6c3a1a69f8`: **PASS**, 208 passed, 10 skipped.
-- Telegram identity check: **PASS** for `@KRYPTOMAN_AI_bot` in the previous Codespaces apply run.
-- Supabase PostgreSQL connection/schema: **PASS** after password reset on the previous source revision; latest-branch repeat check is pending.
-- Historical/backtest quality, post-change live Telegram delivery and a sustained 24/7 run remain unverified. The system is not production-ready.
+- Latest offline verification: **PASS**, 208 passed, 10 skipped.
+- Latest Codespaces apply [49493455776](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49493455776): **PASS** — sync, compilation, offline tests, Telegram identity and Supabase checks succeeded.
+- Latest Supabase connection/schema check [49493394370](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49493394370): **PASS**.
+- Historical/backtest quality and a sustained 24/7 run remain unverified. The system is not production-ready.
 
 ## Install and run
 

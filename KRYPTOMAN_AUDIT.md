@@ -22,12 +22,13 @@ The branch contains the runtime modules, dedicated Telegram/Supabase integration
 - Previous Codespaces apply run `49418970444`: source synchronization, dependency installation, compilation and offline tests completed; run failed at the Supabase step before the database password was corrected.
 - Telegram identity check previously passed for `@KRYPTOMAN_AI_bot` and the configured private destination.
 - Supabase check rerun `49418771167` after the password/secret update: **PASS**. PostgreSQL connection established; required columns in `public.knowledge_memory` and `public.market_observations` verified; read permissions verified; no data changed. This check used source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`.
-- A second Supabase check for the latest branch revision `2d0e1c5622ae9a9328879d8f5dec4c6c3a1a69f8` is being rerun as `49418970465`; its final result must be checked before declaring that exact revision database-verified.
+- Latest-branch Supabase verification after the password reset: **PASS** in run `49493394370` on revision `125e361ddff19bf1d4b8cce3e8832ebe6f6fe2d9`. PostgreSQL connection, required memory-table columns and read permissions all passed; no data was changed.
+- Codespaces apply run `49493455776` on revision `48d012238eab4e1f8740a905978ff5c2e9c67755`: **PASS**. The project files were synchronized, the superseded MTF note was removed, Python compilation and offline tests passed, Telegram identity passed, and Supabase connectivity/schema passed.
 
 ## Documentation audit and cleanup
 The master Markdown and TXT specifications agree. README, compliance matrix, setup instructions and this audit are kept aligned with the controlling specification and live verification evidence. The standalone MTF correction note duplicates rules now incorporated into the master specification and is removed; the historical correction remains represented by the controlling specification and regression tests. No source module, test, migration or workflow was identified as safe to delete.
 
 ## Remaining release gates
-The exact latest-branch Supabase rerun, synchronization of the documentation updates into the Codespace, historical/backtest signal-quality evaluation, sustained 24/7 soak testing and post-change live Telegram delivery remain to be verified. Offline tests and database connectivity do not prove trading performance or 24/7 stability.
+Historical/backtest signal-quality evaluation and sustained 24/7 soak testing remain to be verified. Offline tests and database connectivity do not prove trading performance or 24/7 stability.
 
 **Release status: NOT PRODUCTION-READY.**
