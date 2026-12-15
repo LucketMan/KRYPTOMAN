@@ -871,6 +871,9 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
                         or getattr(validation, "fresh", None) is not True
                         or getattr(validation, "ready_for_analysis", None) is not True):
                     raise RuntimeError("stale/invalid candle data")
+                if tf == "D" and len(candles) < MIN_CANDLES_REQUIRED:
+                    print(f"DAILY CONTEXT UNAVAILABLE | {symbol} | completed_candles={len(candles)} | required_for_EMA200={MIN_CANDLES_REQUIRED} | intraday_monitor_continues")
+                    continue
                 technical = analyze_market(candles, symbol, tf)
                 technical["microstructure"] = microstructure_component.analyze_microstructure(
                     candles, trade_flow_snapshot.get("trades", []) if tf == "5" else [],
@@ -6793,6 +6796,9 @@ def _run_market_scan_impl() -> None:
                         or getattr(market_validation, "fresh", None) is not True
                         or getattr(market_validation, "ready_for_analysis", None) is not True):
                     raise RuntimeError("Market data validation/readiness failed: " + "; ".join(map(str, getattr(market_validation, "errors", []) or [])) + "; " + "; ".join(map(str, getattr(market_validation, "warnings", []) or [])))
+                if timeframe == "D" and len(candles) < MIN_CANDLES_REQUIRED:
+                    print(f"DAILY CONTEXT UNAVAILABLE | {symbol} | completed_candles={len(candles)} | required_for_EMA200={MIN_CANDLES_REQUIRED} | scanner_continues")
+                    continue
                 report = analyze_market(candles, symbol, timeframe)
                 report["microstructure"] = microstructure_component.analyze_microstructure(
                     candles, trade_flow_snapshot.get("trades", []) if timeframe == "5" else [],
