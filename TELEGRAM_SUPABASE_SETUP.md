@@ -35,7 +35,15 @@ The previous live Actions identity check passed for @KRYPTOMAN_AI_bot and the co
 6. Run `python tools/check_supabase.py`. The checker is read-only and verifies connectivity and required columns.
 7. If the checker reports missing tables or columns, open the dedicated KRYPTOMAN project's **SQL Editor**, run `supabase/migrations/0001_kryptoman_memory.sql`, then rerun the checker.
 
-The latest Codespaces apply run reached the Session Pooler over IPv4, but PostgreSQL rejected authentication for effective user `postgres`. This indicates that the active connection string is not presenting the expected project-specific pooler username (or the password is wrong). Confirm the username above and the database password in both repository Actions Secrets and Codespaces Secrets; never paste either value into chat. The schema has not yet been checked.
+### Current verification — 15 December 2026
+
+After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was updated in GitHub Actions Secrets, check run [49418771167](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49418771167) passed:
+- PostgreSQL connection established.
+- Required columns in `public.knowledge_memory` and `public.market_observations` verified.
+- Read permissions verified.
+- No database data was changed.
+
+This run checked source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`. A repeat check against the latest branch revision is tracked in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md).
 
 MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queued records are retried when the database becomes reachable.
 
