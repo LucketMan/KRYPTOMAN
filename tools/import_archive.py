@@ -12,7 +12,6 @@ SKIP_PARTS = {
     ".git", ".github", ".venv", "venv", "node_modules",
     "data", "logs", "secrets", "credentials", "backups",
 }
-SKIP_SUFFIXES = {".pyc", ".pyo", ".sqlite", ".sqlite3", ".db", ".pem", ".key"}
 ALLOWED_SUFFIXES = {".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".ini", ".sql"}
 ALLOWED_NAMES = {".gitignore", ".env.example"}
 SENSITIVE_NAME_MARKERS = ("secret", "credential", "password", "token", "private")
