@@ -5858,7 +5858,7 @@ def _append_market_audit_record(record: dict) -> bool:
         line = json.dumps(record, ensure_ascii=False, separators=(",", ":"), default=str)
         with _MARKET_AUDIT_LOCK:
             with _MARKET_AUDIT_PATH.open("a", encoding="utf-8") as audit_file:
-                audit_file.write(line + "\\n")
+                audit_file.write(line + "\n")
         return True
     except Exception as exc:
         print(f"MARKET AUDIT WRITE FAILED | {type(exc).__name__}: {exc}")
