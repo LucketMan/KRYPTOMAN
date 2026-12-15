@@ -5846,12 +5846,30 @@ def _advance_early_market_warning_state(previous: dict, event: Optional[dict], c
     return state, notification
 
 
+# Local, append-only diagnostics. Runtime logs are intentionally git-ignored.
+_MARKET_AUDIT_LOCK = threading.Lock()
+_MARKET_AUDIT_PATH = Path(__file__).resolve().parent / "logs" / "market_scan_audit.jsonl"
+
+
+def _append_market_audit_record(record: dict) -> bool:
+    """Append one complete JSONL diagnostic record without affecting the scan."""
+    try:
+        _MARKET_AUDIT_PATH.parent.mkdir(parents=True, exist_ok=True)
+        line = json.dumps(record, ensure_ascii=False, separators=(",", ":"), default=str)
+        with _MARKET_AUDIT_LOCK:
+            with _MARKET_AUDIT_PATH.open("a", encoding="utf-8") as audit_file:
+                audit_file.write(line + "\n")
+        return True
+    except Exception as exc:
+        print(f"MARKET AUDIT WRITE FAILED | {type(exc).__name__}: {exc}")
+        return False
+
+
 def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
-    """Publish significant 1m events independently of 5m/15m scenario confirmation."""
+    """Record every 1m observation locally; never send early market events to Telegram."""
     one_minute_by_symbol = {str(item.get("symbol") or "").upper(): item for item in market_reports
                             if isinstance(item, dict) and item.get("timeframe_minutes") == 1}
-    emitted = 0
-    queued_count = 0
+    logged_count = 0
     for symbol, report in one_minute_by_symbol.items():
         event = _build_early_market_warning(report)
         state = _load_runtime_state()
@@ -5871,27 +5889,28 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
                 except Exception as exc:
                     print(f"EARLY MARKET WARNING STATE PERSISTENCE FAILED | {symbol} | {type(exc).__name__}: {exc}")
                     notify = None
-        if not notify:
-            continue
-        stage = str(notify.get("stage") or "EARLY WARNING")
-        key = f"market-early:{symbol}:{notify.get('direction')}:{notify.get('signature')}:{stage}"
-        payload = {"component": "MARKET SCANNER", "symbol": symbol, "direction": notify.get("direction"),
-                   "stage": stage, "current_price": notify.get("current_price"),
-                   "details": "; ".join(notify.get("evidence") or []),
-                   "families": ", ".join(notify.get("families") or []), "occurred_at": utc_now(), "event_id": key}
-        # Early 1m events are actionable context, not entry authorization.
-        # Publish via the existing SYSTEM event renderer/queue, never as an approved trade.
-        queued = _queue_telegram_operational_event(
-            "SYSTEM", "MARKET_EARLY_WARNING", payload, key
-        )
-        emitted += 1
-        if queued:
-            queued_count += 1
-            print(f"EARLY MARKET WARNING QUEUED | {symbol} | {notify.get('direction')} | {stage}")
-        else:
-            print(f"EARLY MARKET WARNING NOT QUEUED | {symbol} | {notify.get('direction')} | {stage}")
-    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": queued_count,
-            "warnings_logged": emitted}
+        record = {
+            "record_type": "EARLY_1M_OBSERVATION",
+            "observed_at": utc_now(),
+            "symbol": symbol,
+            "timeframe": "1m",
+            "last_closed_candle_timestamp": report.get("last_closed_candle_timestamp"),
+            "event_detected": isinstance(event, dict),
+            "event": event,
+            "new_event_episode": notify,
+            "price": report.get("price"),
+            "decisions_report": report.get("decisions_report"),
+            "market_structure": report.get("market_structure"),
+            "core_validation_passed": report.get("core_validation_passed"),
+            "core_technical_contract_passed": report.get("core_technical_contract_passed"),
+            "data_quality": report.get("data_quality"),
+        }
+        if _append_market_audit_record(record):
+            logged_count += 1
+        if notify:
+            print(f"EARLY MARKET OBSERVATION LOGGED ONLY | {symbol} | {notify.get('direction')} | {notify.get('stage')} | Telegram suppressed")
+    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": 0,
+            "warnings_logged": logged_count, "telegram_suppressed": True}
 
 
 def _temporal_confirmation_step(prior: dict, candidate: Optional[str], candle_timestamp: Any,
@@ -6895,6 +6914,13 @@ def _run_market_scan_impl() -> None:
     market_reports = build_unified_symbol_reports(market_reports)
     for item in market_reports:
         apply_mtf_gate(item)
+        _append_market_audit_record({
+            "record_type": "UNIFIED_SYMBOL_RESULT",
+            "observed_at": utc_now(),
+            "symbol": item.get("symbol"),
+            "report": item,
+        })
+    print(f"MARKET AUDIT FILE: {_MARKET_AUDIT_PATH}")
     print("\n" + "=" * 64 + "\nMARKET SCAN SUMMARY")
     primary_pair_failures = [
         failure for failure in failed_scans
