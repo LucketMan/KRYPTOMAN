@@ -25,9 +25,9 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Legacy Order Book score equivalence remains pending the user's reference implementation. |
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
-| Supabase live connection/schema | **PASS** in run `49493394370` on revision `125e361ddff19bf1d4b8cce3e8832ebe6f6fe2d9` after the database password and repository secret were updated: PostgreSQL connection, required columns in `knowledge_memory` and `market_observations`, and read permissions verified without changing data. |
-| Offline regression suite | **PASS** on revision `2d0e1c5622ae9a9328879d8f5dec4c6c3a1a69f8`: 208 passed, 10 skipped. |
-| Codespaces source apply | undefined |
+| Supabase live connection/schema | **PASS** in run `49538123065` on revision `125e361ddff19bf1d4b8cce3e8832ebe6f6fe2d9` after the database password and repository secret were updated: PostgreSQL connection, required columns in `knowledge_memory` and `market_observations`, and read permissions verified without changing data. |
+| Offline regression suite | **PASS** on revision `0ffd540173c40a6f7623f4acea9de63c3eaa3627`: 211 passed, 10 skipped. |
+| Codespaces source apply | **PASS** in run `49538914859`: source sync, compile, 211 tests, Telegram identity and Supabase checks passed. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
