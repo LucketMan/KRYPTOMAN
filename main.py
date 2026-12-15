@@ -547,6 +547,12 @@ def register_confirmed_position(position: dict) -> dict:
     with RUNTIME_STATE_LOCK:
         if record["position_id"] in state["positions"]:
             raise ValueError(f"position_id already exists and cannot be overwritten: {record['position_id']}")
+        existing_symbol_position = _find_open_confirmed_position(record["symbol"], state)
+        if existing_symbol_position:
+            raise ValueError(
+                f"{record['symbol']} already has an open user-confirmed position "
+                f"({existing_symbol_position.get('position_id')}); only one active position per symbol is allowed"
+            )
         state["positions"][record["position_id"]] = record
         _save_runtime_state()
     print(f"POSITION MONITOR: registered user-confirmed {record['side']} {record['symbol']} ({record['position_id']})")
@@ -666,10 +672,52 @@ def get_confirmed_positions(include_closed: bool = False) -> list[dict]:
             and item.get("monitoring_enabled", True) is not False]
 
 
+def _open_confirmed_position_symbols(state: Optional[dict] = None) -> set[str]:
+    """Symbols with a user-confirmed OPEN position; monitoring toggle does not unlock scanning."""
+    snapshot = state if isinstance(state, dict) else _load_runtime_state()
+    positions = snapshot.get("positions", {}) if isinstance(snapshot, dict) else {}
+    if not isinstance(positions, dict):
+        return set()
+    return {
+        str(item.get("symbol") or "").strip().upper()
+        for item in positions.values()
+        if isinstance(item, dict)
+        and item.get("status") == "OPEN"
+        and item.get("confirmed_by_user") is True
+        and re.fullmatch(r"[A-Z0-9]{2,26}USDT", str(item.get("symbol") or "").strip().upper())
+    }
+
+
+def _find_open_confirmed_position(symbol: str, state: Optional[dict] = None) -> Optional[dict]:
+    """Return an existing open user-confirmed position for this symbol, if any."""
+    wanted = str(symbol or "").strip().upper()
+    snapshot = state if isinstance(state, dict) else _load_runtime_state()
+    positions = snapshot.get("positions", {}) if isinstance(snapshot, dict) else {}
+    if not isinstance(positions, dict):
+        return None
+    for item in positions.values():
+        if (isinstance(item, dict)
+                and str(item.get("symbol") or "").strip().upper() == wanted
+                and item.get("status") == "OPEN"
+                and item.get("confirmed_by_user") is True):
+            return dict(item)
+    return None
+
+
 def _queue_reversal_scan_for_position(position: dict) -> dict:
-    """Persist a targeted same-symbol scan request; approval still uses the normal scanner pipeline."""
+    """Do not create a second LONG/SHORT signal while a user-confirmed position is open.
+
+    Reversal risk is still reported by the position monitor as a position-protection
+    alert; it is never converted into a new entry signal for the same symbol.
+    """
     if not isinstance(position, dict) or position.get("confirmed_by_user") is not True:
         return {"queued": False, "reason": "POSITION_NOT_USER_CONFIRMED"}
+    return {
+        "queued": False,
+        "reason": "POSITION_MONITOR_ONLY_POLICY",
+        "symbol": str(position.get("symbol") or "").strip().upper(),
+        "position_id": str(position.get("position_id") or ""),
+    }
     symbol = str(position.get("symbol") or "").strip().upper()
     side = str(position.get("side") or "").strip().upper()
     position_id = str(position.get("position_id") or "").strip()
@@ -2146,6 +2194,14 @@ def _record_scenario(report: dict) -> str:
     state = _load_runtime_state()
     symbol = str(report.get("symbol") or "").upper()
     report_direction = str(report.get("direction") or "").strip().upper().replace(" BIAS", "")
+    open_position = _find_open_confirmed_position(symbol, state)
+    if open_position:
+        print(
+            f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | "
+            f"reason=OPEN_POSITION_ALREADY_MONITORED | "
+            f"position_id={open_position.get('position_id')}"
+        )
+        return "OPEN_POSITION_ALREADY_MONITORED"
     with RUNTIME_STATE_LOCK:
         pending_map_snapshot = copy.deepcopy(state.get("pending_reversal_scans", {}))
     pending_reversal, reversal_match_status = _select_pending_reversal(
@@ -2859,7 +2915,27 @@ def confirm_scenario_entry(scenario_id: str, *, confirmed_by_user: bool,
         record = _build_confirmed_position_record(pos)
         if record["position_id"] in state["positions"]:
             raise ValueError(f"position_id already exists and cannot be overwritten: {record['position_id']}")
+        existing_symbol_position = _find_open_confirmed_position(record["symbol"], state)
+        if existing_symbol_position:
+            raise ValueError(
+                f"{record['symbol']} already has an open user-confirmed position "
+                f"({existing_symbol_position.get('position_id')}); new same-symbol entry is blocked"
+            )
         state["positions"][record["position_id"]] = record
+        # Retire other pre-entry alerts for this symbol and discard any legacy
+        # reversal-scan requests. The opened position is now the sole active flow.
+        for other_id, other in state.get("scenarios", {}).items():
+            if (other_id != str(scenario_id) and isinstance(other, dict)
+                    and str(other.get("symbol") or "").upper() == record["symbol"]
+                    and other.get("lifecycle_status") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE")):
+                other["lifecycle_status"] = "SUPERSEDED_BY_OPEN_POSITION"
+                other["cancel_reason"] = "A user-confirmed position is already being monitored for this symbol"
+                other["updated_at"] = utc_now()
+        pending_reversals = state.setdefault("pending_reversal_scans", {})
+        for pending_id, pending in list(pending_reversals.items()):
+            if (not isinstance(pending, dict)
+                    or str(pending.get("symbol") or "").upper() == record["symbol"]):
+                pending_reversals.pop(pending_id, None)
         snapshot["lifecycle_status"] = "ENTRY_CONFIRMED"
         snapshot["position_id"] = record["position_id"]
         snapshot["updated_at"] = utc_now()
@@ -6729,13 +6805,17 @@ def _run_market_scan_impl() -> None:
         print("No fixed-list fallback is used; this scan cycle is skipped.")
         return
     state_snapshot = _load_runtime_state()
-    with RUNTIME_STATE_LOCK:
-        targeted_symbols = [str(item.get("symbol", "")).upper() for item in state_snapshot.get("pending_reversal_scans", {}).values()
-                            if isinstance(item, dict) and item.get("symbol")]
-    # The dynamic universe remains the top 10. Additional same-symbol scans are
-    # position-monitor follow-ups only, not replacements in the ranking.
-    SYMBOLS = list(dict.fromkeys(SYMBOLS + targeted_symbols))
-    print(f"Active symbols: {len(SYMBOLS)} (ranked universe={min(MAX_SYMBOLS_PER_SCAN, len(SYMBOLS))}; targeted reversal follow-ups={len(targeted_symbols)})")
+    blocked_position_symbols = _open_confirmed_position_symbols(state_snapshot)
+    # Position monitoring has its own independent market-data loop. Keep symbols
+    # with a confirmed open position out of the entry scanner entirely.
+    suppressed_symbols = sorted(set(SYMBOLS).intersection(blocked_position_symbols))
+    SYMBOLS = [symbol for symbol in SYMBOLS if symbol not in blocked_position_symbols]
+    print(
+        f"Active entry-scan symbols: {len(SYMBOLS)} | "
+        f"position-monitor-only symbols: {len(suppressed_symbols)}"
+    )
+    if suppressed_symbols:
+        print("ENTRY SIGNALS SUPPRESSED FOR OPEN POSITIONS: " + ", ".join(suppressed_symbols))
     for symbol in SYMBOLS:
         try:
             _TICKER_MARKET_CONTEXT[symbol] = collect_derivatives_context(symbol)
