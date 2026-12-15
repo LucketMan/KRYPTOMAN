@@ -32,4 +32,4 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 
 ## Release decision
 
-Core source regression tests pass, the latest-branch Supabase connection/schema check passed, and the documentation/workflow cleanup was synchronized to Codespaces with a successful apply run. Historical/backtest quality and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
+Core source regression tests, static undefined-name checks and the latest Supabase connection/schema check pass. The last successful Codespaces apply predates the newest importer/tooling commits; those updates are queued until the self-hosted runner is online. Historical/backtest quality and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
