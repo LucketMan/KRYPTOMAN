@@ -2174,8 +2174,8 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
-    # Each approved scenario has its own ID. Multiple user-confirmed positions
-    # on the same symbol and in the same direction are explicitly supported.
+    # Each approved scenario has its own ID; the open-position guard above
+    # ensures that no second entry scenario is issued for an already-open symbol.
     if reversal_position_id:
         with RUNTIME_STATE_LOCK:
             source_position = state.get("positions", {}).get(reversal_position_id)
