@@ -16,7 +16,7 @@ Python-only deterministic runtime: public Bybit USDT linear perpetual market dat
 - Apply `supabase/migrations/0001_kryptoman_memory.sql` to the dedicated KRYPTOMAN database before remote memory sync.
 
 ## Position and Order Book rules
-- Multiple positions per symbol are allowed; each has a unique ID and independent monitor state.
+- Multiple simultaneous positions on different symbols are allowed; only one user-confirmed OPEN position per symbol is allowed. A confirmed open symbol is excluded from new LONG/SHORT entry scanning until confirmed closure, while its position monitor continues.
 - Telegram signal flow is watch signal -> user confirms actual fill -> position monitoring. Stopping monitoring does not close the exchange position.
 - Order Book collector runs as optional context for the dynamically selected universe. Fresh synchronized depth imbalance may feed bounded RISK context only; it is not a technical family or directional vote. Exact legacy-score equivalence remains pending review of the user's reference implementation.
 - No private exchange account access, position sizing, leverage recommendation or order execution.
@@ -25,7 +25,7 @@ Python-only deterministic runtime: public Bybit USDT linear perpetual market dat
 1. Python compilation and complete offline test suite.
 2. Component self-tests for memory, Telegram, news, risk, microstructure and Order Book.
 3. Strict MTF/CHoCH/temporal confirmation and scenario-geometry regression tests.
-4. Multiple same-symbol position persistence and per-position monitoring tests.
+4. One-open-position-per-symbol enforcement, same-symbol signal suppression, persistence across restart, and per-position monitoring tests.
 5. Supabase connectivity and schema verification against the dedicated project.
 6. Telegram token/chat identity verification and a startup delivery receipt to the private owner chat.
 7. Historical/backtest signal-quality evaluation and 24/7 soak test.
