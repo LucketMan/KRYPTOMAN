@@ -18,12 +18,12 @@ The branch contains the runtime modules, dedicated Telegram/Supabase integration
 - No private Bybit account access, wallet access, automatic orders, position sizing, leverage recommendation or LLM-based trade decisions.
 
 ## Verification results
-- Offline CI on revision `2d0e1c5622ae9a9328879d8f5dec4c6c3a1a69f8`: **PASS** (215 passed, 10 skipped, 14 subtests passed).
+- Offline CI on revision `6143225c8cf6e811f415b9c75f0497b2bd1a1ca8`: **PASS** (215 passed, 10 skipped, 14 subtests passed); Python compilation and Ruff undefined-name checks passed.
 - Previous Codespaces apply run `49418970444`: source synchronization, dependency installation, compilation and offline tests completed; run failed at the Supabase step before the database password was corrected.
 - Telegram identity check previously passed for `@KRYPTOMAN_AI_bot` and the configured private destination.
 - Supabase check rerun `49418771167` after the password/secret update: **PASS**. PostgreSQL connection established; required columns in `public.knowledge_memory` and `public.market_observations` verified; read permissions verified; no data changed. This check used source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`.
 - Latest-branch Supabase verification after the password reset: **PASS** in run `49540179373` on revision `125e361ddff19bf1d4b8cce3e8832ebe6f6fe2d9`. PostgreSQL connection, required memory-table columns and read permissions all passed; no data was changed.
-- Codespaces apply run `49539568170` on revision `48d012238eab4e1f8740a905978ff5c2e9c67755`: **PASS**. The project files were synchronized, the superseded MTF note, stale traceback file and duplicate typo-named test were removed, Python compilation and offline tests passed, Telegram identity passed, and Supabase connectivity/schema passed.
+- Last successful Codespaces apply: run `49539568170` on revision `1f1cf997`: **PASS**. Later source/tooling commits are committed to the adaptation branch but their apply/snapshot runs remain queued while the self-hosted Codespaces runner is offline. The last successful apply verified compilation, offline tests, Telegram identity and Supabase connectivity/schema.
 
 ## Documentation audit and cleanup
 The master Markdown and TXT specifications agree. README, compliance matrix, setup instructions and this audit are kept aligned with the controlling specification and live verification evidence. The standalone MTF correction note duplicates rules now incorporated into the master specification and is removed; the historical correction remains represented by the controlling specification and regression tests. No source module, test, migration or workflow was identified as safe to delete.
