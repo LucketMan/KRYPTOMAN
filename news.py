@@ -2240,9 +2240,6 @@ def download_url(url, timeout=REQUEST_TIMEOUT, max_retries=3):
     if not is_safe_public_url(url):
         raise ValueError("Unsafe or invalid URL rejected")
     return _fetch_text(url, timeout=timeout, max_retries=max_retries)
-    with GOOGLE_NEWS_RESOLVER_LOCK:
-        GOOGLE_NEWS_RESOLVER_CACHE[original_url] = ""
-    return ""
 
 
 # ============================================================
