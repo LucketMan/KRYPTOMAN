@@ -1,0 +1,33 @@
+name: KRYPTOMAN offline verification
+
+on:
+  push:
+    branches:
+      - kryptoman/adaptation
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out KRYPTOMAN
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Install runtime and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+      - name: Compile Python sources
+        run: python -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py test_*.py
+      - name: Run regression suite
+        run: python -m pytest -q test_*.py

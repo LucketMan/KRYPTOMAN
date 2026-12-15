@@ -1,0 +1,32 @@
+name: Clean imported runner artifacts
+
+on:
+  push:
+    branches:
+      - kryptoman/adaptation
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out KRYPTOMAN adaptation
+        uses: actions/checkout@v4
+        with:
+          ref: kryptoman/adaptation
+      - name: Remove runner internals and stale snapshot files
+        run: |
+          set -euo pipefail
+          git rm -r -f --ignore-unmatch _work externals
+          git rm -f --ignore-unmatch RUNNER_LOG.txt snapshot_manifest.txt SNAPSHOT_PROVENANCE.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "No runner artifacts remain."
+          else
+            git commit -m "Remove nested runner artifacts from source snapshot"
+            git push origin HEAD:kryptoman/adaptation
+          fi

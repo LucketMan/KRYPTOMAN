@@ -1,0 +1,7 @@
+# KRYPTOMAN runtime dependencies
+beautifulsoup4>=4.12,<5
+psutil>=5.9,<8
+psycopg[binary]>=3.2,<4
+readability-lxml>=0.8,<1
+trafilatura>=1.8,<3
+websockets>=12,<16

@@ -1,0 +1,33 @@
+name: Supabase connection check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - port/kryptoman-full-source
+      - kryptoman/adaptation
+
+permissions:
+  contents: read
+
+jobs:
+  verify-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out KRYPTOMAN
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify Supabase connection and schema when configured
+        env:
+          KRYPTOMAN_SUPABASE_DB_URL: ${{ secrets.KRYPTOMAN_SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$KRYPTOMAN_SUPABASE_DB_URL" ]; then
+            echo "SKIPPED: add the KRYPTOMAN_SUPABASE_DB_URL repository secret to enable the live database check."
+            exit 0
+          fi
+          python tools/check_supabase.py

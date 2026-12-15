@@ -1,0 +1,171 @@
+name: Apply KRYPTOMAN adaptation to Codespaces
+
+on:
+  push:
+    branches:
+      - kryptoman/adaptation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    runs-on: [self-hosted, linux, x64]
+    env:
+      GH_KRYPTOMAN_TELEGRAM_BOT_TOKEN: ${{ secrets.KRYPTOMAN_TELEGRAM_BOT_TOKEN }}
+      GH_KRYPTOMAN_TELEGRAM_CHAT_ID: ${{ secrets.KRYPTOMAN_TELEGRAM_CHAT_ID }}
+      GH_KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS: ${{ secrets.KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS }}
+      GH_KRYPTOMAN_SUPABASE_DB_URL: ${{ secrets.KRYPTOMAN_SUPABASE_DB_URL }}
+    steps:
+      - name: Check out verified adaptation
+        uses: actions/checkout@v4
+        with:
+          ref: kryptoman/adaptation
+          path: release
+      - name: Safely update the Codespaces project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="/workspaces/KRYPTOMAN"
+          RELEASE="$GITHUB_WORKSPACE/release"
+          test -d "$SOURCE"
+          test -f "$SOURCE/.git/HEAD"
+          test -f "$RELEASE/main.py"
+          python3 - <<'PY'
+          import os
+          import shutil
+          import subprocess
+          from pathlib import Path
+
+          source = Path("/workspaces/KRYPTOMAN")
+          release = Path(os.environ["GITHUB_WORKSPACE"]) / "release"
+          tracked = subprocess.check_output(
+              ["git", "-C", str(release), "ls-files", "-z"]
+          ).decode("utf-8").split("\0")
+
+          allowed_suffixes = {
+              ".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".ini", ".sql"
+          }
+          allowed_names = {".gitignore", ".env.example", "Dockerfile", "Makefile"}
+          copied = []
+          for item in tracked:
+              if not item:
+                  continue
+              rel = Path(item)
+              if any(part in {".git", "_work", "externals", ".venv", "venv", "node_modules", "__pycache__"} for part in rel.parts):
+                  continue
+              name = rel.name.lower()
+              if name.startswith(".env") and name != ".env.example":
+                  continue
+              if any(word in name for word in ("secret", "credential", "password", "token", "private")):
+                  continue
+              if name not in allowed_names and rel.suffix.lower() not in allowed_suffixes:
+                  continue
+              src = release / rel
+              dst = source / rel
+              if not src.is_file():
+                  continue
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(src, dst)
+              copied.append(item)
+
+          stale = [
+              "BUNDLE_SHA256SUMS.txt", "FILE_GUIDE.md", "FILE_GUIDE.txt",
+              "FULL_AUDIT_REPORT.md", "INSTALL_ALL_FILES.txt",
+              "PATCH_INSTALL_STATUS.txt", "RELEASE_AUDIT.md",
+              "RELEASE_MANIFEST.md", "RELEASE_NOTES.txt",
+              "SHA256SUMS_CURRENT_RUNTIME.txt", "SNAPSHOT_PROVENANCE.txt",
+              "snapshot_manifest.txt", "CODESPACE_STATUS.txt",
+              "CODESPACES_REPORT.txt", "codespaces_diagnostics.txt",
+              "fibonacci_engine.py", "MTF_TP_UPDATE_CORRECTION.md",
+          ]
+          removed = []
+          for item in stale:
+              target = source / item
+              if target.is_file():
+                  target.unlink()
+                  removed.append(item)
+
+          print(f"Copied/updated {len(copied)} tracked KRYPTOMAN project files.")
+          print(f"Removed {len(removed)} stale audit/diagnostic files.")
+          print("Preserved .git, .env, runner credentials, runner scripts, _work, externals, .venv and local data.")
+          PY
+      - name: Ensure runtime and test dependencies
+        working-directory: /workspaces/KRYPTOMAN
+        run: python -m pip install -r requirements.txt pytest
+      - name: Compile updated KRYPTOMAN sources
+        working-directory: /workspaces/KRYPTOMAN
+        run: |
+          python -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py test_*.py
+      - name: Run offline regression tests in Codespaces
+        working-directory: /workspaces/KRYPTOMAN
+        run: python -m pytest -q test_*.py
+      - name: Load local KRYPTOMAN secrets without printing values
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import secrets
+          from pathlib import Path
+
+          env_file = Path("/workspaces/KRYPTOMAN/.env")
+          if not env_file.is_file():
+              print("No local .env file; checking inherited Codespaces/Actions secrets.")
+              raise SystemExit(0)
+
+          allowed = {
+              "KRYPTOMAN_TELEGRAM_BOT_TOKEN",
+              "KRYPTOMAN_TELEGRAM_CHAT_ID",
+              "KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS",
+              "KRYPTOMAN_SUPABASE_DB_URL",
+          }
+          values = {}
+          for raw in env_file.read_text(encoding="utf-8").splitlines():
+              line = raw.strip()
+              if not line or line.startswith("#"):
+                  continue
+              if line.startswith("export "):
+                  line = line[7:].lstrip()
+              if "=" not in line:
+                  continue
+              key, value = line.split("=", 1)
+              key, value = key.strip(), value.strip()
+              if key not in allowed:
+                  continue
+              if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                  value = value[1:-1]
+              if value:
+                  values[key] = value
+
+          target = Path(os.environ["GITHUB_ENV"])
+          with target.open("a", encoding="utf-8") as handle:
+              for key, value in values.items():
+                  delimiter = "KRYPTOMAN_" + secrets.token_hex(16)
+                  if delimiter in value:
+                      raise SystemExit("Unsafe multiline secret delimiter collision.")
+                  handle.write(f"{key}<<{delimiter}\n{value}\n{delimiter}\n")
+          print(f"Loaded {len(values)} dedicated KRYPTOMAN secret variables from local .env without displaying values.")
+          PY
+      - name: Check Telegram identity when configured
+        working-directory: /workspaces/KRYPTOMAN
+        shell: bash
+        run: |
+          [ -n "$GH_KRYPTOMAN_TELEGRAM_BOT_TOKEN" ] && export KRYPTOMAN_TELEGRAM_BOT_TOKEN="$GH_KRYPTOMAN_TELEGRAM_BOT_TOKEN" || true
+          [ -n "$GH_KRYPTOMAN_TELEGRAM_CHAT_ID" ] && export KRYPTOMAN_TELEGRAM_CHAT_ID="$GH_KRYPTOMAN_TELEGRAM_CHAT_ID" || true
+          [ -n "$GH_KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS" ] && export KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS="$GH_KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS" || true
+          if [ -z "${KRYPTOMAN_TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${KRYPTOMAN_TELEGRAM_CHAT_ID:-}" ]; then
+            echo "NOT VERIFIED: set the dedicated KRYPTOMAN Telegram token and private chat ID in Codespaces Secrets."
+          else
+            python -c "import telegram; print(telegram.verify_identity())"
+          fi
+      - name: Check Supabase when configured
+        working-directory: /workspaces/KRYPTOMAN
+        shell: bash
+        run: |
+          [ -n "$GH_KRYPTOMAN_SUPABASE_DB_URL" ] && export KRYPTOMAN_SUPABASE_DB_URL="$GH_KRYPTOMAN_SUPABASE_DB_URL" || true
+          if [ -z "${KRYPTOMAN_SUPABASE_DB_URL:-}" ]; then
+            echo "NOT VERIFIED: set KRYPTOMAN_SUPABASE_DB_URL in Codespaces Secrets."
+          else
+            python tools/check_supabase.py
+          fi
