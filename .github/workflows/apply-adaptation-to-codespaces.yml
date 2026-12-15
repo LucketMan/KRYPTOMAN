@@ -76,7 +76,7 @@ jobs:
               "PATCH_INSTALL_STATUS.txt", "RELEASE_AUDIT.md",
               "RELEASE_MANIFEST.md", "RELEASE_NOTES.txt",
               "SHA256SUMS_CURRENT_RUNTIME.txt", "SNAPSHOT_PROVENANCE.txt",
-              "snapshot_manifest.txt", "CODESPACE_STATUS.txt",
+              "snapshot_manifest.txt", "1.txt", "tets_emergency_risk.py", "CODESPACE_STATUS.txt",
               "CODESPACES_REPORT.txt", "codespaces_diagnostics.txt",
               "fibonacci_engine.py", "MTF_TP_UPDATE_CORRECTION.md",
           ]
