@@ -30,10 +30,9 @@ jobs:
           test -d "$SOURCE"
           test -f "$SOURCE/.git/HEAD"
 
-          # The self-hosted runner's work directory is inside SOURCE.
-          # Remove leftovers from previous recursive snapshots and never copy
-          # runner internals back into the repository.
-          rm -rf "$DEST/_work" "$DEST/externals"
+          # Rebuild the safe snapshot from scratch so stale files from older
+          # snapshots cannot survive merely because they no longer exist in SOURCE.
+          find "$DEST" -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
 
           python3 - <<'PY'
           import os, shutil
