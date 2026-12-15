@@ -2,6 +2,9 @@ name: Codespaces snapshot to GitHub
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - kryptoman/adaptation
 
 permissions:
   contents: write
@@ -40,19 +43,19 @@ jobs:
           dst = Path(os.environ["GITHUB_WORKSPACE"]) / "repo"
 
           excluded_dirs = {
-              ".git", ".github", ".venv", "venv", "node_modules",
+              ".git", ".github", ".venv", "venv", "node_modules", "secrets", "credentials", "data", "logs", "tmp", "temp", ".cache",
               "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
               ".tox", ".nox", "dist", "build", ".coverage", "_diag",
               ".idea", ".vscode-server", "_work", "externals"
           }
           excluded_root_names = {
-              ".runner", ".path", ".credentials", ".credentials_rsaparams",
+              ".runner", ".path", ".credentials", ".credentials_rsaparams", ".env",
               "config.sh", "env.sh", "run.sh", "run-helper.sh",
               "run-helper.cmd.template", "safe_sleep.sh", "svc.sh",
               "RUNNER_LOG.txt"
           }
           allowed_suffixes = {
-              ".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".ini"
+              ".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".ini", ".sql"
           }
           allowed_names = {".gitignore", ".env.example", "Dockerfile", "Makefile"}
 
