@@ -49,6 +49,14 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 Latest known connection attempt reached the IPv4 Session Pooler but PostgreSQL rejected authentication for effective user `postgres`; connectivity/schema are not certified.
 
+## Latest verification status — 15 December 2026
+
+- Codespaces apply run `49418771115`: source synchronization, dependency check, Python compilation and regression tests completed successfully.
+- Offline suite after the strict-stop correction: **208 passed, 10 skipped**.
+- Telegram identity check: **PASS** for `@KRYPTOMAN_AI_bot`.
+- Supabase: **NOT VERIFIED**; PostgreSQL rejects authentication for user `postgres`. The Session Pooler must use the project-specific username `postgres.<project-ref>`; schema status is unknown.
+- Historical/backtest quality and a sustained 24/7 run remain unverified. The system is not production-ready.
+
 ## Install and run
 
 ```bash

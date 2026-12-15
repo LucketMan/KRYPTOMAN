@@ -28,12 +28,14 @@ The previous live Actions identity check passed for @KRYPTOMAN_AI_bot and the co
 1. Open the KRYPTOMAN Supabase project, not the legacy project's dashboard.
 2. Open **Connect** and choose the **Session Pooler** connection method. Use the IPv4-compatible pooler URI shown by Supabase.
 3. Copy the full PostgreSQL URI. Preserve the pooler username, host, port and database name exactly. URL-encode special characters in the database password.
+
+   For this project, the expected Session Pooler identity is username `postgres.fzdkttmpalvmmegdzqux`, host `aws-0-eu-west-2.pooler.supabase.com`, port `5432`, database `postgres`. The URI shape is `postgresql://postgres.fzdkttmpalvmmegdzqux:<URL-ENCODED-PASSWORD>@aws-0-eu-west-2.pooler.supabase.com:5432/postgres?sslmode=require`. Do not replace the username with plain `postgres`.
 4. Store it as `KRYPTOMAN_SUPABASE_DB_URL` in Codespaces Secrets (or the private local `.env`) for MAIN's runtime.
 5. Also add `KRYPTOMAN_SUPABASE_DB_URL` under repository **Settings → Secrets and variables → Actions** for hosted connection checks.
 6. Run `python tools/check_supabase.py`. The checker is read-only and verifies connectivity and required columns.
 7. If the checker reports missing tables or columns, open the dedicated KRYPTOMAN project's **SQL Editor**, run `supabase/migrations/0001_kryptoman_memory.sql`, then rerun the checker.
 
-The latest known connection attempt reached the Session Pooler over IPv4, but PostgreSQL rejected authentication for effective user `postgres`. Re-copy the Session Pooler URI and compare its username exactly with the project-specific username displayed by Supabase; verify the database password and URL-encode special characters. The schema has not yet been checked.
+The latest Codespaces apply run reached the Session Pooler over IPv4, but PostgreSQL rejected authentication for effective user `postgres`. This indicates that the active connection string is not presenting the expected project-specific pooler username (or the password is wrong). Confirm the username above and the database password in both repository Actions Secrets and Codespaces Secrets; never paste either value into chat. The schema has not yet been checked.
 
 MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queued records are retried when the database becomes reachable.
 

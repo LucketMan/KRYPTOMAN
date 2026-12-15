@@ -815,7 +815,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_exact_tp_floor_boundaries_are_accepted_when_other_gates_pass(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.0, "atr14": 0.01, "direction": "LONG BIAS",
-            "support_levels": [99.9], "resistance_levels": [100.1997, 100.3995, 100.899],
+            "support_levels": [99.9, 99.8], "resistance_levels": [100.1997, 100.3995, 100.899],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         with patch.object(main, "TAKER_FEE_RATE", 0.000001), \
@@ -828,7 +828,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_tick_rounding_cannot_reduce_tp1_below_030_percent_floor(self):
         report = {
             "symbol": "BTCUSDT", "price": 100.2, "atr14": 0.3, "direction": "LONG BIAS",
-            "support_levels": [100.1], "resistance_levels": [100.41, 101.5, 102.0],
+            "support_levels": [100.1, 100.0], "resistance_levels": [100.41, 101.5, 102.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         with patch.dict(main._INSTRUMENT_DETAILS, {"BTCUSDT": {"tick_size": 0.1}}, clear=False):
@@ -839,7 +839,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_two_percent_minimum_structural_search_window_supports_low_atr(self):
         report = {
             "price": 100.0, "atr14": 0.03, "direction": "LONG BIAS",
-            "support_levels": [99.95],
+            "support_levels": [99.95, 99.94],
             "resistance_levels": [100.6, 100.9, 101.4],
             "market_structure": {"swing_highs": [100.6, 100.9, 101.4]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
@@ -860,7 +860,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_structural_tp_levels_are_used(self):
         report = {
             "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
-            "support_levels": [99.0], "resistance_levels": [102.0, 104.0, 106.0],
+            "support_levels": [99.0, 98.5], "resistance_levels": [102.0, 104.0, 106.0],
             "market_structure": {"swing_highs": [102.0, 104.0]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
@@ -876,7 +876,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_scenario_skips_unprofitable_nearby_structural_target(self):
         report = {
             "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
-            "support_levels": [99.9], "resistance_levels": [100.1, 102.0, 104.0, 106.0],
+            "support_levels": [99.9, 99.8], "resistance_levels": [100.1, 102.0, 104.0, 106.0],
             "market_structure": {"swing_highs": [100.1, 102.0, 104.0]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
@@ -889,7 +889,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_scenario_rejects_late_entry_after_tp1_was_reached(self):
         report = {
             "price": 110.5, "atr14": 1.0, "direction": "LONG BIAS",
-            "support_levels": [109.5], "resistance_levels": [109.8, 110.2, 110.6],
+            "support_levels": [109.5, 109.0], "resistance_levels": [109.8, 110.2, 110.6],
             "market_structure": {"swing_highs": [109.8, 110.2]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
@@ -935,7 +935,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_missing_three_structural_targets_fails_closed(self):
         report = {
             "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
-            "support_levels": [99.0], "resistance_levels": [102.0],
+            "support_levels": [99.0, 98.5], "resistance_levels": [102.0],
             "market_structure": {"swing_highs": [102.0]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
@@ -1706,6 +1706,17 @@ class MicrostructureIntegrationTests(unittest.TestCase):
     def test_main_recent_trade_collector_rejects_bad_symbol(self):
         with self.assertRaises(ValueError):
             main.get_recent_public_trades("BTC/USDT")
+
+    def test_scenario_rejects_atr_only_stop_without_structural_invalidation(self):
+        report = {
+            "symbol": "BTCUSDT", "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
+            "support_levels": [99.5],
+            "resistance_levels": [101.0, 102.0, 103.0, 104.0, 105.0],
+            "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
+        }
+        scenario = main.calculate_profitability_scenario(report)
+        self.assertFalse(scenario["scenario_created"])
+        self.assertTrue(any("ATR-only Stop Loss запрещён" in reason for reason in scenario["reasons"]))
 
     def test_structural_stop_tightens_beyond_nearby_pivot(self):
         report = {
