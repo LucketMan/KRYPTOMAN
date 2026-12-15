@@ -25,11 +25,11 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Legacy Order Book score equivalence remains pending the user's reference implementation. |
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
-| Supabase live connection/schema | **PASS** in run `49538123065` on revision `125e361ddff19bf1d4b8cce3e8832ebe6f6fe2d9` after the database password and repository secret were updated: PostgreSQL connection, required columns in `knowledge_memory` and `market_observations`, and read permissions verified without changing data. |
-| Offline regression suite | **PASS** on revision `0ffd540173c40a6f7623f4acea9de63c3eaa3627`: 211 passed, 10 skipped. |
-| Codespaces source apply | **PASS** in run `49538914859`: source sync, compile, 211 tests, Telegram identity and Supabase checks passed. |
+| Supabase live connection/schema | **PASS** in run `49540179373` on revision `125e361ddff19bf1d4b8cce3e8832ebe6f6fe2d9` after the database password and repository secret were updated: PostgreSQL connection, required columns in `knowledge_memory` and `market_observations`, and read permissions verified without changing data. |
+| Offline regression suite | **PASS** on revision `6143225c8cf6e811f415b9c75f0497b2bd1a1ca8`: 215 passed, 10 skipped, 14 subtests passed; compile and Ruff undefined-name checks passed. |
+| Codespaces source apply | Last successful apply: **PASS** in run `49539568170` on revision `1f1cf997`. Newer source/tooling commits are waiting for the self-hosted runner to return online. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
 
-Core source regression tests pass, the latest-branch Supabase connection/schema check passed, and the documentation/workflow cleanup was synchronized to Codespaces with a successful apply run. Historical/backtest quality and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
+Core source regression tests, static undefined-name checks and the latest Supabase connection/schema check pass. The last successful Codespaces apply predates the newest importer/tooling commits; those updates are queued until the self-hosted runner is online. Historical/backtest quality and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.

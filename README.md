@@ -51,9 +51,9 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 ## Latest verification status — 15 December 2026
 
-- Latest offline verification: **PASS**, 211 passed, 10 skipped.
-- Latest Codespaces apply [49538914859](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49538914859): **PASS** — sync, compilation, 211 offline tests, Telegram identity and Supabase checks succeeded.
-- Latest Supabase connection/schema check [49538123065](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49538123065): **PASS**.
+- Latest offline verification [49540179178](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49540179178): **PASS** — 215 passed, 10 skipped, 14 subtests passed; compilation and Ruff undefined-name checks passed.
+- Latest successful Codespaces apply [49539568170](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49539568170): **PASS** on revision `1f1cf997`. Subsequent source/tooling updates are committed but their apply/snapshot jobs are queued until the self-hosted Codespaces runner is online.
+- Latest Supabase connection/schema check [49540179373](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49540179373): **PASS**.
 - Historical/backtest quality and a sustained 24/7 run remain unverified. The system is not production-ready.
 
 ## Install and run
