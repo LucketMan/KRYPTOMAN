@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib
+import os
 import tempfile
 import unittest
 import zipfile
@@ -37,6 +38,29 @@ class ImportArchiveSafetyTests(unittest.TestCase):
         ):
             with self.subTest(name=name):
                 self.assertIsNotNone(import_archive.safe_target(name))
+
+    def test_existing_files_are_preserved_unless_overwrite_is_explicit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "repo"
+            (root / "src").mkdir(parents=True)
+            existing = root / "src" / "example.py"
+            existing.write_text("VALUE = 'original'\\n")
+            archive_path = root / "KRYPTOMAN_SOURCE.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr("src/example.py", "VALUE = 'from-archive'\\n")
+
+            with patch.object(import_archive, "ROOT", root), patch.object(
+                import_archive, "ARCHIVE", archive_path
+            ), patch.dict(os.environ, {"KRYPTOMAN_IMPORT_OVERWRITE": ""}):
+                import_archive.main()
+            self.assertEqual(existing.read_text(), "VALUE = 'original'\\n")
+
+            with patch.object(import_archive, "ROOT", root), patch.object(
+                import_archive, "ARCHIVE", archive_path
+            ), patch.dict(os.environ, {"KRYPTOMAN_IMPORT_OVERWRITE": "1"}):
+                import_archive.main()
+            self.assertEqual(existing.read_text(), "VALUE = 'from-archive'\\n")
+            self.assertTrue(archive_path.is_file())
 
     def test_import_preserves_original_zip_archive(self):
         with tempfile.TemporaryDirectory() as temporary:

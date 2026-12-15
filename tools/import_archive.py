@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -60,6 +61,8 @@ def main() -> None:
                     shutil.copyfileobj(source, target)
 
         imported = 0
+        skipped_existing = 0
+        overwrite = os.getenv("KRYPTOMAN_IMPORT_OVERWRITE", "").strip() == "1"
         for source in tmp_path.rglob("*"):
             if not source.is_file():
                 continue
@@ -67,12 +70,19 @@ def main() -> None:
             target = safe_target(relative.as_posix())
             if target is None:
                 continue
+            if target.exists() and not overwrite:
+                skipped_existing += 1
+                continue
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
             imported += 1
 
     # Preserve the original archive as a recoverable source/backup.
-    print(f"Imported {imported} sanitized KRYPTOMAN source files; original archive preserved.")
+    print(
+        f"Imported {imported} sanitized KRYPTOMAN source files; "
+        f"skipped {skipped_existing} existing files; original archive preserved. "
+        "Set KRYPTOMAN_IMPORT_OVERWRITE=1 to replace existing files."
+    )
 
 
 if __name__ == "__main__":

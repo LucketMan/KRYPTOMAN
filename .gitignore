@@ -37,3 +37,5 @@ news_archive.jsonl*
 *.jsonl
 *.lock
 *.tmp
+*-wal
+*-shm
