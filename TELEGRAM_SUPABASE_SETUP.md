@@ -19,9 +19,9 @@ The signal workflow is two-step:
 3. Only after a real manual exchange entry, press the second button and enter the actual fill price.
 4. MAIN then creates a unique position ID and starts monitoring. It does not ask for amount/leverage or place/modify/close orders.
 
-A signal, price touch or entry-condition alert is not proof of an open position. Multiple independently confirmed positions on the same symbol are supported. Each has its own monitoring-stop control; stopping monitoring does not close the exchange position.
+A signal, price touch or entry-condition alert is not proof of an open position. Only one user-confirmed OPEN position per symbol is allowed. After actual fill confirmation, the symbol is excluded from new LONG/SHORT entry signals until the position is confirmed closed. Position-risk alerts continue; stopping monitoring does not close the exchange position and does not unlock new entry signals.
 
-The latest Codespaces apply run `49538914859` passed for @KRYPTOMAN_AI_bot and the configured private destination. Re-run the check after changing credentials.
+The latest Codespaces apply run `49541564460` passed; Telegram identity and configured private destination were verified for @KRYPTOMAN_AI_bot. Re-run the check after changing credentials.
 
 ## Supabase — dedicated KRYPTOMAN project
 
@@ -37,7 +37,7 @@ The latest Codespaces apply run `49538914859` passed for @KRYPTOMAN_AI_bot and t
 
 ### Current verification — 15 December 2026
 
-After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was updated in GitHub Actions Secrets, latest check run [49540179373](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49540179373) passed:
+After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was updated in GitHub Actions Secrets, latest check run [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) passed:
 - PostgreSQL connection established.
 - Required columns in `public.knowledge_memory` and `public.market_observations` verified.
 - Read permissions verified.

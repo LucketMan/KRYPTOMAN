@@ -13,7 +13,7 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 - Opposing CHoCH on 30m/1h/2h/4h individually vetoes; opposing CHoCH on both 5m and 15m also vetoes. Missing/stale required data means NO TRADE.
 - Entry, SL and all three TPs must be structurally justified. Minimum price travel: TP1 0.30%, TP2 0.50%, TP3 1.00%. Include fees, slippage and funding; TP2 Net R/R >=1.50 after costs and tick rounding. No synthetic targets.
 - Profit protection evaluates after roughly +2% favorable price movement and warns only on material net giveback plus a fresh technical threat. It never closes positions or changes SL automatically.
-- Multiple positions on the same symbol and side are supported with unique IDs and independent persisted monitoring.
+- Only one user-confirmed OPEN position per symbol is allowed. Once confirmed, that symbol is excluded from all new LONG/SHORT entry signals until the position is confirmed closed; its existing position monitor and risk/reversal alerts continue.
 
 ## Runtime modules
 
@@ -31,7 +31,7 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 1. Receive a concise confirmed setup card.
 2. Press **ОТСЛЕЖИВАТЬ СИГНАЛ**.
 3. After manually opening the exchange position, press **ОТКРЫЛ СДЕЛКУ** and enter the actual fill price.
-4. MAIN creates a unique position ID and monitors that position. Stopping monitoring does not close the exchange position.
+4. MAIN creates a unique position ID and monitors that position. The symbol is removed from new-entry scanning until confirmed closure. Stopping monitoring does not close the exchange position.
 
 ## Dedicated Telegram configuration
 
@@ -51,9 +51,9 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 ## Latest verification status — 15 December 2026
 
-- Latest offline verification [49540179178](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49540179178): **PASS** — 215 passed, 10 skipped, 14 subtests passed; compilation and Ruff undefined-name checks passed.
-- Latest successful Codespaces apply [49539568170](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49539568170): **PASS** on revision `1f1cf997`. Subsequent source/tooling updates are committed but their apply/snapshot jobs are queued until the self-hosted Codespaces runner is online.
-- Latest Supabase connection/schema check [49540179373](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49540179373): **PASS**.
+- Latest offline verification [49541564407](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564407): **PASS** — 218 passed, 10 skipped, 14 subtests passed; compilation and Ruff undefined-name checks passed.
+- Latest successful Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460): **PASS** on revision `965b63b`. The latest source revision was synchronized and validated in Codespaces.
+- Latest Supabase connection/schema check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427): **PASS**; connection and read permissions verified without changing data.
 - Historical/backtest quality and a sustained 24/7 run remain unverified. The system is not production-ready.
 
 ## Install and run
