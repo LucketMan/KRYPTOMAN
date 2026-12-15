@@ -21,7 +21,7 @@ The signal workflow is two-step:
 
 A signal, price touch or entry-condition alert is not proof of an open position. Multiple independently confirmed positions on the same symbol are supported. Each has its own monitoring-stop control; stopping monitoring does not close the exchange position.
 
-The previous live Actions identity check passed for @KRYPTOMAN_AI_bot and the configured private destination. Re-run the check after changing credentials.
+The latest Codespaces apply run `49538914859` passed for @KRYPTOMAN_AI_bot and the configured private destination. Re-run the check after changing credentials.
 
 ## Supabase — dedicated KRYPTOMAN project
 
@@ -37,7 +37,7 @@ The previous live Actions identity check passed for @KRYPTOMAN_AI_bot and the co
 
 ### Current verification — 15 December 2026
 
-After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was updated in GitHub Actions Secrets, check run [49418771167](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49418771167) passed:
+After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was updated in GitHub Actions Secrets, latest check run [49538123065](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49538123065) passed:
 - PostgreSQL connection established.
 - Required columns in `public.knowledge_memory` and `public.market_observations` verified.
 - Read permissions verified.
