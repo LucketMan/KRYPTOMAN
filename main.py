@@ -6759,18 +6759,21 @@ def _run_market_scan_impl() -> None:
     blockchain_start = ensure_blockchain_collector()
     ensure_whale_scanner()
     whale_cycle_snapshot = get_whale_component_report()
+    state_snapshot = _load_runtime_state()
+    blocked_position_symbols = _open_confirmed_position_symbols(state_snapshot)
     try:
-        SYMBOLS = get_active_linear_usdt_perpetuals(MAX_SYMBOLS_PER_SCAN)
+        # Request extra ranked candidates so open-position symbols do not shrink
+        # the normal entry universe below its configured target of ten.
+        ranked_limit = MAX_SYMBOLS_PER_SCAN + len(blocked_position_symbols)
+        ranked_symbols = get_active_linear_usdt_perpetuals(ranked_limit)
     except Exception as exc:
         print(f"Dynamic universe selection failed: {type(exc).__name__}: {exc}")
         print("No fixed-list fallback is used; this scan cycle is skipped.")
         return
-    state_snapshot = _load_runtime_state()
-    blocked_position_symbols = _open_confirmed_position_symbols(state_snapshot)
     # Position monitoring has its own independent market-data loop. Keep symbols
     # with a confirmed open position out of the entry scanner entirely.
-    suppressed_symbols = sorted(set(SYMBOLS).intersection(blocked_position_symbols))
-    SYMBOLS = [symbol for symbol in SYMBOLS if symbol not in blocked_position_symbols]
+    suppressed_symbols = sorted(set(ranked_symbols).intersection(blocked_position_symbols))
+    SYMBOLS = [symbol for symbol in ranked_symbols if symbol not in blocked_position_symbols][:MAX_SYMBOLS_PER_SCAN]
     print(
         f"Active entry-scan symbols: {len(SYMBOLS)} | "
         f"position-monitor-only symbols: {len(suppressed_symbols)}"
