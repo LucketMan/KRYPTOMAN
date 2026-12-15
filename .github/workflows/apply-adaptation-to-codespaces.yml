@@ -105,7 +105,7 @@ jobs:
       - name: Run offline regression tests in Codespaces
         working-directory: /workspaces/KRYPTOMAN
         run: python -m pytest -q test_*.py
-      - name: Load local KRYPTOMAN secrets without printing values
+      - name: Provision local KRYPTOMAN runtime secrets without printing values
         shell: bash
         run: |
           python3 - <<'PY'
@@ -114,18 +114,19 @@ jobs:
           from pathlib import Path
 
           env_file = Path("/workspaces/KRYPTOMAN/.env")
-          if not env_file.is_file():
-              print("No local .env file; checking inherited Codespaces/Actions secrets.")
-              raise SystemExit(0)
-
+          env_file.parent.mkdir(parents=True, exist_ok=True)
           allowed = {
               "KRYPTOMAN_TELEGRAM_BOT_TOKEN",
               "KRYPTOMAN_TELEGRAM_CHAT_ID",
               "KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS",
               "KRYPTOMAN_SUPABASE_DB_URL",
           }
+
+          # Preserve any existing local values, but let centrally managed
+          # GitHub Actions secrets take precedence when they are configured.
           values = {}
-          for raw in env_file.read_text(encoding="utf-8").splitlines():
+          existing_lines = env_file.read_text(encoding="utf-8").splitlines() if env_file.is_file() else []
+          for raw in existing_lines:
               line = raw.strip()
               if not line or line.startswith("#"):
                   continue
@@ -142,6 +143,29 @@ jobs:
               if value:
                   values[key] = value
 
+          for key in allowed:
+              secret_value = os.environ.get("GH_" + key, "")
+              if secret_value:
+                  if "\n" in secret_value or "\r" in secret_value:
+                      raise SystemExit(f"Refusing multiline value for {key}.")
+                  values[key] = secret_value
+
+          # Rewrite only the managed keys. All unrelated local .env settings
+          # and comments remain untouched. Never print secret values.
+          preserved = []
+          for raw in existing_lines:
+              candidate = raw.strip()
+              if candidate.startswith("export "):
+                  candidate = candidate[7:].lstrip()
+              key = candidate.split("=", 1)[0].strip() if "=" in candidate else ""
+              if key not in allowed:
+                  preserved.append(raw)
+          for key in sorted(values):
+              preserved.append(f"{key}={values[key]}")
+          env_file.write_text("\n".join(preserved).rstrip() + "\n", encoding="utf-8")
+          os.chmod(env_file, 0o600)
+
+          # Make the same values available to subsequent Actions steps.
           target = Path(os.environ["GITHUB_ENV"])
           with target.open("a", encoding="utf-8") as handle:
               for key, value in values.items():
@@ -149,7 +173,10 @@ jobs:
                   if delimiter in value:
                       raise SystemExit("Unsafe multiline secret delimiter collision.")
                   handle.write(f"{key}<<{delimiter}\n{value}\n{delimiter}\n")
-          print(f"Loaded {len(values)} dedicated KRYPTOMAN secret variables from local .env without displaying values.")
+
+          present = ", ".join(sorted(values)) if values else "none"
+          print(f"Provisioned local /workspaces/KRYPTOMAN/.env (permissions 0600). Present keys: {present}")
+          print("Secret values were not displayed.")
           PY
       - name: Check Telegram identity when configured
         working-directory: /workspaces/KRYPTOMAN
