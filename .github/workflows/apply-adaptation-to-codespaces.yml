@@ -1,5 +1,9 @@
 name: Apply KRYPTOMAN adaptation to Codespaces
 
+concurrency:
+  group: kryptoman-codespaces-apply
+  cancel-in-progress: true
+
 on:
   push:
     branches:
