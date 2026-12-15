@@ -30,3 +30,10 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local runtime state, append-only journals and temporary locks
+kryptoman_runtime_state.json
+news_archive.jsonl*
+*.jsonl
+*.lock
+*.tmp
