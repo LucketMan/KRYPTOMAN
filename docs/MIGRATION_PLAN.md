@@ -30,4 +30,4 @@ Python-only deterministic runtime: public Bybit USDT linear perpetual market dat
 6. Telegram token/chat identity verification and a startup delivery receipt to the private owner chat.
 7. Historical/backtest signal-quality evaluation and 24/7 soak test.
 
-A repository branch update does not automatically modify an already-open Codespace working tree. Synchronize the verified adaptation branch into `/workspaces/KRYPTOMAN` using Git in Codespaces. Preserve Runner credentials, local databases, ignored environment files and private user data.
+Updates merged to `main` trigger the guarded Codespaces apply workflow, which backs up the workspace and copies tracked project files into `/workspaces/KRYPTOMAN`; it preserves Runner credentials, local databases, ignored environment files and private user data, and does not start MAIN. Verify the apply run and its compile/test results. If the workflow fails or is not triggered, synchronize manually in Codespaces using Git only after preserving local Runner state and runtime data; never use a blind hard reset.
