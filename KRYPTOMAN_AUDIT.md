@@ -333,10 +333,10 @@ The three-cycle public-Bybit dry run completed with a validation failure, not a 
 
 ## Latest audit update — 16 December 2026
 
-- Current canonical main: `4696fde34947c1a0f5838ebfab0247840b4f55b4`.
+- Source revision immediately before documentation PR #31: `4696fde34947c1a0f5838ebfab0247840b4f55b4`; PR #31 merged the audit update into main as `9f6d10eac82438ab53cb99332ac76fd8c07c029e`.
 - PR #23 participation diagnostics and PR #26 documentation alignment are merged. PR #28 is merged: preliminary timeframe-local warnings are preserved separately and cannot contradict a confirmed unified MTF decision; valid volume/source/senior-context warnings remain. PR #29 is merged: numeric timeframe settings are normalized to labels before coverage validation.
-- Latest main regression run [49878242427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49878242427) passed. Latest three-cycle public-Bybit validation [49878242401](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49878242401) is queued.
-- Codespaces apply run [49878650342](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49878650342) is queued for current main. It has not yet run on the self-hosted Codespaces runner.
+- Main regression [49878242427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49878242427) passed. Latest three-cycle hosted Bybit validation [49878450737](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49878450737) is in progress.
+- Codespaces apply run [49879202838](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49879202838) is queued for the PR #31 merge commit; the self-hosted Codespaces runner has not yet applied it.
 - Repository source inventory: 54 tracked files, 9 Markdown documents and 1 master specification TXT (plus requirements.txt). Live Codespace inventory, extra runtime files, MD/TXT comparison, final Git status and sync manifest remain unverified.
 - Run 49874298976 failed only its report-validation step: cross-cycle repeated symbols were incorrectly flagged and aggregate candidate counts did not reconcile. No signals were approved, no Telegram notifications were sent and no orders were placed. The corrected report logic is in main; revalidation remains queued.
 - Preserve user logs, SQLite/Supabase state, credentials, Runner files and backups. No unknown file is to be deleted without exact identification and backup.
