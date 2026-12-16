@@ -56,7 +56,7 @@ The active branch `fix/position-risk-reversal` now requires:
 - Actual-fill geometry validation and one-way hit flags remain mandatory.
 - Reversal evidence candles must have opened at or after the actual fill. A candle that began before the fill is not post-entry evidence, even if it closed after entry.
 - Reversal stage transitions require a new 5m/15m primary snapshot; 1m-only changes cannot advance, confirm, or clear the position reversal state.
-- A strong opposite-side 1m market event is delivered to Telegram and blocks a conflicting fresh LONG/SHORT candidate as NO TRADE.
+- Historical behaviour (superseded 16 December 2026): a strong opposite-side 1m event was delivered to Telegram. Current behaviour is local audit/runtime logging only; the internal opposite-side veto still blocks a conflicting fresh LONG/SHORT candidate as NO TRADE.
 
 GitHub Actions run `49777061148` on the active branch: **PASS** — Python compilation passed; **242 tests passed, 10 optional blockchain tests skipped**. This is offline verification only. The active Codespace has not yet been confirmed synchronized or restarted; no live Telegram/Bybit incident replay has been performed. Historical signal-quality review and a 24/7 soak test remain release gates.
 
