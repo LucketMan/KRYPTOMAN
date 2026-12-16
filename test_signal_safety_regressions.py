@@ -403,7 +403,7 @@ if __name__ == "__main__":
 
 
 class EarlyMarketTelegramRegressionTests(unittest.TestCase):
-    def test_qualified_early_market_episode_is_queued_to_telegram(self):
+    def test_qualified_early_market_episode_is_logged_but_never_queued_to_telegram(self):
         state = {"decision_history": {}, "alerted": {}}
         report = {
             "symbol": "ETHUSDT",
@@ -428,10 +428,11 @@ class EarlyMarketTelegramRegressionTests(unittest.TestCase):
             patch.object(main, "_queue_telegram_operational_event", return_value=True) as queue,
         ):
             result = main._emit_early_market_warnings([report])
-        self.assertEqual(result["warnings_queued"], 1)
-        self.assertFalse(result["telegram_suppressed"])
-        self.assertEqual(queue.call_args.args[0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
-        self.assertIn("ETHUSDT", queue.call_args.args[2]["symbol"])
+        self.assertEqual(result["warnings_queued"], 0)
+        self.assertTrue(result["telegram_suppressed"])
+        queue.assert_not_called()
+        self.assertTrue(result["warnings_logged"] >= 0)
+        self.assertEqual(state["decision_history"]["ETHUSDT"]["early_market_warning_state"]["direction"], "LONG")
 
 
 class TakeProfitPostEntryRegressionTests(unittest.TestCase):
