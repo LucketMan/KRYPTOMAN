@@ -108,3 +108,8 @@ A passing offline suite does not prove live Telegram, Supabase, historical signa
 - The latest source commit improves three-cycle live-validation reporting and checks distinct closed 5m candles without loosening trading gates.
 - Codespaces apply run [49876962362](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876962362) is queued. The active Codespace has not yet been verified against current main.
 - Do not use for live trading until the Codespace audit, historical signal replay, predictive-performance review, Telegram/Bybit event replay and 24/7 soak are complete.
+
+
+## Fresh market validation boundary — 16 December 2026
+
+The first three-cycle public-Bybit dry run (49874298976) completed with a report-validation failure: repeated symbols across different cycles were incorrectly treated as duplicates, and aggregate candidate counts did not reconcile with cycle summaries. Zero signals were approved; no Telegram messages or exchange orders were sent. Source commit `daca42f88514da8739438befd16dc626660d481d` corrected the reporting logic. Revalidation run 49876774398 is queued. Do not treat live validation as passed until that run completes and its artifact is reviewed.
