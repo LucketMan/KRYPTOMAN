@@ -100,7 +100,7 @@ jobs:
           ]
           manifest.extend(f"{digest}  {name}" for name, digest in sorted(copied))
           (target / "CODESPACES_APPLIED_FIX_MANIFEST.txt").write_text(
-              "\\n".join(manifest) + "\\n", encoding="utf-8"
+              "\n".join(manifest) + "\n", encoding="utf-8"
           )
           print(f"Applied {len(copied)} files from {os.environ['SOURCE_COMMIT']}")
           print(f"Backup created at {backup}")
