@@ -38,3 +38,12 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 ## Release decision
 
 The strong-opposite 1m veto and post-entry TP confirmation safeguards were present on the earlier main revision. A separate branch `fix/strong-impulse-signal-quality` now strengthens senior-trend agreement and requires synchronized Trend/Momentum/Participation confirmation on both closed 5m and 15m frames. The 1m early-observation notification is disabled at both the scanner and Telegram gateway; observations remain in local audit logs only. Finalization run `49818857743` synchronized commit `d33ba8aa9d67a594d25338297f40b843225f2f68`, passed compilation and 237 tests (10 skipped; 14 subtests), and passed read-only Telegram/Supabase preflight. Historical/backtest signal quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. The impulse-quality branch passed compile, undefined-name checks and 249 offline regression tests (10 optional skipped) in GitHub Actions run `49823612461`. It is merged to `main` and synchronized to Codespaces by run `49825699402`. Historical signal replay and live 24/7 quality remain unverified; KRYPTOMAN is **not production-certified**.
+
+
+## 6.1. Критерий фактического достижения TP1
+
+- Статус «ДОСТИГНУТ TP1» разрешён только после фактического пересечения уровня TP1 свежей публичной Last Price в направлении сделки и после подтверждения пользователем фактического входа.
+- Если первая котировка мониторинга уже находится за TP1, это не считается новым пересечением после регистрации мониторинга; событие TP1 не отправляется.
+- Промежуточные R-мультипликаторы, расчётный PnL и уровни защиты прибыли не являются достижением торговой цели и не должны отправляться как «цель достигнута».
+- Достижение TP1 означает только то, что публичная рыночная Last Price пересекла уровень; это не подтверждает исполнение ордера или фиксацию прибыли на бирже.
+- Ни один сигнал не может гарантировать достижение TP1: фильтры должны отбирать сценарии с аргументированным потенциалом, а не обещать результат.
