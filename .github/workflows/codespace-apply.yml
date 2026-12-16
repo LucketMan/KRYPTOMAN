@@ -6,7 +6,20 @@ on:
     branches:
       - main
     paths:
-      - '.github/workflows/codespace-apply.yml'
+      - '.github/workflows/**'
+      - 'main.py'
+      - 'decisions.py'
+      - 'telegram.py'
+      - 'risk.py'
+      - 'emergency_risk.py'
+      - 'microstructure.py'
+      - 'news.py'
+      - 'orderbook.py'
+      - 'memory.py'
+      - 'test_*.py'
+      - 'tools/**/*.py'
+      - 'docs/**/*.md'
+      - 'docs/**/*.txt'
       - 'README.md'
       - '.gitignore'
       - 'MASTER_TRADING_LOGIC_COMPLIANCE.md'
