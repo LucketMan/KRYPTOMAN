@@ -2,9 +2,17 @@ import unittest
 import main
 import telegram
 import decisions
+from tools.fresh_market_validation import normalize_timeframe_label
 from unittest.mock import patch
 
 class SignalSafetyRegressionTests(unittest.TestCase):
+    def test_fresh_validation_normalizes_numeric_timeframes_to_mtf_labels(self):
+        configured = ("1", "5", "15", "30", "60", "120", "240", "D")
+        self.assertEqual(
+            [normalize_timeframe_label(value) for value in configured],
+            ["1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"],
+        )
+
     def test_unified_approved_report_does_not_keep_stale_preliminary_no_trade_warnings(self):
         preliminary = [
             "Preliminary technical signal only; final decision belongs to MAIN.PY.",
