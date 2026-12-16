@@ -1952,12 +1952,26 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
             "volume_ratio": 1.3}
         self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, same_close))
 
-    def test_tp_alerts_use_last_price_not_mark_only_cross(self):
-        targets = {"take_profit_1": 101.0, "take_profit_2": 102.0, "take_profit_3": 103.0}
-        self.assertEqual(main._position_target_level_events("LONG", 100.8, targets), [])
-        self.assertEqual(main._position_target_level_events("LONG", 101.0, targets), ["TP1_LEVEL_REACHED"])
-        self.assertEqual(main._position_target_level_events("SHORT", 98.9, targets),
+    def test_tp_alerts_use_last_price_after_observed_unhit_side(self):
+        long_targets = {"entry_price": 100.0, "take_profit_1": 101.0,
+                        "take_profit_2": 102.0, "take_profit_3": 103.0}
+        self.assertEqual(main._position_target_level_events("LONG", 100.8, long_targets), [])
+        self.assertEqual(main._position_target_level_events("LONG", 101.0, long_targets), ["TP1_LEVEL_REACHED"])
+        short_targets = {"entry_price": 100.0, "take_profit_1": 99.0,
+                         "take_profit_2": 98.0, "take_profit_3": 97.0}
+        self.assertEqual(main._position_target_level_events("SHORT", 100.1, short_targets), [])
+        self.assertEqual(main._position_target_level_events("SHORT", 96.9, short_targets),
                          ["TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED"])
+
+    def test_first_monitor_quote_beyond_tp_does_not_create_false_hit(self):
+        position = {"entry_price": 100.0, "take_profit_1": 99.5}
+        self.assertEqual(main._position_target_level_events("SHORT", 99.0, position), [])
+        self.assertFalse(position.get("tp1_armed", False))
+        self.assertEqual(main._position_target_level_events("SHORT", 99.0, position), [])
+        self.assertEqual(main._position_target_level_events("SHORT", 100.1, position), [])
+        self.assertTrue(position["tp1_armed"])
+        self.assertEqual(main._position_target_level_events("SHORT", 99.5, position), ["TP1_LEVEL_REACHED"])
+        self.assertTrue(position["tp1_hit"])
 
     def test_short_tp_already_passed_at_actual_fill_is_not_reported_again(self):
         position = {
@@ -1976,8 +1990,9 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
 
     def test_reached_tp_level_is_marked_one_way(self):
         position = {"entry_price": 100.0, "take_profit_1": 101.0}
+        self.assertEqual(main._position_target_level_events("LONG", 100.8, position), [])
         events = main._position_target_level_events("LONG", 101.0, position)
-        main._mark_position_target_levels_hit(position, events)
+        self.assertEqual(events, ["TP1_LEVEL_REACHED"])
         self.assertTrue(position["tp1_hit"])
         self.assertEqual(main._position_target_level_events("LONG", 101.0, position), [])
 
