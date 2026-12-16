@@ -180,6 +180,34 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(reversal.get("stage", "IDLE"), "IDLE")
         self.assertEqual(events, [])
 
+    def test_new_one_minute_candle_cannot_advance_or_clear_position_reversal(self):
+        assessment = {
+            "candle_snapshot_key": "1:60000|5:300000|15:900000",
+            "early_reversal_warning": True, "early_reversal_developing": False,
+            "post_entry_confirmation_ready": True,
+            "early_opposite_lower_timeframes": 1, "early_evidence_families": 1,
+            "state": "THESIS_INTACT",
+            "early_reversal_evidence": ["5m против позиции"],
+        }
+        reversal, events = main._advance_position_reversal_state({}, assessment)
+        self.assertEqual(reversal.get("stage"), "EARLY")
+        self.assertEqual(events, ["EARLY_REVERSAL_WARNING"])
+
+        # Only 1m changes; the same 5m/15m candles cannot advance or clear state.
+        one_minute_only = dict(assessment)
+        one_minute_only["candle_snapshot_key"] = "1:120000|5:300000|15:900000"
+        one_minute_only["early_reversal_developing"] = True
+        reversal, events = main._advance_position_reversal_state(reversal, one_minute_only)
+        self.assertEqual(reversal.get("stage"), "EARLY")
+        self.assertEqual(events, [])
+
+        # A genuinely new primary candle snapshot may advance the warning.
+        new_primary = dict(one_minute_only)
+        new_primary["candle_snapshot_key"] = "1:180000|5:600000|15:900000"
+        reversal, events = main._advance_position_reversal_state(reversal, new_primary)
+        self.assertEqual(reversal.get("stage"), "DEVELOPING")
+        self.assertEqual(events, ["REVERSAL_WARNING"])
+
     def test_post_entry_primary_opposition_can_raise_early_position_warning(self):
         assessment = {
             "candle_snapshot_key": "1:60000|5:300000|15:900000",
