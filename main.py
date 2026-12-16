@@ -6379,6 +6379,9 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     milestone_same = _update_profit_milestone_state(milestone_position, 0.72)
     milestone_next = _update_profit_milestone_state(milestone_position, 1.02)
     checks["partial-profit review alerts once per new 0.5R milestone"] = (milestone_first["warning"] and milestone_first["milestone_r"] == 0.5 and not milestone_same["warning"] and milestone_next["warning"] and milestone_next["milestone_r"] == 1.0)
+    checks["profit milestone is never sent as a target-achieved Telegram event"] = (
+        "PROFIT_MILESTONE" not in _filter_position_telegram_events(["PROFIT_MILESTONE"], "IDLE")
+    )
     checks["profit giveback and milestone alerts have distinct dedupe identities"] = (
         _position_alert_dedupe_key("POS-test", "PROFIT_GIVEBACK_WARNING", {}, {}, {"peak_bucket": 2}, {}, 0)
         != _position_alert_dedupe_key("POS-test", "PROFIT_MILESTONE", {}, {}, {}, {"milestone_bucket": 2}, 0))
