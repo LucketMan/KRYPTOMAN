@@ -55,13 +55,14 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 ## Verification status — 16 December 2026
 
-- Canonical source branch: `main`; latest verified merge is `08815a0c6865e6c78ad5600514b91ad047abbc76` (PR #14).
-- Latest GitHub regression: [49847102569](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847102569) — compilation and undefined-name checks passed; 254 tests passed, 10 optional tests skipped.
-- Latest Codespaces apply: [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591) — all 52 tracked project files copied from `main` commit `e7251c1293091da4a773a002512b254c1dc9d59a`, compilation passed, 244 tests passed, 10 skipped, 14 subtests passed. A pre-sync backup was created. No running KRYPTOMAN process was found or started.
-- The audit inventoried 657 non-secret, non-excluded workspace files. The 601 files not in the tracked source tree are predominantly GitHub Actions Runner binaries/diagnostics, local SQLite databases, append-only logs, runtime state, user-requested `один.txt`, and generated verification manifests. They were preserved: these are not safe to delete as project garbage. Duplicate-content findings were primarily Runner files, repeated logs, and active lock files.
-- Codespaces synchronization is performed by the self-hosted safe-apply workflow: it creates a backup, copies tracked project source, preserves secrets/runtime data/runner internals, compiles modules and runs offline tests. The latest apply run must match the current `main` commit before the bot is started.
-- 1m early-market observations remain local audit data only; they are not sent as standalone Telegram alerts. Intermediate profit milestones are suppressed; TP1 achievement requires a fresh post-entry Last Price crossing of the TP1 level.
-- Historical/backtest signal quality, live Telegram/Bybit event replay, confirmed TP1 crossing against the exchange chart, and sustained 24/7 stability remain unverified. Offline tests do not guarantee profitable signals or production readiness.
+- Canonical source branch: `main`; latest decision-gate merge is `0d9f0f043da5667a0cf67b75f82903bdb2988997` (PR #19). The audit documentation commit is `f3c8e9954bb27f29cb684ebe202065e5ed3fc058`.
+- PR #18 merged the symmetric closed-5m/15m opposite-impulse veto. PR #19 made the nested profitability scenario obey the same authoritative rejection decision as signal quality.
+- GitHub regression run [49856224651](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49856224651): compilation and undefined-name checks passed; 256 tests ran, 10 optional tests skipped.
+- Codespaces apply run [49856324795](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49856324795): copied 52 files from commit `f3c8e9954bb27f29cb684ebe202065e5ed3fc058`, created a pre-sync backup, compiled core modules, and passed 246 tests, 10 skipped, 14 subtests. No KRYPTOMAN bot process or service was running; the workflow did not start or stop one.
+- The active Codespaces workspace now contains the source from the audit commit above. The bot process itself was not restarted or launched.
+- The configured runtime timeframe set remains 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The requested 3m/6h role description is not part of the current code configuration; no timeframe was silently added or removed.
+- 1m early-market observations remain local audit data only; they are not sent as standalone Telegram alerts. TP1 achievement requires a fresh post-entry Last Price crossing of the TP1 level.
+- Historical QQQUSDT replay, historical/backtest signal quality, live Telegram/Bybit event replay, confirmed TP1 crossing against the exchange chart, and sustained 24/7 stability remain unverified. Offline tests do not guarantee profitable signals or production readiness.
 
 ## Install and run
 
