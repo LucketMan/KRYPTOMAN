@@ -93,6 +93,44 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
                             for reason in result["signal_reasons"]))
 
+    def test_synchronized_bullish_primary_impulse_blocks_countertrend_short(self):
+        report = self._quality_report_with_primary_participation("SHORT", "SHORT")
+        report["direction"] = "SHORT BIAS"
+        report["score_difference"] = -1.5
+        for tf in ("5m", "15m"):
+            frame = report["multi_timeframe_alignment"]["timeframes"][tf]
+            frame["family_directions"].update({"trend": "SHORT", "momentum": "SHORT"})
+            frame.update({"price": 102.0, "ema20": 101.0, "ema50": 100.5,
+                          "rsi14": 58.0, "macd_histogram": 0.4,
+                          "supertrend_direction": "LONG"})
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("synchronized opposing primary impulse" in reason
+                            for reason in result["signal_reasons"]))
+
+    def test_synchronized_bearish_primary_impulse_blocks_countertrend_long(self):
+        report = self._quality_report_with_primary_participation("LONG", "LONG")
+        report["direction"] = "LONG BIAS"
+        report["score_difference"] = 1.5
+        for tf in ("5m", "15m"):
+            frame = report["multi_timeframe_alignment"]["timeframes"][tf]
+            frame["family_directions"].update({"trend": "LONG", "momentum": "LONG"})
+            frame.update({"price": 98.0, "ema20": 99.0, "ema50": 99.5,
+                          "rsi14": 42.0, "macd_histogram": -0.4,
+                          "supertrend_direction": "SHORT"})
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("synchronized opposing primary impulse" in reason
+                            for reason in result["signal_reasons"]))
+
     def test_primary_participation_opposing_candidate_blocks_signal(self):
         report = self._quality_report_with_primary_participation("SHORT", "NEUTRAL")
         approved_scenario = {"scenario_created": True, "approved": True,
