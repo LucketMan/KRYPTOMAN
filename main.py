@@ -6143,7 +6143,7 @@ def _append_market_audit_record(record: dict) -> bool:
 
 
 def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
-    """Log 1m observations and Telegram-notify each qualified early market episode once."""
+    """Persist 1m observations locally; never send non-actionable early warnings to Telegram."""
     one_minute_by_symbol = {str(item.get("symbol") or "").upper(): item for item in market_reports
                             if isinstance(item, dict) and item.get("timeframe_minutes") == 1}
     logged_count = 0
@@ -6193,29 +6193,10 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
         if _append_market_audit_record(record):
             logged_count += 1
         if notify:
-            stamp = str(notify.get("candle_timestamp") or report.get("last_closed_candle_timestamp") or "unknown")
-            signature = str(notify.get("signature") or "")
-            token = hashlib.sha256(f"{stamp}|{signature}".encode("utf-8")).hexdigest()[:16]
-            dedupe_key = f"market-early:{symbol}:{token}"
-            payload = {
-                "component": "MARKET SCANNER",
-                "symbol": symbol,
-                "direction": notify.get("direction"),
-                "stage": notify.get("stage"),
-                "current_price": notify.get("current_price"),
-                "details": "; ".join(notify.get("evidence") or []),
-                "families": ", ".join(notify.get("families") or []),
-                "title": f"РАННЕЕ ДВИЖЕНИЕ РЫНКА — {notify.get('stage')}",
-                "event_id": dedupe_key,
-                "occurred_at": utc_now(),
-            }
-            if _queue_telegram_operational_event("SYSTEM", "MARKET_EARLY_WARNING", payload, dedupe_key):
-                warnings_queued += 1
-                print(f"EARLY MARKET WARNING QUEUED | {symbol} | {notify.get('direction')} | {notify.get('stage')}")
-            else:
-                print(f"EARLY MARKET WARNING NOT QUEUED | {symbol} | {notify.get('direction')} | {notify.get('stage')}")
-    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": warnings_queued,
-            "warnings_logged": logged_count, "telegram_suppressed": False}
+            print(f"EARLY MARKET OBSERVATION LOGGED ONLY | {symbol} | "
+                  f"{notify.get('direction')} | {notify.get('stage')} | telegram=DISABLED")
+    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": 0,
+            "warnings_logged": logged_count, "telegram_suppressed": True}
 
 
 def _temporal_confirmation_step(prior: dict, candidate: Optional[str], candle_timestamp: Any,
