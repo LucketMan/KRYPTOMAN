@@ -9,7 +9,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | 1m timing / 1d context only | Implemented; 1m is an internal timing/veto input, never a signal. Opposite 1m events block conflicting entries at quality and final Telegram-enqueue gates, but all 1m early observations are local-audit only and are suppressed both before queueing in main.py and at the Telegram gateway in telegram.py. 1d remains context-only. |
 | TP monitor anti-false-hit arming | Implemented: each target must be armed by a fresh Last Price on its unhit side and crossed on a later quote; a first quote already beyond TP cannot emit a hit. |
 | Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
-| Reversal state snapshot gating | Implemented: EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot; 1m-only updates cannot advance or clear state. |
+| Reversal state snapshot gating | Internal EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot. Only CONFIRMED + full OPPOSITE_CONFIRMED MTF consensus may notify Telegram; EARLY, DEVELOPING, MARKET_UNCLEAR and CANCELLED are suppressed in MAIN and rejected again by the Telegram gateway. |
 | Five independent technical families | Implemented in `decisions.py`; caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; total 10. |
 | Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
 | Strong primary impulse | Both closed 5m and 15m must independently align Trend, Momentum and Participation with the candidate; otherwise NO TRADE. |
@@ -24,7 +24,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | TP minimum movement | 0.30% / 0.50% / 1.00%, rechecked after conservative tick rounding. |
 | Costs and TP2 Net R/R | Taker fees, two-sided slippage and funding estimate included; TP2 Net R/R >= 1.50. Funding absence/invalidity blocks a new scenario. |
 | Profit protection | Activates after approx. +2% favorable underlying move; records favorable price and peak net PnL; material giveback plus fresh technical threat required; alert-only. |
-| One open position per symbol | **PASS** — confirmed OPEN position symbols are excluded from the entry scanner; same-symbol LONG and SHORT alerts and second registrations are suppressed until user-confirmed close. Position monitoring and reversal-risk alerts continue. |
+| One open position per symbol | **PASS** — confirmed OPEN position symbols are excluded from the entry scanner; same-symbol LONG and SHORT alerts and second registrations are suppressed until user-confirmed close. Position monitoring continues; Telegram reversal alerts require confirmed opposite MTF consensus after fresh post-entry 5m/15m closes. |
 | Telegram lifecycle | `ОТСЛЕЖИВАТЬ СИГНАЛ` -> manual fill -> `ОТКРЫЛ СДЕЛКУ` -> actual fill price -> position monitoring. |
 | Concise Telegram signal | Shows symbol, side, Entry, SL, TP1-3, family count, directional confluence and 5m/15m/30m confirmation. |
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Legacy Order Book score equivalence remains pending the user's reference implementation. |
