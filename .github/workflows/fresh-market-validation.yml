@@ -6,6 +6,15 @@ on:
     branches:
       - main
     paths:
+      - 'main.py'
+      - 'decisions.py'
+      - 'models.py'
+      - 'data_validator.py'
+      - 'risk.py'
+      - 'microstructure.py'
+      - 'orderbook.py'
+      - 'fibonacci.py'
+      - 'whales.py'
       - 'tools/fresh_market_validation.py'
       - '.github/workflows/fresh-market-validation.yml'
 
@@ -17,21 +26,33 @@ jobs:
     runs-on: [self-hosted, linux, x64]
     timeout-minutes: 20
     steps:
-      - name: Synchronize the active Codespace to the exact main revision
+      - name: Prepare isolated worktree at the exact triggering commit
         shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
           TARGET="/workspaces/KRYPTOMAN"
+          WORKTREE="/workspaces/KRYPTOMAN_VALIDATION_${RUN_ID}"
           test -d "$TARGET/.git"
-          git -C "$TARGET" fetch origin main
-          git -C "$TARGET" reset --hard origin/main
-          echo "VALIDATION_HEAD=$(git -C "$TARGET" rev-parse HEAD)"
+          git -C "$TARGET" fetch --no-tags origin main
+          git -C "$TARGET" cat-file -e "${EXPECTED_COMMIT}^{commit}"
+          if [ -e "$WORKTREE" ]; then
+            echo "Refusing to overwrite existing validation worktree: $WORKTREE"
+            exit 1
+          fi
+          git -C "$TARGET" worktree add --detach "$WORKTREE" "$EXPECTED_COMMIT"
+          echo "VALIDATION_WORKTREE=$WORKTREE" >> "$GITHUB_ENV"
+          echo "VALIDATION_HEAD=$(git -C "$WORKTREE" rev-parse HEAD)"
+          echo "ACTIVE_CODESPACE_HEAD=$(git -C "$TARGET" rev-parse HEAD)"
+          echo "Active Codespaces project files were not reset or overwritten."
 
       - name: Run fresh Bybit market data through the real analysis and final gates
         shell: bash
         run: |
           set -euo pipefail
-          cd /workspaces/KRYPTOMAN
+          cd "$VALIDATION_WORKTREE"
           python3 tools/fresh_market_validation.py
 
       - name: Upload fresh market validation report
@@ -39,6 +60,18 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kryptoman-fresh-market-validation
-          path: /workspaces/KRYPTOMAN/artifacts/fresh_market_validation.json
+          path: /workspaces/KRYPTOMAN_VALIDATION_${{ github.run_id }}/artifacts/fresh_market_validation.json
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Remove isolated validation worktree without touching the active Codespace
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          if [ -n "${VALIDATION_WORKTREE:-}" ] && [ -d "$VALIDATION_WORKTREE" ]; then
+            git -C "$TARGET" worktree remove --force "$VALIDATION_WORKTREE"
+          fi
+          git -C "$TARGET" worktree prune
+          echo "Active Codespaces source, user files, logs and databases were not changed by validation."
