@@ -1,6 +1,10 @@
 name: Full Codespaces repository audit
 
 on:
+  push:
+    branches: ["fix/position-risk-reversal"]
+    paths:
+      - ".github/workflows/full-codespaces-audit.yml"
   workflow_dispatch:
 
 permissions:
@@ -10,110 +14,131 @@ jobs:
   audit:
     runs-on: [self-hosted, linux, x64]
     steps:
-      - name: Checkout audited reference
+      - name: Checkout reference
         uses: actions/checkout@v4
         with:
           ref: fix/position-risk-reversal
           path: audit-reference
           persist-credentials: false
 
-      - name: Inspect live Codespaces repository and run checks
+      - name: Audit live Codespaces repository
         shell: bash
         run: |
-          set -uo pipefail
           set +e
+          set -o pipefail
           TARGET="/workspaces/KRYPTOMAN"
-          REPORT="$RUNNER_TEMP/KRYPTOMAN_FULL_AUDIT.txt"
-          mkdir -p "$(dirname "$REPORT")"
-          {
-            echo "KRYPTOMAN FULL CODESPACES AUDIT"
-            echo "Date UTC: $(date -u +%FT%TZ)"
-            echo "Expected branch reference: fix/position-risk-reversal"
-            echo "Reference commit: $(git -C "$GITHUB_WORKSPACE/audit-reference" rev-parse HEAD)"
-            echo
-            echo "=== LIVE REPOSITORY ==="
-            if ! git -C "$TARGET" rev-parse --show-toplevel; then
-              echo "ERROR: live git repository unavailable at $TARGET"
-              exit 2
-            fi
-            git -C "$TARGET" status --short --branch
-            echo
-            echo "=== ALL FILES (sensitive contents never printed) ==="
-            find "$TARGET" -mindepth 1 -type f               ! -path "$TARGET/.git/*"               ! -path "$TARGET/_work/*"               ! -path "$TARGET/externals/*"               ! -path "$TARGET/actions-runner/*"               -printf '%P\t%s bytes\n' | sort
-            echo
-            echo "=== FILE COUNTS BY EXTENSION ==="
-            find "$TARGET" -type f ! -path "$TARGET/.git/*" ! -path "$TARGET/_work/*" ! -path "$TARGET/externals/*"               | awk -F. 'NF==1{e="[no extension]"} NF>1{e="."$NF} {c[e]++} END{for(e in c) print e,c[e]}' | sort
-            echo
-            echo "=== REFERENCE FILES MISSING OR DIFFERENT IN CODESPACES ==="
-            python3 - "$TARGET" "$GITHUB_WORKSPACE/audit-reference" <<'PY'
-          import hashlib, sys
+          echo "=== FULL LIVE CODESPACES AUDIT ==="
+          echo "UTC: $(date -u +%FT%TZ)"
+          echo "Reference commit: $(git -C "$GITHUB_WORKSPACE/audit-reference" rev-parse HEAD)"
+          echo
+          git -C "$TARGET" rev-parse --show-toplevel
+          echo "=== GIT STATUS ==="
+          git -C "$TARGET" status --short --branch
+          echo
+          echo "=== PROJECT FILE INVENTORY (secrets and runner internals omitted) ==="
+          python3 - "$TARGET" <<'PY'
+          import hashlib,sys
           from pathlib import Path
-          target, ref = map(Path, sys.argv[1:])
-          excluded_dirs={".git",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache","_work","externals","dist","build"}
-          excluded_names={".path",".runner",".runner_migrated",".credentials",".credentials_rsaparams","config.sh","env.sh","run.sh","run-helper.sh","svc.sh","RUNNER_LOG.txt"}
-          def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
-          missing=[]; different=[]; compared=0
+          root=Path(sys.argv[1])
+          skip={".git","_work","externals","actions-runner",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache"}
+          secret_words=("secret","credential","password","token","private","rsa")
+          files=[]
+          for p in root.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(root)
+              if any(x in skip for x in rel.parts): continue
+              if p.name in {".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh"}: continue
+              if p.name.startswith(".env") and p.name!=".env.example": continue
+              if any(w in p.name.lower() for w in secret_words): continue
+              try:
+                  data=p.read_bytes()
+                  files.append((rel.as_posix(),len(data),hashlib.sha256(data).hexdigest()))
+              except Exception as e: print("UNREADABLE",rel.as_posix(),type(e).__name__)
+          for n,z,h in sorted(files): print(f"{n}\t{z} bytes\t{h[:16]}")
+          print("TOTAL_SAFE_FILES",len(files))
+          counts={}
+          for n,_,_ in files:
+              x=Path(n).suffix.lower() or "[no extension]"
+              counts[x]=counts.get(x,0)+1
+          print("EXTENSION_COUNTS",dict(sorted(counts.items())))
+          print("EMPTY_FILES",[n for n,z,_ in files if z==0])
+          byhash={}
+          for n,z,h in files: byhash.setdefault(h,[]).append(n)
+          for names in byhash.values():
+              if len(names)>1: print("DUPLICATE_CONTENT",names)
+          PY
+          echo
+          echo "=== LIVE FILES COMPARED TO VERIFIED BRANCH ==="
+          python3 - "$TARGET" "$GITHUB_WORKSPACE/audit-reference" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          target,ref=map(Path,sys.argv[1:])
+          excluded={".git","_work","externals","actions-runner",".venv","venv","node_modules","__pycache__",".pytest_cache"}
+          protected={".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh","run.sh","run-helper.sh","RUNNER_LOG.txt"}
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          expected={};missing=[];different=[];extra=[]
           for p in ref.rglob("*"):
               if not p.is_file(): continue
               rel=p.relative_to(ref)
-              if any(x in excluded_dirs for x in rel.parts) or p.name in excluded_names: continue
-              if p.name.startswith(".env") and p.name != ".env.example": continue
-              if any(x in p.name.lower() for x in ("secret","credential","password","token","private")): continue
+              if any(x in excluded for x in rel.parts) or p.name in protected: continue
+              if p.name.startswith(".env") and p.name!=".env.example": continue
+              if any(w in p.name.lower() for w in ("secret","credential","password","token","private","rsa")): continue
+              expected[rel.as_posix()]=p
               q=target/rel
               if not q.is_file(): missing.append(rel.as_posix())
-              else:
-                  compared+=1
-                  if digest(p)!=digest(q): different.append(rel.as_posix())
-          print(f"Reference files compared: {compared}")
-          print(f"Missing from Codespaces: {len(missing)}")
-          for x in missing: print("MISSING",x)
-          print(f"Different from reference: {len(different)}")
-          for x in different: print("DIFFERENT",x)
+              elif sha(p)!=sha(q): different.append(rel.as_posix())
+          for p in target.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(target)
+              if any(x in excluded for x in rel.parts) or p.name in protected: continue
+              if p.name.startswith(".env") and p.name!=".env.example": continue
+              if any(w in p.name.lower() for w in ("secret","credential","password","token","private","rsa")): continue
+              if rel.as_posix() not in expected: extra.append(rel.as_posix())
+          print("MISSING",len(missing),missing)
+          print("DIFFERENT",len(different),different)
+          print("EXTRA",len(extra),extra)
           PY
-            echo
-            echo "=== PYTHON COMPILE CHECK ==="
-            cd "$TARGET"
-            python -m compileall -q *.py tools supabase # '(^|/)(\.git|_work|externals|actions-runner|\.venv|venv)/' 2>&1
-            echo "compileall exit: $?"
-            echo
-            echo "=== PYTEST FULL SUITE ==="
-            python -m pytest -q test_*.py 2>&1
-            echo "pytest exit: $?"
-            echo
-            echo "=== DOCUMENTATION INVENTORY AND KEY POLICY TERMS ==="
-            python3 - <<'PY'
+          echo
+          echo "=== PYTHON COMPILE CHECK ==="
+          cd "$TARGET"
+          python -m compileall -q *.py tools supabase
+          echo "COMPILE_EXIT=$?"
+          echo
+          echo "=== PROJECT ROOT TEST SUITE ==="
+          python -m pytest -q test_*.py
+          echo "PYTEST_EXIT=$?"
+          echo
+          echo "=== MAIN MODULE IMPORT CHECK ==="
+          python - <<'PY'
+          import importlib.util
+          try:
+              spec=importlib.util.spec_from_file_location("kryptoman_main_audit","main.py")
+              mod=importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(mod)
+              print("MAIN_IMPORT=PASS")
+          except Exception as e:
+              print("MAIN_IMPORT=FAIL",type(e).__name__,str(e)[:400])
+          PY
+          echo
+          echo "=== MARKDOWN AND TXT DOCUMENT INVENTORY ==="
+          python - <<'PY'
           from pathlib import Path
-          root=Path("/workspaces/KRYPTOMAN")
-          docs=sorted([p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in {".md",".txt"} and not any(x in p.parts for x in {".git","_work","externals"})])
-          terms=["LONG","SHORT","NO TRADE","TP1","TP2","TP3","Last Price","1m","5m","15m","post-entry","after entry","reversal","разворот","пересеч","подтверж"]
-          print(f"Documentation files found: {len(docs)}")
+          docs=sorted(p for p in Path(".").rglob("*") if p.is_file() and p.suffix.lower() in {".md",".txt"} and not any(x in p.parts for x in {".git","_work","externals","__pycache__"}))
+          print("DOC_COUNT",len(docs))
           for p in docs:
-              try: s=p.read_text(encoding="utf-8",errors="replace")
-              except Exception as e:
-                  print(f"READ_ERROR {p.relative_to(root)} {e}"); continue
-              lines=s.splitlines()
-              print(f"\n--- {p.relative_to(root)} | {len(lines)} lines | {len(s)} chars ---")
-              for term in terms:
-                  n=s.lower().count(term.lower())
-                  if n: print(f"{term}: {n}")
-              for line in lines:
-                  if line.lstrip().startswith("#"): print(line[:240])
+              s=p.read_text(encoding="utf-8",errors="replace")
+              print(f"DOC {p} lines={len(s.splitlines())} chars={len(s)}")
+          for a,b in [("MASTER_TRADING_SPEC.md","MASTER_TRADING_SPEC.txt")]:
+              pa,pb=Path(a),Path(b)
+              if pa.exists() and pb.exists():
+                  x=pa.read_text(encoding="utf-8",errors="replace")
+                  y=pb.read_text(encoding="utf-8",errors="replace")
+                  print("SPEC_PAIR",a,b,"md_lines",len(x.splitlines()),"txt_lines",len(y.splitlines()))
+                  for term in ("LONG","SHORT","NO TRADE","TP1","TP2","TP3","1m","5m","15m","Last Price","reversal","разворот"):
+                      print(term,"MD",x.lower().count(term.lower()),"TXT",y.lower().count(term.lower()))
           PY
-            echo
-            echo "=== POTENTIAL SECRET FILE NAMES (NAMES ONLY) ==="
-            find "$TARGET" -maxdepth 3 -type f \( -iname '*secret*' -o -iname '*credential*' -o -iname '.env' -o -iname '*private*' \)               ! -path "$TARGET/.git/*" -printf '%P [contents withheld]\n' | sort
-          } >"$REPORT" 2>&1
-          rc=$?
-          echo "Audit report: $REPORT"
-          echo "Audit shell exit: $rc"
-          cat "$REPORT"
-          exit 0
-
-      - name: Upload full audit report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kryptoman-full-codespaces-audit
-          path: ${{ runner.temp }}/KRYPTOMAN_FULL_AUDIT.txt
-          if-no-files-found: warn
-          retention-days: 7
+          echo
+          echo "=== SAFE CACHE CLEANUP ==="
+          find "$TARGET" -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \) -prune -exec rm -rf {} +
+          find "$TARGET" -type f -name '*.pyc' -delete
+          echo "Only generated Python/test caches removed."
