@@ -5576,10 +5576,19 @@ def evaluate_signal_quality(report: dict) -> dict:
         except Exception as state_exc:
             warnings.append(f"Sideways watchlist persistence unavailable: {type(state_exc).__name__}")
     scenario = calculate_profitability_scenario(report)
-    reasons.extend(scenario["reasons"])
-    warnings.extend(scenario["warnings"])
+    reasons.extend(scenario.get("reasons", []) if isinstance(scenario.get("reasons"), list) else [])
+    warnings.extend(scenario.get("warnings", []) if isinstance(scenario.get("warnings"), list) else [])
     reasons, warnings = unique_messages(reasons), unique_messages(warnings)
     approved = not reasons
+    # One authoritative decision: a rejected quality gate must never leave a
+    # downstream scenario independently marked APPROVED.
+    if not approved and isinstance(scenario, dict):
+        scenario["approved"] = False
+        scenario["signal_approved"] = False
+        scenario["scenario_status"] = "REJECTED"
+        scenario["reasons"] = unique_messages(
+            (scenario.get("reasons") if isinstance(scenario.get("reasons"), list) else []) + reasons
+        )
     return {"signal_status": "CANDIDATE" if approved else "REJECTED", "signal_approved": approved,
             "market_regime": market_regime, "market_regime_reason": regime_reason,
             "signal_message": "Кандидат прошёл основные проверки; это не разрешение на торговлю." if approved else "Кандидат не прошёл основные проверки.",
