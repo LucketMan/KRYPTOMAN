@@ -6,7 +6,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 |---|---|
 | Dynamic top-10 Bybit USDT perpetual universe | Implemented: turnover, spread, executable depth, OI notional and activity ranking; no fixed-list fallback. |
 | Eight configured timeframes | Implemented: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. |
-| 1m timing / 1d context only | Implemented; neither is an independent directional family vote. Opposite 1m events are detected by independent-family + score + candle/RSI/MACD or structural/participation/volatility confluence, then block conflicting entries at quality and final Telegram-enqueue gates. |
+| 1m timing / 1d context only | Implemented as veto-only. Qualified opposite 1m events reject the unified candidate before final validation, are checked again before Telegram enqueue, and cancel already-sent unentered conflicting cards. A manual fill already opened remains monitorable with an explicit warning. |
 | TP monitor anti-false-hit arming | Implemented: each target must be armed by a fresh Last Price on its unhit side and crossed on a later quote; a first quote already beyond TP cannot emit a hit. |
 | Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
 | Reversal state snapshot gating | Implemented: EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot; 1m-only updates cannot advance or clear state. |
@@ -29,7 +29,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** on `fix/prevalidation-opposite-1m-v2`: 249 passed, 10 skipped; Python compilation passed (run `49780750047`). |
+| Offline regression suite | **PASS** on `fix/prevalidation-opposite-1m-v2`: 252 passed, 10 skipped; Python compilation passed (run `49782430172`). |
 | Codespaces source apply | Last apply: **PASS** in run `49541564460` on an earlier revision; the new TP/reversal changes have not yet been synchronized to Codespaces. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 

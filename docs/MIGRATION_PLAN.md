@@ -35,3 +35,6 @@ A repository branch update does not automatically modify an already-open Codespa
 ## 16 December 2026 — reversal safeguard follow-up
 
 The branch `fix/prevalidation-opposite-1m-v2` adds a pre-validation NO TRADE veto for an active opposite 1m event, in addition to the final Telegram enqueue guard. This branch is based on the latest `fix/position-risk-reversal` revision. Regression workflow `49780750047` passed: 249 tests passed, 10 skipped; Python compilation passed. Codespaces synchronization and live TP/reversal checks remain required before production use.
+## 16 December 2026 — stale entry-card cancellation
+
+A qualified opposite 1m event now cancels an unentered conflicting scenario card and sends `SCENARIO_CANCELLED`. If the user already opened manually, the actual fill remains monitorable with an explicit invalidation warning. Regression workflow `49782430172` passed: 252 tests passed, 10 skipped; Python compilation passed. Synchronize and restart the Codespace, then replay the TP and reversal incidents before production use.

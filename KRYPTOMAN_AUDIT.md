@@ -113,3 +113,8 @@ The 1m early-event detector previously required at least two aligned families pl
 - If the active, persisted 1m early-market warning points opposite the unified LONG/SHORT candidate, the report and financial scenario are marked REJECTED / NO TRADE before Telegram queue processing. The 1m event remains veto-only; it cannot create a trade direction.
 - Added deterministic regressions for an opposite LONG warning blocking a SHORT candidate and a same-direction warning not blocking the candidate.
 - GitHub Actions run `49780750047` on `fix/prevalidation-opposite-1m-v2`: **PASS — 249 tests passed, 10 skipped; Python compilation passed**. Codespaces synchronization and live incident replay remain pending.
+### 16 December 2026 — stale pre-entry card cancellation
+- A qualified opposite 1m event now cancels unentered conflicting scenarios already delivered to Telegram and queues a `SCENARIO_CANCELLED` notice. The stale card must not be used to open a new position.
+- A user who already opened manually can still report the actual fill for position monitoring; the preflight carries the cancellation reason as an explicit warning.
+- GitHub Actions run `49782430172`: **PASS — 252 tests passed, 10 skipped; Python compilation passed**. Added tests cover cancellation scope, manual-fill monitoring preservation and the Telegram cancellation text.
+- The live Codespaces workspace has not yet been synchronized with this branch. No live market incident replay has been performed.
