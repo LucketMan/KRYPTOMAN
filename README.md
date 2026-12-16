@@ -56,7 +56,7 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 ## Verification status — 16 December 2026
 
 - Current active source branch: `fix/position-risk-reversal`.
-- GitHub Actions regression [49777061148](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49777061148): **PASS** — 242 tests passed, 10 optional blockchain tests skipped; core Python compilation passed. The additional strong-1m and final-dispatch veto regression run is pending.
+- GitHub Actions regression [49778897183](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49778897183): **PASS** — 244 tests passed, 10 optional blockchain tests skipped; core Python compilation passed. This includes the strong-1m momentum detector and final Telegram-enqueue veto tests.
 - Earlier Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460) and Supabase check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) verified a previous source revision only. The TP/reversal fixes have not yet been pulled into the active Codespace or live-tested through Telegram.
 - Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
 
