@@ -197,3 +197,14 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - Updated `test_signal_safety_regressions.py`, `test_telegram_event_regression.py`, the controlling MD/TXT specifications, compliance document and compliance matrix.
 - GitHub Actions run [49843567085](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49843567085): **PASS** — compilation and undefined-name checks passed; 251 tests passed, 10 optional tests skipped.
 - This verifies offline logic only. Historical signal replay, live Telegram delivery and active Codespace synchronization/restart remain unverified. No signal can be guaranteed to reach TP1; production readiness remains unverified.
+
+
+## 16 December 2026 — final confirmed-reversal hardening and Codespaces apply
+
+- PR #14, **KRYPTOMAN: precision, strict signals and confirmed-only reversal alerts**, was merged into `main` at merge commit `08815a0c6865e6c78ad5600514b91ad047abbc76`.
+- The final reversal policy is enforced twice: MAIN sends only `REVERSAL_WARNING` when the staged state is `CONFIRMED`; the Telegram gateway independently requires `reversal_stage=CONFIRMED`, `technical_assessment.state=OPPOSITE_CONFIRMED` and `post_entry_confirmation_ready=true`. EARLY, DEVELOPING, MARKET_UNCLEAR and cancelled states are not exit notifications. The MARKET_UNCLEAR-to-exit path was removed.
+- GitHub Actions regression run [49844252739](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49844252739): **PASS** — core compilation, undefined-name checks and **251 tests passed, 10 optional blockchain tests skipped**.
+- Codespaces apply run [49844252551](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49844252551): **PASS** — copied 52 tracked project files from merge commit `08815a0c6865e6c78ad5600514b91ad047abbc76` into `/workspaces/KRYPTOMAN`, compiled core modules and passed **241 tests, 10 skipped, 14 subtests**. A backup was created at `/workspaces/KRYPTOMAN_BACKUP_before_sync_49844252551`.
+- The Codespaces workflow inspected running KRYPTOMAN processes/services and found none; it did not start or stop the bot. Secrets, local databases, logs and self-hosted Runner internals were preserved.
+- The master Markdown and TXT specifications both contain 113 lines. Their prose requirements are aligned; Markdown table syntax is represented as plain text in the TXT version.
+- **Still not verified:** live Telegram delivery after this revision, replay of the user's XAUUSDT/BARDUSDT incidents, historical/backtest TP1-before-SL statistics, fresh Supabase connectivity on this exact revision, and sustained 24/7 operation. Passing offline tests does not guarantee TP1 or certify production readiness.

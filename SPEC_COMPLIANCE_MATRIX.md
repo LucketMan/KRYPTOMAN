@@ -32,8 +32,8 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** in Codespaces finalization run `49818857743`: compilation passed; 237 passed, 10 skipped, 14 subtests passed. |
-| Codespaces source apply | **PASS** in finalization run `49818857743`: workspace synchronized to `main` commit `d33ba8aa9d67a594d25338297f40b843225f2f68`; compilation and 237-test suite passed. Telegram and Supabase read-only preflight checks passed. |
+| Offline regression suite | **PASS** — GitHub Actions run `49844252739`: 251 passed, 10 optional blockchain tests skipped. Codespaces apply run `49844252551`: 241 passed, 10 skipped, 14 subtests; compilation passed. |
+| Codespaces source apply | **PASS** in run `49844252551`: 52 project files copied to `/workspaces/KRYPTOMAN` from `main` merge commit `08815a0c6865e6c78ad5600514b91ad047abbc76`; compile and 241 tests passed, 10 skipped, 14 subtests. No KRYPTOMAN process was running; the workflow did not start it. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
@@ -50,3 +50,12 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Ни один сигнал не может гарантировать достижение TP1: фильтры должны отбирать сценарии с аргументированным потенциалом, а не обещать результат.
 
 | TP1 achievement notification | Only a fresh post-entry Last Price crossing of TP1 emits TP1_HIT; intermediate R milestones are suppressed and cannot be labelled as achieved targets. |
+
+
+## Latest deployment — 16 December 2026
+
+- Main merge: `08815a0c6865e6c78ad5600514b91ad047abbc76` (PR #14).
+- GitHub regression: run `49844252739`, 251 passed / 10 optional skipped.
+- Codespaces apply: run `49844252551`, 52 files copied, compile passed, 241 passed / 10 skipped / 14 subtests.
+- Confirmed-only position reversal alerts are enforced in both MAIN and Telegram gateway.
+- Historical signal quality, live Telegram/Bybit replay, current Supabase connection and 24/7 soak remain unverified. KRYPTOMAN is not production-certified.
