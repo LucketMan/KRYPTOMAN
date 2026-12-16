@@ -2050,7 +2050,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             "SL_HIT": "🔴 ЦЕНА ДОСТИГЛА УРОВНЯ STOP LOSS",
             "EMERGENCY_RISK_WARNING": "🚨 ЭКСТРЕННОЕ ПРЕДУПРЕЖДЕНИЕ РИСКА",
             "EARLY_REVERSAL_WARNING": "⚠️ РАННИЕ ПРИЗНАКИ РАЗВОРОТА",
-            "REVERSAL_WARNING": "🔴 РАЗВОРОТ УСИЛИВАЕТСЯ / ПОДТВЕРЖДЁН",
+            "REVERSAL_WARNING": "🔴 ПОДТВЕРЖДЁННЫЙ РАЗВОРОТ ПРОТИВ ПОЗИЦИИ",
             "EXIT_WARNING": "⚠️ РЕКОМЕНДАЦИЯ ПЕРЕОЦЕНКИ ВЫХОДА",
             "PROFIT_MILESTONE": "ℹ️ ПРОМЕЖУТОЧНЫЙ УРОВЕНЬ PNL — ЭТО НЕ TP1",
             "PROFIT_GIVEBACK_WARNING": "🟠 ОТДАЧА НАКОПЛЕННОЙ ПРИБЫЛИ",
@@ -2206,6 +2206,19 @@ def send_position_event(event_type: str, payload: dict, *, dedupe_key: Optional[
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
     if payload.get("user_confirmed_open") is not True and payload.get("position_confirmed") is not True:
         return {"sent": False, "status": "POSITION_NOT_CONFIRMED", "reason": "Position events require explicit user_confirmed_open=True or position_confirmed=True"}
+    # Defense in depth: no early/developing/unclear/cancelled reversal notice
+    # may reach Telegram. Require MAIN's full post-entry MTF confirmation.
+    if kind in {"EARLY_REVERSAL_WARNING", "EXIT_WARNING"}:
+        return {"sent": False, "status": "SUPPRESSED_UNCONFIRMED_POSITION_REVERSAL",
+                "event_type": kind}
+    if kind == "REVERSAL_WARNING":
+        assessment = payload.get("technical_assessment")
+        if (str(payload.get("reversal_stage") or "").upper() != "CONFIRMED"
+                or not isinstance(assessment, dict)
+                or assessment.get("state") != "OPPOSITE_CONFIRMED"
+                or assessment.get("post_entry_confirmation_ready") is not True):
+            return {"sent": False, "status": "SUPPRESSED_UNCONFIRMED_POSITION_REVERSAL",
+                    "event_type": kind}
     position_id = str(payload.get("position_id") or "").strip()
     symbol = str(payload.get("symbol") or "").strip().upper()
     if not position_id or not re.fullmatch(r"[A-Z0-9]{2,25}USDT", symbol):
