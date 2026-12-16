@@ -3730,6 +3730,48 @@ def apply_orderbook_gate(report: dict) -> None:
         report.setdefault("warnings", []).append(warning)
 
 
+def apply_preentry_early_market_veto(report: dict) -> bool:
+    """Reject a fresh entry when an active 1m warning points the other way.
+
+    The 1m event is veto-only: it cannot create or reverse a trade direction.
+    The persisted warning is episode-deduplicated and remains active until
+    two subsequent clear 1m closes.
+    """
+    if not isinstance(report, dict):
+        return False
+    warning = report.get("early_market_warning")
+    if not isinstance(warning, dict):
+        return False
+    candidate = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
+    warning_direction = str(warning.get("direction") or "").upper().strip()
+    stage = str(warning.get("stage") or "").upper().strip()
+    if (candidate not in ("LONG", "SHORT") or warning_direction not in ("LONG", "SHORT")
+            or warning_direction == candidate or stage not in ("EARLY WARNING", "DEVELOPING REVERSAL")):
+        return False
+    reason = (f"ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m: активное предупреждение {warning_direction} "
+              f"({stage}) конфликтует с кандидатом {candidate}; новый вход запрещён до "
+              "двух последующих чистых закрытий 1m. Статус: NO TRADE.")
+    report["pre_entry_reversal_veto"] = {"blocked": True, "candidate_direction": candidate,
+        "warning_direction": warning_direction, "warning_stage": stage,
+        "warning_signature": warning.get("signature"), "reason": reason}
+    report["signal_approved"] = False
+    report["signal_status"] = "REJECTED"
+    report["signal_message"] = "NO TRADE: обнаружено активное сильное движение рынка против сценария."
+    report["signal_reasons"] = unique_messages(list(report.get("signal_reasons", [])) + [reason])
+    report["signal_warnings"] = unique_messages(list(report.get("signal_warnings", [])) + [reason])
+    scenario = report.get("profitability_scenario")
+    if isinstance(scenario, dict):
+        scenario["approved"] = False
+        scenario["signal_approved"] = False
+        scenario["scenario_status"] = "REJECTED"
+        scenario["reasons"] = unique_messages(list(scenario.get("reasons", [])) + [reason])
+    decision = report.get("decisions_report")
+    if isinstance(decision, dict):
+        decision["approved"] = False
+        decision["status"] = "PRE_ENTRY_OPPOSITE_WARNING_VETO"
+        decision["final_decision"] = False
+    return True
+
 def apply_mtf_gate(report: dict) -> None:
     """Record multi-timeframe disagreement for weighted aggregation.
 
@@ -7252,6 +7294,9 @@ def _run_market_scan_impl() -> None:
     market_reports = build_unified_symbol_reports(market_reports)
     for item in market_reports:
         apply_mtf_gate(item)
+        if apply_preentry_early_market_veto(item):
+            warning = item.get("early_market_warning") or {}
+            print(f"PRE-ENTRY NO TRADE | {item.get('symbol')} | candidate={item.get('direction')} | warning={warning.get('direction')} | stage={warning.get('stage')}")
         _append_market_audit_record({
             "record_type": "UNIFIED_SYMBOL_RESULT",
             "observed_at": utc_now(),

@@ -107,3 +107,9 @@ The 1m early-event detector previously required at least two aligned families pl
 ### Deployment boundary
 - The repository branch contains the fix. The user's live Codespace has not yet been confirmed synchronized, and its running process has not been restarted.
 - TP success still means the market's public LAST_PRICE reached/crossed the target after a fresh unhit-side observation; it does not prove the user's exchange order was filled or closed.
+
+## 16 December 2026 — pre-validation opposite-1m veto
+- Added a fail-closed gate after the unified MTF report is built and before final validation/Telegram eligibility is calculated.
+- If the active, persisted 1m early-market warning points opposite the unified LONG/SHORT candidate, the report and financial scenario are marked REJECTED / NO TRADE before Telegram queue processing. The 1m event remains veto-only; it cannot create a trade direction.
+- Added deterministic regressions for an opposite LONG warning blocking a SHORT candidate and a same-direction warning not blocking the candidate.
+- GitHub Actions run `49780750047` on `fix/prevalidation-opposite-1m-v2`: **PASS — 249 tests passed, 10 skipped; Python compilation passed**. Codespaces synchronization and live incident replay remain pending.

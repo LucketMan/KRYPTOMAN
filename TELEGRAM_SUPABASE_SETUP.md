@@ -64,3 +64,8 @@ MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queu
 ## Secret handling
 
 Never paste bot tokens, database passwords, service-role keys or full connection strings into chat or Git. Do not reuse the old agent's generic `SUPABASE_DB_URL`. Keep `.env`, local SQLite files and runtime logs out of Git.
+
+## Source revision and Codespaces synchronization
+
+The branch `fix/prevalidation-opposite-1m-v2` is based on the latest `fix/position-risk-reversal` source and adds pre-validation opposite-1m rejection logic. A GitHub branch update does not modify an already-running Codespace. Confirm the branch/commit in `/workspaces/KRYPTOMAN`, pull the reviewed revision, restart the bot, and verify Telegram events before treating the fix as active.
+The pre-validation opposite-1m veto revision `fix/prevalidation-opposite-1m-v2` passed GitHub Actions run `49780750047` (249 tests passed, 10 skipped; Python compilation passed). This does not update an already-running Codespace: pull the reviewed commit and restart MAIN before live verification.

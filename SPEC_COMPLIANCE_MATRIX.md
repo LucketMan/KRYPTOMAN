@@ -29,10 +29,10 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** after merge into `fix/position-risk-reversal`: 244 passed, 10 skipped; Python compilation passed (run `49779237810`). |
+| Offline regression suite | **PASS** on `fix/prevalidation-opposite-1m-v2`: 249 passed, 10 skipped; Python compilation passed (run `49780750047`). |
 | Codespaces source apply | Last apply: **PASS** in run `49541564460` on an earlier revision; the new TP/reversal changes have not yet been synchronized to Codespaces. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
 
-The strong-1m reversal safeguards are merged into `fix/position-risk-reversal`; the merged branch passes compilation and 244 offline tests. It has not yet been synchronized into the active Codespace. Earlier Codespaces and Supabase checks refer to a previous revision. Historical/backtest quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
+The pre-validation opposite-1m veto passes compilation and 249 offline tests on `fix/prevalidation-opposite-1m-v2`. It has not yet been merged into the active source branch or synchronized into the running Codespace. Earlier Codespaces and Supabase checks refer to a previous revision. Historical/backtest quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
