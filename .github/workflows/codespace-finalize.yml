@@ -45,7 +45,7 @@ jobs:
           protected = {".git", "_work", "externals", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "data", "logs", "secrets", "credentials"}
           names = {".env", ".credentials", ".credentials_rsaparams", ".runner", ".runner_migrated", ".path", "config.sh", "env.sh", "run.sh", "run-helper.sh", "safe_sleep.sh", "svc.sh", "RUNNER_LOG.txt"}
           def ignore(_root, entries):
-              return {n for n in entries if n in protected or n in names or n.startswith("actions-runner")}
+              return {n for n in entries if n in protected or n in names or n.startswith("actions-runner") or n.endswith(("-wal", "-shm"))}
           if backup.exists():
               raise SystemExit(f"Backup already exists: {backup}")
           shutil.copytree(target, backup, ignore=ignore, symlinks=True)
