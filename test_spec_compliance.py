@@ -1914,6 +1914,28 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
         self.assertEqual(main._position_target_level_events("SHORT", 98.9, targets),
                          ["TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED"])
 
+    def test_short_tp_already_passed_at_actual_fill_is_not_reported_again(self):
+        position = {
+            "entry_price": 99.4,
+            "take_profit_1": 99.5,
+            "take_profit_2": 99.0,
+            "take_profit_3": 98.5,
+            "tp1_hit": True,
+            "tp1_hit_at_confirmation": True,
+        }
+        self.assertEqual(main._position_target_level_events("SHORT", 99.4, position), [])
+
+    def test_target_on_wrong_side_of_actual_fill_is_never_reported(self):
+        position = {"entry_price": 99.4, "take_profit_1": 99.5}
+        self.assertEqual(main._position_target_level_events("SHORT", 99.4, position), [])
+
+    def test_reached_tp_level_is_marked_one_way(self):
+        position = {"entry_price": 100.0, "take_profit_1": 101.0}
+        events = main._position_target_level_events("LONG", 101.0, position)
+        main._mark_position_target_levels_hit(position, events)
+        self.assertTrue(position["tp1_hit"])
+        self.assertEqual(main._position_target_level_events("LONG", 101.0, position), [])
+
     def test_one_minute_retest_does_not_supersede_five_minute_scenario(self):
         snapshot = {"scenario_id": "S-1M", "symbol": "BTCUSDT", "timeframe": "5m",
                     "direction": "LONG BIAS", "created_at": main.utc_now(),
