@@ -312,3 +312,32 @@ The signal-quality function could return a rejected candidate while leaving its 
 - No live trade, exchange order, Telegram test message or database write was performed by this regression run. Keep real-money use disabled until the remaining release gates pass.
 
 Earlier dated entries below are retained as historical audit records; their branch names, test counts and deployment states are not current status.
+
+
+## Latest repository and Codespaces audit status — 16 December 2026
+
+- Canonical `main` is at `cf5253a8160d206fbd8e3a2ce6024116af879e88` after PR #23 (logic) and PR #26 (documentation) were merged.
+- PR #23 regression: compilation and undefined-name checks passed; 263 tests passed, 10 optional blockchain tests skipped. PR #26 documentation-only regression also passed.
+- A subsequent source commit `daca42f88514da8739438befd16dc626660d481d` improved three-cycle live-validation reporting: neutral participation state, correct symbol/candidate counts, and verification of three distinct closed 5m candles without changing trading gates.
+- Codespaces apply run [49876962362](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876962362) is queued for the current main revision. The prior fresh Bybit validation run 49874298976 completed with a report-checker failure; details are recorded below. Revalidation run 49876774398 and current-main Codespaces apply run 49876962362 are queued.
+- The repository contains 54 tracked files, including 9 Markdown documents, 1 master specification TXT, and requirements.txt. This is a repository inventory only; the live Codespace may contain additional runtime TXT/MD files.
+- No live Codespaces inventory, document comparison against the live workspace, final Git status, or apply manifest has yet been obtained in this audit cycle. Do not mark workspace sync or cleanup complete.
+- Preserve user data, logs, SQLite/Supabase state, credentials, Runner files and backups. Delete only files identified as generated caches or confirmed obsolete artifacts with exact evidence.
+- Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain unverified. Production certification remains withheld.
+
+
+## Fresh Bybit validation result — run 49874298976
+
+The three-cycle public-Bybit dry run completed with a validation failure, not a trading signal failure: 30 unified reports were captured across three cycles, but the report validator incorrectly flagged duplicate symbols across different cycles and the top-level candidate summary did not match the per-cycle candidate counts. No candidate was approved; no Telegram notification or exchange order was sent. The report artifact is attached to run 49874298976. Source commit `daca42f88514da8739438befd16dc626660d481d` corrects per-cycle symbol/candidate accounting and checks three distinct closed 5m timestamps. Revalidation run [49876774398](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876774398) is queued; its result must be inspected before treating the three-cycle validation as passed.
+
+
+## Latest audit update — 16 December 2026
+
+- Current canonical main: `25de99f7fd0071e38d25d13817c21be72c38dfe1`.
+- PR #23 participation diagnostics and PR #26 documentation alignment are merged. PR #28 is merged: preliminary timeframe-local warnings are preserved separately and cannot contradict a confirmed unified MTF decision; valid volume/source/senior-context warnings remain. PR #29 is merged: numeric timeframe settings are normalized to labels before coverage validation.
+- Latest main regression run [49878242427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49878242427) is in progress. Latest three-cycle public-Bybit validation [49878242401](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49878242401) is queued.
+- Codespaces apply run [49877895701](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49877895701) is queued for the prior main commit `7da1d38`, not the current `25de99f`. A new apply run must target the current main after this documentation update is merged.
+- Repository source inventory: 54 tracked files, 9 Markdown documents and 1 master specification TXT (plus requirements.txt). Live Codespace inventory, extra runtime files, MD/TXT comparison, final Git status and sync manifest remain unverified.
+- Run 49874298976 failed only its report-validation step: cross-cycle repeated symbols were incorrectly flagged and aggregate candidate counts did not reconcile. No signals were approved, no Telegram notifications were sent and no orders were placed. The corrected report logic is in main; revalidation remains queued.
+- Preserve user logs, SQLite/Supabase state, credentials, Runner files and backups. No unknown file is to be deleted without exact identification and backup.
+- Historical QQQUSDT replay, predictive performance, live event replay and 24/7 soak remain unverified. Production certification remains withheld.
