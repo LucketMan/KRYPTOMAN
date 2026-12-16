@@ -343,17 +343,24 @@ The three-cycle public-Bybit dry run completed with a validation failure, not a 
 - Historical QQQUSDT replay, predictive performance, live event replay and 24/7 soak remain unverified. Production certification remains withheld.
 
 
+## Historical QQQUSDT SHORT incident — log evidence and open review
+
+The supplied 1 (8).txt records a QQQUSDT 5m SHORT approved and queued to Telegram. The scenario used entry 631.33, stop 631.90, TP1 628.82, TP2 626.97 and TP3 624.57, with reported reward/risk 1.6024. The log later records QQQUSDT SHORT SL_HIT at Mark 632.51. At approval, the report also contained a warning that the long/short account ratio (1.58398) was bullish against the SHORT bias and a weak-volume warning; the 5m family map showed market structure LONG while the unified MTF family consensus was SHORT. The report's higher-timeframe map had 1h NEUTRAL and 2h/4h SHORT, with the required 5m/15m/30m direction aligned.
+
+This confirms a real losing signal and identifies a concrete review point: the opposing derivatives-ratio warning was non-blocking. The log excerpt does not provide a complete user fill/position-event chronology or enough post-entry candles to prove whether a stricter derivatives veto would have prevented the loss without suppressing valid setups. Do not silently change the threshold based on one trade. Replay the full sequence and add regression cases before changing this gate. The older preliminary WATCH/NO TRADE warning also appeared in the final warning list; the later unified-warning-scope fix separates preliminary warnings from final warnings.
+
+
 ## 16 DECEMBER 2026 — CURRENT VERIFICATION STATUS (AUTHORITATIVE UPDATE)
 
-Source baseline reviewed for this audit: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`. This documentation/workflow update does not alter runtime trading logic.
+Repository documentation/workflow baseline: 9f6d10eac82438ab53cb99332ac76fd8c07c029e. Runtime source used in the latest live Codespaces validation: 4696fde34947c1a0f5838ebfab0247840b4f55b4. The difference is documentation/workflow-only; no runtime trading code changed between these revisions.
 
-- Main regression run `49878242427`: compilation, undefined-name checks and the regression suite passed; **266 tests passed, 10 skipped**.
-- Self-hosted Codespaces Bybit validation run `49876774398` is still in progress at the time of this update. No market-validation PASS may be claimed until its final result and report are reviewed.
-- Hosted Bybit dry run `49878450737` failed before symbol analysis: the public dynamic-universe request returned HTTP 403. It produced zero unified reports. This is an external-access failure, not evidence that signal logic passed or failed. A fixed-symbol fallback remains prohibited by the master specification.
-- Codespaces apply run `49879202838` is queued for the source baseline above. Snapshot run `49876269607` copied 49 safe files to the separate `port/kryptoman-full-source` branch, but its manifest records an older applied source revision (`080d5565e9435614287e40bcd62e868d9417025e`). That snapshot branch is not authoritative and must not be merged over `main`.
-- The repository inventory contains **55 tracked files**, including **9 Markdown documents and 1 master-spec TXT**. The live Codespaces inventory, exact file-hash comparison, applied manifest, final Git status and local compile/test report remain pending the current apply and full-audit workflows.
-- The master Markdown and TXT specifications are paired versions of the same controlling requirements. Their presentation may differ, but the required trading gates and the current verification status must remain aligned.
-- Preserve runtime databases, logs, ignored files, credentials, Runner internals and backups. Remove only generated caches or individually confirmed obsolete artifacts; do not delete unknown files.
-- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification remains withheld.
+- Main regression run 49878242427: compilation and undefined-name checks passed; 266 tests passed, 10 skipped.
+- Self-hosted fresh Bybit validation run 49876774398: PASS for pipeline invariants. Codespaces synchronized to runtime commit 4696fde; 3 cycles × 10 symbols = 30 unified reports; 3 distinct closed 5m candle timestamps; 6 directional candidate observations; 2 final approvals (SOXLUSDT LONG and SOXSUSDT SHORT); 28 rejected/NO TRADE; zero reported violations. Telegram delivery and exchange orders were disabled. This validates pipeline operation on that sample, not profitability or future signal accuracy.
+- Hosted dry run 49878450737 failed before symbol analysis because the public Bybit dynamic-universe request returned HTTP 403. It produced zero unified reports. This is an external-access failure, not a trading-logic pass/fail. A fixed-symbol fallback remains prohibited.
+- Codespaces apply run 49879202838 is queued for documentation/workflow baseline 9f6d10e. The earlier snapshot run 49876269607 copied 49 safe files, but its manifest records old applied source 080d5565e9435614287e40bcd62e868d9417025e. The snapshot branch is not authoritative and must not be merged over main.
+- Runtime source was synchronized to 4696fde during run 49876774398. Latest documentation/Git HEAD synchronization, live file-hash comparison, full MD/TXT audit, apply manifest and final Git status remain pending the current apply and full-audit workflows.
+- Repository inventory: 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. The master Markdown and TXT copies have matching numbered sections and required trading concepts; the full Codespaces audit will enforce this parity.
+- Preserve runtime databases, logs, ignored files, credentials, Runner internals, user-created files and backups. Remove only generated caches or individually confirmed obsolete artifacts; do not delete unknown files.
+- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain NOT VERIFIED. Production certification remains withheld.
 
-Older dated deployment and validation notes above are retained as historical records. This is the latest authoritative status block until superseded by a newer dated update.
+Older dated deployment and validation notes above are historical records. This is the latest authoritative status block until superseded by a newer dated update.
