@@ -6922,10 +6922,15 @@ def print_report(report: dict) -> None:
     for warning in report.get("signal_warnings", []): print(f"WARNING: {warning}")
     s = report.get("profitability_scenario", {})
     if isinstance(s, dict) and s.get("scenario_created"):
-        print(f"Entry zone: {fmt(s.get('entry_zone_low'))} — {fmt(s.get('entry_zone_high'))}; reference: {fmt(s.get('entry_price'))}; basis: {s.get('entry_zone_basis')}")
-        print(f"SL: {fmt(s.get('stop_loss'))}; TP1/2/3: {fmt(s.get('take_profit_1'))}/{fmt(s.get('take_profit_2'))}/{fmt(s.get('take_profit_3'))}")
-        print(f"Net R/R: {fmt(s.get('reward_to_risk'), 3)}; amount and leverage: USER DECIDES")
-        print(f"RISK module: {s.get('risk_management', {}).get('status', 'NOT_EVALUATED')} | approved={s.get('risk_management', {}).get('approved', False)}")
+        # Financial levels must retain enough precision for low-priced contracts.
+        # Five decimals can collapse a narrow entry zone into identical displayed boundaries.
+        price_fmt = lambda value: fmt(value, 10)
+        print(f"Entry zone: {price_fmt(s.get('entry_zone_low'))} — {price_fmt(s.get('entry_zone_high'))}; reference: {price_fmt(s.get('entry_price'))}; basis: {s.get('entry_zone_basis')}")
+        print(f"SL: {price_fmt(s.get('stop_loss'))}; TP1/2/3: {price_fmt(s.get('take_profit_1'))}/{price_fmt(s.get('take_profit_2'))}/{price_fmt(s.get('take_profit_3'))}")
+        print(f"Net R/R to TP2: {fmt(s.get('reward_to_risk'), 3)}; amount and leverage: USER DECIDES")
+        market_risk = s.get('risk_management') if isinstance(s.get('risk_management'), dict) else {}
+        print(f"MARKET RISK ASSESSMENT (separate from trade approval): {market_risk.get('status', 'NOT_EVALUATED')} | market_risk_approved={market_risk.get('approved', False)}")
+        print(f"SCENARIO APPROVAL: approved={s.get('approved', False)} | status={s.get('scenario_status', 'NOT_EVALUATED')} | reasons={s.get('reasons', [])}")
         print(f"Confirmation: {s.get('entry_confirmation')}")
         print(f"Invalidation: {s.get('invalidation_condition')}")
     print("LIVE ORDERS: DISABLED | DEMO ORDERS: DISABLED | AUTO EXECUTION: NOT IMPLEMENTED")
