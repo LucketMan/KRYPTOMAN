@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for run_id in 49801129383 49801251422 49801321048 49801604621; do
+          for run_id in 49801129383 49801251422 49801321048 49801604621 49802032001; do
             code=$(curl -sS -o /dev/null -w "%{http_code}" \
               -X DELETE \
               -H "Authorization: Bearer $GH_TOKEN" \
