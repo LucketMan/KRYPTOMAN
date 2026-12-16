@@ -123,16 +123,16 @@ jobs:
           print("No files were deleted; secrets, databases, logs and Runner internals were preserved.")
           PY
 
-      - name: Run offline regression tests in Codespaces
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd /workspaces/KRYPTOMAN
-          python3 -m pytest -q test_*.py
-
       - name: Compile core Python modules without starting the bot
         shell: bash
         run: |
           set -euo pipefail
           cd /workspaces/KRYPTOMAN
           python3 -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py supabase_connection.py tools
+
+      - name: Run offline regression tests in Codespaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 -m pytest -q test_*.py
