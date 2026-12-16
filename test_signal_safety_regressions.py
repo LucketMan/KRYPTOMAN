@@ -1,9 +1,28 @@
 import unittest
 import main
 import telegram
+import decisions
 from unittest.mock import patch
 
 class SignalSafetyRegressionTests(unittest.TestCase):
+    def test_participation_diagnostics_distinguish_neutral_from_missing(self):
+        report = decisions.run_unified_self_tests()
+        self.assertTrue(report["ok"], report["failed"])
+        self.assertIn(
+            "available low-volume participation is explicit neutral without adding a directional vote",
+            report["passed"],
+        )
+        available_neutral = {
+            "family_directions": {"trend": "SHORT", "momentum": "SHORT"},
+            "participation_diagnostics": {"status": "AVAILABLE_NEUTRAL", "direction": "NEUTRAL"},
+        }
+        missing = {
+            "family_directions": {"trend": "SHORT", "momentum": "SHORT"},
+            "participation_diagnostics": {"status": "MISSING", "direction": None},
+        }
+        self.assertEqual(main._decision_family_map_with_diagnostics(available_neutral)["participation"], "NEUTRAL")
+        self.assertNotIn("participation", main._decision_family_map_with_diagnostics(missing))
+
     def test_support_resistance_are_relative_to_market_price(self):
         # Construct deterministic pivots: lows and highs both occur above
         # current price after a breakdown, so neither may be labelled support.

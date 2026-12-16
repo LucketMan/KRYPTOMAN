@@ -1697,6 +1697,9 @@ class MicrostructureIntegrationTests(unittest.TestCase):
         result = decisions.analyze_decision(self._technical(
             keltner_direction="LONG", keltner_expanding=True), 110.0, required_votes=4)
         self.assertEqual(result.family_directions.get("volatility_location"), "LONG")
+        self.assertNotIn("participation", result.family_directions)
+        self.assertEqual(result.participation_diagnostics.get("status"), "AVAILABLE_NEUTRAL")
+        self.assertEqual(result.directional_votes, 3)
         self.assertEqual(len(result.family_directions), 3)
 
     def test_liquidity_sweep_is_inside_structure_family(self):
@@ -1709,12 +1712,15 @@ class MicrostructureIntegrationTests(unittest.TestCase):
             volume_ratio=1.5, volume_direction="SHORT",
             trade_flow_direction="LONG", trade_flow_delta_pct=0.25), 110.0, required_votes=4)
         self.assertNotIn("participation", result.family_directions)
+        self.assertEqual(result.participation_diagnostics.get("status"), "AVAILABLE_NEUTRAL")
         self.assertTrue(any("disagree" in x for x in result.warnings))
 
     def test_neutral_trade_flow_does_not_vote(self):
         result = decisions.analyze_decision(self._technical(
             trade_flow_direction="NEUTRAL", trade_flow_delta_pct=0.02), 110.0, required_votes=4)
         self.assertNotIn("participation", result.family_directions)
+        self.assertEqual(result.participation_diagnostics.get("status"), "AVAILABLE_NEUTRAL")
+        self.assertEqual(result.directional_votes, 3)
 
     def test_main_recent_trade_collector_uses_public_endpoint_and_normalizes(self):
         payload = {"retCode": 0, "time": 1000000, "result": {"list": [
