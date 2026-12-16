@@ -5968,7 +5968,7 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
         return None
     long_score = safe_float(decision.get("score_long")) or 0.0
     short_score = safe_float(decision.get("score_short")) or 0.0
-    score_gap = abs(long_score - short_score)
+    score_gap = (long_score - short_score) if side == "LONG" else (short_score - long_score)
     if score_gap < 0.5:
         return None
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}

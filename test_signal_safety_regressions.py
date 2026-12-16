@@ -470,5 +470,28 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertAlmostEqual(position["tp1_previous_price_at_hit"], 99.8)
         self.assertAlmostEqual(position["tp1_hit_price"], 99.6)
 
+
+    def test_one_minute_family_majority_is_ignored_when_score_points_the_other_way(self):
+        report = {
+            "symbol": "BTCUSDT", "timeframe_minutes": 1, "price": 100.0,
+            "last_closed_candle_timestamp": 1800000000000,
+            "last_closed_candle": {"open": 99.0, "close": 100.0},
+            "volume_ratio": 1.0,
+            "decisions_report": {
+                "score_long": 0.3, "score_short": 1.4,
+                "family_directions": {
+                    "trend": "LONG", "momentum": "LONG",
+                    "volatility_location": "LONG", "market_structure": "NEUTRAL",
+                    "participation": "NEUTRAL",
+                },
+            },
+            "market_structure": {"event": "NONE"},
+            "microstructure": {
+                "liquidity": {"status": "READY", "event": "NONE", "direction": "NEUTRAL"},
+                "keltner": {"status": "READY", "direction": "NEUTRAL", "expanding": False},
+            },
+        }
+        self.assertIsNone(main._build_early_market_warning(report))
+
 if __name__ == "__main__":
     unittest.main()
