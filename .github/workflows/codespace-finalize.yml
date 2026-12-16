@@ -1,6 +1,11 @@
 name: Finalize KRYPTOMAN Codespaces Git sync
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/codespace-finalize.yml"
   workflow_dispatch:
 
 permissions:
@@ -145,6 +150,20 @@ jobs:
           find /workspaces -maxdepth 1 -type d -name 'KRYPTOMAN_BACKUP_*' -print0 | while IFS= read -r -d '' p; do du -sh "$p"; done
           echo "FINAL_GIT_STATUS:"
           git -C /workspaces/KRYPTOMAN status --short --branch
+
+      - name: Read-only Telegram and Supabase configuration preflight
+        shell: bash
+        run: |
+          set +e
+          cd /workspaces/KRYPTOMAN
+          python3 tools/check_telegram_config.py --live
+          TELEGRAM_RESULT=$?
+          python3 tools/check_supabase.py
+          SUPABASE_RESULT=$?
+          echo "TELEGRAM_PREFLIGHT_EXIT=$TELEGRAM_RESULT"
+          echo "SUPABASE_PREFLIGHT_EXIT=$SUPABASE_RESULT"
+          echo "Preflight checks are read-only; no secrets are printed and no database data is changed."
+          exit 0
 
       - name: Recompile and rerun offline regression suite after Git sync
         shell: bash
