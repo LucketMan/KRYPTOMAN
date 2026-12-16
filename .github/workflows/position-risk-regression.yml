@@ -7,6 +7,7 @@ on:
       - fix/tp-fill-reversal-alerts
       - fix/tp-fill-reversal-entry-gate
       - fix/strong-opposite-1m-gate
+      - fix/prevalidation-opposite-1m-veto
     paths:
       - "main.py"
       - "emergency_risk.py"
