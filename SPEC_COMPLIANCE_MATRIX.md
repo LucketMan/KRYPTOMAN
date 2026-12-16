@@ -126,7 +126,7 @@ Earlier run IDs and counts in this matrix are retained as historical records; th
 
 - Preliminary warning scope: **PASS in regression**. Preliminary timeframe-local WATCH/NO TRADE/DEVELOPING warnings are stored separately and cannot contradict a confirmed unified MTF decision; substantive volume/source/senior-context warnings remain.
 - MTF timeframe coverage labels: **PASS in regression**. Numeric configuration values are normalized to labels before coverage comparison.
-- PR #28, PR #29 and PR #30 are merged into main `4696fde34947c1a0f5838ebfab0247840b4f55b4`.
-- Latest main regression 49878242427 is in progress; fresh three-cycle validation 49878242401 is queued.
+- PR #28, PR #29, PR #30 and PR #31 are merged into main `4696fde34947c1a0f5838ebfab0247840b4f55b4`.
+- Main regression 49878242427 passed; fresh three-cycle validation 49878450737 is in progress (hosted dry run).
 - Run 49874298976: **FAIL (report validation)** due cross-cycle duplicate counting and inconsistent aggregate candidate totals. Zero signals were approved; no Telegram messages or exchange orders were sent.
-- Current Codespaces apply has not completed; run 49878650342 targets current main but remains queued. Live workspace verification remains **NOT VERIFIED**.
+- Current Codespaces apply has not completed; run 49879202838 targets the PR #31 merge commit but remains queued. Live workspace verification remains **NOT VERIFIED**.
