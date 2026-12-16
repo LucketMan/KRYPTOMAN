@@ -58,8 +58,8 @@ The first three-cycle public-Bybit validation run 49874298976 ended with a repor
 
 ## Latest MTF and deployment status — 16 December 2026
 
-Current main is `25de99f7fd0071e38d25d13817c21be72c38dfe1`. PR #28 separates preliminary timeframe warnings from final unified MTF warnings; PR #29 normalizes numeric timeframe settings to labels for coverage reporting. Neither change loosens signal gates.
+Current main is `4696fde34947c1a0f5838ebfab0247840b4f55b4`. PR #28 separates preliminary timeframe warnings from final unified MTF warnings; PR #29 normalizes numeric timeframe settings to labels for coverage reporting; PR #30 expands Codespaces apply triggers to runtime source, tests, tools, docs and workflow changes. Neither change loosens signal gates.
 
-The latest main regression run 49878242427 is in progress and the fresh three-cycle Bybit validation run 49878242401 is queued. Earlier run 49874298976 failed report validation because the checker treated repeated symbols across separate cycles as duplicates and aggregate candidate counts did not reconcile. No signals were approved, no Telegram notifications were sent and no orders were placed.
+The latest main regression run 49878242427 passed and the fresh three-cycle Bybit validation run 49878450737 is in progress (hosted dry run). Earlier run 49874298976 failed report validation because the checker treated repeated symbols across separate cycles as duplicates and aggregate candidate counts did not reconcile. No signals were approved, no Telegram notifications were sent and no orders were placed.
 
 Codespaces apply run 49877895701 is queued for prior main 7da1d38; a new apply must target current main after this documentation PR is merged. Verify the backup, applied commit manifest, compile/tests, full MD/TXT inventory and final Git status before declaring synchronization complete.
