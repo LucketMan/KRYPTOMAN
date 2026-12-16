@@ -130,23 +130,34 @@ class EmergencyRiskTests(unittest.TestCase):
         self.assertIn("закрыть текущую позицию вручную", message)
         self.assertIn("не закрывает", message)
 
-    def test_post_entry_confirmation_requires_fresh_5m_and_15m_closes(self):
+    def test_post_entry_confirmation_requires_fully_post_fill_5m_and_15m_candles(self):
         opened_at = 1_700_000_100
         collected = {
             "1": {"last_closed_candle_timestamp": 1_700_000_080},
-            "5": {"last_closed_candle_timestamp": 1_700_000_000},
-            "15": {"last_closed_candle_timestamp": 1_699_999_800},
+            "5": {"last_closed_candle_timestamp": 1_700_000_100},
+            "15": {"last_closed_candle_timestamp": 1_700_000_100},
         }
         self.assertEqual(
             main._post_entry_primary_confirmation_frames(collected, opened_at),
             ["5", "15"],
         )
 
+    def test_candles_started_before_fill_are_not_post_entry_evidence(self):
+        opened_at = 1_700_000_100
+        collected = {
+            "5": {"last_closed_candle_timestamp": 1_700_000_000},
+            "15": {"last_closed_candle_timestamp": 1_699_999_800},
+        }
+        self.assertEqual(
+            main._post_entry_primary_confirmation_frames(collected, opened_at),
+            [],
+        )
+
     def test_old_15m_candle_and_opposite_1m_cannot_confirm_post_entry_reversal(self):
         opened_at = 1_700_000_100
         collected = {
             "1": {"last_closed_candle_timestamp": 1_700_000_080},
-            "5": {"last_closed_candle_timestamp": 1_700_000_000},
+            "5": {"last_closed_candle_timestamp": 1_700_000_100},
             "15": {"last_closed_candle_timestamp": 1_699_999_000},
         }
         self.assertEqual(
