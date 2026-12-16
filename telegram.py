@@ -1989,7 +1989,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
     entity = str(payload.get("scenario_id") if domain == "SCANNER" else payload.get("position_id") or "—").strip()[:100]
     direction = str(payload.get("direction") or "—").upper().strip()[:10]
     title = str(payload.get("title") or kind.replace("_", " ")).strip()[:160]
-    if domain == "SCANNER" and kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_MISSED", "SCENARIO_EXPIRED"):
+    if domain == "SCANNER" and kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_MISSED", "SCENARIO_EXPIRED", "SCENARIO_CANCELLED"):
         identity = f"Scenario ID: {entity}" if entity and entity != "None" else "Scenario"
         short_lines = [f"🔎 {symbol} · {direction}"]
         if kind == "ENTRY_APPROACH":
@@ -2006,6 +2006,11 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             short_lines.extend([
                 "Цель TP1 пройдена до подтверждения входа. Поздний вход не рекомендуется.",
                 f"{identity} · Не догоняй цену.",
+            ])
+        elif kind == "SCENARIO_CANCELLED":
+            short_lines.extend([
+                "Сценарий отменён из-за активного противоположного движения 1m. Не открывай новую сделку по старой карточке.",
+                f"{identity} · Если уже открыл вручную, подтверди фактический вход только для мониторинга позиции.",
             ])
         else:
             short_lines.extend([
@@ -2232,9 +2237,8 @@ def send_system_event(event_type: str, payload: dict, *, dedupe_key: Optional[st
                       asynchronous: bool = True) -> dict | Future:
     """Publish service-health/important operational warnings with durable dedupe."""
     kind = str(event_type or "SYSTEM_WARNING").upper().strip()
-    if kind == "MARKET_EARLY_WARNING":
-        return {"sent": False, "status": "SUPPRESSED_LOCAL_ONLY", "event_type": kind}
-    if kind not in {"SYSTEM_WARNING", "SYSTEM_ERROR", "DATA_SOURCE_WARNING", "RECOVERY_NOTICE"}:
+    if kind not in {"SYSTEM_WARNING", "SYSTEM_ERROR", "DATA_SOURCE_WARNING",
+                    "RECOVERY_NOTICE", "MARKET_EARLY_WARNING"}:
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
     if not isinstance(payload, dict):
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
@@ -2244,8 +2248,9 @@ def send_system_event(event_type: str, payload: dict, *, dedupe_key: Optional[st
     except ValueError as exc:
         return {"sent": False, "status": "INVALID_EVENT", "reason": str(exc)}
     message = _format_operational_event("SYSTEM", kind, {**payload, "symbol": payload.get("symbol", entity)})
+    priority = 90 if kind == "SYSTEM_ERROR" else 82 if kind == "MARKET_EARLY_WARNING" else 65
     if asynchronous:
-        return send_message_async(message, dedupe_key=key, priority=90 if kind == "SYSTEM_ERROR" else 65)
+        return send_message_async(message, dedupe_key=key, priority=priority)
     return send_message(message, dedupe_key=key)
 
 def retry_failed_notification(dedupe_key: str) -> dict:

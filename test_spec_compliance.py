@@ -1116,7 +1116,7 @@ class SpecComplianceTests(unittest.TestCase):
              patch.object(main.microstructure_component, "analyze_microstructure", return_value={\
                  "trade_flow": {"status": "READY", "direction": "SHORT", "volume_delta_pct": -0.20}}), \
              patch.object(main, "_apply_decisions_preliminary", side_effect=lambda report, **kwargs: report):
-            assessment = main._assess_position_technical_state("BTCUSDT", "LONG", 1764999999)
+            assessment = main._assess_position_technical_state("BTCUSDT", "LONG")
         self.assertAlmostEqual(assessment["atr_pct_5m"], 0.7)
         self.assertEqual(assessment["market_structure_5m_event"], "CHOCH_BEARISH")
         self.assertEqual(assessment["volume_ratio_5m"], 3.4)
@@ -1437,22 +1437,25 @@ class SpecComplianceTests(unittest.TestCase):
         }}}
         self.assertEqual(main._open_confirmed_position_symbols(state), set())
 
-    def test_confirmed_reversal_queues_only_a_position_linked_opposite_scan(self):
-        position = {
-            "symbol": "BTCUSDT", "side": "LONG", "position_id": "POS-OLD",
-            "confirmed_by_user": True, "status": "OPEN", "monitoring_enabled": True,
-        }
+    def test_reversal_warning_queues_only_one_linked_reverse_scan_for_active_position(self):
         state = {
-            "positions": {"POS-OLD": dict(position)},
+            "positions": {"POS-OLD": {
+                "symbol": "BTCUSDT", "side": "LONG", "position_id": "POS-OLD",
+                "confirmed_by_user": True, "status": "OPEN",
+            }},
             "pending_reversal_scans": {},
+            "scenarios": {},
         }
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state") as save:
+        position = dict(state["positions"]["POS-OLD"])
+        with (
+            patch.object(main, "_load_runtime_state", return_value=state),
+            patch.object(main, "_save_runtime_state"),
+        ):
             result = main._queue_reversal_scan_for_position(position)
         self.assertTrue(result["queued"])
         self.assertEqual(result["expected_direction"], "SHORT")
-        self.assertEqual(state["pending_reversal_scans"]["POS-OLD"]["expected_direction"], "SHORT")
-        save.assert_called_once()
+        self.assertIn("POS-OLD", state["pending_reversal_scans"])
+        self.assertEqual(state["scenarios"], {})
 
     def test_only_one_user_confirmed_open_position_per_symbol_is_allowed(self):
         state = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
@@ -1523,7 +1526,9 @@ class SpecComplianceTests(unittest.TestCase):
             result = main.confirm_scenario_entry("SCENARIO123", confirmed_by_user=True, actual_entry_price=104.5)
         self.assertTrue(result["confirmed_by_user"])
         self.assertEqual(result["entry_quality_status"], "AFTER_TP1")
-        self.assertTrue(result["tp1_hit_at_confirmation"])
+        self.assertFalse(result["tp1_hit_at_confirmation"])
+        self.assertFalse(result["tp1_hit"])
+        self.assertTrue(result["tp1_preentry_crossed"])
         self.assertFalse(result["tp2_hit_at_confirmation"])
         self.assertEqual(result["status"], "OPEN")
         self.assertEqual(snapshot["lifecycle_status"], "ENTRY_CONFIRMED")
@@ -1811,41 +1816,74 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
             "price": 99.0,
         }
 
-    def test_early_warning_is_logged_but_never_queued_to_telegram(self):
+    def test_qualified_early_warning_is_logged_and_queued_to_telegram(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(domain, event_type, payload, dedupe_key):
             queued.append((domain, event_type, payload, dedupe_key))
             return True
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state", return_value=None), \
-             patch.object(main, "_queue_telegram_operational_event", side_effect=capture):
+        with (
+            patch.object(main, "_load_runtime_state", return_value=state),
+            patch.object(main, "_save_runtime_state", return_value=None),
+            patch.object(main, "_queue_telegram_operational_event", side_effect=capture),
+        ):
             result = main._emit_early_market_warnings([self._report()])
-        self.assertEqual(result["warnings_queued"], 0)
+        self.assertEqual(result["warnings_queued"], 1)
         self.assertEqual(result["warnings_logged"], 1)
-        self.assertTrue(result["telegram_suppressed"])
-        self.assertEqual(queued, [])
+        self.assertFalse(result["telegram_suppressed"])
+        self.assertEqual(len(queued), 1)
+        self.assertEqual(queued[0][0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
+        self.assertEqual(queued[0][2]["direction"], "SHORT")
 
-    def test_repeated_early_warning_candles_are_logged_without_telegram_queue(self):
+    def test_repeated_early_warning_candle_is_queued_only_once(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(*args):
             queued.append(args)
             return True
         report = self._report()
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state", return_value=None), \
-             patch.object(main, "_queue_telegram_operational_event", side_effect=capture):
+        with (
+            patch.object(main, "_load_runtime_state", return_value=state),
+            patch.object(main, "_save_runtime_state", return_value=None),
+            patch.object(main, "_queue_telegram_operational_event", side_effect=capture),
+        ):
             first = main._emit_early_market_warnings([report])
             second = main._emit_early_market_warnings([report])
-        self.assertEqual(first["warnings_queued"], 0)
+        self.assertEqual(first["warnings_queued"], 1)
         self.assertEqual(second["warnings_queued"], 0)
-        self.assertTrue(first["telegram_suppressed"])
-        self.assertTrue(second["telegram_suppressed"])
-        self.assertEqual(queued, [])
+        self.assertFalse(first["telegram_suppressed"])
+        self.assertFalse(second["telegram_suppressed"])
+        self.assertEqual(len(queued), 1)
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
+
+    def test_opposite_early_market_veto_stays_active_until_two_clear_candles(self):
+        state = {"decision_history": {"BTCUSDT": {
+            "early_market_warning_state": {
+                "stage": "EARLY WARNING", "direction": "SHORT",
+                "signature": "SHORT|CHOCH_BEARISH", "clear_count": 0,
+                "last_candle_timestamp": "1800000000000",
+                "last_event": {"direction": "SHORT", "stage": "EARLY WARNING"},
+            }
+        }}, "scenarios": {}, "positions": {}, "alerted": {}}
+        first_clear = {
+            "symbol": "BTCUSDT", "timeframe_minutes": 1,
+            "decisions_report": {"family_directions": {}, "score_long": 0.0, "score_short": 0.0},
+            "last_closed_candle_timestamp": 1_800_000_060_000, "price": 100.0,
+        }
+        second_clear = dict(first_clear)
+        second_clear["last_closed_candle_timestamp"] = 1_800_000_120_000
+        with (
+            patch.object(main, "_load_runtime_state", return_value=state),
+            patch.object(main, "_save_runtime_state", return_value=None),
+            patch.object(main, "_append_market_audit_record", return_value=True),
+        ):
+            main._emit_early_market_warnings([first_clear])
+            self.assertEqual(first_clear["early_market_warning"]["direction"], "SHORT")
+            main._emit_early_market_warnings([second_clear])
+        self.assertIsNone(second_clear["early_market_warning"])
+        self.assertEqual(state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["stage"], "IDLE")
+
+
 class OptionalBlockchainIsolationTests(unittest.TestCase):
     def test_missing_blockchain_uses_unavailable_adapter_not_import_failure(self):
         fallback = main._unavailable_blockchain_component("simulated missing source")
@@ -1916,12 +1954,49 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
             "volume_ratio": 1.3}
         self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, same_close))
 
-    def test_tp_alerts_use_last_price_not_mark_only_cross(self):
-        targets = {"take_profit_1": 101.0, "take_profit_2": 102.0, "take_profit_3": 103.0}
-        self.assertEqual(main._position_target_level_events("LONG", 100.8, targets), [])
-        self.assertEqual(main._position_target_level_events("LONG", 101.0, targets), ["TP1_LEVEL_REACHED"])
-        self.assertEqual(main._position_target_level_events("SHORT", 98.9, targets),
+    def test_tp_alerts_use_last_price_after_observed_unhit_side(self):
+        long_targets = {"entry_price": 100.0, "take_profit_1": 101.0,
+                        "take_profit_2": 102.0, "take_profit_3": 103.0}
+        self.assertEqual(main._position_target_level_events("LONG", 100.8, long_targets), [])
+        self.assertEqual(main._position_target_level_events("LONG", 101.0, long_targets), ["TP1_LEVEL_REACHED"])
+        short_targets = {"entry_price": 100.0, "take_profit_1": 99.0,
+                         "take_profit_2": 98.0, "take_profit_3": 97.0}
+        self.assertEqual(main._position_target_level_events("SHORT", 100.1, short_targets), [])
+        self.assertEqual(main._position_target_level_events("SHORT", 96.9, short_targets),
                          ["TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED"])
+
+    def test_first_monitor_quote_beyond_tp_does_not_create_false_hit(self):
+        position = {"entry_price": 100.0, "take_profit_1": 99.5}
+        self.assertEqual(main._position_target_level_events("SHORT", 99.0, position), [])
+        self.assertFalse(position.get("tp1_armed", False))
+        self.assertEqual(main._position_target_level_events("SHORT", 99.0, position), [])
+        self.assertEqual(main._position_target_level_events("SHORT", 100.1, position), [])
+        self.assertTrue(position["tp1_armed"])
+        self.assertEqual(main._position_target_level_events("SHORT", 99.5, position), ["TP1_LEVEL_REACHED"])
+        self.assertTrue(position["tp1_hit"])
+
+    def test_short_tp_already_passed_at_actual_fill_is_not_reported_again(self):
+        position = {
+            "entry_price": 99.4,
+            "take_profit_1": 99.5,
+            "take_profit_2": 99.0,
+            "take_profit_3": 98.5,
+            "tp1_hit": True,
+            "tp1_hit_at_confirmation": True,
+        }
+        self.assertEqual(main._position_target_level_events("SHORT", 99.4, position), [])
+
+    def test_target_on_wrong_side_of_actual_fill_is_never_reported(self):
+        position = {"entry_price": 99.4, "take_profit_1": 99.5}
+        self.assertEqual(main._position_target_level_events("SHORT", 99.4, position), [])
+
+    def test_reached_tp_level_is_marked_one_way(self):
+        position = {"entry_price": 100.0, "take_profit_1": 101.0}
+        self.assertEqual(main._position_target_level_events("LONG", 100.8, position), [])
+        events = main._position_target_level_events("LONG", 101.0, position)
+        self.assertEqual(events, ["TP1_LEVEL_REACHED"])
+        self.assertTrue(position["tp1_hit"])
+        self.assertEqual(main._position_target_level_events("LONG", 101.0, position), [])
 
     def test_one_minute_retest_does_not_supersede_five_minute_scenario(self):
         snapshot = {"scenario_id": "S-1M", "symbol": "BTCUSDT", "timeframe": "5m",

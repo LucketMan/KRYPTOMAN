@@ -1,0 +1,46 @@
+name: Position risk and reversal regression
+
+on:
+  push:
+    branches:
+      - fix/position-risk-reversal
+      - fix/tp-fill-reversal-alerts
+      - fix/tp-fill-reversal-entry-gate
+      - fix/strong-opposite-1m-gate
+      - fix/prevalidation-opposite-1m-v2
+      - fix/codespace-snapshot-repair
+      - fix/tp-post-entry-confirmation
+    paths:
+      - "main.py"
+      - "emergency_risk.py"
+      - "test_*.py"
+      - "telegram.py"
+      - "decisions.py"
+      - "risk.py"
+      - "microstructure.py"
+      - "news.py"
+      - "orderbook.py"
+      - "memory.py"
+      - ".github/workflows/position-risk-regression.yml"
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile core modules
+        run: |
+          python -m py_compile main.py emergency_risk.py telegram.py
+      - name: Run position risk regression tests
+        run: |
+          python -m unittest discover -v -p "test_*.py"
