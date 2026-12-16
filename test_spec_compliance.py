@@ -1854,6 +1854,34 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
         self.assertEqual(len(queued), 1)
 
 
+    def test_opposite_early_market_veto_stays_active_until_two_clear_candles(self):
+        state = {"decision_history": {"BTCUSDT": {
+            "early_market_warning_state": {
+                "stage": "EARLY WARNING", "direction": "SHORT",
+                "signature": "SHORT|CHOCH_BEARISH", "clear_count": 0,
+                "last_candle_timestamp": "1800000000000",
+                "last_event": {"direction": "SHORT", "stage": "EARLY WARNING"},
+            }
+        }}, "scenarios": {}, "positions": {}, "alerted": {}}
+        first_clear = {
+            "symbol": "BTCUSDT", "timeframe_minutes": 1,
+            "decisions_report": {"family_directions": {}, "score_long": 0.0, "score_short": 0.0},
+            "last_closed_candle_timestamp": 1_800_000_060_000, "price": 100.0,
+        }
+        second_clear = dict(first_clear)
+        second_clear["last_closed_candle_timestamp"] = 1_800_000_120_000
+        with (
+            patch.object(main, "_load_runtime_state", return_value=state),
+            patch.object(main, "_save_runtime_state", return_value=None),
+            patch.object(main, "_append_market_audit_record", return_value=True),
+        ):
+            main._emit_early_market_warnings([first_clear])
+            self.assertEqual(first_clear["early_market_warning"]["direction"], "SHORT")
+            main._emit_early_market_warnings([second_clear])
+        self.assertIsNone(second_clear["early_market_warning"])
+        self.assertEqual(state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["stage"], "IDLE")
+
+
 class OptionalBlockchainIsolationTests(unittest.TestCase):
     def test_missing_blockchain_uses_unavailable_adapter_not_import_failure(self):
         fallback = main._unavailable_blockchain_component("simulated missing source")
