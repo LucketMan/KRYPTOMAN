@@ -90,6 +90,22 @@ jobs:
                   digest = hashlib.sha256(dst.read_bytes()).hexdigest()
                   copied.append((rel.as_posix(), digest))
 
+          # Remove only two confirmed stale artifacts from the old bootstrap:
+          # the obsolete workflow targets kryptoman/adaptation, and 1.txt is
+          # the uploaded snapshot text (verified by its unique first-line marker).
+          obsolete_workflow = target / ".github/workflows/apply-adaptation-to-codespaces.yml"
+          if obsolete_workflow.is_file():
+              obsolete_workflow.unlink()
+              print("Removed obsolete apply-adaptation-to-codespaces.yml")
+
+          snapshot_file = target / "1.txt"
+          if snapshot_file.is_file():
+              with snapshot_file.open("r", encoding="utf-8", errors="replace") as handle:
+                  first_line = handle.readline().strip()
+              if first_line == "=== KRYPTOMAN FRESH CODESPACE SNAPSHOT ===":
+                  snapshot_file.unlink()
+                  print("Removed verified stale snapshot file 1.txt")
+
           manifest = [
               "KRYPTOMAN verified source applied to Codespaces",
               f"Branch: fix/position-risk-reversal",
@@ -106,6 +122,13 @@ jobs:
           print(f"Backup created at {backup}")
           print("No files were deleted; secrets, databases, logs and Runner internals were preserved.")
           PY
+
+      - name: Run offline regression tests in Codespaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 -m pytest -q test_*.py
 
       - name: Compile core Python modules without starting the bot
         shell: bash
