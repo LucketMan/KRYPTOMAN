@@ -6521,6 +6521,12 @@ def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings
         str(item) for item in (final_decision_warnings or [])
         if isinstance(item, str) and item.strip()
     ]
+    # Keep DECISIONS' preliminary-only notices in the diagnostic field even
+    # when they are intentionally removed from the final approved warning set.
+    preliminary = unique_messages(preliminary + [
+        item for item in final_decision
+        if any(marker in item.casefold() for marker in _PRELIMINARY_ONLY_WARNING_MARKERS)
+    ])
     final = list(preliminary)
     if (
         direction in ("LONG BIAS", "SHORT BIAS")

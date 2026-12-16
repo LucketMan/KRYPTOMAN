@@ -30,7 +30,9 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "SHORT BIAS", "ALIGNED", "CONFIRMED",
         )
         self.assertIn(preliminary[1], original)
+        self.assertIn(preliminary[0], original)
         self.assertNotIn(preliminary[1], final)
+        self.assertNotIn(preliminary[0], final)
         self.assertFalse(any("EARLY/DEVELOPING" in item for item in final))
         self.assertFalse(any("Preliminary technical signal only" in item for item in final))
         self.assertIn("Объём не подтверждает импульс", final)
