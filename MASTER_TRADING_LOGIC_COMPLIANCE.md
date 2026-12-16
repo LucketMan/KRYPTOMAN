@@ -93,3 +93,11 @@ Confirmation-button startup recovery is diagnostic and fail-safe: already-sent c
 - Added a final approval consistency guard: `signal_approved`, `final_approved`, validation status and scenario approval must all agree before a report can remain approved. Any mismatch is rejected and cannot be queued as a trade signal.
 - The existing 4/5 family consensus, primary timeframe confirmations, two closed 5m observations, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No filter was loosened.
 - Added regression coverage for preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
+
+
+## Two-cycle live-market validation
+
+- Fresh-market validation now performs two full public-Bybit scans in the same process and isolated temporary runtime state.
+- The second scan waits until a new 5m candle has closed. Per-cycle temporal status, observation count and closed-candle timestamp are recorded separately.
+- Telegram delivery, background workers, persistence to the real project state and exchange order execution remain disabled. The test artifact is produced from an isolated worktree of the exact PR commit.
+- A two-cycle run is still not a profitability guarantee and must not be used to force a signal when market conditions fail the existing gates.

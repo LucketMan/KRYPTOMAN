@@ -12,6 +12,7 @@ import json
 import math
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,6 +28,8 @@ def main() -> int:
     import main as app
 
     captured = []
+    active_cycle = [0]
+    cycle_summaries = []
     suppressed_notifications = []
 
     # Isolate all mutable runtime state and audit output from the real project.
@@ -67,7 +70,7 @@ def main() -> int:
         "warnings": ["News source deliberately disabled in dry-run validation."],
     }
     app.get_last_run_report = lambda: {}
-    app._record_scenario = lambda report: captured.append(copy.deepcopy(report)) or "DRY_RUN_CAPTURED"
+    app._record_scenario = lambda report: captured.append({"cycle": active_cycle[0], "report": copy.deepcopy(report)}) or "DRY_RUN_CAPTURED"
 
     tg = app.telegram_component
     def suppress(*args, **kwargs):
@@ -90,7 +93,36 @@ def main() -> int:
     print("RUNTIME_STATE=PERSISTENCE_ISOLATED_TO_TEMP_DIRECTORY")
 
     try:
-        app._run_market_scan_impl()
+        # Keep isolated runtime state between scans. Cycle two starts after a
+        # new 5m candle close so temporal confirmation sees distinct evidence.
+        for cycle in (1, 2):
+            if cycle > 1:
+                now_ts = datetime.now(timezone.utc).timestamp()
+                next_close_ts = (int(now_ts // 300) + 1) * 300 + 5
+                wait_seconds = max(0.0, next_close_ts - now_ts)
+                print(f"WAITING_FOR_NEXT_CLOSED_5M_CANDLE_SECONDS={wait_seconds:.1f}")
+                time.sleep(wait_seconds)
+            active_cycle[0] = cycle
+            before = len(captured)
+            print(f"SCAN_CYCLE_START={cycle} UTC={datetime.now(timezone.utc).isoformat()}")
+            app._run_market_scan_impl()
+            cycle_reports = [item["report"] for item in captured[before:]]
+            if not cycle_reports:
+                raise RuntimeError(f"Cycle {cycle} produced no unified symbol reports")
+            cycle_summaries.append({
+                "cycle": cycle,
+                "reports": len(cycle_reports),
+                "symbols": [item.get("symbol") for item in cycle_reports],
+                "directional": sum(item.get("direction") in ("LONG BIAS", "SHORT BIAS") for item in cycle_reports),
+                "final_approved": sum(item.get("final_approved") is True for item in cycle_reports),
+                "temporal": {
+                    item.get("symbol"): {
+                        "status": (item.get("mtf_consensus") or {}).get("temporal_confirmation"),
+                        "observations": (item.get("mtf_consensus") or {}).get("temporal_observations"),
+                        "closed_5m_timestamp": item.get("last_closed_candle_timestamp"),
+                    } for item in cycle_reports
+                },
+            })
     except Exception as exc:
         print(f"FATAL_SCAN_ERROR={type(exc).__name__}: {exc}")
         return 2
@@ -101,10 +133,12 @@ def main() -> int:
 
     rows = []
     violations = []
-    for report in captured:
+    for captured_item in captured:
+        report = captured_item["report"]
         scenario = report.get("profitability_scenario") if isinstance(report.get("profitability_scenario"), dict) else {}
         side = report.get("direction")
         row = {
+            "cycle": captured_item["cycle"],
             "symbol": report.get("symbol"),
             "direction": side,
             "signal_status": report.get("signal_status"),
@@ -124,6 +158,8 @@ def main() -> int:
             "ticker_timestamp": report.get("ticker_timestamp"),
             "last_closed_candle_timestamp": report.get("last_closed_candle_timestamp"),
             "timeframe_coverage": report.get("timeframe_coverage"),
+            "temporal_confirmation": (report.get("mtf_consensus") or {}).get("temporal_confirmation"),
+            "temporal_observations": (report.get("mtf_consensus") or {}).get("temporal_observations"),
             "signal_reasons": report.get("signal_reasons", []),
             "critic_errors": report.get("critic_errors", []),
         }
@@ -156,14 +192,20 @@ def main() -> int:
             else:
                 violations.append(f"{row['symbol']}: approved scenario has no LONG/SHORT direction")
 
-    symbols = [r["symbol"] for r in rows if r.get("symbol")]
-    if len(symbols) != len(set(symbols)):
-        violations.append("Duplicate unified symbol reports were produced")
+    symbols = sorted({r["symbol"] for r in rows if r.get("symbol")})
+    for cycle_summary in cycle_summaries:
+        cycle_symbols = [x for x in cycle_summary["symbols"] if x]
+        if len(cycle_symbols) != len(set(cycle_symbols)):
+            violations.append(f"Cycle {cycle_summary['cycle']} produced duplicate unified symbol reports")
+    if len(cycle_summaries) != 2:
+        violations.append("Expected exactly two consecutive live scan cycles")
 
     summary = {
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
-        "mode": "PUBLIC_BYBIT_DATA_DRY_RUN",
-        "symbols_analyzed": len(rows),
+        "mode": "PUBLIC_BYBIT_DATA_DRY_RUN_TWO_CYCLES",
+        "scan_cycles": cycle_summaries,
+        "symbols_analyzed": len(symbols),
+        "reports_total": len(rows),
         "symbols": symbols,
         "signal_candidates": sum(r["signal_approved"] for r in rows),
         "final_approved": sum(r["final_approved"] for r in rows),
@@ -186,7 +228,7 @@ def main() -> int:
             print("SAFETY_VIOLATION=" + item)
         return 4
     print("RESULT=PASS_PIPELINE_INVARIANTS")
-    print("NOTE=Market outcomes are a point-in-time snapshot, not evidence of predictive profitability.")
+    print("NOTE=Two-cycle observations test temporal state continuity; market outcomes remain a sample, not proof of predictive profitability.")
     return 0
 
 
