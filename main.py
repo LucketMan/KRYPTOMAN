@@ -6714,6 +6714,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                 "ema20": item.get("ema20"),
                 "ema50": item.get("ema50"),
                 "family_directions": family_map,
+                "participation_diagnostics": decision_frame.get("participation_diagnostics"),
                 "supporting_families": supporting_families,
                 "opposing_families": opposing_families,
                 "score_long": round(long_value, 4),
