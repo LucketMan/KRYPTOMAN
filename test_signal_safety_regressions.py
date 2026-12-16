@@ -167,16 +167,65 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertFalse(result["signal_approved"])
         self.assertTrue(any("SIDEWAYS / NO TRADE" in reason for reason in result["signal_reasons"]))
 
-    def test_one_minute_opposite_move_can_raise_early_warning(self):
+    def test_lone_one_minute_opposite_move_cannot_warn_on_open_position(self):
         assessment = {
             "candle_snapshot_key": "1:60000|5:300000|15:900000",
             "early_reversal_warning": True, "early_reversal_developing": False,
+            "post_entry_confirmation_ready": False,
+            "early_opposite_lower_timeframes": 0,
             "state": "THESIS_INTACT",
             "early_reversal_evidence": ["1m показывает противоположное направление"],
         }
         reversal, events = main._advance_position_reversal_state({}, assessment)
+        self.assertEqual(reversal.get("stage", "IDLE"), "IDLE")
+        self.assertEqual(events, [])
+
+    def test_post_entry_primary_opposition_can_raise_early_position_warning(self):
+        assessment = {
+            "candle_snapshot_key": "1:60000|5:300000|15:900000",
+            "early_reversal_warning": True, "early_reversal_developing": False,
+            "post_entry_confirmation_ready": True,
+            "early_opposite_lower_timeframes": 1,
+            "state": "THESIS_INTACT",
+            "early_reversal_evidence": ["5m показывает противоположное направление"],
+        }
+        reversal, events = main._advance_position_reversal_state({}, assessment)
         self.assertEqual(reversal.get("stage"), "EARLY")
         self.assertEqual(events, ["EARLY_REVERSAL_WARNING"])
+
+    def test_opposite_early_market_warning_blocks_new_signal(self):
+        report = self._quality_report_with_primary_participation("NEUTRAL", "LONG")
+        report["early_market_warning"] = {
+            "direction": "SHORT", "stage": "DEVELOPING REVERSAL",
+        }
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
+                            for reason in result["signal_reasons"]))
+
+    def test_tp_events_require_correct_actual_entry_geometry_and_unhit_flag(self):
+        short_position = {
+            "entry_price": 100.0, "take_profit_1": 99.7,
+            "take_profit_2": 99.5, "take_profit_3": 99.0,
+        }
+        self.assertEqual(main._position_target_level_events("SHORT", 99.9, short_position), [])
+        self.assertEqual(main._position_target_level_events("SHORT", 99.6, short_position),
+                         ["TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED"])
+        self.assertTrue(short_position["tp1_hit"])
+        self.assertTrue(short_position["tp2_hit"])
+        self.assertEqual(main._position_target_level_events("SHORT", 98.9, short_position),
+                         ["TP3_LEVEL_REACHED"])
+        self.assertEqual(main._position_target_level_events("SHORT", 98.8, short_position), [])
+
+        wrong_side = {"entry_price": 100.0, "take_profit_1": 100.2}
+        self.assertEqual(main._position_target_level_events("SHORT", 99.0, wrong_side), [])
+        already_hit = {"entry_price": 100.0, "take_profit_1": 99.7,
+                       "tp1_hit_at_confirmation": True}
+        self.assertEqual(main._position_target_level_events("SHORT", 99.0, already_hit), [])
 
     def test_weak_adx_and_bollinger_compression_are_sideways_even_with_undirected_volume_spike(self):
         report = self._quality_report_with_primary_participation("NEUTRAL", "LONG")
