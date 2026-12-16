@@ -285,3 +285,17 @@ The signal-quality function could return a rejected candidate while leaving its 
 - Actual exchange fill remains distinct from user-confirmed tracking; no exchange execution is enabled.
 
 **Release status: NOT PRODUCTION-CERTIFIED. Keep real-money execution disabled.**
+
+
+## 16 December 2026 — complete live Codespaces workspace audit and Git finalization
+
+- Full audit workflow run [49857326805](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857326805) inspected the live workspace on runner `codespaces-696613`. At audit time, every tracked source file from GitHub was present (MISSING 0); only the audit workflow file differed because it had just been edited to launch the audit. The workspace Git branch was three commits behind and 17 tracked paths reflected newer copied source; this was a Git metadata lag, not missing source.
+- Live compilation passed; `main.py` imported successfully; offline tests passed: **246 passed, 10 skipped, 14 subtests**.
+- The master Markdown/TXT copies were compared: both had 120 lines and matching counts for LONG, SHORT, NO TRADE, TP1-TP3, required timeframe names, Last Price and reversal terms. Their presentation differs only where Markdown formatting is used.
+- The live workspace contained local runtime state, SQLite databases, news archive, logs, runner binaries/diagnostics and the operator's `1.txt` log (about 5.3 MB). These were preserved, not treated as source files or deleted. Generated Python/test caches were safely removed by the audit workflow.
+- Git finalization run [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889) created a pre-finalization backup, moved Codespaces `main` to commit `6a8f478a7b7e0b4152795e9bf9dca71b2a95a042`, and confirmed a clean tracked working tree. The three local files `1.txt`, `CODESPACES_APPLIED_FIX_MANIFEST.txt` and `KRYPTOMAN_CODESPACE_VERIFICATION.txt` remained untracked and were preserved.
+- Read-only live checks passed: Telegram bot identity/private destination; Supabase PostgreSQL connection, required `knowledge_memory` and `market_observations` columns, and read permissions. No database data was changed.
+- The final post-sync compile and regression suite passed again: **246 passed, 10 skipped, 14 subtests**. No bot process was started and no exchange orders were placed.
+- Local Codespaces logs, generated reports and `1.txt` are now ignored by Git to prevent accidental commits. No runtime database, market log or user diagnostic file was deleted.
+
+**Release status remains NOT PRODUCTION-CERTIFIED.** Historical QQQUSDT replay, predictive signal-quality statistics, controlled live Telegram/Bybit incident replay and sustained 24/7 soak remain outstanding. Offline checks and configuration preflights do not prove profitable signals.

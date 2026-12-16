@@ -81,3 +81,12 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Still NOT VERIFIED: historical QQQUSDT replay, historical predictive performance/TP-SL statistics, live Telegram/Bybit incident replay, and sustained 24/7 soak. Offline regression is not production certification.
 
 **Release status: NOT PRODUCTION-CERTIFIED. Real-money execution remains disabled.**
+
+
+## Live Codespaces audit — 16 December 2026
+
+- Audit run [49857326805](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857326805): zero missing tracked files; the sole content difference was the audit workflow just edited to trigger the run. Runtime/runner extras were classified separately and preserved.
+- Codespaces Git finalization [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889): branch `main` synchronized to the then-current GitHub commit; tracked working tree clean; local logs, databases and three local reports preserved.
+- Post-sync compile and tests: **246 passed, 10 skipped, 14 subtests**. Main import: PASS.
+- Telegram live identity and Supabase connectivity/schema/read permissions: PASS (read-only; no DB writes).
+- Historical QQQUSDT replay, historical performance statistics and 24/7 soak remain NOT VERIFIED. Release remains NOT PRODUCTION-CERTIFIED.

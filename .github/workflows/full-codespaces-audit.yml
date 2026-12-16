@@ -42,7 +42,7 @@ jobs:
           import hashlib,sys
           from pathlib import Path
           root=Path(sys.argv[1])
-          skip={".git","_work","externals","actions-runner",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache"}
+          skip={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache"}
           secret_words=("secret","credential","password","token","private","rsa")
           files=[]
           for p in root.rglob("*"):
@@ -75,7 +75,7 @@ jobs:
           import hashlib,sys
           from pathlib import Path
           target,ref=map(Path,sys.argv[1:])
-          excluded={".git","_work","externals","actions-runner",".venv","venv","node_modules","__pycache__",".pytest_cache"}
+          excluded={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache"}
           protected={".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh","run.sh","run-helper.sh","RUNNER_LOG.txt"}
           def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
           expected={};missing=[];different=[];extra=[]

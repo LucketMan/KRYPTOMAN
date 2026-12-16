@@ -69,3 +69,8 @@ Never paste bot tokens, database passwords, service-role keys or full connection
 ## Latest source synchronization
 
 On 16 December 2026, Codespaces apply run [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591) copied 52 tracked files from the merged `main` commit `e7251c1293091da4a773a002512b254c1dc9d59a`, compiled the core modules and passed 244 tests (10 skipped; 14 subtests). A backup was created before the copy. The run did not start or stop the bot. Recheck Telegram and Supabase credentials using the read-only commands above before starting MAIN.
+
+
+## Latest live preflight — 16 December 2026
+
+Codespaces finalization run [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889) confirmed Telegram bot identity and private destination (**PASS**) and Supabase PostgreSQL connectivity, required memory/market-observation columns and read permissions (**PASS**). Checks were read-only: no Telegram message was sent and no database data was changed. The same run synchronized Codespaces `main`, then compiled the source and passed 246 tests (10 skipped; 14 subtests). No KRYPTOMAN process was started. Historical signal replay and a controlled Telegram delivery test remain separate release gates.

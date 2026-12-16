@@ -82,3 +82,11 @@ A passing offline suite does not prove live Telegram, Supabase, historical signa
 - No LLM/Ollama/ChatGPT API in trading decisions.
 - No real credentials, local SQLite databases, runner credentials or runtime logs in Git.
 - Keep the original KRYPTONITE agent and its repository unchanged.
+
+
+## Full Codespaces audit — 16 December 2026
+
+- Live audit [49857326805](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857326805): no missing tracked source files; Python compilation and main import passed; 246 tests passed, 10 skipped, 14 subtests.
+- Git finalization [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889): Codespaces `main` synchronized and tracked working tree clean after backup. Local logs, SQLite databases, runner diagnostics and `1.txt` were preserved.
+- Read-only Telegram identity and Supabase connection/schema/read-permission checks passed. No bot process was started and no exchange orders were placed.
+- Historical QQQUSDT replay, predictive performance, live incident replay and sustained 24/7 stability remain unverified. **Not production-certified.**
