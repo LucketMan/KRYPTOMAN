@@ -3,6 +3,7 @@ name: Position risk and reversal regression
 on:
   push:
     branches:
+      - main
       - fix/position-risk-reversal
       - fix/tp-fill-reversal-alerts
       - fix/tp-fill-reversal-entry-gate
