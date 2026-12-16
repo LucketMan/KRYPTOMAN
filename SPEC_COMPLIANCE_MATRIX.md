@@ -47,3 +47,5 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Промежуточные R-мультипликаторы, расчётный PnL и уровни защиты прибыли не являются достижением торговой цели и не должны отправляться как «цель достигнута».
 - Достижение TP1 означает только то, что публичная рыночная Last Price пересекла уровень; это не подтверждает исполнение ордера или фиксацию прибыли на бирже.
 - Ни один сигнал не может гарантировать достижение TP1: фильтры должны отбирать сценарии с аргументированным потенциалом, а не обещать результат.
+
+| TP1 achievement notification | Only a fresh post-entry Last Price crossing of TP1 emits TP1_HIT; intermediate R milestones are suppressed and cannot be labelled as achieved targets. |
