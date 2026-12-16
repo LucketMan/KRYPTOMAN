@@ -54,3 +54,9 @@ The uploaded runtime snapshot `1 (2).txt` does not contain a matching `TP1_HIT`,
 Regression tests and compilation have **not yet been executed on this branch** at the time of this update. The new CI workflow is configured to run the full offline unittest suite on pushes to this branch. No live-trading performance claim is made. Historical signal-quality/backtest review and 24/7 soak testing remain release gates.
 
 **Release status: NOT PRODUCTION-READY pending CI and live verification.**
+
+
+### Additional fail-closed safeguards — 16 December 2026
+- **TP arming:** a position's first fresh Last Price observation cannot itself trigger TP, even if it is already beyond the target. Each target is armed only after the monitor observes a price on the unhit side; a later fresh quote must cross the target. This prevents a false immediate TP caused by a stale/invalid target or a first quote already beyond it. It deliberately prefers a missed first crossing over a false claim of a TP hit.
+- **Post-entry reversal timing:** the 5m and 15m evidence candles must have opened at or after the actual fill timestamp. A candle that began before the user opened the position is excluded even if it closes after the fill. This avoids treating mostly pre-entry movement as an immediate reversal of a newly opened position.
+- Added regression coverage for first-quote-beyond-TP, target arming/recrossing, and candles that straddle the fill time.
