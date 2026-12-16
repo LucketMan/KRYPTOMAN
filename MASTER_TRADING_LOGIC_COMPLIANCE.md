@@ -1,6 +1,6 @@
 # KRYPTOMAN — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
-**Controlling specification:** 14 December 2026  
+**Controlling specification:** 16 December 2026  
 **Market:** Bybit USDT Perpetual · **Mode:** 24/7  
 **Internal decision output:** LONG / SHORT / NO TRADE. **Telegram trade cards:** LONG / SHORT only; NO TRADE and unqualified candidates remain internal and are never sent.
 
@@ -64,3 +64,18 @@ Python-only deterministic decision logic. Public Bybit market data only. No LLM/
 
 ## 10. Verification
 Verify the full source tree, documentation and tests together. Run compile, offline regression/self-tests, scenario geometry tests, multi-position persistence tests, Telegram callback tests and historical/backtest quality checks. Do not call the system production-ready until live Telegram, Supabase and 24/7 runtime checks pass.
+
+
+## 16 December 2026 — verified implementation update
+
+The controlling Telegram policy now sends only qualified LONG/SHORT trade cards; NO TRADE remains internal. Open-position reversal alerts are delivered only after a fresh post-entry 5m/15m snapshot and full opposite MTF consensus (OPPOSITE_CONFIRMED). EARLY, DEVELOPING, MARKET_UNCLEAR and cancelled states are internal only; the Telegram gateway independently rejects unconfirmed reversal events.
+
+Telegram Entry Zone, Stop Loss and TP1-TP3 now preserve up to 10 decimal places on low-priced contracts. The 1000PEPEUSDT formatting regression verifies the displayed Entry Zone 0.003536–0.003538 and exact price levels.
+
+GitHub Actions:
+- Run [49843993539](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49843993539): 251 tests passed, 10 optional tests skipped.
+- Run [49844882448](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49844882448): 252 tests passed, 10 optional tests skipped.
+
+Codespaces apply run [49845015154](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49845015154) copied all 52 tracked source files from main commit `11ee2d594cd2c91e42616b903d66f38e213b92fa`, compiled the core modules, and passed 242 tests, 10 skipped, 14 subtests. A backup was created before copying. The process inspection found no running KRYPTOMAN bot process or service; no process was stopped or started.
+
+Historical signal replay, live Telegram delivery and sustained 24/7 quality remain unverified. Offline tests do not guarantee TP1 or certify production readiness.
