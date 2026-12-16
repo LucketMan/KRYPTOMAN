@@ -5979,7 +5979,8 @@ def _advance_early_market_warning_state(previous: dict, event: Optional[dict], c
     if not isinstance(event, dict):
         state["clear_count"] = int(state.get("clear_count", 0) or 0) + 1
         if state["clear_count"] >= 2:
-            state.update({"stage": "IDLE", "direction": None, "signature": None, "clear_count": 0})
+            state.update({"stage": "IDLE", "direction": None, "signature": None,
+                          "clear_count": 0, "last_event": None})
         return state, None
     state["clear_count"] = 0
     direction, signature, requested_stage = event.get("direction"), event.get("signature"), event.get("stage")
@@ -5988,7 +5989,7 @@ def _advance_early_market_warning_state(previous: dict, event: Optional[dict], c
     stage_upgrade = requested_stage == "DEVELOPING REVERSAL" and previous_stage != "DEVELOPING REVERSAL"
     notification = dict(event) if changed_episode or stage_upgrade else None
     state.update({"stage": requested_stage, "direction": direction, "signature": signature,
-                  "last_event_timestamp": str(candle_timestamp)})
+                  "last_event_timestamp": str(candle_timestamp), "last_event": copy.deepcopy(event)})
     return state, notification
 
 
@@ -6069,9 +6070,6 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
     warnings_queued = 0
     for symbol, report in one_minute_by_symbol.items():
         event = _build_early_market_warning(report)
-        # Carry this 1m observation into the unified candidate so an opposite
-        # early impulse can veto a conflicting LONG/SHORT before the user opens.
-        report["early_market_warning"] = copy.deepcopy(event) if isinstance(event, dict) else None
         state = _load_runtime_state()
         notify = None
         with RUNTIME_STATE_LOCK:
@@ -6082,6 +6080,13 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
                 history_map[symbol] = history
             previous = history.get("early_market_warning_state", {})
             updated, notify = _advance_early_market_warning_state(previous, event, report.get("last_closed_candle_timestamp"))
+            active_event = event if isinstance(event, dict) else (
+                updated.get("last_event") if updated.get("stage") not in (None, "IDLE", "CANCELLED")
+                and int(updated.get("clear_count", 0) or 0) < 2 else None
+            )
+            if not isinstance(active_event, dict) and updated.get("stage") not in (None, "IDLE", "CANCELLED"):
+                active_event = {"direction": updated.get("direction"), "stage": updated.get("stage")}
+            report["early_market_warning"] = copy.deepcopy(active_event) if isinstance(active_event, dict) else None
             if updated != previous:
                 history["early_market_warning_state"] = updated
                 try:
