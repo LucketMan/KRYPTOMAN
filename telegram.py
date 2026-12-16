@@ -1734,6 +1734,13 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         number = _finite_number(value)
         return f"{number:.3f}{suffix}" if number is not None else "UNAVAILABLE"
 
+    def _price(value):
+        number = _finite_number(value)
+        if number is None:
+            return "UNAVAILABLE"
+        rendered = f"{number:.10f}".rstrip("0").rstrip(".")
+        return rendered if rendered not in {"", "-0"} else "0"
+
     def _short(value, limit=120):
         if value is None:
             return "UNAVAILABLE"
@@ -1795,7 +1802,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
                   "TRANSITIONAL" if adx_value is not None else "UNAVAILABLE")
     entry_low = _finite_number(scenario.get("entry_zone_low"))
     entry_high = _finite_number(scenario.get("entry_zone_high"))
-    entry_zone = (f"{entry_low:g} – {entry_high:g}" if entry_low is not None and entry_high is not None else f"{entry:g}")
+    entry_zone = (f"{_price(entry_low)} – {_price(entry_high)}" if entry_low is not None and entry_high is not None else _price(entry))
     timeframe_order = ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d")
     mtf_text = " | ".join(f"{tf}:{_short((mtf_frames.get(tf) or {}).get('direction'), 18)}" for tf in timeframe_order) if mtf_frames else "UNAVAILABLE"
     # 1m is an entry-timing diagnostic and 1d is broader context. Neither
@@ -1853,7 +1860,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         f"🟣 {symbol} — CONFIRMED SETUP",
         direction,
         f"Entry: {entry_zone}",
-        f"SL: {stop:g} | TP1: {tp1:g} | TP2: {tp2:g} | TP3: {tp3:g}",
+        f"SL: {_price(stop)} | TP1: {_price(tp1)} | TP2: {_price(tp2)} | TP3: {_price(tp3)}",
         f"Technical Families: {confirmed_groups}/5",
         f"Directional Confluence: {confidence:.1f}/10",
         "Confirmation: 5m + 15m + 30m",
