@@ -191,3 +191,11 @@ Run 49874298976 completed with a validation failure in the report checker: it fl
 - Current canonical main is 4696fde34947c1a0f5838ebfab0247840b4f55b4. PR #28 (warning scope), PR #29 (timeframe coverage normalization) and PR #30 (Codespaces apply triggers for runtime-source changes) are merged.
 - Latest main regression 49878242427 passed; fresh three-cycle validation 49878242401 is queued. Earlier run 49874298976 failed its report checker due cross-cycle duplicate counting and inconsistent aggregate candidate totals; zero signals were approved and no Telegram messages or orders were sent.
 - Codespaces apply is still queued for prior commit 7da1d38. The active workspace must be verified against current main before synchronization can be claimed.
+
+
+16 DECEMBER 2026 — LIVE VALIDATION AND CODESPACES DEPLOYMENT BOUNDARY
+
+- Hosted public-Bybit validation run 49878450737 failed before analysis: HTTP 403 was returned on all three scan cycles, producing zero symbols and zero reports. This is a hosted-network access failure, not a trading decision. No fixed-list fallback was used.
+- The earlier Codespaces run 49874298976 produced 30 reports across three cycles but failed its report checker because symbols repeated across separate cycles and aggregate candidate totals did not reconcile. No signals were approved, and no Telegram notification or exchange order was sent.
+- Per-cycle report accounting and numeric timeframe-label normalization are now merged. A new fresh validation from a Bybit-accessible Codespaces environment is still required.
+- PR #34 merged the automatic apply → backup-first Git finalization → full Codespaces audit chain. Current apply run 49880504197 is queued; do not claim workspace synchronization until its apply manifest, finalizer, compile/tests and full audit complete.
