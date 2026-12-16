@@ -5472,6 +5472,8 @@ def evaluate_signal_quality(report: dict) -> dict:
     # The base 4/5 independent-family rule and all timeframe weights remain unchanged.
     alignment = report.get("multi_timeframe_alignment")
     alignment_frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
+    if final_side and not isinstance(alignment_frames, dict):
+        reasons.append("NO TRADE: required 5m/15m impulse diagnostics are missing.")
     if final_side and isinstance(alignment_frames, dict):
         primary_participation = {}
         for primary_tf in ("5m", "15m"):
