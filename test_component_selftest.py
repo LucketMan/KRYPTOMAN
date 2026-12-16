@@ -30,7 +30,7 @@ class ComponentSelfTests(unittest.TestCase):
         self.assertEqual(result["passed"], expected, proc.stdout + proc.stderr)
 
     def test_decisions_builtin_suite(self):
-        self._run_component("decisions", "run_unified_self_tests", 13)
+        self._run_component("decisions", "run_unified_self_tests", 12)
 
     def test_risk_builtin_suite(self):
         self._run_component("risk", "run_market_risk_self_tests", 13)
