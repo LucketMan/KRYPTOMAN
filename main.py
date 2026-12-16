@@ -1311,7 +1311,7 @@ def _position_alert_dedupe_key(position_id: str, event: str, assessment: dict,
     return f"position:{position_id}:{event}"
 
 def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> list[str]:
-    """Deliver staged reversal information; only routine PnL telemetry is suppressed."""
+    """Deliver staged reversals; suppress routine PnL and non-TP profit milestones."""
     stage = str(reversal_stage or "").upper()
     # R-milestones are internal telemetry, not achieved TP targets; never notify them.
     suppressed = {"PNL_UPDATE", "PROFIT_MILESTONE"}
