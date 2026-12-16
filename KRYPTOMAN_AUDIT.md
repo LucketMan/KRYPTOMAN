@@ -208,3 +208,16 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - The Codespaces workflow inspected running KRYPTOMAN processes/services and found none; it did not start or stop the bot. Secrets, local databases, logs and self-hosted Runner internals were preserved.
 - The master Markdown and TXT specifications both contain 113 lines. Their prose requirements are aligned; Markdown table syntax is represented as plain text in the TXT version.
 - **Still not verified:** live Telegram delivery after this revision, replay of the user's XAUUSDT/BARDUSDT incidents, historical/backtest TP1-before-SL statistics, fresh Supabase connectivity on this exact revision, and sustained 24/7 operation. Passing offline tests does not guarantee TP1 or certify production readiness.
+
+
+## 16 December 2026 — final Telegram precision and Codespaces verification
+
+- PR #15 merged as commit `11ee2d594cd2c91e42616b903d66f38e213b92fa`.
+- Telegram signal cards now format Entry Zone, SL and TP1-TP3 with up to 10 decimal places instead of Python's default six significant digits. This prevents low-priced contracts from displaying collapsed or ambiguous levels.
+- Regression `test_telegram_signal_prices_preserve_low_price_precision` verifies 1000PEPEUSDT Entry Zone `0.003536 – 0.003538`, SL and all three TPs.
+- Restored the emergency market-activity risk paragraph in `MASTER_TRADING_SPEC.txt`; MD and TXT now express the same reversal and emergency-risk policy. Both master specifications are dated 16 December 2026.
+- GitHub Actions run [49844882448](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49844882448): **PASS** — compilation and undefined-name checks passed; 252 tests passed, 10 optional tests skipped.
+- Codespaces apply run [49845015154](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49845015154): **PASS** — 52 tracked files copied from the merged main commit, core compilation passed, 242 tests passed, 10 skipped, 14 subtests passed. A pre-sync backup was created.
+- Process inspection found no active KRYPTOMAN Python bot process or system service. No bot process was stopped or started.
+- No tracked project file was deleted: the 52-file tree consists of active runtime modules, tests, migration/schema, docs and workflows. Runner internals, local databases, logs, secrets and unknown workspace files were preserved.
+- Remaining release gates: historical/backtest signal replay, live Telegram delivery verification and sustained 24/7 soak test. Offline tests cannot guarantee TP1 or profitability.
