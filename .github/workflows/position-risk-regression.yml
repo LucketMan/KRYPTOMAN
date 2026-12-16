@@ -22,6 +22,10 @@ on:
       - "orderbook.py"
       - "memory.py"
       - ".github/workflows/position-risk-regression.yml"
+  pull_request:
+    branches:
+      - main
+
   workflow_dispatch:
 
 jobs:
