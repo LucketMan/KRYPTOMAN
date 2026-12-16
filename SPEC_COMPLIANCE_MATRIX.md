@@ -1,4 +1,4 @@
-# KRYPTOMAN — 14 December 2026 master-spec compliance matrix
+# KRYPTOMAN — 16 December 2026 master-spec compliance matrix
 
 Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-text equivalent is [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt).
 
@@ -9,7 +9,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | 1m timing / 1d context only | Implemented; 1m is an internal timing/veto input, never a signal. Opposite 1m events block conflicting entries at quality and final Telegram-enqueue gates, but all 1m early observations are local-audit only and are suppressed both before queueing in main.py and at the Telegram gateway in telegram.py. 1d remains context-only. |
 | TP monitor anti-false-hit arming | Implemented: each target must be armed by a fresh Last Price on its unhit side and crossed on a later quote; a first quote already beyond TP cannot emit a hit. |
 | Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
-| Reversal state snapshot gating | Implemented: EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot; 1m-only updates cannot advance or clear state. |
+| Reversal state snapshot gating | Internal EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot. Only CONFIRMED + full OPPOSITE_CONFIRMED MTF consensus may notify Telegram; EARLY, DEVELOPING, MARKET_UNCLEAR and CANCELLED are suppressed in MAIN and rejected again by the Telegram gateway. |
 | Five independent technical families | Implemented in `decisions.py`; caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; total 10. |
 | Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
 | Strong primary impulse | Both closed 5m and 15m must independently align Trend, Momentum and Participation with the candidate; otherwise NO TRADE. |
@@ -24,15 +24,17 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | TP minimum movement | 0.30% / 0.50% / 1.00%, rechecked after conservative tick rounding. |
 | Costs and TP2 Net R/R | Taker fees, two-sided slippage and funding estimate included; TP2 Net R/R >= 1.50. Funding absence/invalidity blocks a new scenario. |
 | Profit protection | Activates after approx. +2% favorable underlying move; records favorable price and peak net PnL; material giveback plus fresh technical threat required; alert-only. |
-| One open position per symbol | **PASS** — confirmed OPEN position symbols are excluded from the entry scanner; same-symbol LONG and SHORT alerts and second registrations are suppressed until user-confirmed close. Position monitoring and reversal-risk alerts continue. |
+| One open position per symbol | **PASS** — confirmed OPEN position symbols are excluded from the entry scanner; same-symbol LONG and SHORT alerts and second registrations are suppressed until user-confirmed close. Position monitoring continues; Telegram reversal alerts require confirmed opposite MTF consensus after fresh post-entry 5m/15m closes. |
 | Telegram lifecycle | `ОТСЛЕЖИВАТЬ СИГНАЛ` -> manual fill -> `ОТКРЫЛ СДЕЛКУ` -> actual fill price -> position monitoring. |
+| Telegram trade-signal policy | Only qualified LONG/SHORT cards are sent; NO TRADE is internal and the bot stays silent when no setup passes. Position reversal alerts require CONFIRMED + OPPOSITE_CONFIRMED post-entry MTF evidence. Prices on low-priced contracts retain up to 10 decimal places. |
+| Entry-quality warning | A distinct ENTRY_QUALITY_WARNING remains deliverable when the actual user-confirmed fill differs from the planned scenario; reversal-related EXIT_WARNING remains suppressed. |
 | Concise Telegram signal | Shows symbol, side, Entry, SL, TP1-3, family count, directional confluence and 5m/15m/30m confirmation. |
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Legacy Order Book score equivalence remains pending the user's reference implementation. |
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** in Codespaces finalization run `49818857743`: compilation passed; 237 passed, 10 skipped, 14 subtests passed. |
-| Codespaces source apply | **PASS** in finalization run `49818857743`: workspace synchronized to `main` commit `d33ba8aa9d67a594d25338297f40b843225f2f68`; compilation and 237-test suite passed. Telegram and Supabase read-only preflight checks passed. |
+| Offline regression suite | **PASS** — GitHub Actions run `49847102569`: 254 passed, 10 optional tests skipped. Codespaces apply run `49847270591`: 244 passed, 10 skipped, 14 subtests; compilation passed. |
+| Codespaces source apply | **PASS** in run `49847270591`: 52 tracked files copied from `main` commit `e7251c1293091da4a773a002512b254c1dc9d59a`; compile passed; 244 tests passed, 10 skipped, 14 subtests. A pre-sync backup was created. No KRYPTOMAN process was running; the workflow did not start it. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
@@ -49,3 +51,22 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Ни один сигнал не может гарантировать достижение TP1: фильтры должны отбирать сценарии с аргументированным потенциалом, а не обещать результат.
 
 | TP1 achievement notification | Only a fresh post-entry Last Price crossing of TP1 emits TP1_HIT; intermediate R milestones are suppressed and cannot be labelled as achieved targets. |
+
+
+## Latest deployment — 16 December 2026
+
+- Main merge: `08815a0c6865e6c78ad5600514b91ad047abbc76` (PR #14).
+- GitHub regression: run `49844252739`, 251 passed / 10 optional skipped.
+- Codespaces apply: run `49844252551`, 52 files copied, compile passed, 241 passed / 10 skipped / 14 subtests.
+- Confirmed-only position reversal alerts are enforced in both MAIN and Telegram gateway.
+- Historical signal quality, live Telegram/Bybit replay, current Supabase connection and 24/7 soak remain unverified. KRYPTOMAN is not production-certified.
+
+
+## Current release verification — 16 December 2026
+
+- Telegram trade cards: qualified LONG/SHORT only; NO TRADE is internal.
+- Position reversal Telegram warning: CONFIRMED + OPPOSITE_CONFIRMED only, with new post-entry 5m/15m confirmation; early/developing/unclear/cancelled states are suppressed in MAIN and the Telegram gateway.
+- Telegram low-priced contract prices: up to 10 decimal places; regression covers 1000PEPEUSDT Entry Zone and SL/TP formatting.
+- Latest GitHub Actions: 254 passed, 10 optional skipped.
+- Latest Codespaces apply: 52 files copied, compilation passed, 244 passed, 10 skipped, 14 subtests.
+- Still unverified: historical/backtest signal quality, live Telegram delivery and sustained 24/7 operation. The agent is not production-certified.

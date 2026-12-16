@@ -164,6 +164,30 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertIsNone(error)
         self.assertIn("Net R/R (TP2): 1.572", message)
 
+    def test_telegram_signal_prices_preserve_low_price_precision(self):
+        report = {
+            "signal_approved": True, "final_approved": True,
+            "signal_status": "CANDIDATE", "critic_available": True,
+            "financial_scenario_valid": True, "final_status": "APPROVED",
+            "scenario_id": "LOW-PRICE-REGRESSION", "symbol": "1000PEPEUSDT",
+            "direction": "LONG", "timeframe": "5m", "price": 0.003537,
+            "profitability_scenario": {
+                "scenario_created": True, "approved": True, "signal_approved": True,
+                "scenario_status": "APPROVED", "entry_price": 0.003537,
+                "entry_zone_low": 0.003536, "entry_zone_high": 0.003538,
+                "stop_loss": 0.003500, "take_profit_1": 0.003600,
+                "take_profit_2": 0.003700, "take_profit_3": 0.003800,
+                "net_reward_to_risk_tp1": 1.1,
+                "net_reward_to_risk_tp2": 1.6,
+                "net_reward_to_risk_tp3": 2.0,
+                "reward_to_risk": 1.6,
+            },
+        }
+        message, _key, error = telegram._build_signal_message(report)
+        self.assertIsNone(error)
+        self.assertIn("Entry: 0.003536 – 0.003538", message)
+        self.assertIn("SL: 0.0035 | TP1: 0.0036 | TP2: 0.0037 | TP3: 0.0038", message)
+
     def test_both_primary_frames_in_confirmed_range_are_no_trade(self):
         report = {
             "core_technical_contract_passed": True, "core_validation_passed": True,
@@ -355,19 +379,26 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(timely["warning"])
         self.assertGreaterEqual(timely["current_net_pnl_pct"], 1.0)
 
-    def test_position_monitor_delivers_early_developing_and_cancelled_reversal_events(self):
+    def test_position_monitor_sends_reversal_only_after_full_mtf_confirmation(self):
         from main import _filter_position_telegram_events
         events = ["EARLY_REVERSAL_WARNING", "REVERSAL_WARNING", "EXIT_WARNING",
                   "PNL_UPDATE", "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"]
+        expected_non_reversal = ["TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"]
+        self.assertEqual(
+            _filter_position_telegram_events(events, "EARLY"),
+            expected_non_reversal,
+        )
         self.assertEqual(
             _filter_position_telegram_events(events, "DEVELOPING"),
-            ["EARLY_REVERSAL_WARNING", "REVERSAL_WARNING", "EXIT_WARNING",
-             "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
+            expected_non_reversal,
+        )
+        self.assertEqual(
+            _filter_position_telegram_events(events, "CANCELLED"),
+            expected_non_reversal,
         )
         self.assertEqual(
             _filter_position_telegram_events(events, "CONFIRMED"),
-            ["EARLY_REVERSAL_WARNING", "REVERSAL_WARNING", "EXIT_WARNING",
-             "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
+            ["REVERSAL_WARNING", "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
         )
 
     def test_strong_one_minute_momentum_turn_is_detected_without_structure_event(self):

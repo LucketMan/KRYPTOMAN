@@ -1,8 +1,8 @@
 # KRYPTOMAN AI
 
-KRYPTOMAN is a deterministic Python analytical agent for Bybit USDT linear perpetual markets. Its controlling trading policy is the 14 December 2026 master specification: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md) (plain-text copy: [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt)).
+KRYPTOMAN is a deterministic Python analytical agent for Bybit USDT linear perpetual markets. Its controlling trading policy is the 16 December 2026 master specification: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md) (plain-text copy: [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt)).
 
-It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms one unified LONG/SHORT/NO TRADE scenario per symbol, and monitors only positions explicitly confirmed by the user.
+It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms one unified LONG/SHORT/NO TRADE scenario per symbol, and monitors only positions explicitly confirmed by the user. NO TRADE is internal only: Telegram receives qualified LONG/SHORT cards and remains silent when no setup passes every gate.
 
 ## Controlling trading rules
 
@@ -11,9 +11,9 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 - Five independent technical families, capped at TREND 2.5, MOMENTUM 2.0, VOLATILITY/LOCATION 2.0, STRUCTURE 2.5 and PARTICIPATION 1.0.
 - Require 4/5 same-side families, each supported by at least two intraday frames; 5m/15m/30m agreement; Trend + Momentum + Participation agreement independently on BOTH closed 5m and 15m; support from at least two senior frames among 1h/2h/4h including 1h or 4h; and two distinct contiguous completed 5m closes. Senior majority opposition blocks the candidate.
 - Opposing CHoCH on 30m/1h/2h/4h individually vetoes; opposing CHoCH on both 5m and 15m also vetoes. Missing/stale required data means NO TRADE.
-- Entry, SL and all three TPs must be structurally justified. Minimum price travel: TP1 0.30%, TP2 0.50%, TP3 1.00%. Include fees, slippage and funding; TP2 Net R/R >=1.50 after costs and tick rounding. No synthetic targets.
+- Entry, SL and all three TPs must be structurally justified. Minimum price travel: TP1 0.30%, TP2 0.50%, TP3 1.00%. Include fees, slippage and funding; TP2 Net R/R >=1.50 after costs and tick rounding. No synthetic targets. Telegram price formatting preserves up to 10 decimal places for low-priced contracts.
 - Profit protection evaluates after roughly +2% favorable price movement and warns only on material net giveback plus a fresh technical threat. It never closes positions or changes SL automatically.
-- Only one user-confirmed OPEN position per symbol is allowed. Once confirmed, that symbol is excluded from all new LONG/SHORT entry signals until the position is confirmed closed; its existing position monitor and risk/reversal alerts continue.
+- Only one user-confirmed OPEN position per symbol is allowed. Once confirmed, that symbol is excluded from all new LONG/SHORT entry signals until the position is confirmed closed. Position reversal alerts reach Telegram only after full opposite MTF consensus (OPPOSITE_CONFIRMED) on fresh post-entry 5m/15m closes; EARLY, DEVELOPING, MARKET_UNCLEAR and cancelled states remain internal.
 - TP alerts are fail-closed: each target must first be armed by a fresh Last Price on the unhit side, then crossed on a later quote. A first quote already beyond TP is baseline only and cannot trigger an immediate TP alert.
 - Position reversal requires completed 5m/15m candles that started after the actual fill. Reversal state advances/clears only on a new 5m/15m snapshot; 1m-only updates cannot advance it.
 - A position TP_HIT notification requires an observed fresh Last Price on the unhit side of the valid target, followed by a later crossing. A first quote already beyond the target cannot trigger an immediate TP alert.
@@ -55,11 +55,11 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 ## Verification status — 16 December 2026
 
-- Canonical source branch: `main`. The current repository tree contains 58 tracked paths (including directories); the latest full Codespaces audit is [49828353119](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49828353119).
-- Latest verified Codespaces apply: [49827889155](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49827889155) — source synchronization completed, Python compilation passed, and 239 tests passed, 10 optional tests skipped, 14 subtests passed.
-- Full Codespaces audit [49828353119](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49828353119): 0 missing reference files; one content difference was the audit workflow itself, updated immediately before this audit. Compilation passed, MAIN import passed, and 239 tests passed / 10 skipped / 14 subtests. The master Markdown and TXT specifications both contain 111 lines.
+- Canonical source branch: `main`; latest verified merge is `08815a0c6865e6c78ad5600514b91ad047abbc76` (PR #14).
+- Latest GitHub regression: [49847102569](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847102569) — compilation and undefined-name checks passed; 254 tests passed, 10 optional tests skipped.
+- Latest Codespaces apply: [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591) — all 52 tracked project files copied from `main` commit `e7251c1293091da4a773a002512b254c1dc9d59a`, compilation passed, 244 tests passed, 10 skipped, 14 subtests passed. A pre-sync backup was created. No running KRYPTOMAN process was found or started.
 - The audit inventoried 657 non-secret, non-excluded workspace files. The 601 files not in the tracked source tree are predominantly GitHub Actions Runner binaries/diagnostics, local SQLite databases, append-only logs, runtime state, user-requested `один.txt`, and generated verification manifests. They were preserved: these are not safe to delete as project garbage. Duplicate-content findings were primarily Runner files, repeated logs, and active lock files.
-- The Codespaces Git checkout reported `main...origin/main [behind 3]` during the audit. This is a Git history position, distinct from file-content equality; the one reported content difference was the audit workflow just changed in this repository. A follow-up safe apply is required to synchronize that final workflow edit. No hard reset or destructive Git operation was performed.
+- Codespaces synchronization is performed by the self-hosted safe-apply workflow: it creates a backup, copies tracked project source, preserves secrets/runtime data/runner internals, compiles modules and runs offline tests. The latest apply run must match the current `main` commit before the bot is started.
 - 1m early-market observations remain local audit data only; they are not sent as standalone Telegram alerts. Intermediate profit milestones are suppressed; TP1 achievement requires a fresh post-entry Last Price crossing of the TP1 level.
 - Historical/backtest signal quality, live Telegram/Bybit event replay, confirmed TP1 crossing against the exchange chart, and sustained 24/7 stability remain unverified. Offline tests do not guarantee profitable signals or production readiness.
 

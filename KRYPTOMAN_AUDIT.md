@@ -186,3 +186,57 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - 601 untracked/extra workspace files were identified. They are predominantly Runner binaries and diagnostics, local databases, logs, lock/runtime state, `один.txt` and generated manifests. They were preserved because the audit cannot safely classify them as disposable. Duplicate content mostly belongs to Runner support files, logs and lock files.
 - Added `_diag/` to `.gitignore` so Runner diagnostics are not accidentally committed. A follow-up apply is required after the README, ignore rule and apply-workflow trigger updates to make the repository and workspace content match again.
 - No live bot process was started or stopped; no database, user log, secret or Runner component was deleted.
+
+
+## 16 December 2026 — suppress premature open-position reversal alerts
+
+- Operator requirement: Telegram must not announce EARLY or DEVELOPING reversal stages, and must not suggest closing a position when the market is merely unclear or one timeframe/indicator turns against the trade.
+- Root cause found in the active code: `_filter_position_telegram_events()` allowed `REVERSAL_WARNING` at the DEVELOPING stage and passed `EXIT_WARNING` even when the market state was `MARKET_UNCLEAR`. The monitor also converted a thesis transition to MARKET_UNCLEAR into an EXIT_WARNING event.
+- Corrected MAIN: only the position reversal state machine's `CONFIRMED` transition can pass `REVERSAL_WARNING`; EARLY, DEVELOPING and CANCELLED are internal only. Removed the MARKET_UNCLEAR-to-exit-notification path.
+- Added a second fail-closed gate in `telegram.py`: EARLY_REVERSAL_WARNING and EXIT_WARNING are rejected; REVERSAL_WARNING requires `reversal_stage=CONFIRMED`, `technical_assessment.state=OPPOSITE_CONFIRMED`, and fresh post-entry 5m/15m confirmation.
+- Updated `test_signal_safety_regressions.py`, `test_telegram_event_regression.py`, the controlling MD/TXT specifications, compliance document and compliance matrix.
+- GitHub Actions run [49843567085](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49843567085): **PASS** — compilation and undefined-name checks passed; 251 tests passed, 10 optional tests skipped.
+- This verifies offline logic only. Historical signal replay, live Telegram delivery and active Codespace synchronization/restart remain unverified. No signal can be guaranteed to reach TP1; production readiness remains unverified.
+
+
+## 16 December 2026 — final confirmed-reversal hardening and Codespaces apply
+
+- PR #14, **KRYPTOMAN: precision, strict signals and confirmed-only reversal alerts**, was merged into `main` at merge commit `08815a0c6865e6c78ad5600514b91ad047abbc76`.
+- The final reversal policy is enforced twice: MAIN sends only `REVERSAL_WARNING` when the staged state is `CONFIRMED`; the Telegram gateway independently requires `reversal_stage=CONFIRMED`, `technical_assessment.state=OPPOSITE_CONFIRMED` and `post_entry_confirmation_ready=true`. EARLY, DEVELOPING, MARKET_UNCLEAR and cancelled states are not exit notifications. The MARKET_UNCLEAR-to-exit path was removed.
+- GitHub Actions regression run [49844252739](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49844252739): **PASS** — core compilation, undefined-name checks and **251 tests passed, 10 optional blockchain tests skipped**.
+- Codespaces apply run [49844252551](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49844252551): **PASS** — copied 52 tracked project files from merge commit `08815a0c6865e6c78ad5600514b91ad047abbc76` into `/workspaces/KRYPTOMAN`, compiled core modules and passed **241 tests, 10 skipped, 14 subtests**. A backup was created at `/workspaces/KRYPTOMAN_BACKUP_before_sync_49844252551`.
+- The Codespaces workflow inspected running KRYPTOMAN processes/services and found none; it did not start or stop the bot. Secrets, local databases, logs and self-hosted Runner internals were preserved.
+- The master Markdown and TXT specifications both contain 113 lines. Their prose requirements are aligned; Markdown table syntax is represented as plain text in the TXT version.
+- **Still not verified:** live Telegram delivery after this revision, replay of the user's XAUUSDT/BARDUSDT incidents, historical/backtest TP1-before-SL statistics, fresh Supabase connectivity on this exact revision, and sustained 24/7 operation. Passing offline tests does not guarantee TP1 or certify production readiness.
+
+
+## 16 December 2026 — final Telegram precision and Codespaces verification
+
+- PR #15 merged as commit `11ee2d594cd2c91e42616b903d66f38e213b92fa`.
+- Telegram signal cards now format Entry Zone, SL and TP1-TP3 with up to 10 decimal places instead of Python's default six significant digits. This prevents low-priced contracts from displaying collapsed or ambiguous levels.
+- Regression `test_telegram_signal_prices_preserve_low_price_precision` verifies 1000PEPEUSDT Entry Zone `0.003536 – 0.003538`, SL and all three TPs.
+- Restored the emergency market-activity risk paragraph in `MASTER_TRADING_SPEC.txt`; MD and TXT now express the same reversal and emergency-risk policy. Both master specifications are dated 16 December 2026.
+- GitHub Actions run [49844882448](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49844882448): **PASS** — compilation and undefined-name checks passed; 252 tests passed, 10 optional tests skipped.
+- Codespaces apply run [49845015154](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49845015154): **PASS** — 52 tracked files copied from the merged main commit, core compilation passed, 242 tests passed, 10 skipped, 14 subtests passed. A pre-sync backup was created.
+- Process inspection found no active KRYPTOMAN Python bot process or system service. No bot process was stopped or started.
+- No tracked project file was deleted: the 52-file tree consists of active runtime modules, tests, migration/schema, docs and workflows. Runner internals, local databases, logs, secrets and unknown workspace files were preserved.
+- Remaining release gates: historical/backtest signal replay, live Telegram delivery verification and sustained 24/7 soak test. Offline tests cannot guarantee TP1 or profitability.
+
+
+## 16 December 2026 — preserve post-fill entry-quality warning
+
+- A final gateway review found that suppressing all `EXIT_WARNING` events also suppressed a separate, valid warning emitted when the user's actual fill differs from the planned entry/SL/TP geometry.
+- MAIN now emits this case as `ENTRY_QUALITY_WARNING`, not as a reversal-related `EXIT_WARNING`.
+- Telegram has a dedicated event priority/title for `ENTRY_QUALITY_WARNING`; the fail-closed reversal gate continues to reject `EARLY_REVERSAL_WARNING` and `EXIT_WARNING`, and accepts `REVERSAL_WARNING` only with CONFIRMED + OPPOSITE_CONFIRMED post-entry MTF evidence.
+- Added a gateway regression ensuring entry-quality warnings remain deliverable.
+
+
+## 16 December 2026 — final PR #17 verification and Codespaces sync
+
+- PR #17 merged as `e7251c1293091da4a773a002512b254c1dc9d59a`.
+- GitHub Actions run [49847102569](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847102569): **PASS** — compile and undefined-name checks passed; 254 tests passed, 10 optional tests skipped.
+- Codespaces apply run [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591): **PASS** — 52 tracked files copied from the exact merged `main` commit; core modules compiled; 244 passed, 10 skipped, 14 subtests passed. Backup created at `/workspaces/KRYPTOMAN_BACKUP_before_sync_49847270591`.
+- The bot process/service inspection returned no running KRYPTOMAN process or service. The workflow did not start or stop a bot.
+- The confirmation-button recovery diagnostic now distinguishes already-attached keyboards, legacy sent cards without markup, and cards not marked SENT. It never sends a detached legacy keyboard.
+- No tracked project files were deleted. The workspace's runner internals, databases, logs, secrets and unknown files remain preserved.
+- Remaining unverified: historical signal replay/backtest quality, live Telegram event delivery and sustained 24/7 operation. Offline tests do not guarantee TP1 or profitability.

@@ -35,7 +35,7 @@ The signal workflow is two-step:
 
 A signal, price touch or entry-condition alert is not proof of an open position. Only one user-confirmed OPEN position per symbol is allowed. After actual fill confirmation, the symbol is excluded from new LONG/SHORT entry signals until the position is confirmed closed. Position-risk alerts continue; stopping monitoring does not close the exchange position and does not unlock new entry signals.
 
-The earlier Codespaces apply run `49541564460` passed for a previous source revision; it does not verify the latest post-entry TP fix. The uploaded workspace manifest reports commit `011f3a20`, older than latest merge `f3d0f317`. Synchronize and rerun the safe Telegram configuration check before starting MAIN. Telegram identity and configured private destination were previously verified for @KRYPTOMAN_AI_bot; recheck after changing credentials.
+Latest Codespaces apply run [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591) copied 52 tracked files from `main` commit `e7251c1293091da4a773a002512b254c1dc9d59a`, compiled core modules and passed 244 tests (10 skipped; 14 subtests). A backup was created before copying. No KRYPTOMAN process was running or started by the workflow. Before starting MAIN, perform the read-only Telegram configuration check below and a controlled delivery test. Telegram identity and private destination were verified in an earlier revision; recheck after any credential change.
 
 ## Supabase — dedicated KRYPTOMAN project
 
@@ -49,7 +49,7 @@ The earlier Codespaces apply run `49541564460` passed for a previous source revi
 6. Run `python tools/check_supabase.py`. The checker is read-only and verifies connectivity and required columns.
 7. If the checker reports missing tables or columns, open the dedicated KRYPTOMAN project's **SQL Editor**, run `supabase/migrations/0001_kryptoman_memory.sql`, then rerun the checker.
 
-### Current verification — 15 December 2026
+### Previous Supabase verification — 15 December 2026
 
 After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was updated in GitHub Actions Secrets, latest check run [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) passed:
 - PostgreSQL connection established.
@@ -57,10 +57,15 @@ After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was update
 - Read permissions verified.
 - No database data was changed.
 
-This run checked source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`, not the latest TP-fix merge. A repeat check against the latest branch revision is required and must be recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md).
+This run checked source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`, not the current main revision. A fresh read-only check against the current revision remains required and must be recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md).
 
 MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queued records are retried when the database becomes reachable.
 
 ## Secret handling
 
 Never paste bot tokens, database passwords, service-role keys or full connection strings into chat or Git. Do not reuse the old agent's generic `SUPABASE_DB_URL`. Keep `.env`, local SQLite files and runtime logs out of Git.
+
+
+## Latest source synchronization
+
+On 16 December 2026, Codespaces apply run [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591) copied 52 tracked files from the merged `main` commit `e7251c1293091da4a773a002512b254c1dc9d59a`, compiled the core modules and passed 244 tests (10 skipped; 14 subtests). A backup was created before the copy. The run did not start or stop the bot. Recheck Telegram and Supabase credentials using the read-only commands above before starting MAIN.

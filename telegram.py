@@ -1734,6 +1734,13 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         number = _finite_number(value)
         return f"{number:.3f}{suffix}" if number is not None else "UNAVAILABLE"
 
+    def _price(value):
+        number = _finite_number(value)
+        if number is None:
+            return "UNAVAILABLE"
+        rendered = f"{number:.10f}".rstrip("0").rstrip(".")
+        return rendered if rendered not in {"", "-0"} else "0"
+
     def _short(value, limit=120):
         if value is None:
             return "UNAVAILABLE"
@@ -1795,7 +1802,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
                   "TRANSITIONAL" if adx_value is not None else "UNAVAILABLE")
     entry_low = _finite_number(scenario.get("entry_zone_low"))
     entry_high = _finite_number(scenario.get("entry_zone_high"))
-    entry_zone = (f"{entry_low:g} – {entry_high:g}" if entry_low is not None and entry_high is not None else f"{entry:g}")
+    entry_zone = (f"{_price(entry_low)} – {_price(entry_high)}" if entry_low is not None and entry_high is not None else _price(entry))
     timeframe_order = ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d")
     mtf_text = " | ".join(f"{tf}:{_short((mtf_frames.get(tf) or {}).get('direction'), 18)}" for tf in timeframe_order) if mtf_frames else "UNAVAILABLE"
     # 1m is an entry-timing diagnostic and 1d is broader context. Neither
@@ -1853,7 +1860,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         f"🟣 {symbol} — CONFIRMED SETUP",
         direction,
         f"Entry: {entry_zone}",
-        f"SL: {stop:g} | TP1: {tp1:g} | TP2: {tp2:g} | TP3: {tp3:g}",
+        f"SL: {_price(stop)} | TP1: {_price(tp1)} | TP2: {_price(tp2)} | TP3: {_price(tp3)}",
         f"Technical Families: {confirmed_groups}/5",
         f"Directional Confluence: {confidence:.1f}/10",
         "Confirmation: 5m + 15m + 30m",
@@ -1966,6 +1973,7 @@ _POSITION_EVENT_PRIORITY = {
     "POSITION_OPENED": 85, "MONITORING_ACTIVE": 86, "POSITION_UPDATE": 45, "TP1_HIT": 75,
     "TP2_HIT": 85, "TP3_HIT": 95, "SL_WARNING": 100, "SL_HIT": 100,
     "EARLY_REVERSAL_WARNING": 93, "REVERSAL_WARNING": 98, "EXIT_WARNING": 95,
+    "ENTRY_QUALITY_WARNING": 96,
     "PROFIT_MILESTONE": 88, "PROFIT_GIVEBACK_WARNING": 96, "MONITORING_UNAVAILABLE": 85,
     "EMERGENCY_RISK_WARNING": 100, "POSITION_CLOSED": 100,
 }
@@ -2050,8 +2058,9 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             "SL_HIT": "🔴 ЦЕНА ДОСТИГЛА УРОВНЯ STOP LOSS",
             "EMERGENCY_RISK_WARNING": "🚨 ЭКСТРЕННОЕ ПРЕДУПРЕЖДЕНИЕ РИСКА",
             "EARLY_REVERSAL_WARNING": "⚠️ РАННИЕ ПРИЗНАКИ РАЗВОРОТА",
-            "REVERSAL_WARNING": "🔴 РАЗВОРОТ УСИЛИВАЕТСЯ / ПОДТВЕРЖДЁН",
+            "REVERSAL_WARNING": "🔴 ПОДТВЕРЖДЁННЫЙ РАЗВОРОТ ПРОТИВ ПОЗИЦИИ",
             "EXIT_WARNING": "⚠️ РЕКОМЕНДАЦИЯ ПЕРЕОЦЕНКИ ВЫХОДА",
+            "ENTRY_QUALITY_WARNING": "⚠️ ФАКТИЧЕСКИЙ ВХОД ОТЛИЧАЕТСЯ ОТ СЦЕНАРИЯ",
             "PROFIT_MILESTONE": "ℹ️ ПРОМЕЖУТОЧНЫЙ УРОВЕНЬ PNL — ЭТО НЕ TP1",
             "PROFIT_GIVEBACK_WARNING": "🟠 ОТДАЧА НАКОПЛЕННОЙ ПРИБЫЛИ",
             "MONITORING_UNAVAILABLE": "⚠️ МОНИТОРИНГ ВРЕМЕННО НЕДОСТУПЕН",
@@ -2206,6 +2215,19 @@ def send_position_event(event_type: str, payload: dict, *, dedupe_key: Optional[
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
     if payload.get("user_confirmed_open") is not True and payload.get("position_confirmed") is not True:
         return {"sent": False, "status": "POSITION_NOT_CONFIRMED", "reason": "Position events require explicit user_confirmed_open=True or position_confirmed=True"}
+    # Defense in depth: no early/developing/unclear/cancelled reversal notice
+    # may reach Telegram. Require MAIN's full post-entry MTF confirmation.
+    if kind in {"EARLY_REVERSAL_WARNING", "EXIT_WARNING"}:
+        return {"sent": False, "status": "SUPPRESSED_UNCONFIRMED_POSITION_REVERSAL",
+                "event_type": kind}
+    if kind == "REVERSAL_WARNING":
+        assessment = payload.get("technical_assessment")
+        if (str(payload.get("reversal_stage") or "").upper() != "CONFIRMED"
+                or not isinstance(assessment, dict)
+                or assessment.get("state") != "OPPOSITE_CONFIRMED"
+                or assessment.get("post_entry_confirmation_ready") is not True):
+            return {"sent": False, "status": "SUPPRESSED_UNCONFIRMED_POSITION_REVERSAL",
+                    "event_type": kind}
     position_id = str(payload.get("position_id") or "").strip()
     symbol = str(payload.get("symbol") or "").strip().upper()
     if not position_id or not re.fullmatch(r"[A-Z0-9]{2,25}USDT", symbol):
