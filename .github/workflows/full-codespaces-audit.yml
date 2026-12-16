@@ -28,6 +28,7 @@ jobs:
           set -euo pipefail
           TARGET="/workspaces/KRYPTOMAN"
           echo "=== FULL LIVE CODESPACES AUDIT ==="
+          echo "Audit trigger commit: $(git -C \"$GITHUB_WORKSPACE/audit-reference\" rev-parse HEAD)"
           echo "UTC: $(date -u +%FT%TZ)"
           echo "Reference commit: $(git -C "$GITHUB_WORKSPACE/audit-reference" rev-parse HEAD)"
           echo "Reference branch: main"
