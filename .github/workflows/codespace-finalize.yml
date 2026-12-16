@@ -1,23 +1,6 @@
 name: Finalize KRYPTOMAN Codespaces Git sync
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/codespace-finalize.yml"
-      - ".gitignore"
-      - "main.py"
-      - "telegram.py"
-      - "test_signal_safety_regressions.py"
-      - "test_telegram_event_regression.py"
-      - "test_spec_compliance.py"
-      - "README.md"
-      - "KRYPTOMAN_AUDIT.md"
-      - "MASTER_TRADING_SPEC.md"
-      - "MASTER_TRADING_SPEC.txt"
-      - "MASTER_TRADING_LOGIC_COMPLIANCE.md"
-      - "SPEC_COMPLIANCE_MATRIX.md"
   workflow_dispatch:
 
 permissions:
