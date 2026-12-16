@@ -9,7 +9,7 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 - Dynamic universe: up to 10 Bybit USDT perpetuals ranked by turnover, spread, executable depth, open-interest notional, activity and intraday suitability; no fixed-list fallback.
 - Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. 1m is timing-only; strong opposite events (2+ families plus structural/participation/volatility evidence, or 3+ families plus candle/RSI/MACD confluence) block conflicting fresh entries and are rechecked before Telegram enqueue. 1d is context-only.
 - Five independent technical families, capped at TREND 2.5, MOMENTUM 2.0, VOLATILITY/LOCATION 2.0, STRUCTURE 2.5 and PARTICIPATION 1.0.
-- Require 4/5 same-side families, each supported by at least two intraday frames; 5m/15m/30m agreement; 1h or 4h support; and two distinct contiguous completed 5m closes.
+- Require 4/5 same-side families, each supported by at least two intraday frames; 5m/15m/30m agreement; Trend + Momentum + Participation agreement independently on BOTH closed 5m and 15m; support from at least two senior frames among 1h/2h/4h including 1h or 4h; and two distinct contiguous completed 5m closes. Senior majority opposition blocks the candidate.
 - Opposing CHoCH on 30m/1h/2h/4h individually vetoes; opposing CHoCH on both 5m and 15m also vetoes. Missing/stale required data means NO TRADE.
 - Entry, SL and all three TPs must be structurally justified. Minimum price travel: TP1 0.30%, TP2 0.50%, TP3 1.00%. Include fees, slippage and funding; TP2 Net R/R >=1.50 after costs and tick rounding. No synthetic targets.
 - Profit protection evaluates after roughly +2% favorable price movement and warns only on material net giveback plus a fresh technical threat. It never closes positions or changes SL automatically.
@@ -59,7 +59,7 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 - Codespaces finalization run [49818857743](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49818857743): **PASS** — Codespace synchronized to `main` commit `d33ba8aa9d67a594d25338297f40b843225f2f68`; compilation passed; 237 tests passed, 10 skipped, 14 subtests passed. Telegram and Supabase read-only preflight checks both returned exit code 0.
 - 1m early-warning suppression: `main.py` logs observations locally without queueing; `telegram.py` rejects `MARKET_EARLY_WARNING` at the gateway. Regression tests assert no Telegram delivery.
 - Earlier Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460) and Supabase check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) verified a previous source revision only. The latest post-entry TP fix is not yet verified in the active Codespace or live-tested through Telegram. The uploaded Codespaces snapshot reports an applied manifest at commit `011f3a20`, which predates the latest merge commit `f3d0f317`; therefore the workspace must be synchronized and rechecked.
-- Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
+- Strong-impulse branch CI passed 249 tests (10 optional skipped); active Codespace synchronization run `49825189699` applied 52 files from `main`, compilation passed, and 239 tests passed (10 skipped, 14 subtests).\n- Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
 
 ## Install and run
 
