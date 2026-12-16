@@ -7,6 +7,12 @@ on:
       - main
     paths:
       - '.github/workflows/codespace-apply.yml'
+      - 'README.md'
+      - 'MASTER_TRADING_LOGIC_COMPLIANCE.md'
+      - 'MASTER_TRADING_SPEC.md'
+      - 'MASTER_TRADING_SPEC.txt'
+      - 'SPEC_COMPLIANCE_MATRIX.md'
+      - 'KRYPTOMAN_AUDIT.md'
 
 permissions:
   contents: read
