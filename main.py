@@ -705,7 +705,12 @@ def _find_open_confirmed_position(symbol: str, state: Optional[dict] = None) -> 
 
 
 def _post_entry_primary_confirmation_frames(collected: dict, opened_at: Any) -> list[str]:
-    """Return 5m/15m frames whose latest completed candle closed after the fill time."""
+    """Return only 5m/15m candles that began after the actual fill.
+
+    A candle that started before the fill can contain mostly pre-entry evidence,
+    even if it closes a few seconds after the user opens the position. It must
+    not trigger an immediate reversal warning for that new position.
+    """
     opened_epoch = _candle_timestamp_seconds(opened_at)
     if opened_epoch is None or not isinstance(collected, dict):
         return []
@@ -715,7 +720,7 @@ def _post_entry_primary_confirmation_frames(collected: dict, opened_at: Any) -> 
         if not isinstance(frame, dict):
             continue
         candle_epoch = _candle_timestamp_seconds(frame.get("last_closed_candle_timestamp"))
-        if candle_epoch is not None and candle_epoch + int(timeframe) * 60 > opened_epoch:
+        if candle_epoch is not None and candle_epoch >= opened_epoch:
             ready.append(timeframe)
     return ready
 
@@ -1293,11 +1298,11 @@ def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> 
 
 def _position_target_level_events(direction: str, last_trade_price: Optional[float],
                               targets: dict[str, Any]) -> list[str]:
-    """Return a TP event only for a valid target crossed by the live last price.
+    """Emit TP only after the monitor has observed the target's unhit side first.
 
-    A target already marked as hit at user confirmation must never be announced
-    again. Target geometry is checked against the actual fill, not the planned
-    scenario entry. This is deliberately fail-closed for malformed legacy state.
+    This prevents an immediate false TP when the first ticker sample after
+    confirmation is already beyond a stale/invalid target. Each target must be
+    armed by a fresh Last Price on the entry side, then crossed on a later poll.
     """
     side = str(direction or "").upper()
     entry = safe_float(targets.get("entry_price"))
@@ -1308,6 +1313,7 @@ def _position_target_level_events(direction: str, last_trade_price: Optional[flo
     for label in ("TP1", "TP2", "TP3"):
         key = f"take_profit_{label[-1]}"
         hit_key = f"{label.lower()}_hit"
+        armed_key = f"{label.lower()}_armed"
         target = safe_float(targets.get(key))
         if targets.get(hit_key) is True or targets.get(f"{hit_key}_at_confirmation") is True:
             continue
@@ -1317,9 +1323,15 @@ def _position_target_level_events(direction: str, last_trade_price: Optional[flo
         if (side == "LONG" and target <= entry) or (side == "SHORT" and target >= entry):
             continue
         reached = (last_trade_price >= target) if side == "LONG" else (last_trade_price <= target)
+        if targets.get(armed_key) is not True:
+            observed_unhit_side = (last_trade_price < target) if side == "LONG" else (last_trade_price > target)
+            if observed_unhit_side:
+                targets[armed_key] = True
+            continue
         if reached:
             events.append(f"{label}_LEVEL_REACHED")
             targets[hit_key] = True
+            targets[armed_key] = False
     return events
 
 
