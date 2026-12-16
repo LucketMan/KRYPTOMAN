@@ -6,14 +6,16 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 |---|---|
 | Dynamic top-10 Bybit USDT perpetual universe | Implemented: turnover, spread, executable depth, OI notional and activity ranking; no fixed-list fallback. |
 | Eight configured timeframes | Implemented: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. |
-| 1m timing / 1d context only | Implemented; neither is an independent directional family vote. Opposite 1m events are detected by independent-family + score + candle/RSI/MACD or structural/participation/volatility confluence, then block conflicting entries at quality and final Telegram-enqueue gates. |
+| 1m timing / 1d context only | Implemented; 1m is an internal timing/veto input, never a signal. Opposite 1m events block conflicting entries at quality and final Telegram-enqueue gates, but all 1m early observations are local-audit only and are suppressed both before queueing in main.py and at the Telegram gateway in telegram.py. 1d remains context-only. |
 | TP monitor anti-false-hit arming | Implemented: each target must be armed by a fresh Last Price on its unhit side and crossed on a later quote; a first quote already beyond TP cannot emit a hit. |
 | Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
 | Reversal state snapshot gating | Implemented: EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot; 1m-only updates cannot advance or clear state. |
 | Five independent technical families | Implemented in `decisions.py`; caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; total 10. |
 | Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
+| Strong primary impulse | Both closed 5m and 15m must independently align Trend, Momentum and Participation with the candidate; otherwise NO TRADE. |
+| Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |
 | 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
-| 1h or 4h support | Enforced; 2h alone does not satisfy this gate. |
+| Senior trend support | Strengthened: at least two of 1h/2h/4h must support the candidate, including 1h or 4h; two senior frames opposing the candidate hard-veto it. |
 | Two consecutive closed 5m candles | Implemented with distinct contiguous timestamps and persisted confirmation state. |
 | Opposing CHoCH veto | 30m/1h/2h/4h individually veto; both 5m and 15m together veto; 1m/1d are context only. |
 | Missing/stale required data | Invalid snapshots are excluded; mandatory coverage and validated 5m execution reference fail closed. |
@@ -29,10 +31,21 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** after merge into `fix/position-risk-reversal`: 244 passed, 10 skipped; Python compilation passed (run `49779237810`). |
-| Codespaces source apply | Last apply: **PASS** in run `49541564460` on an earlier revision; the new TP/reversal changes have not yet been synchronized to Codespaces. |
+| Offline regression suite | **PASS** in Codespaces finalization run `49818857743`: compilation passed; 237 passed, 10 skipped, 14 subtests passed. |
+| Codespaces source apply | **PASS** in finalization run `49818857743`: workspace synchronized to `main` commit `d33ba8aa9d67a594d25338297f40b843225f2f68`; compilation and 237-test suite passed. Telegram and Supabase read-only preflight checks passed. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
 
-The strong-1m reversal safeguards are merged into `fix/position-risk-reversal`; the merged branch passes compilation and 244 offline tests. It has not yet been synchronized into the active Codespace. Earlier Codespaces and Supabase checks refer to a previous revision. Historical/backtest quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
+The strong-opposite 1m veto and post-entry TP confirmation safeguards were present on the earlier main revision. A separate branch `fix/strong-impulse-signal-quality` now strengthens senior-trend agreement and requires synchronized Trend/Momentum/Participation confirmation on both closed 5m and 15m frames. The 1m early-observation notification is disabled at both the scanner and Telegram gateway; observations remain in local audit logs only. Finalization run `49818857743` synchronized commit `d33ba8aa9d67a594d25338297f40b843225f2f68`, passed compilation and 237 tests (10 skipped; 14 subtests), and passed read-only Telegram/Supabase preflight. Historical/backtest signal quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. The impulse-quality branch passed compile, undefined-name checks and 249 offline regression tests (10 optional skipped) in GitHub Actions run `49823612461`. It is merged to `main` and synchronized to Codespaces by run `49825699402`. Historical signal replay and live 24/7 quality remain unverified; KRYPTOMAN is **not production-certified**.
+
+
+## 6.1. Критерий фактического достижения TP1
+
+- Статус «ДОСТИГНУТ TP1» разрешён только после фактического пересечения уровня TP1 свежей публичной Last Price в направлении сделки и после подтверждения пользователем фактического входа.
+- Если первая котировка мониторинга уже находится за TP1, это не считается новым пересечением после регистрации мониторинга; событие TP1 не отправляется.
+- Промежуточные R-мультипликаторы, расчётный PnL и уровни защиты прибыли не являются достижением торговой цели и не должны отправляться как «цель достигнута».
+- Достижение TP1 означает только то, что публичная рыночная Last Price пересекла уровень; это не подтверждает исполнение ордера или фиксацию прибыли на бирже.
+- Ни один сигнал не может гарантировать достижение TP1: фильтры должны отбирать сценарии с аргументированным потенциалом, а не обещать результат.
+
+| TP1 achievement notification | Only a fresh post-entry Last Price crossing of TP1 emits TP1_HIT; intermediate R milestones are suppressed and cannot be labelled as achieved targets. |

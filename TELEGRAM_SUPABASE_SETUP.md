@@ -35,7 +35,7 @@ The signal workflow is two-step:
 
 A signal, price touch or entry-condition alert is not proof of an open position. Only one user-confirmed OPEN position per symbol is allowed. After actual fill confirmation, the symbol is excluded from new LONG/SHORT entry signals until the position is confirmed closed. Position-risk alerts continue; stopping monitoring does not close the exchange position and does not unlock new entry signals.
 
-The latest Codespaces apply run `49541564460` passed; Telegram identity and configured private destination were verified for @KRYPTOMAN_AI_bot. Re-run the check after changing credentials.
+The earlier Codespaces apply run `49541564460` passed for a previous source revision; it does not verify the latest post-entry TP fix. The uploaded workspace manifest reports commit `011f3a20`, older than latest merge `f3d0f317`. Synchronize and rerun the safe Telegram configuration check before starting MAIN. Telegram identity and configured private destination were previously verified for @KRYPTOMAN_AI_bot; recheck after changing credentials.
 
 ## Supabase — dedicated KRYPTOMAN project
 
@@ -57,7 +57,7 @@ After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was update
 - Read permissions verified.
 - No database data was changed.
 
-This run checked source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`. A repeat check against the latest branch revision is tracked in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md).
+This run checked source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`, not the latest TP-fix merge. A repeat check against the latest branch revision is required and must be recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md).
 
 MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queued records are retried when the database becomes reachable.
 

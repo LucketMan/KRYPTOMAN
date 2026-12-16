@@ -9,7 +9,7 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 - Dynamic universe: up to 10 Bybit USDT perpetuals ranked by turnover, spread, executable depth, open-interest notional, activity and intraday suitability; no fixed-list fallback.
 - Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. 1m is timing-only; strong opposite events (2+ families plus structural/participation/volatility evidence, or 3+ families plus candle/RSI/MACD confluence) block conflicting fresh entries and are rechecked before Telegram enqueue. 1d is context-only.
 - Five independent technical families, capped at TREND 2.5, MOMENTUM 2.0, VOLATILITY/LOCATION 2.0, STRUCTURE 2.5 and PARTICIPATION 1.0.
-- Require 4/5 same-side families, each supported by at least two intraday frames; 5m/15m/30m agreement; 1h or 4h support; and two distinct contiguous completed 5m closes.
+- Require 4/5 same-side families, each supported by at least two intraday frames; 5m/15m/30m agreement; Trend + Momentum + Participation agreement independently on BOTH closed 5m and 15m; support from at least two senior frames among 1h/2h/4h including 1h or 4h; and two distinct contiguous completed 5m closes. Senior majority opposition blocks the candidate.
 - Opposing CHoCH on 30m/1h/2h/4h individually vetoes; opposing CHoCH on both 5m and 15m also vetoes. Missing/stale required data means NO TRADE.
 - Entry, SL and all three TPs must be structurally justified. Minimum price travel: TP1 0.30%, TP2 0.50%, TP3 1.00%. Include fees, slippage and funding; TP2 Net R/R >=1.50 after costs and tick rounding. No synthetic targets.
 - Profit protection evaluates after roughly +2% favorable price movement and warns only on material net giveback plus a fresh technical threat. It never closes positions or changes SL automatically.
@@ -17,7 +17,7 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 - TP alerts are fail-closed: each target must first be armed by a fresh Last Price on the unhit side, then crossed on a later quote. A first quote already beyond TP is baseline only and cannot trigger an immediate TP alert.
 - Position reversal requires completed 5m/15m candles that started after the actual fill. Reversal state advances/clears only on a new 5m/15m snapshot; 1m-only updates cannot advance it.
 - A position TP_HIT notification requires an observed fresh Last Price on the unhit side of the valid target, followed by a later crossing. A first quote already beyond the target cannot trigger an immediate TP alert.
-- Qualified 1m early-market observations are delivered once per event episode. A persisted opposite-side warning is a final fail-closed veto before a normal scenario is queued to Telegram. 1m remains veto-only: it never authorizes an entry or independently advances an open-position reversal.
+- 1m early-market observations are recorded in the local market audit only and are never sent to Telegram. They remain a fail-closed veto against a conflicting fresh entry while active; they do not authorize an entry or independently advance an open-position reversal.
 
 ## Runtime modules
 
@@ -55,10 +55,13 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 ## Verification status — 16 December 2026
 
-- Current active source branch: `fix/position-risk-reversal`.
-- GitHub Actions regression [49779237810](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49779237810) on the active branch: **PASS** — 244 tests passed, 10 optional blockchain tests skipped; core Python compilation passed, including strong-1m detection and the final Telegram-enqueue veto.
-- Earlier Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460) and Supabase check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) verified a previous source revision only. The TP/reversal fixes have not yet been pulled into the active Codespace or live-tested through Telegram.
-- Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
+- Canonical source branch: `main`. The current repository tree contains 58 tracked paths (including directories); the latest full Codespaces audit is [49828353119](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49828353119).
+- Latest verified Codespaces apply: [49827889155](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49827889155) — source synchronization completed, Python compilation passed, and 239 tests passed, 10 optional tests skipped, 14 subtests passed.
+- Full Codespaces audit [49828353119](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49828353119): 0 missing reference files; one content difference was the audit workflow itself, updated immediately before this audit. Compilation passed, MAIN import passed, and 239 tests passed / 10 skipped / 14 subtests. The master Markdown and TXT specifications both contain 111 lines.
+- The audit inventoried 657 non-secret, non-excluded workspace files. The 601 files not in the tracked source tree are predominantly GitHub Actions Runner binaries/diagnostics, local SQLite databases, append-only logs, runtime state, user-requested `один.txt`, and generated verification manifests. They were preserved: these are not safe to delete as project garbage. Duplicate-content findings were primarily Runner files, repeated logs, and active lock files.
+- The Codespaces Git checkout reported `main...origin/main [behind 3]` during the audit. This is a Git history position, distinct from file-content equality; the one reported content difference was the audit workflow just changed in this repository. A follow-up safe apply is required to synchronize that final workflow edit. No hard reset or destructive Git operation was performed.
+- 1m early-market observations remain local audit data only; they are not sent as standalone Telegram alerts. Intermediate profit milestones are suppressed; TP1 achievement requires a fresh post-entry Last Price crossing of the TP1 level.
+- Historical/backtest signal quality, live Telegram/Bybit event replay, confirmed TP1 crossing against the exchange chart, and sustained 24/7 stability remain unverified. Offline tests do not guarantee profitable signals or production readiness.
 
 ## Install and run
 

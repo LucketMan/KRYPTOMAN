@@ -1816,7 +1816,7 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
             "price": 99.0,
         }
 
-    def test_qualified_early_warning_is_logged_and_queued_to_telegram(self):
+    def test_qualified_early_warning_is_logged_without_telegram_delivery(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(domain, event_type, payload, dedupe_key):
@@ -1828,14 +1828,13 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
             patch.object(main, "_queue_telegram_operational_event", side_effect=capture),
         ):
             result = main._emit_early_market_warnings([self._report()])
-        self.assertEqual(result["warnings_queued"], 1)
+        self.assertEqual(result["warnings_queued"], 0)
         self.assertEqual(result["warnings_logged"], 1)
-        self.assertFalse(result["telegram_suppressed"])
-        self.assertEqual(len(queued), 1)
-        self.assertEqual(queued[0][0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
-        self.assertEqual(queued[0][2]["direction"], "SHORT")
+        self.assertTrue(result["telegram_suppressed"])
+        self.assertEqual(len(queued), 0)
+        self.assertEqual(state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["direction"], "SHORT")
 
-    def test_repeated_early_warning_candle_is_queued_only_once(self):
+    def test_repeated_early_warning_candle_is_logged_without_telegram_delivery(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(*args):
@@ -1849,11 +1848,11 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
         ):
             first = main._emit_early_market_warnings([report])
             second = main._emit_early_market_warnings([report])
-        self.assertEqual(first["warnings_queued"], 1)
+        self.assertEqual(first["warnings_queued"], 0)
         self.assertEqual(second["warnings_queued"], 0)
-        self.assertFalse(first["telegram_suppressed"])
-        self.assertFalse(second["telegram_suppressed"])
-        self.assertEqual(len(queued), 1)
+        self.assertTrue(first["telegram_suppressed"])
+        self.assertTrue(second["telegram_suppressed"])
+        self.assertEqual(len(queued), 0)
 
 
     def test_opposite_early_market_veto_stays_active_until_two_clear_candles(self):

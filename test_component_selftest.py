@@ -57,7 +57,7 @@ class ComponentSelfTests(unittest.TestCase):
         self._run_component("telegram", "self_test", 81)
 
     def test_main_temporal_builtin_suite(self):
-        self._run_component("main", "_run_temporal_confirmation_self_tests", 22)
+        self._run_component("main", "_run_temporal_confirmation_self_tests", 23)
 
     def test_all_fifteen_runtime_modules_import_in_fresh_process(self):
         modules = ["adapter", "data_validator", "decisions", "fibonacci",

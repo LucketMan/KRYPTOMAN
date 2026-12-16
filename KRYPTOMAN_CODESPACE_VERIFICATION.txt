@@ -1,0 +1,74 @@
+KRYPTOMAN CODESPACE VERIFICATION
+UTC: 2026-12-16T13:54:21Z
+BRANCH: main
+HEAD: da0822b223923bec133e16d222ef6f9401e4fd84
+STATUS:
+ M .gitignore
+ M README.md
+ M docs/MIGRATION_PLAN.md
+?? .credentials
+?? .credentials_rsaparams
+?? .env.example
+?? .github/
+?? .path
+?? .runner
+?? .runner_migrated
+?? CODESPACES_APPLIED_FIX_MANIFEST.txt
+?? KRYPTOMAN_AUDIT.md
+?? KRYPTOMAN_CODESPACE_VERIFICATION.txt
+?? MASTER_TRADING_LOGIC_COMPLIANCE.md
+?? MASTER_TRADING_SPEC.md
+?? MASTER_TRADING_SPEC.txt
+?? MICROSTRUCTURE_RELEASE_NOTES.md
+?? NEWS_PERFOMANCE_DIAGNOSTICS.md
+?? RUNNER_LOG.txt
+?? SPEC_COMPLIANCE_MATRIX.md
+?? TELEGRAM_SUPABASE_SETUP.md
+?? _diag/
+?? _work/
+?? adapter.py
+?? bin/
+?? blockchain.py
+?? config.sh
+?? data_validator.py
+?? decisions.py
+?? emergency_risk.py
+?? env.sh
+?? externals/
+?? fibonacci.py
+?? main.py
+?? memory.py
+?? microstructure.py
+?? models.py
+?? news.py
+?? o
+?? orderbook.py
+?? requirements.txt
+?? risk.py
+?? run-helper.cmd.template
+?? run-helper.sh
+?? run-helper.sh.template
+?? run.sh
+?? safe_sleep.sh
+?? supabase/
+?? supabase_connection.py
+?? svc.sh
+?? telegram.py
+?? test_component_selftest.py
+?? test_emergency_risk.py
+?? test_import_archive.py
+?? test_kryptoman_telegram_identity.py
+?? test_microstructure.py
+?? test_mtf_policy_4of5.py
+?? test_news_background_refresh.py
+?? test_news_latency_policy.py
+?? test_news_report_duration.py
+?? test_signal_safety_regressions.py
+?? test_spec_compliance.py
+?? test_telegram_event_regression.py
+?? tools/
+?? whales.py
+ROOT FILE COUNTS:
+Python: 28
+Markdown: 10
+Text: 5

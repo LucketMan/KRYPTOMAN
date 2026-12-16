@@ -768,8 +768,9 @@ def _queue_reversal_scan_for_position(position: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Enforce the 14-Dec master policy: 4/5 families, 5m/15m/30m agreement,
-    1h-or-4h support, and explicit opposing-CHoCH vetoes. 1m and 1d are context only.
+    """Enforce four-of-five family consensus, 5m/15m/30m agreement,
+    two-frame 1h/2h/4h support (including 1h or 4h), and opposing-CHoCH vetoes.
+    1m and 1d remain context only.
     """
     weights = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -826,8 +827,20 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
+    # Require two senior frames (1h/2h/4h) to support the candidate, including
+    # 1h or 4h. A majority of senior frames against the candidate is a hard veto.
+    # Keep the published 1h/4h support diagnostics stable; 2h may add a
+    # confirming senior vote but cannot replace 1h or 4h as the anchor.
     support_frames = [tf for tf in (60, 240) if tf in usable and usable[tf]["direction"] == candidate]
-    higher_support = candidate != "NEUTRAL" and bool(support_frames)
+    senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable
+                             and usable[tf]["direction"] == candidate]
+    higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable
+                              and candidate != "NEUTRAL"
+                              and usable[tf]["direction"] == ("SHORT" if candidate == "LONG" else "LONG")]
+    senior_coverage = len(higher) >= 2
+    higher_support = (candidate != "NEUTRAL" and senior_coverage and len(senior_support_frames) >= 2
+                      and bool(support_frames))
+    higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
     primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
     execution_conflict = candidate != "NEUTRAL" and any(value != candidate for value in primary_directions.values())
     opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
@@ -839,7 +852,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     opposite_choch_block = candidate != "NEUTRAL" and (
         len(primary_opposite_choch_frames) == 2 or bool(higher_opposite_choch_frames)
     )
-    hard_higher_conflict = candidate != "NEUTRAL" and not higher_support
+    hard_higher_conflict = candidate != "NEUTRAL" and (not higher_support or higher_majority_opposition)
     opposite_side = "SHORT" if candidate == "LONG" else "LONG"
     context_opposite_frames = [tf for tf, row in usable.items()
                                if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
@@ -863,6 +876,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
             "dominance": round(dominance, 8), "higher_context": higher,
             "higher_context_side": higher_side, "higher_context_counts": higher_counts,
+            "senior_coverage": senior_coverage, "senior_support_frames": senior_support_frames,
+            "higher_majority_opposition": higher_majority_opposition,
+            "higher_opposing_frames": higher_opposing_frames,
             "hard_higher_conflict": hard_higher_conflict, "higher_support": higher_support,
             "higher_support_frames": support_frames, "opposite_choch_block": opposite_choch_block,
             "opposite_choch_frames": opposite_choch_frames,
@@ -1295,9 +1311,10 @@ def _position_alert_dedupe_key(position_id: str, event: str, assessment: dict,
     return f"position:{position_id}:{event}"
 
 def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> list[str]:
-    """Deliver staged reversal information; only routine PnL telemetry is suppressed."""
+    """Deliver staged reversals; suppress routine PnL and non-TP profit milestones."""
     stage = str(reversal_stage or "").upper()
-    suppressed = {"PNL_UPDATE"}
+    # R-milestones are internal telemetry, not achieved TP targets; never notify them.
+    suppressed = {"PNL_UPDATE", "PROFIT_MILESTONE"}
     # EARLY and DEVELOPING are useful user warnings, not entry/exit commands.
     # Keep REVERSAL_WARNING at DEVELOPING and CONFIRMED; keep EXIT_WARNING when
     # a previously observed reversal has been cancelled so the user gets closure.
@@ -5456,12 +5473,13 @@ def evaluate_signal_quality(report: dict) -> dict:
             f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
             "новый сценарий блокируется до исчезновения противоположного импульса. NO TRADE."
         )
-    # Scalp quality gate: at least one primary frame (5m/15m) must have
-    # directional participation evidence (confirmed candle volume or trade-flow),
-    # and neither primary frame may show participation against the candidate.
-    # The base 4/5 independent-family rule and all timeframe weights remain unchanged.
+    # Strong-impulse quality gate: BOTH closed primary frames (5m and 15m)
+    # must confirm Trend, Momentum and Participation in the candidate direction.
+    # Missing or neutral evidence fails closed; weak counter-moves are not signals.
     alignment = report.get("multi_timeframe_alignment")
     alignment_frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
+    if final_side and not isinstance(alignment_frames, dict):
+        reasons.append("NO TRADE: required 5m/15m impulse diagnostics are missing.")
     if final_side and isinstance(alignment_frames, dict):
         primary_participation = {}
         for primary_tf in ("5m", "15m"):
@@ -5481,11 +5499,23 @@ def evaluate_signal_quality(report: dict) -> dict:
                 + ", ".join(opposing_frames)
                 + f" oppose {final_side}; no scalp signal is issued."
             )
-        elif not supporting_frames:
-            warnings.append(
-                "Directional participation is not independently confirmed on 5m/15m; "
-                "the 4-of-5 technical-family rule and sideways/structure gates remain decisive."
+        elif len(supporting_frames) != 2:
+            reasons.append(
+                "NO TRADE: directional participation must confirm the same side on BOTH closed 5m and 15m frames."
             )
+        # Require a synchronized trend + momentum impulse on both primary frames.
+        # A small counter-move without this agreement is not a trade-quality setup.
+        for primary_tf in ("5m", "15m"):
+            frame = alignment_frames.get(primary_tf) if isinstance(alignment_frames, dict) else None
+            family_map = frame.get("family_directions") if isinstance(frame, dict) else {}
+            family_map = family_map if isinstance(family_map, dict) else {}
+            missing_families = [family for family in ("trend", "momentum")
+                                if str(family_map.get(family, "NEUTRAL")).upper() != final_side]
+            if missing_families:
+                reasons.append(
+                    f"NO TRADE: {primary_tf} trend/momentum confirmation is incomplete for {final_side} "
+                    f"({', '.join(missing_families)})."
+                )
     opposing_choch = ("CHOCH_BEARISH" if final_side == "LONG" else "CHOCH_BULLISH") if final_side else None
     opposing_choch_count = sum(1 for event in structure_events if event == opposing_choch) if opposing_choch else 0
     mtf_indicator_context["opposite_choch_count"] = opposing_choch_count
@@ -6143,7 +6173,7 @@ def _append_market_audit_record(record: dict) -> bool:
 
 
 def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
-    """Log 1m observations and Telegram-notify each qualified early market episode once."""
+    """Persist 1m observations locally; never send non-actionable early warnings to Telegram."""
     one_minute_by_symbol = {str(item.get("symbol") or "").upper(): item for item in market_reports
                             if isinstance(item, dict) and item.get("timeframe_minutes") == 1}
     logged_count = 0
@@ -6193,29 +6223,10 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
         if _append_market_audit_record(record):
             logged_count += 1
         if notify:
-            stamp = str(notify.get("candle_timestamp") or report.get("last_closed_candle_timestamp") or "unknown")
-            signature = str(notify.get("signature") or "")
-            token = hashlib.sha256(f"{stamp}|{signature}".encode("utf-8")).hexdigest()[:16]
-            dedupe_key = f"market-early:{symbol}:{token}"
-            payload = {
-                "component": "MARKET SCANNER",
-                "symbol": symbol,
-                "direction": notify.get("direction"),
-                "stage": notify.get("stage"),
-                "current_price": notify.get("current_price"),
-                "details": "; ".join(notify.get("evidence") or []),
-                "families": ", ".join(notify.get("families") or []),
-                "title": f"РАННЕЕ ДВИЖЕНИЕ РЫНКА — {notify.get('stage')}",
-                "event_id": dedupe_key,
-                "occurred_at": utc_now(),
-            }
-            if _queue_telegram_operational_event("SYSTEM", "MARKET_EARLY_WARNING", payload, dedupe_key):
-                warnings_queued += 1
-                print(f"EARLY MARKET WARNING QUEUED | {symbol} | {notify.get('direction')} | {notify.get('stage')}")
-            else:
-                print(f"EARLY MARKET WARNING NOT QUEUED | {symbol} | {notify.get('direction')} | {notify.get('stage')}")
-    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": warnings_queued,
-            "warnings_logged": logged_count, "telegram_suppressed": False}
+            print(f"EARLY MARKET OBSERVATION LOGGED ONLY | {symbol} | "
+                  f"{notify.get('direction')} | {notify.get('stage')} | telegram=DISABLED")
+    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": 0,
+            "warnings_logged": logged_count, "telegram_suppressed": True}
 
 
 def _temporal_confirmation_step(prior: dict, candidate: Optional[str], candle_timestamp: Any,
@@ -6369,13 +6380,16 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     milestone_same = _update_profit_milestone_state(milestone_position, 0.72)
     milestone_next = _update_profit_milestone_state(milestone_position, 1.02)
     checks["partial-profit review alerts once per new 0.5R milestone"] = (milestone_first["warning"] and milestone_first["milestone_r"] == 0.5 and not milestone_same["warning"] and milestone_next["warning"] and milestone_next["milestone_r"] == 1.0)
+    checks["profit milestone is never sent as a target-achieved Telegram event"] = (
+        "PROFIT_MILESTONE" not in _filter_position_telegram_events(["PROFIT_MILESTONE"], "IDLE")
+    )
     checks["profit giveback and milestone alerts have distinct dedupe identities"] = (
         _position_alert_dedupe_key("POS-test", "PROFIT_GIVEBACK_WARNING", {}, {}, {"peak_bucket": 2}, {}, 0)
         != _position_alert_dedupe_key("POS-test", "PROFIT_MILESTONE", {}, {}, {}, {"milestone_bucket": 2}, 0))
     return {"passed": sum(checks.values()), "failed": len(checks)-sum(checks.values()), "checks": checks}
 
 
-_MTF_WEIGHTS = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
+_MTF_WEIGHTS = {1: 0.10, 5: 1.00, 15: 1.00, 30: 0.80, 60: 0.90, 120: 0.80, 240: 0.70, 1440: 0.0}
 # Mandatory intraday alignment: 5m + 15m + 30m; at least 1h or 4h must support.
 # 1m is timing-only; 1d is context-only and never votes.
 _MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30})
@@ -6385,8 +6399,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
     """Collapse timeframe-level analyses into exactly one scenario candidate per symbol.
 
     The unified scenario requires directional agreement on 5m, 15m and 30m,
-    plus support from 1h or 4h. Opposing CHoCH on 30m/1h/2h/4h or on both
-    5m and 15m blocks the setup; 1m and 1d remain context-only.
+    plus support from two senior frames among 1h/2h/4h including 1h or 4h.
+    Opposing senior majority or CHoCH blocks the setup; 1m and 1d remain context-only.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:

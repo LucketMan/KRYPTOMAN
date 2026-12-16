@@ -22,7 +22,7 @@ Corrections:
 - Position reversal confirmation now requires 5m and 15m candles that began at or after the actual fill.
 - Position reversal stages advance only on a new 5m/15m snapshot, not on 1m-only updates.
 - A 1m-only observation cannot independently create or confirm a position reversal.
-- Qualified market-wide early observations are delivered to Telegram once per episode when multiple technical families align with a structural, participation, or volatility event. They are explicitly labelled as early market context, not as a confirmed position reversal or entry instruction.
+- Historical note: the earlier implementation delivered qualified 1m observations to Telegram. This behaviour was removed on 16 December 2026 after operator feedback; current policy is local audit logging only. The opposite-side 1m veto remains active internally.
 - A confirmed opposite thesis queues only one position-linked opposite-direction scan; it does not place or reverse an exchange order.
 
 ### 3. Position monitor could crash while waiting for fresh post-entry candles
@@ -37,7 +37,7 @@ The unified scanner continues to require the configured 4-of-5 technical-family 
 ## Verification
 - Python compilation of `main.py`, `emergency_risk.py`, and `telegram.py`: **PASS**.
 - Full unittest discovery on code revision `850d57d45e4a72899ca4a2e973814b77efa3fb7a`: **PASS — 242 tests, 10 skipped**. Skipped tests are optional blockchain tests; blockchain remains disabled by default.
-- Regression coverage includes TP first-quote arming and later crossing, wrong-side/already-passed targets, one-way TP hit state, post-fill candle eligibility, 1m-only reversal rejection, primary-timeframe reversal progression, one-per-episode Telegram delivery, and the 4-of-5 MTF policy.
+- Regression coverage includes TP first-quote arming and later crossing, wrong-side/already-passed targets, one-way TP hit state, post-fill candle eligibility, 1m-only reversal rejection, primary-timeframe reversal progression, local-only early 1m observation logging with Telegram gateway suppression, and the 4-of-5 MTF policy.
 - Master Markdown/TXT specifications, logic-compliance document, README and this audit have been aligned with the corrected behavior.
 
 ## Not yet verified
@@ -56,7 +56,7 @@ The active branch `fix/position-risk-reversal` now requires:
 - Actual-fill geometry validation and one-way hit flags remain mandatory.
 - Reversal evidence candles must have opened at or after the actual fill. A candle that began before the fill is not post-entry evidence, even if it closed after entry.
 - Reversal stage transitions require a new 5m/15m primary snapshot; 1m-only changes cannot advance, confirm, or clear the position reversal state.
-- A strong opposite-side 1m market event is delivered to Telegram and blocks a conflicting fresh LONG/SHORT candidate as NO TRADE.
+- Historical behaviour (superseded 16 December 2026): a strong opposite-side 1m event was delivered to Telegram. Current behaviour is local audit/runtime logging only; the internal opposite-side veto still blocks a conflicting fresh LONG/SHORT candidate as NO TRADE.
 
 GitHub Actions run `49777061148` on the active branch: **PASS** — Python compilation passed; **242 tests passed, 10 optional blockchain tests skipped**. This is offline verification only. The active Codespace has not yet been confirmed synchronized or restarted; no live Telegram/Bybit incident replay has been performed. Historical signal-quality review and a 24/7 soak test remain release gates.
 
@@ -107,3 +107,82 @@ The 1m early-event detector previously required at least two aligned families pl
 ### Deployment boundary
 - The repository branch contains the fix. The user's live Codespace has not yet been confirmed synchronized, and its running process has not been restarted.
 - TP success still means the market's public LAST_PRICE reached/crossed the target after a fresh unhit-side observation; it does not prove the user's exchange order was filled or closed.
+
+
+## 16 December 2026 — fresh Codespaces snapshot review
+
+The uploaded snapshot was created at **2026-12-16 13:36:37 UTC**.
+
+### Workspace state
+- The Codespaces Git working tree is on branch `main`, HEAD `da0822b223923bec133e16d222ef6f9401e4fd84`.
+- The KRYPTOMAN source files are present in the workspace but appear as untracked files relative to that old bootstrap commit.
+- `CODESPACES_APPLIED_FIX_MANIFEST.txt` reports that 46 files were copied from `fix/position-risk-reversal` at commit `011f3a20`.
+- The latest verified post-entry TP correction is later: PR #8 merge `f3d0f31702746b62dc29cf138b2ce62fc2f30878`, CI run `49780330423` (247 tests passed, 10 optional blockchain tests skipped). Therefore the uploaded workspace manifest does not prove that the latest TP correction is present.
+
+### Existing apply workflow caution
+- The workspace contains an untracked `.github/workflows/apply-adaptation-to-codespaces.yml` targeting the older branch `kryptoman/adaptation`, not the current canonical `fix/position-risk-reversal`.
+- Its hard-coded cleanup list includes audit/snapshot files and old module names. Do not execute that workflow unchanged against the current workspace.
+- The snapshot also contains active Runner internals, `_work`, `externals`, `_diag` and runtime logs. These are not safe to delete while the self-hosted Runner may be using them.
+
+### Actions taken
+- Updated `README.md`, `SPEC_COMPLIANCE_MATRIX.md` and `TELEGRAM_SUPABASE_SETUP.md` to report the 247-test latest CI result and the older Codespaces snapshot revision.
+- Added a guarded Codespaces apply workflow on the canonical branch and a main-branch trigger. It backs up the workspace, copies tracked project files, preserves secrets/databases/Runner state, and does not delete files or start MAIN.
+- No workflow run for the new trigger is visible yet. Consequently, the live Codespaces workspace has **not** been confirmed synchronized. No cleanup or bot restart has been performed.
+
+**Current release gate:** synchronize the latest `fix/position-risk-reversal` source into `/workspaces/KRYPTOMAN`, verify the apply workflow and local compilation/tests, then perform controlled Telegram/Bybit checks. Do not start real-money trading based solely on repository CI.
+
+
+## 16 December 2026 — remove non-actionable 1m Telegram notifications
+
+- Operator requirement: no standalone 1m EARLY WARNING / DEVELOPING REVERSAL messages in Telegram. These are market observations, not actionable entry signals, and were creating notification noise.
+- `main.py` `_emit_early_market_warnings()` now persists 1m event state and local audit records only; it reports `warnings_queued=0` and does not enqueue a Telegram message.
+- `telegram.py` `send_system_event()` has a second fail-closed guard: `MARKET_EARLY_WARNING` returns `SUPPRESSED_NON_ACTIONABLE_EARLY_OBSERVATION` before message formatting or queue insertion.
+- Regression tests in `test_signal_safety_regressions.py`, `test_telegram_event_regression.py` and `test_spec_compliance.py` assert local logging, zero queueing, and gateway suppression.
+- The internal opposite-side 1m veto remains active before normal LONG/SHORT Telegram scenario enqueue; only the noisy standalone observation notification is disabled. Open-position reversal logic still relies on fresh closed 5m/15m evidence.
+- `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt` now state the same policy. `MASTER_TRADING_LOGIC_COMPLIANCE.md`, `SPEC_COMPLIANCE_MATRIX.md` and `README.md` were aligned; no current normative document authorizes sending 1m early observations to Telegram.
+- Verified Codespaces finalization run [49818857743](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49818857743): workspace synchronized to `main` commit `d33ba8aa9d67a594d25338297f40b843225f2f68`; compilation passed; 237 tests passed, 10 skipped, 14 subtests passed; Telegram and Supabase read-only preflight both returned exit code 0.
+- Remaining limitation: a previously claimed Telegram message cannot be recalled. The running bot must be restarted to load the synchronized code; historical signal quality and live 24/7 behaviour are not certified by offline tests.
+
+
+## 16-Dec-2026 — Strong impulse signal-quality hardening (offline regression PASS)
+
+The repeated user-reported failure mode is a short counter-move being promoted to SHORT shortly before a materially larger move in the opposite direction. This is a signal-quality defect, not a Telegram wording issue. The following fail-closed gates were added on branch `fix/strong-impulse-signal-quality`:
+
+- MTF weights were rebalanced: 5m/15m reduced; 1h/2h/4h increased.
+- A candidate now needs support from at least two available senior frames among 1h/2h/4h, including 1h or 4h. Two senior frames against the candidate veto the scenario.
+- Both closed 5m and 15m frames must independently confirm Trend, Momentum and Participation in the same direction. Missing diagnostics or neutral/opposing confirmation returns NO TRADE.
+- Existing 5m/15m/30m agreement, four-of-five family consensus, two closed 5m temporal confirmations, CHoCH vetoes, structural Entry/SL/TP and cost checks remain in force.
+- Regression tests were updated for the stricter senior-frame and synchronized-impulse requirements.
+
+This is a quality filter, not a forecast guarantee. It deliberately reduces signal frequency and may miss some fast reversals. GitHub Actions run `49823612461` passed Python compilation, undefined-name checks and 249 offline regression tests (10 optional skipped). The branch is not merged to main or applied to the active Codespace. Historical replay of the XAUUSDT and BARDUSDT incidents is still required before production use.
+
+
+## 16-Dec-2026 — Active Codespace strong-impulse deployment and audit
+
+- PR #13 merged into `main`; the strong-impulse gates are now the controlling source.
+- Codespaces apply run `49825502757` copied 52 source/documentation files, compiled core Python modules, and passed 239 tests (10 skipped, 14 subtests).
+- A subsequent apply run `49825699402` synchronized the finalizer safety change; compilation and the full root test suite passed again.
+- Full live Codespaces audit run `49825537053`: 0 missing reference files; one temporary difference was the finalizer workflow, subsequently synchronized by run `49825699402`. It found 16 Markdown/TXT documents; the master MD and TXT specs each had 102 lines. Compile exit 0, root tests 239 passed / 10 skipped / 14 subtests, MAIN import PASS.
+- Audit identified 591 additional workspace files, predominantly self-hosted Runner binaries/diagnostics, local SQLite databases, append-only logs, runtime state and generated manifests. These were not deleted because they are runner infrastructure or user/runtime data. Only generated Python/test caches were cleaned. The two explicitly identified obsolete bootstrap artifacts were removed only after exact marker/path verification.
+- Automatic hard-reset finalizer was disabled; its workflow remains manual-only. This avoids races where a stale expected commit could abort a concurrent Codespaces synchronization.
+- The active Codespace was synchronized from `main`; the bot was not started. Historical replay for XAUUSDT/BARDUSDT, Telegram live delivery, live price-path quality and sustained 24/7 stability remain unverified. Passing offline tests do not certify profitability or production readiness.
+
+
+## 2026-12-16 — TP1 achievement notification correction
+
+- Intermediate `PROFIT_MILESTONE` events are suppressed by the position Telegram event filter; an R-multiple milestone is not reported as an achieved trading target.
+- The Telegram fallback label explicitly states that a profit milestone is not TP1.
+- The specification defines TP1 achievement only as a fresh post-entry Last Price crossing of the TP1 level in the trade direction. A first monitoring quote already beyond TP1 does not prove a new crossing.
+- This confirms market-price level crossing only; it does not claim that an exchange order filled or that profit was realized.
+- Regression workflow passed after the filter and self-test expectation update. Codespaces synchronization of this correction is pending its apply workflow.
+
+
+## 2026-12-16 — full Codespaces synchronization audit
+
+- Full audit run [49828353119](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49828353119) completed successfully against `main`.
+- Repository inventory: 58 tracked tree entries. Live workspace inventory: 657 safe-to-list files after excluding secrets and selected runner internals.
+- Reference comparison: 0 missing files; 1 differing file (`.github/workflows/full-codespaces-audit.yml`), which had been edited immediately before this audit. The workspace Git checkout reported `main...origin/main [behind 3]`; this is a commit-history difference and must not be repaired with a blind hard reset.
+- Python compile passed; MAIN import passed; root regression suite passed: 239 passed, 10 skipped, 14 subtests. Master Markdown/TXT specs both have 111 lines.
+- 601 untracked/extra workspace files were identified. They are predominantly Runner binaries and diagnostics, local databases, logs, lock/runtime state, `один.txt` and generated manifests. They were preserved because the audit cannot safely classify them as disposable. Duplicate content mostly belongs to Runner support files, logs and lock files.
+- Added `_diag/` to `.gitignore` so Runner diagnostics are not accidentally committed. A follow-up apply is required after the README, ignore rule and apply-workflow trigger updates to make the repository and workspace content match again.
+- No live bot process was started or stopped; no database, user log, secret or Runner component was deleted.
