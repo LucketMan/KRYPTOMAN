@@ -91,27 +91,33 @@ jobs:
           if legacy.is_file():
               header = legacy.read_text(encoding="utf-8", errors="replace")[:180]
               if "KRYPTONITE AI" in header and "BLOCKCHAIN.PY v26.12.9" in header:
-                  patterns = ("import o", "from o import", "Path('o')", 'Path("o")', "open('o')", 'open("o")', "'./o'", '"./o"', "o.py")
+                  extensions = {".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".ini", ".sh", ".json", ".sql"}
                   refs = []
                   for p in root.rglob("*"):
-                      if not p.is_file() or p == legacy:
+                      if not p.is_file() or p == legacy or p.suffix.lower() not in extensions:
                           continue
                       rel = p.relative_to(root)
-                      if any(x in {".git", "_work", "externals", "__pycache__", ".pytest_cache"} for x in rel.parts):
+                      if any(x in {".git", "_work", "externals", "_diag", "__pycache__", ".pytest_cache"} for x in rel.parts):
                           continue
                       if p.stat().st_size > 2_000_000:
                           continue
                       try:
-                          text = p.read_text(encoding="utf-8")
+                          lines = p.read_text(encoding="utf-8").splitlines()
                       except (UnicodeDecodeError, OSError):
                           continue
-                      if any(token in text for token in patterns):
-                          refs.append(rel.as_posix())
+                      for line_no, line in enumerate(lines, 1):
+                          stripped = line.strip()
+                          if (stripped == "import o" or stripped.startswith("import o,")
+                              or stripped.startswith("from o import")
+                              or "Path('o')" in line or 'Path("o")' in line
+                              or "open('o')" in line or 'open("o")' in line
+                              or "'./o'" in line or '"./o"' in line):
+                              refs.append(f"{rel.as_posix()}:{line_no}")
                   if not refs:
                       legacy.unlink()
                       print("REMOVED confirmed unused legacy KRYPTONITE file o")
                   else:
-                      print("PRESERVED o; possible references:", refs)
+                      print("PRESERVED o; exact references found:", refs)
               else:
                   print("PRESERVED o; legacy header did not match")
           else:
