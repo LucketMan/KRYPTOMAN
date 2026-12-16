@@ -126,10 +126,11 @@ The first three-cycle public-Bybit dry run (49874298976) completed with a report
 
 ## Authoritative repository and Codespaces status — 16 December 2026
 
-- Source baseline reviewed: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`. The current documentation/workflow audit does not change runtime trading logic.
+- Documentation/workflow baseline: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; runtime source validated at `4696fde34947c1a0f5838ebfab0247840b4f55b4` (documentation/workflow-only difference).
 - Regression run `49878242427`: compile and undefined-name checks passed; 266 tests passed, 10 skipped.
-- Self-hosted Bybit validation run `49876774398` is still in progress. Do not treat live validation as passed until its report is reviewed.
-- Hosted Bybit run `49878450737` failed before symbol analysis because Bybit returned HTTP 403 to the public dynamic-universe request; zero unified reports were produced. This is not a trading-logic pass. No fixed-list fallback is permitted.
-- Current Codespaces apply run `49879202838` is queued. Snapshot run `49876269607` captured 49 safe files but its manifest points to an older applied source revision; the snapshot branch is not authoritative and must not be merged into main.
-- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Exact live workspace synchronization and the full Codespaces audit remain pending.
-- Do not start MAIN until apply, hash comparison, compile/tests and final Git status are verified. Historical QQQUSDT replay, predictive performance, live event replay and 24/7 soak remain unverified. Not production-certified.
+- Self-hosted Bybit validation run `49876774398` passed pipeline invariants across 3 cycles and 10 symbols (30 reports, 3 distinct closed 5m candles). Two final dry-run approvals were observed; 28 reports were rejected/NO TRADE. No Telegram messages or exchange orders were sent. This does not prove profitability.
+- Hosted run `49878450737` failed before symbol analysis because Bybit returned HTTP 403 to the public dynamic-universe request; zero reports were produced. No fixed-list fallback is permitted.
+- Runtime source was synchronized to `4696fde` during the self-hosted validation. Latest documentation/Git HEAD apply run `49879202838` is queued; exact live hashes and full audit remain pending.
+- The 49-file snapshot from run `49876269607` records an older applied revision and is not authoritative. Do not merge the snapshot branch over main.
+- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Do not start MAIN until the latest apply, exact hash comparison, compile/tests and final Git status are verified.
+- Historical QQQUSDT replay, predictive performance, live event replay and 24/7 soak remain unverified. Not production-certified.
