@@ -79,6 +79,20 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             }},
         }
 
+    def test_opposite_early_market_warning_blocks_new_signal(self):
+        report = self._quality_report_with_primary_participation("LONG", "LONG")
+        report["early_market_warning"] = {
+            "direction": "SHORT", "stage": "DEVELOPING REVERSAL",
+        }
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
+                            for reason in result["signal_reasons"]))
+
     def test_primary_participation_opposing_candidate_blocks_signal(self):
         report = self._quality_report_with_primary_participation("SHORT", "NEUTRAL")
         approved_scenario = {"scenario_created": True, "approved": True,
@@ -167,16 +181,46 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertFalse(result["signal_approved"])
         self.assertTrue(any("SIDEWAYS / NO TRADE" in reason for reason in result["signal_reasons"]))
 
-    def test_one_minute_opposite_move_can_raise_early_warning(self):
+    def test_one_minute_opposite_move_cannot_raise_position_reversal_warning(self):
         assessment = {
-            "candle_snapshot_key": "1:60000|5:300000|15:900000",
+            "candle_snapshot_key": "5:300000|15:900000",
+            "post_entry_confirmation_ready": False,
             "early_reversal_warning": True, "early_reversal_developing": False,
+            "early_timing_1m_opposite": True,
+            "early_opposite_lower_timeframes": 0, "early_evidence_families": 0,
             "state": "THESIS_INTACT",
             "early_reversal_evidence": ["1m показывает противоположное направление"],
         }
         reversal, events = main._advance_position_reversal_state({}, assessment)
+        self.assertNotEqual(reversal.get("stage"), "EARLY")
+        self.assertEqual(events, [])
+
+    def test_fresh_post_entry_primary_evidence_can_raise_early_warning(self):
+        assessment = {
+            "candle_snapshot_key": "5:300000|15:900000",
+            "post_entry_confirmation_ready": True,
+            "early_reversal_warning": True, "early_reversal_developing": False,
+            "early_opposite_lower_timeframes": 1, "early_evidence_families": 1,
+            "state": "THESIS_INTACT",
+            "early_reversal_evidence": ["5m направлен против позиции", "RSI/MACD против позиции"],
+        }
+        reversal, events = main._advance_position_reversal_state({}, assessment)
         self.assertEqual(reversal.get("stage"), "EARLY")
         self.assertEqual(events, ["EARLY_REVERSAL_WARNING"])
+
+    def test_1m_only_change_does_not_clear_position_reversal_stage(self):
+        previous = {"stage": "EARLY", "last_snapshot_key": "5:300000|15:900000", "clear_count": 0}
+        assessment = {
+            "candle_snapshot_key": "5:300000|15:900000",
+            "post_entry_confirmation_ready": True,
+            "early_reversal_warning": False,
+            "early_opposite_lower_timeframes": 0, "early_evidence_families": 0,
+            "state": "THESIS_INTACT",
+        }
+        reversal, events = main._advance_position_reversal_state(previous, assessment)
+        self.assertEqual(reversal.get("stage"), "EARLY")
+        self.assertEqual(reversal.get("clear_count"), 0)
+        self.assertEqual(events, [])
 
     def test_weak_adx_and_bollinger_compression_are_sideways_even_with_undirected_volume_spike(self):
         report = self._quality_report_with_primary_participation("NEUTRAL", "LONG")
@@ -316,3 +360,35 @@ class SignalSafetyRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EarlyMarketTelegramRegressionTests(unittest.TestCase):
+    def test_qualified_early_market_episode_is_queued_to_telegram(self):
+        state = {"decision_history": {}, "alerted": {}}
+        report = {
+            "symbol": "ETHUSDT",
+            "timeframe_minutes": 1,
+            "last_closed_candle_timestamp": 1800000000000,
+            "price": 2500.0,
+        }
+        event = {
+            "symbol": "ETHUSDT", "direction": "LONG",
+            "stage": "DEVELOPING REVERSAL",
+            "signature": "LONG|CHOCH_BULLISH|DIRECTIONAL_VOLUME_SPIKE_2X",
+            "families": ["trend", "momentum", "market_structure"],
+            "evidence": ["CHOCH_BULLISH", "DIRECTIONAL_VOLUME_SPIKE_2X"],
+            "current_price": 2500.0,
+            "candle_timestamp": report["last_closed_candle_timestamp"],
+        }
+        with (
+            patch.object(main, "_build_early_market_warning", return_value=event),
+            patch.object(main, "_load_runtime_state", return_value=state),
+            patch.object(main, "_save_runtime_state"),
+            patch.object(main, "_append_market_audit_record", return_value=True),
+            patch.object(main, "_queue_telegram_operational_event", return_value=True) as queue,
+        ):
+            result = main._emit_early_market_warnings([report])
+        self.assertEqual(result["warnings_queued"], 1)
+        self.assertFalse(result["telegram_suppressed"])
+        self.assertEqual(queue.call_args.args[0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
+        self.assertIn("ETHUSDT", queue.call_args.args[2]["symbol"])

@@ -32,3 +32,14 @@ The master Markdown and TXT specifications agree. README, compliance matrix, set
 Historical/backtest signal-quality evaluation and sustained 24/7 soak testing remain to be verified. Offline tests and database connectivity do not prove trading performance or 24/7 stability.
 
 **Release status: NOT PRODUCTION-READY.**
+
+
+## 16 December 2026 — TP first-crossing and pre-entry reversal gate
+
+The earlier TP alert path was hardened further: each target must first be observed on the non-hit side of the actual fill, then be crossed on a later fresh Last Price poll. This prevents a target from being announced merely because the first quote received after confirmation is already beyond that target. The target must also be on the correct side of the actual fill; confirmation-time and already-hit flags are respected.
+
+A second entry-safety gate now carries a qualified opposite-side 1m early event from the 1m scanner report into the unified symbol report. If that event opposes the candidate direction, `evaluate_signal_quality()` adds a blocking reason and the candidate becomes NO TRADE. The same event is separately delivered to Telegram through the deduplicated market-warning queue. It is not treated as an entry recommendation or a position-reversal alert.
+
+The passing baseline CI on `fix/tp-fill-reversal-alerts` completed Python compilation and **238 offline tests (10 skipped)**. The pre-entry veto is an additional change on `fix/tp-fill-reversal-entry-gate`; its own full regression run is pending. No claim is made that the live bot in Codespaces has been updated or restarted. Keep live entries disabled until this branch's CI passes and the running Codespace is synchronized and verified.
+
+**Release status: NOT PRODUCTION-READY pending branch CI, Codespaces synchronization, Telegram live verification, historical signal-quality review and 24/7 soak testing.**

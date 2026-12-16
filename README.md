@@ -14,6 +14,7 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 - Entry, SL and all three TPs must be structurally justified. Minimum price travel: TP1 0.30%, TP2 0.50%, TP3 1.00%. Include fees, slippage and funding; TP2 Net R/R >=1.50 after costs and tick rounding. No synthetic targets.
 - Profit protection evaluates after roughly +2% favorable price movement and warns only on material net giveback plus a fresh technical threat. It never closes positions or changes SL automatically.
 - Only one user-confirmed OPEN position per symbol is allowed. Once confirmed, that symbol is excluded from all new LONG/SHORT entry signals until the position is confirmed closed; its existing position monitor and risk/reversal alerts continue.
+- Qualified 1m early-market observations are delivered to Telegram once per event episode when multiple technical families align with a structural/participation/volatility event. They are explicitly non-entry context; a lone 1m move never becomes a position-reversal warning.
 
 ## Runtime modules
 
