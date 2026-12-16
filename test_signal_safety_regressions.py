@@ -186,6 +186,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "early_reversal_warning": True, "early_reversal_developing": False,
             "post_entry_confirmation_ready": True,
             "early_opposite_lower_timeframes": 1,
+            "early_evidence_families": 1,
             "state": "THESIS_INTACT",
             "early_reversal_evidence": ["5m показывает противоположное направление"],
         }
