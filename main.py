@@ -7639,23 +7639,36 @@ def replay_pending_position_confirmation_buttons() -> dict:
                      and item.get("signal_approved") is True and item.get("final_approved") is True]
     queued = 0
     skipped = 0
+    already_attached = 0
+    legacy_missing_markup = 0
+    not_sent = 0
     for scenario_id, snapshot in scenarios:
         signal_key = f"scenario:{scenario_id}"
         try:
             status = telegram_component.get_notification_delivery_status(signal_key)
             if status.get("status") != "SENT":
                 skipped += 1
+                not_sent += 1
                 continue
-            # Confirmation controls must stay attached to the original signal
-            # card. Never send a detached legacy button: its context and message
-            # identity cannot be safely correlated with the scenario anymore.
-            # Legacy cards without markup are deliberately skipped for manual
-            # safety; new cards always enqueue text and keyboard atomically.
+            # New signal cards enqueue text and keyboard atomically. A SENT
+            # card with markup already attached needs no recovery; a legacy
+            # SENT card without markup is deliberately skipped because a
+            # detached button cannot be safely correlated with its message.
+            if status.get("has_reply_markup") is True:
+                already_attached += 1
+                continue
             skipped += 1
+            legacy_missing_markup += 1
         except Exception as exc:
             skipped += 1
+            not_sent += 1
             print(f"TELEGRAM confirmation-button recovery warning {scenario_id}: {type(exc).__name__}: {exc}")
-    return {"queued": queued, "skipped": skipped, "checked": len(scenarios)}
+    return {
+        "queued": queued, "skipped": skipped, "checked": len(scenarios),
+        "already_attached": already_attached,
+        "legacy_missing_markup": legacy_missing_markup,
+        "not_sent": not_sent,
+    }
 
 
 # ------------------------------ CONTINUOUS MONITORING ------------------------------
@@ -7728,7 +7741,13 @@ def main() -> None:
             try:
                 button_recovery = replay_pending_position_confirmation_buttons()
                 if button_recovery.get("checked"):
-                    print(f"TELEGRAM confirmation-button recovery: queued={button_recovery['queued']} skipped={button_recovery['skipped']}")
+                    print(
+                        "TELEGRAM confirmation-button recovery: "
+                        f"queued={button_recovery['queued']} skipped={button_recovery['skipped']} "
+                        f"already_attached={button_recovery.get('already_attached', 0)} "
+                        f"legacy_missing_markup={button_recovery.get('legacy_missing_markup', 0)} "
+                        f"not_sent={button_recovery.get('not_sent', 0)}"
+                    )
             except Exception as exc:
                 print(f"TELEGRAM confirmation-button recovery warning: {type(exc).__name__}: {exc}")
         try:
