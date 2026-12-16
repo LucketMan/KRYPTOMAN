@@ -90,14 +90,8 @@ The last fully documented Codespaces finalization (run 49857780889) synchronized
 Current main is 4696fde34947c1a0f5838ebfab0247840b4f55b4. The queued apply run 49878650342 targets current main but has not yet completed. Do not start MAIN or claim current Telegram/Supabase runtime verification until the latest apply/finalization checks complete. No credentials or secret values are included in audit reports.
 
 
-## Latest deployment status — 16 December 2026
+## Current source deployment and credential verification boundary — 16 December 2026
 
-The current Codespaces apply run 49880504197 is queued for source revision 098752ce353f423bb061f51a3555286db227fe34. PR #34 adds automatic backup-first Git finalization and a full workspace audit after successful apply. Do not start MAIN or claim current Telegram/Supabase runtime verification until the apply, finalizer, read-only preflights and full audit all complete. No credentials or secret values are included in audit reports.
+The documentation/workflow baseline is `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; runtime source was synchronized to `4696fde34947c1a0f5838ebfab0247840b4f55b4` during self-hosted validation run `49876774398`. Regression run `49878242427` passed (266 tests, 10 skipped). Current Codespaces apply run `49879202838` is queued to apply the latest docs and Git revision. Do not claim current Telegram/Supabase credentials or runtime connectivity have been revalidated on the latest revision.
 
-
-## Current deployment and preflight status — 16 December 2026
-
-Current main is `92de6e3e82405960f829fd25910740a9b2a19cb3` (PR #38 also filters preliminary-only warnings from both MTF evidence sources). The last successful active-Codespaces Bybit dry run was run `49876774398` on earlier source revision `daca42f88514da8739438befd16dc626660d481d`; it disabled Telegram delivery and exchange execution. This does not revalidate the current Telegram token/chat configuration or Supabase connection/schema on the latest source.
-
-Latest apply run `49881681573` is queued for current main. PR #37 pins the apply checkout to the triggering commit; after apply, the backup-first finalizer and full workspace audit must complete. Only then repeat read-only Telegram identity and Supabase connectivity/schema checks. Never print secret values, send a test message, modify database records, or start MAIN as part of synchronization. Historical delivery test and production readiness remain separate release gates.
-
+After the apply and full audit complete, repeat only the read-only Telegram identity/configuration and Supabase connectivity/schema checks. Do not print secret values, send test messages, modify database records, or start MAIN as part of synchronization. Historical Telegram/Bybit event replay and a controlled delivery test remain separate release gates.
