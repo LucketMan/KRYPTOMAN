@@ -116,8 +116,8 @@ Confirmation-button startup recovery is diagnostic and fail-safe: already-sent c
 
 ## Latest source update — 16 December 2026
 
-- Current main: `25de99f7fd0071e38d25d13817c21be72c38dfe1`.
+- Current main: `4696fde34947c1a0f5838ebfab0247840b4f55b4`.
 - PR #28 separates preliminary timeframe-local warnings from final unified MTF warnings. Stale preliminary WATCH/NO TRADE/DEVELOPING messages are retained in `preliminary_warnings` and removed from the final warning set only when the unified MTF and temporal decision is confirmed. Actual volume, source-quality and senior-context warnings remain.
 - PR #29 normalizes numeric configured timeframe values and report labels before calculating MTF coverage; this changes reporting/validation only, not signal thresholds.
-- Latest main regression run 49878242427 is in progress; latest fresh three-cycle Bybit validation run 49878242401 is queued.
+- Latest main regression run 49878242427 is in progress; latest fresh three-cycle Bybit validation run 49878450737 is in progress (hosted dry run).
 - Codespaces apply is still queued for prior commit 7da1d38; current main 25de99f must be applied and verified separately. Historical QQQUSDT replay and predictive performance remain unverified.
