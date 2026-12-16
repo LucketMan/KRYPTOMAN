@@ -155,3 +155,14 @@ The repeated user-reported failure mode is a short counter-move being promoted t
 - Regression tests were updated for the stricter senior-frame and synchronized-impulse requirements.
 
 This is a quality filter, not a forecast guarantee. It deliberately reduces signal frequency and may miss some fast reversals. GitHub Actions run `49823612461` passed Python compilation, undefined-name checks and 249 offline regression tests (10 optional skipped). The branch is not merged to main or applied to the active Codespace. Historical replay of the XAUUSDT and BARDUSDT incidents is still required before production use.
+
+
+## 16-Dec-2026 — Active Codespace strong-impulse deployment and audit
+
+- PR #13 merged into `main`; the strong-impulse gates are now the controlling source.
+- Codespaces apply run `49825502757` copied 52 source/documentation files, compiled core Python modules, and passed 239 tests (10 skipped, 14 subtests).
+- A subsequent apply run `49825699402` synchronized the finalizer safety change; compilation and the full root test suite passed again.
+- Full live Codespaces audit run `49825537053`: 0 missing reference files; one temporary difference was the finalizer workflow, subsequently synchronized by run `49825699402`. It found 16 Markdown/TXT documents; the master MD and TXT specs each had 102 lines. Compile exit 0, root tests 239 passed / 10 skipped / 14 subtests, MAIN import PASS.
+- Audit identified 591 additional workspace files, predominantly self-hosted Runner binaries/diagnostics, local SQLite databases, append-only logs, runtime state and generated manifests. These were not deleted because they are runner infrastructure or user/runtime data. Only generated Python/test caches were cleaned. The two explicitly identified obsolete bootstrap artifacts were removed only after exact marker/path verification.
+- Automatic hard-reset finalizer was disabled; its workflow remains manual-only. This avoids races where a stale expected commit could abort a concurrent Codespaces synchronization.
+- The active Codespace was synchronized from `main`; the bot was not started. Historical replay for XAUUSDT/BARDUSDT, Telegram live delivery, live price-path quality and sustained 24/7 stability remain unverified. Passing offline tests do not certify profitability or production readiness.
