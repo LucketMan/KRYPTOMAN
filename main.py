@@ -5517,6 +5517,47 @@ def evaluate_signal_quality(report: dict) -> dict:
                     f"NO TRADE: {primary_tf} trend/momentum confirmation is incomplete for {final_side} "
                     f"({', '.join(missing_families)})."
                 )
+        # Countertrend reversal veto: do not let a lagging bearish/bullish
+        # family score override a fresh, synchronized impulse on BOTH closed
+        # primary frames. Price/EMA and MACD must agree; at least one of
+        # EMA alignment, RSI regime, or Supertrend must independently confirm.
+        opposite_impulse_frames = []
+        opposite_side = "SHORT" if final_side == "LONG" else "LONG"
+        for primary_tf in ("5m", "15m"):
+            frame = alignment_frames.get(primary_tf)
+            if not isinstance(frame, dict):
+                continue
+            price_value = safe_float(frame.get("price"))
+            ema20_value = safe_float(frame.get("ema20"))
+            ema50_value = safe_float(frame.get("ema50"))
+            rsi_value = safe_float(frame.get("rsi14"))
+            macd_value = safe_float(frame.get("macd_histogram"))
+            supertrend_value = str(frame.get("supertrend_direction") or "").upper()
+            if final_side == "SHORT":
+                price_ema_opposes = (price_value is not None and ema20_value is not None
+                                     and price_value > ema20_value)
+                macd_opposes = macd_value is not None and macd_value > 0
+                secondary_confirms = (
+                    (ema20_value is not None and ema50_value is not None and ema20_value > ema50_value)
+                    or (rsi_value is not None and rsi_value > 50)
+                    or supertrend_value == "LONG"
+                )
+            else:
+                price_ema_opposes = (price_value is not None and ema20_value is not None
+                                     and price_value < ema20_value)
+                macd_opposes = macd_value is not None and macd_value < 0
+                secondary_confirms = (
+                    (ema20_value is not None and ema50_value is not None and ema20_value < ema50_value)
+                    or (rsi_value is not None and rsi_value < 50)
+                    or supertrend_value == "SHORT"
+                )
+            if price_ema_opposes and macd_opposes and secondary_confirms:
+                opposite_impulse_frames.append(primary_tf)
+        if len(opposite_impulse_frames) == 2:
+            reasons.append(
+                "NO TRADE: synchronized opposing primary impulse on BOTH closed 5m/15m frames "
+                f"({opposite_side} pressure against {final_side}); wait for the reversal to resolve."
+            )
     opposing_choch = ("CHOCH_BEARISH" if final_side == "LONG" else "CHOCH_BULLISH") if final_side else None
     opposing_choch_count = sum(1 for event in structure_events if event == opposing_choch) if opposing_choch else 0
     mtf_indicator_context["opposite_choch_count"] = opposing_choch_count
@@ -6610,6 +6651,12 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             frame_details[timeframe_label_from_minutes(tf)] = {
                 "direction": frame_direction,
                 "score_direction": score_direction,
+                "price": item.get("price"),
+                "ema20": item.get("ema20"),
+                "ema50": item.get("ema50"),
+                "rsi14": item.get("rsi14"),
+                "macd_histogram": item.get("macd_histogram"),
+                "supertrend_direction": item.get("supertrend_direction"),
                 "family_directions": family_map,
                 "supporting_families": supporting_families,
                 "opposing_families": opposing_families,
