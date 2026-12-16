@@ -117,8 +117,8 @@ The first three-cycle public-Bybit dry run (49874298976) completed with a report
 
 ## Latest MTF and validation status — 16 December 2026
 
-- Current main: `25de99f7fd0071e38d25d13817c21be72c38dfe1`; PR #28 and PR #29 are merged.
+- Current main: `4696fde34947c1a0f5838ebfab0247840b4f55b4`; PR #28, PR #29 and PR #30 are merged.
 - Preliminary timeframe warnings are preserved separately and cannot contradict a confirmed unified MTF decision. Timeframe coverage reporting now normalizes numeric configuration values to display labels.
-- Latest main regression run 49878242427 is in progress; fresh three-cycle Bybit validation run 49878242401 is queued.
+- Latest main regression run 49878242427 passed; fresh three-cycle Bybit validation run 49878450737 is in progress (hosted dry run).
 - The previous three-cycle run 49874298976 failed report validation due cross-cycle duplicate counting and aggregate-count mismatch. No signals were approved, no Telegram messages were sent and no orders were placed.
-- Current Codespaces apply has not completed; the queued apply run 49877895701 targets the prior main commit 7da1d38, so a new apply to current main is required.
+- Current Codespaces apply has not completed; the queued apply run 49878650342 targets current main but has not yet completed.
