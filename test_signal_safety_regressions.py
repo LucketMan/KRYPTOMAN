@@ -167,16 +167,46 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertFalse(result["signal_approved"])
         self.assertTrue(any("SIDEWAYS / NO TRADE" in reason for reason in result["signal_reasons"]))
 
-    def test_one_minute_opposite_move_can_raise_early_warning(self):
+    def test_one_minute_opposite_move_cannot_raise_position_reversal_warning(self):
         assessment = {
-            "candle_snapshot_key": "1:60000|5:300000|15:900000",
+            "candle_snapshot_key": "5:300000|15:900000",
+            "post_entry_confirmation_ready": False,
             "early_reversal_warning": True, "early_reversal_developing": False,
+            "early_timing_1m_opposite": True,
+            "early_opposite_lower_timeframes": 0, "early_evidence_families": 0,
             "state": "THESIS_INTACT",
             "early_reversal_evidence": ["1m показывает противоположное направление"],
         }
         reversal, events = main._advance_position_reversal_state({}, assessment)
+        self.assertNotEqual(reversal.get("stage"), "EARLY")
+        self.assertEqual(events, [])
+
+    def test_fresh_post_entry_primary_evidence_can_raise_early_warning(self):
+        assessment = {
+            "candle_snapshot_key": "5:300000|15:900000",
+            "post_entry_confirmation_ready": True,
+            "early_reversal_warning": True, "early_reversal_developing": False,
+            "early_opposite_lower_timeframes": 1, "early_evidence_families": 1,
+            "state": "THESIS_INTACT",
+            "early_reversal_evidence": ["5m направлен против позиции", "RSI/MACD против позиции"],
+        }
+        reversal, events = main._advance_position_reversal_state({}, assessment)
         self.assertEqual(reversal.get("stage"), "EARLY")
         self.assertEqual(events, ["EARLY_REVERSAL_WARNING"])
+
+    def test_1m_only_change_does_not_clear_position_reversal_stage(self):
+        previous = {"stage": "EARLY", "last_snapshot_key": "5:300000|15:900000", "clear_count": 0}
+        assessment = {
+            "candle_snapshot_key": "5:300000|15:900000",
+            "post_entry_confirmation_ready": True,
+            "early_reversal_warning": False,
+            "early_opposite_lower_timeframes": 0, "early_evidence_families": 0,
+            "state": "THESIS_INTACT",
+        }
+        reversal, events = main._advance_position_reversal_state(previous, assessment)
+        self.assertEqual(reversal.get("stage"), "EARLY")
+        self.assertEqual(reversal.get("clear_count"), 0)
+        self.assertEqual(events, [])
 
     def test_weak_adx_and_bollinger_compression_are_sideways_even_with_undirected_volume_spike(self):
         report = self._quality_report_with_primary_participation("NEUTRAL", "LONG")
