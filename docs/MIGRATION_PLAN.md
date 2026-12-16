@@ -53,7 +53,7 @@ Codespaces apply run 49876962362 is queued. The live workspace has not yet been 
 Historical QQQUSDT replay, predictive performance, live Telegram/Bybit event replay and 24/7 soak remain unverified; do not mark the agent production-ready.
 
 
-The first three-cycle public-Bybit validation run 49874298976 ended with a report-checker failure: cross-cycle repeated symbols were incorrectly treated as duplicate reports, and aggregate candidate totals did not match cycle summaries. No signal was approved, and no Telegram notification or exchange order was sent. Commit `daca42f88514da8739438befd16dc626660d481d` corrects the per-cycle accounting and distinct-candle checks. Revalidation run 49876774398 is queued; keep live validation marked pending until its artifact is inspected.
+The first three-cycle public-Bybit validation run 49874298976 ended with a report-checker failure: cross-cycle repeated symbols were incorrectly treated as duplicate reports, and aggregate candidate totals did not match cycle summaries. No signal was approved, and no Telegram notification or exchange order was sent. Commit `daca42f88514da8739438befd16dc626660d481d` corrects the per-cycle accounting and distinct-candle checks. Revalidation run 49876774398 later completed; see the authoritative status block below for its actual runtime revision and result.
 
 
 ## Latest MTF and deployment status — 16 December 2026
