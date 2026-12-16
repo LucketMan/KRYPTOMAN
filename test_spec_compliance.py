@@ -1144,7 +1144,7 @@ class SpecComplianceTests(unittest.TestCase):
             return {"triggered": False, "next_state": {"price": live_quote["price"]}}
         with patch.object(main, "get_confirmed_positions", return_value=[position]), \
              patch.object(main, "get_fresh_position_mark", return_value=quote), \
-             patch.object(main, "_POSITION_TECHNICAL_CACHE", {"BTCUSDT:LONG": cached}), \
+             patch.object(main, "_POSITION_TECHNICAL_CACHE", {"BTCUSDT:LONG:": cached}), \
              patch.object(main, "_EMERGENCY_RISK_STATE", {}), \
              patch.object(main.emergency_risk_component, "evaluate_emergency_sample", side_effect=evaluate):
             main._emergency_risk_monitor_once()
@@ -1437,13 +1437,23 @@ class SpecComplianceTests(unittest.TestCase):
         }}}
         self.assertEqual(main._open_confirmed_position_symbols(state), set())
 
-    def test_reversal_warning_stays_position_only_and_never_queues_entry_scan(self):
-        result = main._queue_reversal_scan_for_position({
-            "symbol": "BTCUSDT", "side": "LONG", "position_id": "POS-OLD",
-            "confirmed_by_user": True, "status": "OPEN",
-        })
-        self.assertFalse(result["queued"])
-        self.assertEqual(result["reason"], "POSITION_MONITOR_ONLY_POLICY")
+    def test_reversal_warning_queues_only_one_linked_reverse_scan_for_active_position(self):
+        state = {
+            "positions": {"POS-OLD": {
+                "symbol": "BTCUSDT", "side": "LONG", "position_id": "POS-OLD",
+                "confirmed_by_user": True, "status": "OPEN",
+            }},
+            "pending_reversal_scans": {},
+            "scenarios": {},
+        }
+        position = dict(state["positions"]["POS-OLD"])
+        with patch.object(main, "_load_runtime_state", return_value=state), \\
+             patch.object(main, "_save_runtime_state"):
+            result = main._queue_reversal_scan_for_position(position)
+        self.assertTrue(result["queued"])
+        self.assertEqual(result["expected_direction"], "SHORT")
+        self.assertIn("POS-OLD", state["pending_reversal_scans"])
+        self.assertEqual(state["scenarios"], {})
 
     def test_only_one_user_confirmed_open_position_per_symbol_is_allowed(self):
         state = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
