@@ -12,6 +12,8 @@ on:
       - "test_emergency_risk.py"
       - "test_signal_safety_regressions.py"
       - "test_telegram_event_regression.py"
+      - "test_spec_compliance.py"
+      - "test_component_selftest.py"
       - "MASTER_TRADING_SPEC.md"
       - ".github/workflows/position-risk-regression.yml"
   workflow_dispatch:
