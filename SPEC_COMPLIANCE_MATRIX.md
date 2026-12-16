@@ -134,12 +134,14 @@ Earlier run IDs and counts in this matrix are retained as historical records; th
 
 ## Current authoritative verification — 16 December 2026
 
-- Source baseline reviewed: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; documentation/workflow update only, no runtime trading-logic change.
-- Offline main regression: **PASS**, run `49878242427` — compile and undefined-name checks passed; 266 tests passed, 10 skipped.
-- Self-hosted three-cycle Bybit validation: run `49876774398` remains in progress; live validation is **NOT VERIFIED** pending final result and report.
-- Hosted Bybit validation: run `49878450737` **FAIL / external access** — public dynamic-universe request returned HTTP 403 before any symbol reports. Zero reports; no signal-quality conclusion. Fixed-list fallback remains forbidden.
-- Codespaces apply: run `49879202838` queued. Snapshot run `49876269607` copied 49 safe files, but its manifest identifies an older applied revision (`080d5565e9435614287e40bcd62e868d9417025e`); the snapshot branch is stale and is not to be merged into main.
-- Repository inventory: 55 tracked files, 9 Markdown documents and 1 master-spec TXT. Live inventory, hashes, MD/TXT parity, apply manifest, final Git status and local tests await the current apply/full audit.
-- Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak: **NOT VERIFIED**. Production certification withheld.
+- Repository documentation/workflow baseline: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; runtime source in the latest live validation: `4696fde34947c1a0f5838ebfab0247840b4f55b4` (difference is documentation/workflow-only).
+- Offline regression: **PASS**, run `49878242427` — compile and undefined-name checks passed; 266 tests passed, 10 skipped.
+- Self-hosted fresh Bybit validation: **PASS for pipeline invariants**, run `49876774398` — 3 cycles × 10 symbols, 30 unified reports, 3 distinct closed 5m timestamps, 6 directional candidate observations, 2 final approvals (SOXLUSDT LONG and SOXSUSDT SHORT), 28 rejected/NO TRADE, zero violations. Telegram and orders disabled. This is not a profitability test.
+- Hosted dry run `49878450737`: **FAIL / external access** — public Bybit dynamic-universe request returned HTTP 403 before symbol analysis; zero reports. Fixed-symbol fallback remains prohibited.
+- Codespaces apply `49879202838` is queued for documentation baseline `9f6d10e`. Runtime source was synced to `4696fde` during validation run `49876774398`; latest docs/Git HEAD sync and full hash audit remain pending.
+- Snapshot `49876269607` copied 49 safe files but its manifest recorded older applied revision `080d5565e9435614287e40bcd62e868d9417025e`; the snapshot branch is stale and is not to be merged into main.
+- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Master MD/TXT numbered sections and required trading concepts have been aligned; the full Codespaces audit will enforce parity and exact source hashes.
+- Historical QQQUSDT: supplied log confirms a SHORT was approved/sent and later SL_HIT was logged; the opposing long/short-ratio warning was non-blocking. Full replay is incomplete, so no threshold change is justified from this single trade.
+- Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification withheld.
 
 Earlier status blocks are historical records; this is the current authoritative release state.
