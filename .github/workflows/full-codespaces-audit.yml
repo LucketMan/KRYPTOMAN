@@ -137,7 +137,13 @@ jobs:
           echo "=== MARKDOWN AND TXT DOCUMENT INVENTORY ==="
           python - <<'PY'
           from pathlib import Path
-          docs=sorted(p for p in Path(".").rglob("*") if p.is_file() and p.suffix.lower() in {".md",".txt"} and not any(x in p.parts for x in {".git","_work","externals","__pycache__"}))
+          docs=sorted(
+              p for p in Path(".").rglob("*")
+              if p.is_file()
+              and p.suffix.lower() in {".md",".txt"}
+              and not any(x in p.parts for x in {".git","_work","externals","__pycache__","data","logs","backups","artifacts"})
+              and p.name not in {"CODESPACES_APPLIED_FIX_MANIFEST.txt","KRYPTOMAN_CODESPACE_VERIFICATION.txt"}
+          )
           print("DOC_COUNT",len(docs))
           for p in docs:
               s=p.read_text(encoding="utf-8",errors="replace")
