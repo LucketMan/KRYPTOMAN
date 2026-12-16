@@ -240,3 +240,23 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - The confirmation-button recovery diagnostic now distinguishes already-attached keyboards, legacy sent cards without markup, and cards not marked SENT. It never sends a detached legacy keyboard.
 - No tracked project files were deleted. The workspace's runner internals, databases, logs, secrets and unknown files remain preserved.
 - Remaining unverified: historical signal replay/backtest quality, live Telegram event delivery and sustained 24/7 operation. Offline tests do not guarantee TP1 or profitability.
+
+## 2026-12-16 — synchronized 5m/15m opposite-impulse veto merged
+
+### Change
+- PR #18 (`fix/primary-reversal-impulse-veto`) was reviewed and squash-merged into `main` as commit `cee50187a30ec8786e3ab154e665a0a1918de588`.
+- `main.py` now carries per-frame price, EMA20/EMA50, RSI14, MACD histogram and Supertrend direction into the unified 5m/15m diagnostics.
+- The signal-quality gate rejects a candidate when BOTH closed primary frames show price/EMA and MACD evidence against the candidate, plus at least one independent confirmation (EMA alignment, RSI regime or Supertrend). The rule is symmetric for LONG and SHORT and resolves to NO TRADE; it does not force the opposite side.
+- Two symmetric regression tests were added to `test_signal_safety_regressions.py`.
+
+### Verification
+- GitHub Actions run `49852550110`: **PASS**. Checkout, dependency installation, core compilation, Ruff undefined-name checks and the complete unittest discovery step all completed successfully.
+- Merge commit: `cee50187a30ec8786e3ab154e665a0a1918de588`.
+
+### Remaining release gates — NOT VERIFIED by this change
+- This patch addresses only one countertrend-signal failure mode. It does not certify the complete decision pipeline, entry revalidation, actual-fill handling, all Entry/SL/TP paths, monitor lifecycle, or the QQQUSDT historical replay.
+- The active Codespaces workspace has not yet been confirmed synchronized to the merge commit. The Codespaces apply workflow must complete successfully and its manifest/commit must be checked before claiming synchronization.
+- The user's requested 3m and 6h role descriptions differ from the repository's currently documented eight-frame configuration (1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d). Do not silently add or remove timeframes; reconcile the controlling specification with the actual configured set before changing runtime configuration.
+- Historical/backtest signal quality, live Telegram/Bybit replay and sustained 24/7 soak remain unverified. No production-readiness claim is permitted.
+
+**Release status: NOT PRODUCTION-CERTIFIED. Keep real-money execution disabled.**
