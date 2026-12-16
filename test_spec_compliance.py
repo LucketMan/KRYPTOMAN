@@ -1144,7 +1144,7 @@ class SpecComplianceTests(unittest.TestCase):
             return {"triggered": False, "next_state": {"price": live_quote["price"]}}
         with patch.object(main, "get_confirmed_positions", return_value=[position]), \
              patch.object(main, "get_fresh_position_mark", return_value=quote), \
-             patch.object(main, "_POSITION_TECHNICAL_CACHE", {"BTCUSDT:LONG": cached}), \
+             patch.object(main, "_POSITION_TECHNICAL_CACHE", {"BTCUSDT:LONG:": cached}), \
              patch.object(main, "_EMERGENCY_RISK_STATE", {}), \
              patch.object(main.emergency_risk_component, "evaluate_emergency_sample", side_effect=evaluate):
             main._emergency_risk_monitor_once()
