@@ -74,3 +74,10 @@ On 16 December 2026, Codespaces apply run [49847270591](https://github.com/Lucke
 ## Latest live preflight — 16 December 2026
 
 Codespaces finalization run [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889) confirmed Telegram bot identity and private destination (**PASS**) and Supabase PostgreSQL connectivity, required memory/market-observation columns and read permissions (**PASS**). Checks were read-only: no Telegram message was sent and no database data was changed. The same run synchronized Codespaces `main`, then compiled the source and passed 246 tests (10 skipped; 14 subtests). No KRYPTOMAN process was started. Historical signal replay and a controlled Telegram delivery test remain separate release gates.
+
+
+## Current deployment boundary — 16 December 2026
+
+The last fully documented Codespaces finalization was run 49857780889, which synchronized the workspace to commit 6a8f478a7b7e0b4152795e9bf9dca71b2a95a042 and passed read-only Telegram/Supabase preflights. That is a historical deployment record, not proof that the latest source is present.
+
+The current repository main is cf5253a8160d206fbd8e3a2ce6024116af879e88. Codespaces apply run 49876962362 is queued. Do not start MAIN or claim that current Telegram/Supabase runtime configuration was revalidated until the current apply/finalization checks complete. No credentials or secret values are included in audit reports.
