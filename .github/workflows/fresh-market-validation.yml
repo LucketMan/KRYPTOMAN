@@ -1,10 +1,10 @@
-name: Fresh live-market validation (dry run)
+name: Fresh live-market validation (two-cycle dry run)
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - fix/two-cycle-fresh-market-validation
     paths:
       - 'tools/fresh_market_validation.py'
       - '.github/workflows/fresh-market-validation.yml'
@@ -15,30 +15,36 @@ permissions:
 jobs:
   fresh-market-validation:
     runs-on: [self-hosted, linux, x64]
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
-      - name: Synchronize the active Codespace to the exact main revision
+      - name: Test the exact PR commit in an isolated Codespace worktree
         shell: bash
         run: |
           set -euo pipefail
-          TARGET="/workspaces/KRYPTOMAN"
-          test -d "$TARGET/.git"
-          git -C "$TARGET" fetch origin main
-          git -C "$TARGET" reset --hard origin/main
-          echo "VALIDATION_HEAD=$(git -C "$TARGET" rev-parse HEAD)"
-
-      - name: Run fresh Bybit market data through the real analysis and final gates
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd /workspaces/KRYPTOMAN
+          REPO="/workspaces/KRYPTOMAN"
+          TARGET="/tmp/KRYPTOMAN-fresh-market-${GITHUB_SHA}"
+          git -C "$REPO" fetch origin fix/primary-impulse-diagnostics-consistency
+          git -C "$REPO" worktree add --detach "$TARGET" "$GITHUB_SHA"
+          cd "$TARGET"
+          echo "VALIDATION_HEAD=$(git rev-parse HEAD)"
           python3 tools/fresh_market_validation.py
 
-      - name: Upload fresh market validation report
+      - name: Upload two-cycle fresh market report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kryptoman-fresh-market-validation
-          path: /workspaces/KRYPTOMAN/artifacts/fresh_market_validation.json
+          name: kryptoman-two-cycle-market-validation
+          path: /tmp/KRYPTOMAN-fresh-market-${{ github.sha }}/artifacts/fresh_market_validation.json
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Remove isolated validation worktree
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPO="/workspaces/KRYPTOMAN"
+          TARGET="/tmp/KRYPTOMAN-fresh-market-${GITHUB_SHA}"
+          if [ -d "$TARGET" ]; then
+            git -C "$REPO" worktree remove --force "$TARGET" || true
+          fi
