@@ -1,6 +1,11 @@
 name: Finalize KRYPTOMAN Codespaces Git sync
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/codespace-finalize.yml"
   workflow_dispatch:
 
 permissions:
