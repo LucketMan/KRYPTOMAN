@@ -119,7 +119,7 @@ def main() -> int:
             "signal_approved": sum(r.get("signal_approved") is True for r in cycle_rows),
             "final_approved": sum(r.get("final_approved") is True for r in cycle_rows),
             "temporal_states": {
-                str(r.get("profitability_scenario", {}).get("symbol") or r.get("symbol")): {
+                str(r.get("symbol")): {
                     "status": (r.get("multi_timeframe_alignment") or {}).get("temporal_confirmation"),
                     "observations": (r.get("multi_timeframe_alignment") or {}).get("temporal_observations"),
                     "required": (r.get("multi_timeframe_alignment") or {}).get("temporal_required"),
