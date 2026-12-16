@@ -2,8 +2,6 @@ name: Full Codespaces repository audit
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["fix/position-risk-reversal"]
 
 permissions:
   contents: read
