@@ -1,10 +1,9 @@
 name: Full Codespaces repository audit
 
 on:
+  workflow_dispatch:
   push:
     branches: ["fix/position-risk-reversal"]
-    paths:
-      - ".github/workflows/full-codespaces-audit.yml"
 
 permissions:
   contents: read
