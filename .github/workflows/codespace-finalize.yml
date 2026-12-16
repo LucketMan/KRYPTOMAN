@@ -138,6 +138,7 @@ jobs:
           for p in backups:
               print(p.name, "bytes", sum(x.stat().st_size for x in p.rglob("*") if x.is_file()))
           print("No backups were deleted by this finalize workflow.")
+          print("Finalization source revision:", os.environ.get("EXPECTED_MAIN", "see workflow run SHA"))
           PY
           echo "REMAINING BACKUP INVENTORY:"
           find /workspaces -maxdepth 1 -type d -name 'KRYPTOMAN_BACKUP_*' -print0 | while IFS= read -r -d '' p; do du -sh "$p"; done
