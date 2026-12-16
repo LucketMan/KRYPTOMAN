@@ -91,5 +91,5 @@ class EntryQualityWarningGatewayTests(unittest.TestCase):
             "occurred_at": "2026-12-16T16:30:00+00:00",
             "details": "Entry retest and volume-confirmed 5m close were not observed.",
         }
-        message = telegram._format_operational_event("POSITION", "ENTRY_QUALITY_WARNING", payload)
+        message = telegram._format_operational_event("POSITION MONITOR", "ENTRY_QUALITY_WARNING", payload)
         self.assertIn("ВХОД ВЫПОЛНЕН ДО ПОДТВЕРЖДЕНИЯ", message)
