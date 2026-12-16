@@ -1,52 +1,49 @@
-# KRYPTOMAN source audit — 15 December 2026
+# KRYPTOMAN source audit — 16 December 2026
 
-## Scope and controlling specification
-Audited branch `kryptoman/adaptation` in `LucketMan/KRYPTOMAN`, the Python source tree, regression tests, Markdown/TXT documentation, Supabase migration, and Codespaces apply workflow. The controlling policy is [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md); [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt) is its plain-text counterpart. KRYPTOMAN remains separate from the legacy KRYPTONITE project.
+## Scope
+Reviewed the live working source branch `fix/position-risk-reversal` in `LucketMan/KRYPTOMAN`. The audit covered actual-fill confirmation, TP target geometry and event generation, position-monitor persistence, post-entry technical assessment, reversal-state progression, Telegram system-event routing, the unified MTF decision gate, controlling specifications, regression tests and the CI workflow.
 
-## Source and regression status
-The branch contains the runtime modules, dedicated Telegram/Supabase integrations, migration, workflows and regression tests. The latest source revision audited is `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`.
-- Dynamic Bybit USDT perpetual universe selects up to 10 symbols; no fixed-list fallback.
-- Eight timeframes are configured: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. 1m is timing/context only; 1d is context only.
-- Five deterministic technical families use caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; correlated indicators do not create extra votes.
-- Unified MTF gate requires 4/5 aligned families, each counted family supported on at least two intraday frames, agreement on 5m/15m/30m, support from 1h or 4h, two distinct contiguous completed 5m candles, and the specified opposing-CHoCH vetoes.
-- Missing, stale or invalid mandatory data fails closed. Entry, structural invalidation SL and all three TPs must be structurally justified. ATR may add a buffer but cannot replace the structural stop.
-- TP travel floors are 0.30% / 0.50% / 1.00%; costs, funding, tick rounding and TP2 Net R/R >=1.50 are checked.
-- Profit protection tracks favorable-price and net-PnL peaks and requires material giveback plus a fresh technical threat. It is alert-only.
-- Only one user-confirmed OPEN position per symbol is permitted. After fill confirmation, the symbol is excluded from new LONG/SHORT entry scanning until confirmed closure; position monitoring and reversal-risk alerts continue.
-- Telegram uses the watch-signal -> manual fill confirmation -> position monitoring flow. Stopping monitoring does not close an exchange position.
-- Order Book, OI, funding, blockchain, whales and news are supplemental context only. Exact legacy Order Book score equivalence remains pending the user's reference implementation.
-- No private Bybit account access, wallet access, automatic orders, position sizing, leverage recommendation or LLM-based trade decisions.
+## Confirmed defects and corrections
 
-## Verification results
-- Offline CI on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`: **PASS** (218 passed, 10 skipped, 14 subtests passed); Python compilation and Ruff undefined-name checks passed.
-- Previous Codespaces apply run `49418970444`: source synchronization, dependency installation, compilation and offline tests completed; run failed at the Supabase step before the database password was corrected.
-- Telegram identity check previously passed for `@KRYPTOMAN_AI_bot` and the configured private destination.
-- Supabase check rerun `49418771167` after the password/secret update: **PASS**. PostgreSQL connection established; required columns in `public.knowledge_memory` and `public.market_observations` verified; read permissions verified; no data changed. This check used source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`.
-- Latest-branch Supabase verification: **PASS** in run `49541564427` on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`. PostgreSQL connection and read permissions passed; no data was changed.
-- Latest Codespaces apply: run `49541564460` on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`: **PASS**. The latest source files were synchronized; compilation, offline tests, Telegram identity and Supabase connectivity/read permissions were verified. Codespaces snapshot run `49541565008` also completed successfully.
+### 1. False TP_HIT immediately after opening a position
+The scenario-fill path could retain a target already crossed relative to the user-reported actual fill and record `tpN_hit_at_confirmation`. The monitor could then compare the current Last Price with all stored targets and announce a TP immediately after registration. A stale/mismatched first quote could also appear to cross a target before the monitor had observed the unhit side.
 
-## Documentation audit and cleanup
-The master Markdown and TXT specifications agree. README, compliance matrix, setup instructions and this audit are kept aligned with the controlling specification and live verification evidence. The standalone MTF correction note duplicates rules now incorporated into the master specification and is removed; the historical correction remains represented by the controlling specification and regression tests. No source module, test, migration or workflow was identified as safe to delete.
+Corrections:
+- A target on the wrong side of the actual user-reported fill is never eligible for a TP_HIT alert.
+- Targets already marked hit at confirmation or in the live position state are skipped.
+- Each target is armed only after a fresh Last Price is observed on its unhit side; only a later quote crossing that level can emit TP_HIT.
+- If the first quote is already beyond a target, the monitor does not claim that it observed a new TP crossing.
+- A newly reached TP is marked hit in the position record so it cannot be announced again.
 
-## Remaining release gates
-Historical/backtest signal-quality evaluation and sustained 24/7 soak testing remain to be verified. Offline tests and database connectivity do not prove trading performance or 24/7 stability.
+### 2. Position reversal assessment could use pre-entry evidence
+The previous post-entry check accepted a 5m/15m candle that began before the actual fill but closed after it. The reversal snapshot key also included 1m updates, allowing position-state progression/clearing to react to a new 1m candle even when primary 5m/15m candles had not changed.
 
-**Release status: NOT PRODUCTION-READY.**
+Corrections:
+- Position reversal confirmation now requires 5m and 15m candles that began at or after the actual fill.
+- Position reversal stages advance only on a new 5m/15m snapshot, not on 1m-only updates.
+- A 1m-only observation cannot independently create or confirm a position reversal.
+- Qualified market-wide early observations are delivered to Telegram once per episode when multiple technical families align with a structural, participation, or volatility event. They are explicitly labelled as early market context, not as a confirmed position reversal or entry instruction.
+- A confirmed opposite thesis queues only one position-linked opposite-direction scan; it does not place or reverse an exchange order.
 
+### 3. Position monitor could crash while waiting for fresh post-entry candles
+The normal state `POST_ENTRY_CONFIRMATION_PENDING` was produced before the required post-fill candles existed, but its interpretation string was missing. That caused a KeyError during technical reassessment.
 
-## 16 December 2026 — TP first-crossing and pre-entry reversal gate
+Correction:
+- Added an explicit safe interpretation for the pending state. The monitor can remain pending while waiting for fully post-entry 5m/15m candles.
 
-The earlier TP alert path was hardened further: each target must first be observed on the non-hit side of the actual fill, then be crossed on a later fresh Last Price poll. This prevents a target from being announced merely because the first quote received after confirmation is already beyond that target. The target must also be on the correct side of the actual fill; confirmation-time and already-hit flags are respected.
+## Signal-quality and MTF review
+The unified scanner continues to require the configured 4-of-5 technical-family consensus, primary 5m/15m/30m agreement, 1h-or-4h support, opposing-CHoCH vetoes, mandatory timeframe coverage, and two distinct contiguous completed 5m closes. The 1m frame remains timing/context only and the daily frame remains context only. Deterministic regression tests verify these gates, but they do not establish historical predictive accuracy or guarantee profitable signals.
 
-A second entry-safety gate now carries a qualified opposite-side 1m early event from the 1m scanner report into the unified symbol report. If that event opposes the candidate direction, `evaluate_signal_quality()` adds a blocking reason and the candidate becomes NO TRADE. The same event is separately delivered to Telegram through the deduplicated market-warning queue. It is not treated as an entry recommendation or a position-reversal alert.
+## Verification
+- Python compilation of `main.py`, `emergency_risk.py`, and `telegram.py`: **PASS**.
+- Full unittest discovery on code revision `850d57d45e4a72899ca4a2e973814b77efa3fb7a`: **PASS — 242 tests, 10 skipped**. Skipped tests are optional blockchain tests; blockchain remains disabled by default.
+- Regression coverage includes TP first-quote arming and later crossing, wrong-side/already-passed targets, one-way TP hit state, post-fill candle eligibility, 1m-only reversal rejection, primary-timeframe reversal progression, one-per-episode Telegram delivery, and the 4-of-5 MTF policy.
+- Master Markdown/TXT specifications, logic-compliance document, README and this audit have been aligned with the corrected behavior.
 
-The passing baseline CI on `fix/tp-fill-reversal-alerts` completed Python compilation and **238 offline tests (10 skipped)**. The pre-entry veto is an additional change on `fix/tp-fill-reversal-entry-gate`; its own full regression run is pending. No claim is made that the live bot in Codespaces has been updated or restarted. Keep live entries disabled until this branch's CI passes and the running Codespace is synchronized and verified.
+## Not yet verified
+- The repository branch has been updated, but synchronization of these files into the running Codespaces workspace has not yet been confirmed.
+- The already-running Python process has not been restarted on this source revision.
+- A live Telegram dry run against the active bot and a live Bybit public-market soak have not been performed.
+- Historical/backtest signal-quality evaluation and sustained 24/7 stability remain release gates.
 
-**Release status: NOT PRODUCTION-READY pending branch CI, Codespaces synchronization, Telegram live verification, historical signal-quality review and 24/7 soak testing.**
-
-
-## Merge record — 16 December 2026
-
-The TP first-crossing safeguards and pre-entry opposite-1m veto were merged into `fix/position-risk-reversal` via PR #3. Merge commit: `f0372a271c6a6f86bab0d24ba4bf80fd52010a72`. The source branch's full offline CI completed successfully: **240 tests passed, 10 skipped**, and Python compilation passed. This merge updates the GitHub branch only; it does not prove that the user's active Codespace has pulled the commit or that the running Telegram process has restarted. Live Telegram delivery, active Codespace synchronization, historical signal-quality review and a 24/7 soak test remain outstanding.
-
-**Runtime status: not yet verified in the active Codespace. Keep real entries disabled until synchronization and live checks are completed.**
+**Release status: NOT PRODUCTION-READY. Do not use the runtime for real-money decisions until the Codespaces files are synchronized, the process is restarted, and the TP/reversal behavior is manually verified.**
