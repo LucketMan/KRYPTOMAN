@@ -768,8 +768,9 @@ def _queue_reversal_scan_for_position(position: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Enforce the 14-Dec master policy: 4/5 families, 5m/15m/30m agreement,
-    1h-or-4h support, and explicit opposing-CHoCH vetoes. 1m and 1d are context only.
+    """Enforce four-of-five family consensus, 5m/15m/30m agreement,
+    two-frame 1h/2h/4h support (including 1h or 4h), and opposing-CHoCH vetoes.
+    1m and 1d remain context only.
     """
     weights = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -5471,10 +5472,9 @@ def evaluate_signal_quality(report: dict) -> dict:
             f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
             "новый сценарий блокируется до исчезновения противоположного импульса. NO TRADE."
         )
-    # Scalp quality gate: at least one primary frame (5m/15m) must have
-    # directional participation evidence (confirmed candle volume or trade-flow),
-    # and neither primary frame may show participation against the candidate.
-    # The base 4/5 independent-family rule and all timeframe weights remain unchanged.
+    # Strong-impulse quality gate: BOTH closed primary frames (5m and 15m)
+    # must confirm Trend, Momentum and Participation in the candidate direction.
+    # Missing or neutral evidence fails closed; weak counter-moves are not signals.
     alignment = report.get("multi_timeframe_alignment")
     alignment_frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
     if final_side and not isinstance(alignment_frames, dict):
@@ -6395,8 +6395,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
     """Collapse timeframe-level analyses into exactly one scenario candidate per symbol.
 
     The unified scenario requires directional agreement on 5m, 15m and 30m,
-    plus support from 1h or 4h. Opposing CHoCH on 30m/1h/2h/4h or on both
-    5m and 15m blocks the setup; 1m and 1d remain context-only.
+    plus support from two senior frames among 1h/2h/4h including 1h or 4h.
+    Opposing senior majority or CHoCH blocks the setup; 1m and 1d remain context-only.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:
