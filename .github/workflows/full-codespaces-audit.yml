@@ -2,17 +2,18 @@ name: Full Codespaces repository audit
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/full-codespaces-audit.yml'
+  workflow_run:
+    workflows:
+      - Finalize KRYPTOMAN Codespaces Git sync
+    types:
+      - completed
 
 permissions:
   contents: read
 
 jobs:
   audit:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: [self-hosted, linux, x64]
     steps:
       - name: Checkout reference
