@@ -133,6 +133,61 @@ jobs:
           print("No files were deleted; secrets, databases, logs and Runner internals were preserved.")
           PY
 
+      - name: Safely fast-forward the local Codespaces Git branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          SOURCE="$GITHUB_WORKSPACE/_kryptoman_apply_source"
+          cd "$TARGET"
+
+          test "$(git branch --show-current)" = "main" || { echo "SYNC_SKIPPED: local branch is not main"; exit 0; }
+          git fetch --no-tags "$SOURCE" main
+          REMOTE_COMMIT="$(git rev-parse FETCH_HEAD)"
+          LOCAL_COMMIT="$(git rev-parse HEAD)"
+          echo "LOCAL_COMMIT=$LOCAL_COMMIT"
+          echo "REMOTE_COMMIT=$REMOTE_COMMIT"
+
+          if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "SYNC_SKIPPED: local main is not an ancestor of verified main; no history was rewritten."
+            exit 0
+          fi
+
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+
+          root = Path("/workspaces/KRYPTOMAN")
+          changed = subprocess.check_output(
+              ["git", "diff", "--name-only", "HEAD"], cwd=root, text=True
+          ).splitlines()
+          mismatches = []
+          for name in changed:
+              path = root / name
+              try:
+                  expected = subprocess.check_output(
+                      ["git", "show", f"FETCH_HEAD:{name}"], cwd=root
+                  )
+              except subprocess.CalledProcessError:
+                  mismatches.append(name + " (absent from verified main)")
+                  continue
+              if not path.is_file() or path.read_bytes() != expected:
+                  mismatches.append(name)
+
+          if mismatches:
+              print("SYNC_SKIPPED: local tracked changes differ from verified main:")
+              for name in mismatches:
+                  print("  " + name)
+              raise SystemExit(0)
+          print(f"LOCAL_TRACKED_CHANGES_MATCH_VERIFIED_MAIN={len(changed)}")
+          PY
+
+          # The comparison above proves every tracked working-tree change already
+          # equals the verified remote file. --mixed moves HEAD/index only; it does
+          # not overwrite working files or delete untracked runtime data.
+          git reset --mixed FETCH_HEAD
+          echo "GIT_HEAD_AFTER=$(git rev-parse HEAD)"
+          git status --short --branch
       - name: Compile core Python modules without starting the bot
         shell: bash
         run: |
