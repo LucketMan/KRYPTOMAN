@@ -126,23 +126,11 @@ The first three-cycle public-Bybit dry run (49874298976) completed with a report
 
 ## Authoritative repository and Codespaces status — 16 December 2026
 
-- Current main: `e936f153f28b784f3a2c2bcc18666c7188aa485c`. The latest source change preserves preliminary warning diagnostics; trading thresholds are unchanged.
-- Latest regression run `49882198197`: compile and undefined-name checks passed; 267 tests passed, 10 skipped. Current PR regression `49882704231` also completed all 267 tests (10 skipped).
-- Self-hosted Bybit validation `49876774398` passed pipeline invariants on runtime revision `4696fde`: 3 cycles, 10 symbols, 30 reports, 3 distinct closed 5m candles, 2 final dry-run approvals, 28 rejected/NO TRADE, zero violations. No Telegram messages or exchange orders were sent. This predates the diagnostics-only main change and does not prove profitability.
-- Hosted run `49878450737` failed before symbol analysis because Bybit returned HTTP 403 to the public dynamic-universe request; zero reports were produced. No fixed-list fallback is permitted.
-- Current Codespaces apply run `49882198270` is queued. PR #43 makes the apply sync Git HEAD safely and adds a strict hash/document parity audit. A new live Bybit validation is configured to run after successful apply.
+- Repository audit/workflow revision: `de598570428eab2081dca729bf55be7e604925f1` (PR #43 merged). Runtime source revision: `e936f153f28b784f3a2c2bcc18666c7188aa485c`; the latest source change preserves preliminary-warning diagnostics without changing trading thresholds.
+- Regression runs `49882198197` and `49882704231`: compile and undefined-name checks passed; 267 tests passed, 10 skipped.
+- Self-hosted Bybit validation `49876774398` passed pipeline invariants on prior runtime revision `4696fde`: 3 cycles, 10 symbols, 30 reports, 3 distinct closed 5m candles, 2 final dry-run approvals, 28 rejected/NO TRADE, zero violations. No Telegram messages or exchange orders were sent. This does not prove profitability.
+- Hosted validation `49882198035` failed before symbol analysis in all 3 cycles because Bybit returned HTTP 403 to the public dynamic-universe request; zero reports were produced. No fixed-list fallback is permitted.
+- Current Codespaces apply run `49883657468` is queued. Finalization, exact source hashes, full audit and post-sync tests are not yet confirmed. A new live Bybit validation is configured to run after finalization.
 - The 49-file snapshot from run `49876269607` records an older applied revision and is not authoritative. Do not merge the snapshot branch over main.
 - Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Do not start MAIN until latest apply, exact hash comparison, compile/tests and final Git status are verified.
 - Historical QQQUSDT replay, predictive performance, live event replay and 24/7 soak remain unverified. Not production-certified.
-
-
-## Authoritative current status — 16 December 2026
-
-- Current repository main at the start of this audit update: `e936f153f28b784f3a2c2bcc18666c7188aa485c`. This is the exact source baseline for the pending Codespaces apply.
-- Regression run `49882198197` on this main revision completed successfully. Additional regression run `49882704231` also passed on a later candidate revision; run `49882992146` is still in progress on the audit branch. Do not mix these test results with the live workspace status.
-- Codespaces apply run `49882198270` targets current main and is queued. No final apply manifest, live Git HEAD, complete source hash comparison, full MD/TXT inventory, post-sync compile/test report or clean tracked Git status has yet been confirmed for this exact revision.
-- Last successful self-hosted three-cycle Bybit dry run `49876774398` tested earlier runtime revision `daca42f88514da8739438befd16dc626660d481d`: 30 reports, 2 final approvals, 28 rejected/NO TRADE, 0 invariant violations. Telegram delivery, persistence, background workers and exchange order execution were disabled. This validates pipeline invariants for that sample only, not profitability or current-main behavior.
-- Hosted Bybit validation `49882198035` is in progress; no result is claimed until it finishes and its artifact is reviewed. The earlier hosted run `49878450737` failed before symbol analysis with HTTP 403.
-- The full audit must inventory and compare user-owned files, including logs and data, without printing secret contents or deleting user data. Only runner internals, credentials and generated caches may be excluded from appropriate reports; no unknown files may be removed.
-- Historical QQQUSDT SHORT replay, predictive performance, live Telegram delivery test and 24/7 soak remain NOT VERIFIED. Production certification is withheld.
-

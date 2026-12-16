@@ -134,27 +134,12 @@ Earlier run IDs and counts in this matrix are retained as historical records; th
 
 ## Current authoritative verification — 16 December 2026
 
-- Current main: `e936f153f28b784f3a2c2bcc18666c7188aa485c`. It adds preliminary-warning diagnostics only; trading thresholds and directional gates are unchanged.
-- Latest main regression `49882198197`: **PASS** — compile and undefined-name checks passed; 267 tests passed, 10 skipped. PR regression `49882704231` also completed all 267 tests successfully (10 skipped); workflow cleanup was still finishing at the time of this note.
-- Latest self-hosted fresh Bybit validation `49876774398`: **PASS for pipeline invariants** on runtime revision `4696fde` — 3 cycles × 10 symbols, 30 unified reports, 3 distinct closed 5m timestamps, 2 final approvals, 28 rejected/NO TRADE, zero violations. Telegram and orders disabled. This is not a profitability test and predates the diagnostics-only `e936f15` revision.
-- The fresh-market workflow now runs after a successful Codespaces apply and verifies the applied Git HEAD without resetting the workspace; a new live validation on current main is pending.
-- Hosted dry run `49878450737`: **FAIL / external access** — public Bybit dynamic-universe request returned HTTP 403 before symbol analysis; zero reports. Fixed-symbol fallback remains prohibited.
-- Codespaces apply `49882198270` is queued for current main `e936f15`. PR #43 adds safe Git metadata synchronization, strict source-hash audit, and MD/TXT parity checks. Live docs/Git HEAD sync, manifest and final Git status remain pending.
-- Snapshot `49876269607` copied 49 safe files but its manifest records old applied revision `080d5565e9435614287e40bcd62e868d9417025e`; the snapshot branch is stale and must not be merged into main.
-- Main contains 55 tracked files, 9 Markdown documents and 1 master-spec TXT. Master MD/TXT numbered sections and required trading concepts are aligned; the full Codespaces audit will enforce parity and exact source hashes.
-- Historical QQQUSDT log confirms an approved/delivered SHORT later reached SL_HIT; the opposing long/short-ratio warning was non-blocking. Full replay remains incomplete; no threshold change is justified from one trade.
+- Repository audit/workflow revision: `de598570428eab2081dca729bf55be7e604925f1` (PR #43 merged). Runtime source revision: `e936f153f28b784f3a2c2bcc18666c7188aa485c`; preliminary-warning diagnostics only, no trading-gate changes.
+- Regression: **PASS** — main run `49882198197` and PR #43 run `49882704231`; both passed compilation and undefined-name checks with 267 tests passed, 10 skipped.
+- Self-hosted fresh Bybit validation `49876774398`: **PASS for pipeline invariants** on prior runtime revision `4696fde` — 3 cycles × 10 symbols, 30 unified reports, 3 distinct closed 5m timestamps, 2 final approvals, 28 rejected/NO TRADE, zero violations. Telegram and orders disabled. This is not a profitability test and predates `e936f15`.
+- Hosted Bybit validation `49882198035`: **FAIL / external access** — public dynamic-universe request returned HTTP 403 in all 3 cycles before symbol analysis; zero reports. Fixed-symbol fallback remains prohibited.
+- Codespaces apply `49883657468` is queued for repository revision `de598570`. Finalization, live hash audit, complete workspace inventory, post-sync tests and final Git status remain pending. A new self-hosted market validation is configured after finalization.
+- Snapshot `49876269607` copied 49 safe files but its manifest records old revision `080d5565e9435614287e40bcd62e868d9417025e`; the snapshot branch is stale and must not be merged into main.
+- Main contains 55 tracked files, 9 Markdown documents and 1 master-spec TXT. Master MD/TXT numbered sections and required trading concepts match; full Codespaces audit enforces parity.
+- Historical QQQUSDT log confirms an approved/delivered SHORT later reached SL_HIT; an opposing long/short-ratio warning was non-blocking. Full replay remains incomplete; no threshold change is justified from one trade.
 - Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification withheld.
-
-Earlier status blocks are historical records; this is the current authoritative release state.
-
-
-## Authoritative current status — 16 December 2026
-
-- Current repository main at the start of this audit update: `e936f153f28b784f3a2c2bcc18666c7188aa485c`. This is the exact source baseline for the pending Codespaces apply.
-- Regression run `49882198197` on this main revision completed successfully. Additional regression run `49882704231` also passed on a later candidate revision; run `49882992146` is still in progress on the audit branch. Do not mix these test results with the live workspace status.
-- Codespaces apply run `49882198270` targets current main and is queued. No final apply manifest, live Git HEAD, complete source hash comparison, full MD/TXT inventory, post-sync compile/test report or clean tracked Git status has yet been confirmed for this exact revision.
-- Last successful self-hosted three-cycle Bybit dry run `49876774398` tested earlier runtime revision `daca42f88514da8739438befd16dc626660d481d`: 30 reports, 2 final approvals, 28 rejected/NO TRADE, 0 invariant violations. Telegram delivery, persistence, background workers and exchange order execution were disabled. This validates pipeline invariants for that sample only, not profitability or current-main behavior.
-- Hosted Bybit validation `49882198035` is in progress; no result is claimed until it finishes and its artifact is reviewed. The earlier hosted run `49878450737` failed before symbol analysis with HTTP 403.
-- The full audit must inventory and compare user-owned files, including logs and data, without printing secret contents or deleting user data. Only runner internals, credentials and generated caches may be excluded from appropriate reports; no unknown files may be removed.
-- Historical QQQUSDT SHORT replay, predictive performance, live Telegram delivery test and 24/7 soak remain NOT VERIFIED. Production certification is withheld.
-
