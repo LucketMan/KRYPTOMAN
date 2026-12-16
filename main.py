@@ -895,7 +895,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
     reverse positions, or infer user-selected size/leverage.
     """
     now_mono = time.monotonic()
-    cache_key = f"{symbol}:{side}"
+    cache_key = f"{symbol}:{side}:{str(opened_at or '').strip()}"
     with _POSITION_TECHNICAL_CACHE_LOCK:
         cached = _POSITION_TECHNICAL_CACHE.get(cache_key)
         if isinstance(cached, dict) and now_mono - cached.get("cached_at", 0.0) < _POSITION_TECHNICAL_REFRESH_SECONDS:
@@ -1627,7 +1627,7 @@ def _emergency_risk_monitor_once() -> None:
             with _EMERGENCY_RISK_STATE_LOCK:
                 previous = copy.deepcopy(_EMERGENCY_RISK_STATE.get(position_id, {}))
             emergency_position = dict(position)
-            cache_key = f"{symbol}:{position.get('side')}"
+            cache_key = f"{symbol}:{position.get('side')}:{str(position.get('opened_at') or '').strip()}"
             with _POSITION_TECHNICAL_CACHE_LOCK:
                 technical_cache = _POSITION_TECHNICAL_CACHE.get(cache_key)
                 technical_assessment = (technical_cache.get("assessment")
@@ -2234,8 +2234,8 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
-    # Each approved scenario has its own ID; the open-position guard above
-    # ensures that no second entry scenario is issued for an already-open symbol.
+    # A matched reversal scenario is explicitly tied to the still-open source
+    # position. Ordinary entry scenarios remain blocked for every open symbol.
     if reversal_position_id:
         with RUNTIME_STATE_LOCK:
             source_position = state.get("positions", {}).get(reversal_position_id)
