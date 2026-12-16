@@ -77,7 +77,7 @@ jobs:
           from pathlib import Path
           target,ref=map(Path,sys.argv[1:])
           excluded={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache"}
-          protected={".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh","run.sh","run-helper.sh","RUNNER_LOG.txt"}
+          protected={".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh","run.sh","run-helper.sh","RUNNER_LOG.txt","CODESPACES_APPLIED_FIX_MANIFEST.txt","KRYPTOMAN_CODESPACE_VERIFICATION.txt"}
           def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
           expected={};missing=[];different=[];extra=[]
           for p in ref.rglob("*"):
@@ -99,8 +99,19 @@ jobs:
               if rel.as_posix() not in expected: extra.append(rel.as_posix())
           print("MISSING",len(missing),missing)
           print("DIFFERENT",len(different),different)
-          print("EXTRA",len(extra),extra)
+          print("EXTRA_PRESERVED",len(extra),extra)
+          import subprocess
+          expected_head=subprocess.check_output(["git","-C",str(ref),"rev-parse","HEAD"],text=True).strip()
+          live_head=subprocess.check_output(["git","-C",str(target),"rev-parse","HEAD"],text=True).strip()
+          print("REFERENCE_HEAD",expected_head)
+          print("LIVE_HEAD",live_head)
+          if expected_head != live_head or missing or different:
+              raise SystemExit("FAIL: Codespaces source or Git HEAD differs from verified main.")
+          print("SOURCE_HASH_COMPARISON=PASS")
           PY
+          git -C "$TARGET" diff --quiet
+          git -C "$TARGET" diff --cached --quiet
+          echo "TRACKED_WORKTREE=CLEAN"
           echo
           echo "=== PYTHON COMPILE CHECK ==="
           cd "$TARGET"
@@ -113,20 +124,28 @@ jobs:
           echo
           echo "=== MAIN MODULE IMPORT CHECK ==="
           python - <<'PY'
-          import importlib.util
+          import importlib.util,sys
           try:
               spec=importlib.util.spec_from_file_location("kryptoman_main_audit","main.py")
               mod=importlib.util.module_from_spec(spec)
+              sys.modules[spec.name]=mod
               spec.loader.exec_module(mod)
               print("MAIN_IMPORT=PASS")
           except Exception as e:
               print("MAIN_IMPORT=FAIL",type(e).__name__,str(e)[:400])
+              raise SystemExit(1)
           PY
           echo
           echo "=== MARKDOWN AND TXT DOCUMENT INVENTORY ==="
           python - <<'PY'
           from pathlib import Path
-          docs=sorted(p for p in Path(".").rglob("*") if p.is_file() and p.suffix.lower() in {".md",".txt"} and not any(x in p.parts for x in {".git","_work","externals","__pycache__"}))
+          docs=sorted(
+              p for p in Path(".").rglob("*")
+              if p.is_file()
+              and p.suffix.lower() in {".md",".txt"}
+              and not any(x in p.parts for x in {".git","_work","externals","__pycache__","data","logs","backups","artifacts"})
+              and p.name not in {"CODESPACES_APPLIED_FIX_MANIFEST.txt","KRYPTOMAN_CODESPACE_VERIFICATION.txt"}
+          )
           print("DOC_COUNT",len(docs))
           for p in docs:
               s=p.read_text(encoding="utf-8",errors="replace")
@@ -158,9 +177,20 @@ jobs:
                   print("SPEC_MISSING_MD_HEADINGS",missing_headings)
                   print("SPEC_MISSING_MD_ANCHORS",missing_md)
                   print("SPEC_MISSING_TXT_ANCHORS",missing_txt)
-                  if missing_headings or missing_md or missing_txt:
+                  import re
+                  md_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",x,re.M))
+                  # Plain TXT headings use explicit labels to distinguish headings from numbered list items.
+                  txt_sections=set(re.findall(r"^(?:РАЗДЕЛ|ПОДРАЗДЕЛ)\s+(\d+(?:\.\d+)?)\.",y,re.M))
+                  status_marker="CURRENT VERIFICATION STATUS (AUTHORITATIVE UPDATE)"
+                  status_missing=status_marker not in x or status_marker not in y
+                  if missing_headings or missing_md or missing_txt or md_sections != txt_sections or status_missing:
+                      print("SPEC_MD_SECTIONS",sorted(md_sections))
+                      print("SPEC_TXT_SECTIONS",sorted(txt_sections))
+                      print("SPEC_STATUS_MARKER_MISSING",status_missing)
                       raise SystemExit("MASTER_TRADING_SPEC.md and .txt are not semantically aligned")
                   print("MASTER_SPEC_MD_TXT_ALIGNMENT=PASS")
+                  print("MASTER_SPEC_NUMBERED_SECTIONS=PASS",sorted(md_sections))
+                  print("MASTER_SPEC_CURRENT_STATUS=PASS")
           PY
           echo
           echo "=== SAFE CACHE CLEANUP ==="
