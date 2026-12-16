@@ -7,13 +7,15 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 ## Controlling trading rules
 
 - Dynamic universe: up to 10 Bybit USDT perpetuals ranked by turnover, spread, executable depth, open-interest notional, activity and intraday suitability; no fixed-list fallback.
-- Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. 1m is timing-only; 1d is context-only.
+- Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. 1m is timing-only; a strong opposite-side 1m early event is sent to Telegram and blocks a conflicting fresh entry, but never authorizes an entry. 1d is context-only.
 - Five independent technical families, capped at TREND 2.5, MOMENTUM 2.0, VOLATILITY/LOCATION 2.0, STRUCTURE 2.5 and PARTICIPATION 1.0.
 - Require 4/5 same-side families, each supported by at least two intraday frames; 5m/15m/30m agreement; 1h or 4h support; and two distinct contiguous completed 5m closes.
 - Opposing CHoCH on 30m/1h/2h/4h individually vetoes; opposing CHoCH on both 5m and 15m also vetoes. Missing/stale required data means NO TRADE.
 - Entry, SL and all three TPs must be structurally justified. Minimum price travel: TP1 0.30%, TP2 0.50%, TP3 1.00%. Include fees, slippage and funding; TP2 Net R/R >=1.50 after costs and tick rounding. No synthetic targets.
 - Profit protection evaluates after roughly +2% favorable price movement and warns only on material net giveback plus a fresh technical threat. It never closes positions or changes SL automatically.
 - Only one user-confirmed OPEN position per symbol is allowed. Once confirmed, that symbol is excluded from all new LONG/SHORT entry signals until the position is confirmed closed; its existing position monitor and risk/reversal alerts continue.
+- TP alerts are fail-closed: each target must first be armed by a fresh Last Price on the unhit side, then crossed on a later quote. A first quote already beyond TP is baseline only and cannot trigger an immediate TP alert.
+- Position reversal requires completed 5m/15m candles that started after the actual fill. Reversal state advances/clears only on a new 5m/15m snapshot; 1m-only updates cannot advance it.
 - A position TP_HIT notification requires an observed fresh Last Price on the unhit side of the valid target, followed by a later crossing. A first quote already beyond the target cannot trigger an immediate TP alert.
 - Qualified 1m early-market observations are delivered to Telegram once per event episode when multiple technical families align with a structural/participation/volatility event. They are explicitly non-entry context; a lone 1m move never becomes a position-reversal warning.
 
@@ -51,12 +53,12 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 **Latest credential verification:** after the database password and GitHub Actions secret were updated, latest-branch Supabase check [49493394370](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49493394370) passed. PostgreSQL connected, required columns in `public.knowledge_memory` and `public.market_observations` were verified, and read permissions passed without modifying data.
 
-## Latest verification status — 15 December 2026
+## Verification status — 16 December 2026
 
-- Latest offline verification [49541564407](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564407): **PASS** — 218 passed, 10 skipped, 14 subtests passed; compilation and Ruff undefined-name checks passed.
-- Latest successful Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460): **PASS** on revision `965b63b`. The latest source revision was synchronized and validated in Codespaces.
-- Latest Supabase connection/schema check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427): **PASS**; connection and read permissions verified without changing data.
-- Historical/backtest quality and a sustained 24/7 run remain unverified. The system is not production-ready.
+- Current active source branch: `fix/position-risk-reversal`.
+- GitHub Actions regression [49777061148](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49777061148): **PASS** — 242 tests passed, 10 optional blockchain tests skipped; core Python compilation passed.
+- Earlier Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460) and Supabase check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) verified a previous source revision only. The TP/reversal fixes have not yet been pulled into the active Codespace or live-tested through Telegram.
+- Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
 
 ## Install and run
 
