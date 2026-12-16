@@ -382,6 +382,37 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(event["direction"], "LONG")
         self.assertIn("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE", event["evidence"])
 
+    def test_opposite_1m_warning_cancels_waiting_short_but_preserves_open_position(self):
+        state = {"scenarios": {
+            "SHORT-WAIT": {"symbol": "BTCUSDT", "direction": "SHORT BIAS", "lifecycle_status": "WAITING_FOR_ENTRY", "scenario": {"warnings": []}},
+            "LONG-WAIT": {"symbol": "BTCUSDT", "direction": "LONG BIAS", "lifecycle_status": "ENTRY_ZONE_ACTIVE", "scenario": {"warnings": []}},
+            "SHORT-OPEN": {"symbol": "BTCUSDT", "direction": "SHORT BIAS", "lifecycle_status": "ENTRY_CONFIRMED", "scenario": {"warnings": []}},
+            "OTHER": {"symbol": "ETHUSDT", "direction": "SHORT BIAS", "lifecycle_status": "WAITING_FOR_ENTRY", "scenario": {"warnings": []}},
+        }}}
+        warning = {"direction": "LONG", "stage": "DEVELOPING REVERSAL"}
+        invalidated = main._invalidate_conflicting_preentry_scenarios(state, "BTCUSDT", warning)
+        self.assertEqual([x["scenario_id"] for x in invalidated], ["SHORT-WAIT"])
+        self.assertEqual(state["scenarios"]["SHORT-WAIT"]["lifecycle_status"], "SCENARIO_CANCELLED")
+        self.assertEqual(state["scenarios"]["LONG-WAIT"]["lifecycle_status"], "ENTRY_ZONE_ACTIVE")
+        self.assertEqual(state["scenarios"]["SHORT-OPEN"]["lifecycle_status"], "ENTRY_CONFIRMED")
+        self.assertEqual(state["scenarios"]["OTHER"]["lifecycle_status"], "WAITING_FOR_ENTRY")
+
+    def test_cancelled_scenario_can_still_be_registered_for_real_position_monitoring(self):
+        snapshot = {"signal_approved": True, "final_approved": True, "direction": "SHORT BIAS",
+            "lifecycle_status": "SCENARIO_CANCELLED", "invalidation_reason": "Сценарий отменён из-за противоположного движения 1m.",
+            "created_at": main.utc_now(), "scenario": {"scenario_created": True, "approved": True,
+                "signal_approved": True, "scenario_status": "APPROVED", "entry_price": 100.0,
+                "stop_loss": 101.0, "take_profit_1": 99.0}}
+        preflight = main._scenario_entry_preflight_snapshot(snapshot)
+        self.assertTrue(preflight["valid"])
+        self.assertTrue(any("отменён" in x.lower() for x in preflight["warnings"]))
+
+    def test_cancelled_scenario_telegram_message_says_do_not_open_old_card(self):
+        message = telegram._format_operational_event("SCANNER", "SCENARIO_CANCELLED", {
+            "scenario_id": "OLD-SHORT", "symbol": "BTCUSDT", "direction": "SHORT", "reason": "Opposite 1m warning"})
+        self.assertIn("Сценарий отменён", message)
+        self.assertIn("Не открывай новую сделку по старой карточке", message)
+        self.assertIn("только для мониторинга", message)
     def test_preentry_opposite_1m_warning_rejects_short_before_final_validation(self):
         report = {"symbol": "BTCUSDT", "direction": "SHORT BIAS",
             "signal_approved": True, "signal_status": "CANDIDATE",

@@ -2930,6 +2930,8 @@ def _scenario_entry_preflight_snapshot(snapshot: dict, *, actual_entry_price: Op
     lifecycle = str(snapshot.get("lifecycle_status") or "UNKNOWN")
     if lifecycle not in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE"):
         warnings.append(f"Исходный сценарий имеет статус {lifecycle}; новый вход не рекомендуется, подтверждённая пользователем позиция всё равно будет сопровождаться")
+    invalidation_reason = str(snapshot.get("invalidation_reason") or "").strip()
+    if invalidation_reason: warnings.append(invalidation_reason)
     result = {"valid": True, "age_seconds": age, "scenario_lifecycle": lifecycle,
               "warnings": warnings}
     if actual_entry_price is not None:
@@ -6115,6 +6117,34 @@ def _advance_early_market_warning_state(previous: dict, event: Optional[dict], c
     return state, notification
 
 
+def _invalidate_conflicting_preentry_scenarios(state: dict, symbol: str, warning: dict) -> list[dict]:
+    """Cancel unentered scenarios opposed by an active 1m warning, but preserve manual-fill monitoring."""
+    if not isinstance(state, dict) or not isinstance(warning, dict): return []
+    warning_side = str(warning.get("direction") or "").upper().strip()
+    if warning_side not in ("LONG", "SHORT"): return []
+    symbol_key = str(symbol or "").upper().strip()
+    reason = (f"Сценарий отменён: активное раннее движение 1m направлено {warning_side}, "
+              "то есть противоположно стороне сценария. Не открывай новую сделку по старой карточке. "
+              "Если позиция уже была открыта вручную, её можно зарегистрировать только для мониторинга.")
+    invalidated = []
+    scenarios = state.get("scenarios")
+    if not isinstance(scenarios, dict): return invalidated
+    for scenario_id, snapshot in scenarios.items():
+        if not isinstance(snapshot, dict) or str(snapshot.get("symbol") or "").upper() != symbol_key: continue
+        lifecycle = str(snapshot.get("lifecycle_status") or "").upper()
+        if lifecycle not in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE"): continue
+        candidate = str(snapshot.get("direction") or "").upper().replace(" BIAS", "").strip()
+        if candidate not in ("LONG", "SHORT") or candidate == warning_side: continue
+        snapshot["lifecycle_status"] = "SCENARIO_CANCELLED"
+        snapshot["entry_approach_status"] = "CANCELLED_BY_OPPOSITE_1M_WARNING"
+        snapshot["invalidated_at"] = utc_now()
+        snapshot["invalidation_reason"] = reason
+        snapshot["invalidation_warning"] = copy.deepcopy(warning)
+        scenario = snapshot.get("scenario")
+        if isinstance(scenario, dict): scenario["warnings"] = unique_messages(list(scenario.get("warnings", [])) + [reason])
+        invalidated.append({"scenario_id": str(scenario_id), "symbol": symbol_key, "direction": candidate, "reason": reason})
+    return invalidated
+
 # Bounded local diagnostics. Runtime logs are intentionally git-ignored.
 _MARKET_AUDIT_LOCK = threading.Lock()
 _MARKET_AUDIT_PATH = Path(__file__).resolve().parent / "logs" / "market_scan_audit.jsonl"
@@ -6209,13 +6239,15 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
             if not isinstance(active_event, dict) and updated.get("stage") not in (None, "IDLE", "CANCELLED"):
                 active_event = {"direction": updated.get("direction"), "stage": updated.get("stage")}
             report["early_market_warning"] = copy.deepcopy(active_event) if isinstance(active_event, dict) else None
-            if updated != previous:
-                history["early_market_warning_state"] = updated
-                try:
-                    _save_runtime_state()
+            invalidated_scenarios = _invalidate_conflicting_preentry_scenarios(state, symbol, active_event) if isinstance(active_event, dict) else []
+            state_changed = updated != previous or bool(invalidated_scenarios)
+            if updated != previous: history["early_market_warning_state"] = updated
+            if state_changed:
+                try: _save_runtime_state()
                 except Exception as exc:
                     print(f"EARLY MARKET WARNING STATE PERSISTENCE FAILED | {symbol} | {type(exc).__name__}: {exc}")
                     notify = None
+                    invalidated_scenarios = []
         record = {
             "record_type": "EARLY_1M_OBSERVATION",
             "observed_at": utc_now(),
@@ -6231,9 +6263,20 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
             "core_validation_passed": report.get("core_validation_passed"),
             "core_technical_contract_passed": report.get("core_technical_contract_passed"),
             "data_quality": report.get("data_quality"),
+            "invalidated_scenarios": invalidated_scenarios,
         }
         if _append_market_audit_record(record):
             logged_count += 1
+        for cancelled in invalidated_scenarios:
+            scenario_id = cancelled["scenario_id"]
+            cancel_key = f"scenario:{scenario_id}:cancelled:opposite-1m:{report.get('last_closed_candle_timestamp')}"
+            cancel_payload = {"scenario_id": scenario_id, "symbol": symbol, "direction": cancelled.get("direction"),
+                "title": "СЦЕНАРИЙ ОТМЕНЁН — ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ РЫНКА",
+                "reason": cancelled.get("reason"), "warning_direction": active_event.get("direction"),
+                "warning_stage": active_event.get("stage"), "event_id": cancel_key, "occurred_at": utc_now()}
+            if _queue_telegram_operational_event("SCANNER", "SCENARIO_CANCELLED", cancel_payload, cancel_key):
+                print(f"PRE-ENTRY SCENARIO CANCELLED | {symbol} | {scenario_id} | opposite_1m={active_event.get('direction')}")
+
         if notify:
             stamp = str(notify.get("candle_timestamp") or report.get("last_closed_candle_timestamp") or "unknown")
             signature = str(notify.get("signature") or "")

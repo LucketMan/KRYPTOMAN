@@ -1989,7 +1989,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
     entity = str(payload.get("scenario_id") if domain == "SCANNER" else payload.get("position_id") or "—").strip()[:100]
     direction = str(payload.get("direction") or "—").upper().strip()[:10]
     title = str(payload.get("title") or kind.replace("_", " ")).strip()[:160]
-    if domain == "SCANNER" and kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_MISSED", "SCENARIO_EXPIRED"):
+    if domain == "SCANNER" and kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_MISSED", "SCENARIO_EXPIRED", "SCENARIO_CANCELLED"):
         identity = f"Scenario ID: {entity}" if entity and entity != "None" else "Scenario"
         short_lines = [f"🔎 {symbol} · {direction}"]
         if kind == "ENTRY_APPROACH":
@@ -2006,6 +2006,11 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             short_lines.extend([
                 "Цель TP1 пройдена до подтверждения входа. Поздний вход не рекомендуется.",
                 f"{identity} · Не догоняй цену.",
+            ])
+        elif kind == "SCENARIO_CANCELLED":
+            short_lines.extend([
+                "Сценарий отменён из-за активного противоположного движения 1m. Не открывай новую сделку по старой карточке.",
+                f"{identity} · Если уже открыл вручную, подтверди фактический вход только для мониторинга позиции.",
             ])
         else:
             short_lines.extend([
