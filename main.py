@@ -6517,20 +6517,27 @@ def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings
         str(item) for item in (preliminary_warnings or [])
         if isinstance(item, str) and item.strip()
     ])
+    final_decision = [
+        str(item) for item in (final_decision_warnings or [])
+        if isinstance(item, str) and item.strip()
+    ]
     final = list(preliminary)
     if (
         direction in ("LONG BIAS", "SHORT BIAS")
-        and mtf_status == "ALIGNED"
+        and mtf_status in ("ALIGNED", "PARTIAL")
         and temporal_status == "CONFIRMED"
     ):
+        # DECISIONS warnings are generated from preliminary timeframe snapshots
+        # too. Filter the preliminary-only markers from BOTH sources; otherwise
+        # the generic "final decision belongs to MAIN" notice is reintroduced
+        # after MTF aggregation and leaks into approved final signal cards.
         final = [
-            item for item in final
+            item for item in final + final_decision
             if not any(marker in item.casefold() for marker in _PRELIMINARY_ONLY_WARNING_MARKERS)
         ]
-    final = unique_messages(final + [
-        str(item) for item in (final_decision_warnings or [])
-        if isinstance(item, str) and item.strip()
-    ])
+    else:
+        final.extend(final_decision)
+    final = unique_messages(final)
     return preliminary, final
 
 
