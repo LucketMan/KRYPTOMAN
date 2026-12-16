@@ -7,7 +7,7 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 ## Controlling trading rules
 
 - Dynamic universe: up to 10 Bybit USDT perpetuals ranked by turnover, spread, executable depth, open-interest notional, activity and intraday suitability; no fixed-list fallback.
-- Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. 1m is timing-only; a strong opposite-side 1m early event is sent to Telegram and blocks a conflicting fresh entry, but never authorizes an entry. 1d is context-only.
+- Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. 1m is timing-only; a strong opposite event (3/5 families + directional closed candle + score gap >=0.75, or 2/5 families plus independent structure/liquidity/Keltner/volume evidence) is sent to Telegram and blocks a conflicting fresh entry. It never authorizes an entry. 1d is context-only.
 - Five independent technical families, capped at TREND 2.5, MOMENTUM 2.0, VOLATILITY/LOCATION 2.0, STRUCTURE 2.5 and PARTICIPATION 1.0.
 - Require 4/5 same-side families, each supported by at least two intraday frames; 5m/15m/30m agreement; 1h or 4h support; and two distinct contiguous completed 5m closes.
 - Opposing CHoCH on 30m/1h/2h/4h individually vetoes; opposing CHoCH on both 5m and 15m also vetoes. Missing/stale required data means NO TRADE.

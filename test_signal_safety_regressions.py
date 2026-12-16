@@ -417,5 +417,58 @@ class SignalSafetyRegressionTests(unittest.TestCase):
              "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
         )
 
+
+    def test_strong_three_family_one_minute_impulse_blocks_opposite_entry_without_structure_event(self):
+        one_minute = {
+            "symbol": "BTCUSDT", "timeframe_minutes": 1, "price": 101.0,
+            "last_closed_candle_timestamp": 1800000000000,
+            "last_closed_candle": {"open": 100.0, "close": 101.0, "high": 101.2, "low": 99.9},
+            "volume_ratio": 1.0,
+            "decisions_report": {
+                "score_long": 2.8, "score_short": 0.4,
+                "family_directions": {
+                    "trend": "LONG", "momentum": "LONG",
+                    "volatility_location": "LONG", "market_structure": "NEUTRAL",
+                    "participation": "NEUTRAL",
+                },
+            },
+            "market_structure": {"event": "NONE"},
+            "microstructure": {
+                "liquidity": {"status": "READY", "event": "NONE", "direction": "NEUTRAL"},
+                "keltner": {"status": "READY", "direction": "NEUTRAL", "expanding": False},
+            },
+        }
+        event = main._build_early_market_warning(one_minute)
+        self.assertIsNotNone(event)
+        self.assertEqual(event["direction"], "LONG")
+        self.assertIn("THREE_FAMILY_1M_CONFLUENCE_WITH_DIRECTIONAL_CANDLE", event["evidence"])
+
+        short_report = self._quality_report_with_primary_participation("NEUTRAL", "NEUTRAL")
+        short_report.update({
+            "direction": "SHORT BIAS", "score_difference": -1.5,
+            "rsi14": 40.0, "macd_histogram": -0.5,
+            "supertrend_direction": "SHORT", "early_market_warning": event,
+        })
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(short_report)
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
+                            for reason in result["signal_reasons"]))
+
+    def test_tp_crossing_requires_a_persisted_prior_unhit_last_price(self):
+        position = {"entry_price": 100.0, "take_profit_1": 99.7, "tp1_armed": True}
+        # A stale armed flag without a prior observed price cannot prove a crossing.
+        self.assertEqual(main._position_target_level_events("SHORT", 99.0, position), [])
+        self.assertFalse(position.get("tp1_hit", False))
+        # The price must be observed back on the unhit side before a later cross.
+        self.assertEqual(main._position_target_level_events("SHORT", 99.8, position), [])
+        self.assertEqual(main._position_target_level_events("SHORT", 99.6, position),
+                         ["TP1_LEVEL_REACHED"])
+        self.assertAlmostEqual(position["tp1_previous_price_at_hit"], 99.8)
+        self.assertAlmostEqual(position["tp1_hit_price"], 99.6)
+
 if __name__ == "__main__":
     unittest.main()

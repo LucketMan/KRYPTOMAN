@@ -1314,42 +1314,57 @@ def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> 
 
 def _position_target_level_events(direction: str, last_trade_price: Optional[float],
                               targets: dict[str, Any]) -> list[str]:
-    """Emit TP only after the monitor has observed the target's unhit side first.
+    """Emit TP only on a verified fresh-price crossing from the unhit side.
 
-    This prevents an immediate false TP when the first ticker sample after
-    confirmation is already beyond a stale/invalid target. Each target must be
-    armed by a fresh Last Price on the entry side, then crossed on a later poll.
+    A boolean armed flag alone is insufficient evidence after restart or state
+    migration. Persist the last observed Last Price for each target and require
+    that prior observation to be on the unhit side before a later quote crosses.
+    The event stores both prices for audit and Telegram diagnostics.
     """
     side = str(direction or "").upper()
     entry = safe_float(targets.get("entry_price"))
     if (side not in ("LONG", "SHORT") or entry is None or entry <= 0
             or not valid_number(last_trade_price) or last_trade_price <= 0):
         return []
+    current_price = float(last_trade_price)
     events = []
     for label in ("TP1", "TP2", "TP3"):
-        key = f"take_profit_{label[-1]}"
+        index = label[-1]
+        key = f"take_profit_{index}"
         hit_key = f"{label.lower()}_hit"
         armed_key = f"{label.lower()}_armed"
+        observed_key = f"{label.lower()}_last_observed_price"
         target = safe_float(targets.get(key))
+        previous_price = safe_float(targets.get(observed_key))
         if targets.get(hit_key) is True or targets.get(f"{hit_key}_at_confirmation") is True:
             continue
         if target is None or target <= 0:
+            targets[observed_key] = current_price
             continue
-        # Reject a target on the wrong side of the actual user-reported fill.
         if (side == "LONG" and target <= entry) or (side == "SHORT" and target >= entry):
+            targets[armed_key] = False
+            targets[observed_key] = current_price
             continue
-        reached = (last_trade_price >= target) if side == "LONG" else (last_trade_price <= target)
+        observed_unhit_side = (current_price < target) if side == "LONG" else (current_price > target)
+        previous_unhit_side = (previous_price is not None and
+                               ((previous_price < target) if side == "LONG" else (previous_price > target)))
+        reached = (current_price >= target) if side == "LONG" else (current_price <= target)
         if targets.get(armed_key) is not True:
-            observed_unhit_side = (last_trade_price < target) if side == "LONG" else (last_trade_price > target)
             if observed_unhit_side:
                 targets[armed_key] = True
+                targets[f"{label.lower()}_armed_at_price"] = current_price
+                targets[f"{label.lower()}_armed_at"] = utc_now()
+            targets[observed_key] = current_price
             continue
-        if reached:
+        if reached and previous_unhit_side:
             events.append(f"{label}_LEVEL_REACHED")
             targets[hit_key] = True
             targets[armed_key] = False
+            targets[f"{label.lower()}_previous_price_at_hit"] = previous_price
+            targets[f"{label.lower()}_hit_price"] = current_price
+            targets[f"{label.lower()}_hit_at"] = utc_now()
+        targets[observed_key] = current_price
     return events
-
 
 def _position_monitor_once() -> None:
     state = _load_runtime_state()
@@ -1526,6 +1541,9 @@ def _position_monitor_once() -> None:
                             "occurred_at": utc_now(),
                             "current_price": (last_trade if event in ("TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED") else mark),
                             "price_basis": ("LAST_PRICE" if event in ("TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED") else "MARK_PRICE"),
+                            "tp_target_price": (safe_float(live.get(f"take_profit_{event[2]}")) if event in ("TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED") else None),
+                            "tp_previous_last_price": (safe_float(live.get(f"tp{event[2]}_previous_price_at_hit")) if event in ("TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED") else None),
+                            "tp_crossing_verified": (event in ("TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED") and safe_float(live.get(f"tp{event[2]}_previous_price_at_hit")) is not None),
                             "mark_price": mark,
                             "last_price": last_trade,
                             "entry_price": entry,
@@ -5929,7 +5947,13 @@ def _candle_timestamp_seconds(value: Any) -> Optional[float]:
 
 
 def _build_early_market_warning(report: dict) -> Optional[dict]:
-    """Detect meaningful 1m events early; this is a warning, never an entry authorization."""
+    """Detect meaningful 1m events early; this is a warning, never an entry authorization.
+
+    Strong 1m impulse is actionable as an entry veto even before a structure,
+    liquidity or Keltner event prints: three independent families must agree,
+    the closed candle must point the same way, and score separation must be
+    material. Weaker two-family events still need independent event evidence.
+    """
     if not isinstance(report, dict) or report.get("timeframe_minutes") != 1:
         return None
     decision = report.get("decisions_report") if isinstance(report.get("decisions_report"), dict) else {}
@@ -5944,7 +5968,8 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
         return None
     long_score = safe_float(decision.get("score_long")) or 0.0
     short_score = safe_float(decision.get("score_short")) or 0.0
-    if abs(long_score - short_score) < 0.5:
+    score_gap = abs(long_score - short_score)
+    if score_gap < 0.5:
         return None
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     structure_event = str(structure.get("event") or "NONE").upper()
@@ -5966,18 +5991,26 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     volume_ratio = safe_float(report.get("volume_ratio"))
     candle = report.get("last_closed_candle") if isinstance(report.get("last_closed_candle"), dict) else {}
     candle_open, candle_close = safe_float(candle.get("open")), safe_float(candle.get("close"))
-    candle_side = "LONG" if candle_close is not None and candle_open is not None and candle_close > candle_open else ("SHORT" if candle_close is not None and candle_open is not None and candle_close < candle_open else "NEUTRAL")
+    candle_side = ("LONG" if candle_close is not None and candle_open is not None and candle_close > candle_open
+                   else "SHORT" if candle_close is not None and candle_open is not None and candle_close < candle_open
+                   else "NEUTRAL")
     if volume_ratio is not None and volume_ratio >= 1.5 and candle_side == side:
         evidence.append(f"DIRECTIONAL_VOLUME_SPIKE_{volume_ratio:.2f}X")
         event_families.add("participation")
+    # Previously, a strong 1m trend/momentum impulse could be ignored when no
+    # structure, liquidity, Keltner or volume event had printed yet.
+    strong_family_impulse = len(aligned_families) >= 3 and score_gap >= 0.75 and candle_side == side
+    if strong_family_impulse:
+        evidence.append("THREE_FAMILY_1M_CONFLUENCE_WITH_DIRECTIONAL_CANDLE")
+        event_families.add("directional_confluence")
     if not evidence:
         return None
     stage = "DEVELOPING REVERSAL" if len(aligned_families) >= 3 and len(event_families) >= 2 else "EARLY WARNING"
     signature = "|".join((side, *sorted(set(evidence))))
     return {"symbol": str(report.get("symbol") or "").upper(), "direction": side, "stage": stage,
             "signature": signature, "families": aligned_families, "evidence": sorted(set(evidence)),
+            "score_gap": round(score_gap, 6), "candle_direction": candle_side,
             "current_price": safe_float(report.get("price")), "candle_timestamp": report.get("last_closed_candle_timestamp")}
-
 
 def _advance_early_market_warning_state(previous: dict, event: Optional[dict], candle_timestamp: Any) -> tuple[dict, Optional[dict]]:
     """Emit once per 1m event episode/stage; re-arm only after two clear candles."""

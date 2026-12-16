@@ -8,7 +8,7 @@
 Select up to 10 suitable linear USDT perpetuals dynamically from the active exchange universe. Rank by 24h turnover, spread, executable top-of-book depth, open-interest notional, activity and volatility. Reject stale ticker data, missing executable depth, insufficient liquidity, or unusable mandatory candle history. Do not silently fall back to a fixed symbol list.
 
 ## 2. Timeframes
-Use 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 5m/15m/30m frames form the mandatory intraday directional agreement. 1h or 4h must support the candidate. 2h adds context and can carry a structure veto. 1m does not vote for a trade, but a strong opposite-side 1m event must be delivered to Telegram before entry and must block a conflicting fresh scenario until the event clears. 1d is global context only and never votes or vetoes an otherwise qualified intraday setup.
+Use 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 5m/15m/30m frames form the mandatory intraday directional agreement. 1h or 4h must support the candidate. 2h adds context and can carry a structure veto. 1m does not vote for a trade, but a strong opposite-side event must be delivered to Telegram before entry and block a conflicting fresh scenario: either >=3/5 families with score gap >=0.75 and a closed candle in the same direction, or >=2/5 families plus independent structure/liquidity/Keltner/directional-volume evidence. 1d is global context only and never votes or vetoes an otherwise qualified intraday setup.
 
 ## 3. Five independent technical families
 Every indicator belongs to one family only; correlated indicators cannot create extra votes.

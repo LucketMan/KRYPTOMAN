@@ -67,3 +67,10 @@ The uploaded runtime snapshot `1 (2).txt` does not contain a matching `TP1_HIT`,
 
 ### Final reversal-state timing rule
 The state machine now advances, confirms, or clears position reversal only when a new completed 5m/15m primary snapshot arrives. A changing 1m candle alone cannot advance, clear, or confirm the position reversal state. The independent 1m early-market warning remains pre-entry context and a veto against a conflicting fresh entry.
+
+## 16 December 2026 — additional integration hardening
+
+- Reversal gate clarification: the final quality evaluator already blocked a conflicting candidate when `early_market_warning` existed. The missing coverage was in the detector itself: a strong 1m three-family impulse with a matching closed candle could be discarded if no BOS/CHoCH, liquidity/Keltner event or volume spike was present. The detector now emits a pre-entry veto event for that independently corroborated case; it remains a warning/veto, never an entry signal.
+- TP crossing hardening: a stored armed flag alone is no longer enough. Each TP requires a persisted prior Last Price on the unhit side and a later fresh Last Price crossing the target. The alert payload now carries the TP level, previous Last Price and a crossing-verification flag for diagnosis.
+- Added regression tests for the three-family 1m impulse veto and for a stale armed TP flag without a prior unhit-side price.
+- The latest pre-change regression workflow passed on commit `13c0fe8d04c664792ccce8fe810a640ca8ff6917` (workflow run `49776520738`). The changes in this section still require their own CI run; this is not a production-readiness declaration.
