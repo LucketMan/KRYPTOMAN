@@ -144,6 +144,7 @@ class DecisionResult:
     ema_price_context: str = "NOT_EVALUATED"
     analysis_scope: str = "SINGLE_INPUT_TECHNICAL_SNAPSHOT"
     family_directions: dict[str, str] = field(default_factory=dict)
+    participation_diagnostics: dict[str, Any] = field(default_factory=dict)
 
     def to_report(self) -> dict[str, Any]:
         """Return a detached, JSON-safe report without invoking instance hooks.
@@ -318,6 +319,7 @@ class DecisionResult:
             "ema_price_context": text_field("ema_price_context", "NOT_EVALUATED"),
             "analysis_scope": text_field("analysis_scope", "SINGLE_INPUT_TECHNICAL_SNAPSHOT"),
             "family_directions": dict_field("family_directions"),
+            "participation_diagnostics": dict_field("participation_diagnostics"),
         }
 
 
@@ -1382,28 +1384,42 @@ def analyze_decision(
     elif volume_ratio is not None and volume_ratio < 1.0:
         result.warnings.append("Below-average volume: participation confirmation unavailable")
 
-    # Preserve the distinction between unavailable diagnostics and available
-    # diagnostics that simply do not confirm a direction. A neutral family is
-    # explicit evidence state, not a directional vote and not a substitute for
-    # missing/invalid inputs. This lets MAIN reject weak participation with the
-    # correct reason instead of misreporting the entire 5m/15m data contract as
-    # missing.
+    # Keep family_directions directional-only for compatibility and vote
+    # accounting. This separate diagnostic object records whether participation
+    # inputs were available and whether they actually confirmed a side.
     volume_diagnostics_available = (
         volume_ratio is not None and math.isfinite(volume_ratio) and volume_ratio >= 0
         and volume_dir in ("LONG", "SHORT", "NEUTRAL")
     )
-    participation_conflict = (
-        flow_confirmed
-        and volume_dir in ("LONG", "SHORT")
-        and volume_dir != trade_flow_dir
+    trade_flow_diagnostics_available = (
+        trade_flow_dir in ("LONG", "SHORT", "NEUTRAL")
+        and trade_flow_delta_pct is not None
+        and math.isfinite(trade_flow_delta_pct)
     )
-    if (
-        "participation" not in result.family_directions
-        and volume_diagnostics_available
-        and not participation_conflict
-        and volume_ratio < 1.2
-    ):
-        result.family_directions["participation"] = "NEUTRAL"
+    participation_vote = result.family_directions.get("participation")
+    participation_invalid_fields = [
+        name for name in ("volume_ratio", "volume_direction", "trade_flow_direction", "trade_flow_delta_pct")
+        if result.data_status.get(name) in ("INVALID_TYPE", "READ_ERROR", "OUT_OF_RANGE")
+    ]
+    if participation_vote in ("LONG", "SHORT"):
+        participation_state = "CONFIRMED"
+        participation_direction = participation_vote
+    elif volume_diagnostics_available or trade_flow_diagnostics_available:
+        participation_state = "AVAILABLE_NEUTRAL"
+        participation_direction = "NEUTRAL"
+    elif participation_invalid_fields:
+        participation_state = "INVALID"
+        participation_direction = None
+    else:
+        participation_state = "MISSING"
+        participation_direction = None
+    result.participation_diagnostics = {
+        "status": participation_state,
+        "direction": participation_direction,
+        "volume_available": volume_diagnostics_available,
+        "trade_flow_available": trade_flow_diagnostics_available,
+        "invalid_fields": participation_invalid_fields,
+    }
 
     # ATR is deliberately not directional. It is carried as a risk/volatility
     # scale diagnostic and never contributes score.
@@ -1591,18 +1607,20 @@ def run_unified_self_tests() -> dict[str, Any]:
         check("three independent families cannot pass the 4/5 requirement",
               report["approved"] is False and report["directional_votes"] == 3
               and report["required_votes"] == 4 and report["direction"] == "NEUTRAL")
-        check("available low-volume participation is explicit neutral, not missing or directional",
-              report.get("family_directions", {}).get("participation") == "NEUTRAL"
+        check("available low-volume participation is explicit neutral without adding a directional vote",
+              report.get("participation_diagnostics", {}).get("status") == "AVAILABLE_NEUTRAL"
+              and report.get("participation_diagnostics", {}).get("direction") == "NEUTRAL"
+              and "participation" not in report.get("family_directions", {})
               and report["directional_votes"] == 3)
 
         two = {key: full[key] for key in
                ("ema20", "ema50", "ema200", "rsi", "macd_histogram", "adx")}
         report = analyze_decision(two, 112.0).to_report()
-        check("two families alone cannot approve a snapshot",
+        check("two families alone cannot approve and missing participation stays missing",
               report["approved"] is False and report["directional_votes"] == 2
-              and report["direction"] == "NEUTRAL")
-        check("genuinely missing participation inputs remain absent",
-              "participation" not in report.get("family_directions", {}))
+              and report["direction"] == "NEUTRAL"
+              and "participation" not in report.get("family_directions", {})
+              and report.get("participation_diagnostics", {}).get("status") == "MISSING")
 
         no_structure = dict(full, fibonacci_direction="NEUTRAL", fibonacci_score=0.0,
                             structure_direction="NEUTRAL", structure_score=0.0,
