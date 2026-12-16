@@ -207,6 +207,32 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
                             for reason in result["signal_reasons"]))
 
+    def test_first_monitor_sample_beyond_tp_never_creates_false_hit(self):
+        position = {"entry_price": 100.0, "take_profit_1": 99.7}
+        # First quote is already beyond TP: no crossing has been observed.
+        self.assertEqual(main._position_target_level_events("SHORT", 99.0, position), [])
+        self.assertFalse(position.get("tp1_hit", False))
+        # Price must first return to the unhit side, then cross again.
+        self.assertEqual(main._position_target_level_events("SHORT", 99.8, position), [])
+        self.assertTrue(position["tp1_armed"])
+        self.assertEqual(main._position_target_level_events("SHORT", 99.6, position),
+                         ["TP1_LEVEL_REACHED"])
+        self.assertTrue(position["tp1_hit"])
+
+    def test_position_reversal_requires_candles_started_after_fill(self):
+        opened_at = 601
+        before_fill = {
+            "5": {"last_closed_candle_timestamp": 600},
+            "15": {"last_closed_candle_timestamp": 0},
+        }
+        self.assertEqual(main._post_entry_primary_confirmation_frames(before_fill, opened_at), [])
+        after_fill = {
+            "5": {"last_closed_candle_timestamp": 900},
+            "15": {"last_closed_candle_timestamp": 900},
+        }
+        self.assertEqual(main._post_entry_primary_confirmation_frames(after_fill, opened_at),
+                         ["5", "15"])
+
     def test_tp_events_require_correct_actual_entry_geometry_and_unhit_flag(self):
         short_position = {
             "entry_price": 100.0, "take_profit_1": 99.7,
