@@ -124,6 +124,18 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertFalse(result["signal_approved"])
         self.assertTrue(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
 
+    def test_missing_primary_impulse_diagnostics_fail_closed(self):
+        report = self._quality_report_with_primary_participation("LONG", "LONG")
+        report.pop("multi_timeframe_alignment", None)
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("impulse diagnostics are missing" in reason
+                            for reason in result["signal_reasons"]))
+
     def test_telegram_shows_tp2_net_rr_as_primary_and_tp1_separately(self):
         report = {
             "signal_approved": True, "final_approved": True,
