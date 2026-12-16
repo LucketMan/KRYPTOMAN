@@ -33,6 +33,13 @@ def wait_for_next_5m_close():
     time.sleep(delay)
 
 
+def closed_5m_timestamp(report):
+    alignment = report.get("multi_timeframe_alignment") if isinstance(report, dict) else None
+    frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
+    frame = frames.get("5m") if isinstance(frames, dict) else None
+    return frame.get("last_closed_candle_timestamp") if isinstance(frame, dict) else None
+
+
 def main() -> int:
     import main as app
 
@@ -120,9 +127,8 @@ def main() -> int:
             "signal_approved": sum(r.get("signal_approved") is True for r in cycle_rows),
             "final_approved": sum(r.get("final_approved") is True for r in cycle_rows),
             "closed_5m_timestamps": sorted({
-                str(((r.get("multi_timeframe_alignment") or {}).get("timeframes") or {}).get("5m", {}).get("last_closed_candle_timestamp"))
-                for r in cycle_rows
-                if isinstance(((r.get("multi_timeframe_alignment") or {}).get("timeframes") or {}).get("5m"), dict)
+                str(timestamp) for r in cycle_rows
+                if (timestamp := closed_5m_timestamp(r)) is not None
             }),
             "temporal_states": {
                 str(r.get("symbol")): {
