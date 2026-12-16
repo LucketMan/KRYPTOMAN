@@ -7,7 +7,6 @@ on:
       - main
     paths:
       - '.github/workflows/codespace-apply.yml'
-      - '.github/workflows/codespace-finalize.yml'
       - 'README.md'
       - '.gitignore'
       - 'MASTER_TRADING_LOGIC_COMPLIANCE.md'
