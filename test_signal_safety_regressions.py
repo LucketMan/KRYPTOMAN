@@ -74,8 +74,8 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "market_structure": {"event": "NONE"},
             "indicator_context_mtf": {"structure_events": []},
             "multi_timeframe_alignment": {"timeframes": {
-                "5m": {"family_directions": {"participation": five_minute}},
-                "15m": {"family_directions": {"participation": fifteen_minute}},
+                "5m": {"family_directions": {"trend": "LONG", "momentum": "LONG", "participation": five_minute}},
+                "15m": {"family_directions": {"trend": "LONG", "momentum": "LONG", "participation": fifteen_minute}},
             }},
         }
 
@@ -104,25 +104,25 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(any("Participation conflict on primary 5m/15m" in reason
                             for reason in result["signal_reasons"]))
 
-    def test_neutral_primary_participation_only_adds_warning_after_mtf_gate(self):
+    def test_neutral_primary_participation_blocks_signal_without_impulse_confirmation(self):
         report = self._quality_report_with_primary_participation("NEUTRAL", "NEUTRAL")
         approved_scenario = {"scenario_created": True, "approved": True,
                              "signal_approved": True, "scenario_status": "APPROVED",
                              "reasons": [], "warnings": []}
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
-        self.assertTrue(result["signal_approved"], result["signal_reasons"])
-        self.assertTrue(any("participation is not independently confirmed" in warning
-                            for warning in result["signal_warnings"]))
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
 
-    def test_one_aligned_primary_participation_vote_allows_signal(self):
+    def test_one_aligned_primary_participation_vote_is_not_enough(self):
         report = self._quality_report_with_primary_participation("NEUTRAL", "LONG")
         approved_scenario = {"scenario_created": True, "approved": True,
                              "signal_approved": True, "scenario_status": "APPROVED",
                              "reasons": [], "warnings": []}
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
-        self.assertTrue(result["signal_approved"], result["signal_reasons"])
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
 
     def test_telegram_shows_tp2_net_rr_as_primary_and_tp1_separately(self):
         report = {
