@@ -82,3 +82,6 @@ Historical signal replay, live Telegram delivery and sustained 24/7 quality rema
 
 
 Entry-quality warning is a separate event type from reversal/exit warnings. It must remain deliverable after a user-confirmed fill if the actual entry price invalidates or materially differs from the planned scenario; it does not recommend an automatic close and does not bypass the confirmed-only reversal rule.
+
+
+Confirmation-button startup recovery is diagnostic and fail-safe: already-sent cards with an attached keyboard are counted as already_attached; legacy sent cards without reply markup are counted as legacy_missing_markup and are not given a detached keyboard; non-SENT cards are counted separately as not_sent. No orphaned confirmation button is sent.
