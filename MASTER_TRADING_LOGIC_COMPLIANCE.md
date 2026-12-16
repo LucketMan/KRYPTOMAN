@@ -84,3 +84,12 @@ Entry-quality warning is a separate event type from reversal/exit warnings. It m
 
 
 Confirmation-button startup recovery is diagnostic and fail-safe: already-sent cards with an attached keyboard are counted as already_attached; legacy sent cards without reply markup are counted as legacy_missing_markup and are not given a detached keyboard; non-SENT cards are counted separately as not_sent. No orphaned confirmation button is sent.
+
+
+## 16 December 2026 — primary impulse diagnostics and final-status consistency
+
+- Final 5m/15m impulse gates are evaluated only on `MAIN_AGGREGATED` symbol reports. Per-timeframe reports remain preliminary and are not treated as final unified evidence.
+- Missing 5m/15m frame data is reported separately from present-but-neutral or opposing family evidence. Missing/invalid fields remain fail-closed; no absent value is converted into confirmation.
+- Added a final approval consistency guard: `signal_approved`, `final_approved`, validation status and scenario approval must all agree before a report can remain approved. Any mismatch is rejected and cannot be queued as a trade signal.
+- The existing 4/5 family consensus, primary timeframe confirmations, two closed 5m observations, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No filter was loosened.
+- Added regression coverage for preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.

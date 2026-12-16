@@ -127,3 +127,12 @@ Python; публичные рыночные данные Bybit; детермин
 - Post-sync Python compilation and regression suite: 246 passed, 10 skipped, 14 subtests. Main module import passed.
 - Telegram identity and Supabase connection/schema/read-permission preflights passed without sending a Telegram message or modifying database data.
 - These checks do not replace historical QQQUSDT replay, measured predictive performance, live event replay or a 24/7 soak. Production certification remains withheld.
+
+
+16 DECEMBER 2026 — PRIMARY IMPULSE DIAGNOSTICS AND FINAL-STATUS CONSISTENCY
+
+- Final 5m/15m impulse gates are evaluated only on MAIN_AGGREGATED symbol reports. Per-timeframe reports remain preliminary and are not treated as final unified evidence.
+- Missing 5m/15m frame data is reported separately from present-but-neutral or opposing family evidence. Missing/invalid fields remain fail-closed; no absent value is converted into confirmation.
+- A final approval consistency guard requires signal_approved, final_approved, validation status and scenario approval to agree. Any mismatch is rejected and cannot be queued as a trade signal.
+- The existing 4/5 family consensus, primary timeframe confirmations, two closed 5m observations, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No filter was loosened.
+- Regression tests cover preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
