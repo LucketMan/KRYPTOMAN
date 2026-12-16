@@ -125,15 +125,15 @@ Confirmation-button startup recovery is diagnostic and fail-safe: already-sent c
 
 ## 16 DECEMBER 2026 — CURRENT VERIFICATION STATUS (AUTHORITATIVE UPDATE)
 
-Source baseline reviewed for this audit: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`. This documentation/workflow update does not alter runtime trading logic.
+Repository documentation/workflow baseline: 9f6d10eac82438ab53cb99332ac76fd8c07c029e. Runtime source used in the latest live Codespaces validation: 4696fde34947c1a0f5838ebfab0247840b4f55b4. The difference is documentation/workflow-only; no runtime trading code changed between these revisions.
 
-- Main regression run `49878242427`: compilation, undefined-name checks and the regression suite passed; **266 tests passed, 10 skipped**.
-- Self-hosted Codespaces Bybit validation run `49876774398` is still in progress at the time of this update. No market-validation PASS may be claimed until its final result and report are reviewed.
-- Hosted Bybit dry run `49878450737` failed before symbol analysis: the public dynamic-universe request returned HTTP 403. It produced zero unified reports. This is an external-access failure, not evidence that signal logic passed or failed. A fixed-symbol fallback remains prohibited by the master specification.
-- Codespaces apply run `49879202838` is queued for the source baseline above. Snapshot run `49876269607` copied 49 safe files to the separate `port/kryptoman-full-source` branch, but its manifest records an older applied source revision (`080d5565e9435614287e40bcd62e868d9417025e`). That snapshot branch is not authoritative and must not be merged over `main`.
-- The repository inventory contains **55 tracked files**, including **9 Markdown documents and 1 master-spec TXT**. The live Codespaces inventory, exact file-hash comparison, applied manifest, final Git status and local compile/test report remain pending the current apply and full-audit workflows.
-- The master Markdown and TXT specifications are paired versions of the same controlling requirements. Their presentation may differ, but the required trading gates and the current verification status must remain aligned.
-- Preserve runtime databases, logs, ignored files, credentials, Runner internals and backups. Remove only generated caches or individually confirmed obsolete artifacts; do not delete unknown files.
-- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification remains withheld.
+- Main regression run 49878242427: compilation and undefined-name checks passed; 266 tests passed, 10 skipped.
+- Self-hosted fresh Bybit validation run 49876774398: PASS for pipeline invariants. Codespaces synchronized to runtime commit 4696fde; 3 cycles × 10 symbols = 30 unified reports; 3 distinct closed 5m candle timestamps; 6 directional candidate observations; 2 final approvals (SOXLUSDT LONG and SOXSUSDT SHORT); 28 rejected/NO TRADE; zero reported violations. Telegram delivery and exchange orders were disabled. This validates pipeline operation on that sample, not profitability or future signal accuracy.
+- Hosted dry run 49878450737 failed before symbol analysis because the public Bybit dynamic-universe request returned HTTP 403. It produced zero unified reports. This is an external-access failure, not a trading-logic pass/fail. A fixed-symbol fallback remains prohibited.
+- Codespaces apply run 49879202838 is queued for documentation/workflow baseline 9f6d10e. The earlier snapshot run 49876269607 copied 49 safe files, but its manifest records old applied source 080d5565e9435614287e40bcd62e868d9417025e. The snapshot branch is not authoritative and must not be merged over main.
+- Runtime source was synchronized to 4696fde during run 49876774398. Latest documentation/Git HEAD synchronization, live file-hash comparison, full MD/TXT audit, apply manifest and final Git status remain pending the current apply and full-audit workflows.
+- Repository inventory: 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. The master Markdown and TXT copies have matching numbered sections and required trading concepts; the full Codespaces audit will enforce this parity.
+- Preserve runtime databases, logs, ignored files, credentials, Runner internals, user-created files and backups. Remove only generated caches or individually confirmed obsolete artifacts; do not delete unknown files.
+- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain NOT VERIFIED. Production certification remains withheld.
 
-Older dated deployment and validation notes above are retained as historical records. This is the latest authoritative status block until superseded by a newer dated update.
+Older dated deployment and validation notes above are historical records. This is the latest authoritative status block until superseded by a newer dated update.
