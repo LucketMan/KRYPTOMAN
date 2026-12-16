@@ -1812,41 +1812,45 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
             "price": 99.0,
         }
 
-    def test_early_warning_is_logged_but_never_queued_to_telegram(self):
+    def test_qualified_early_warning_is_logged_and_queued_to_telegram(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(domain, event_type, payload, dedupe_key):
             queued.append((domain, event_type, payload, dedupe_key))
             return True
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state", return_value=None), \
-             patch.object(main, "_queue_telegram_operational_event", side_effect=capture):
+        with (
+            patch.object(main, "_load_runtime_state", return_value=state),
+            patch.object(main, "_save_runtime_state", return_value=None),
+            patch.object(main, "_queue_telegram_operational_event", side_effect=capture),
+        ):
             result = main._emit_early_market_warnings([self._report()])
-        self.assertEqual(result["warnings_queued"], 0)
+        self.assertEqual(result["warnings_queued"], 1)
         self.assertEqual(result["warnings_logged"], 1)
-        self.assertTrue(result["telegram_suppressed"])
-        self.assertEqual(queued, [])
+        self.assertFalse(result["telegram_suppressed"])
+        self.assertEqual(len(queued), 1)
+        self.assertEqual(queued[0][0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
 
-    def test_repeated_early_warning_candles_are_logged_without_telegram_queue(self):
+    def test_repeated_early_warning_candle_is_queued_only_once(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(*args):
             queued.append(args)
             return True
         report = self._report()
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state", return_value=None), \
-             patch.object(main, "_queue_telegram_operational_event", side_effect=capture):
+        with (
+            patch.object(main, "_load_runtime_state", return_value=state),
+            patch.object(main, "_save_runtime_state", return_value=None),
+            patch.object(main, "_queue_telegram_operational_event", side_effect=capture),
+        ):
             first = main._emit_early_market_warnings([report])
             second = main._emit_early_market_warnings([report])
-        self.assertEqual(first["warnings_queued"], 0)
+        self.assertEqual(first["warnings_queued"], 1)
         self.assertEqual(second["warnings_queued"], 0)
-        self.assertTrue(first["telegram_suppressed"])
-        self.assertTrue(second["telegram_suppressed"])
-        self.assertEqual(queued, [])
+        self.assertFalse(first["telegram_suppressed"])
+        self.assertFalse(second["telegram_suppressed"])
+        self.assertEqual(len(queued), 1)
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
+
 class OptionalBlockchainIsolationTests(unittest.TestCase):
     def test_missing_blockchain_uses_unavailable_adapter_not_import_failure(self):
         fallback = main._unavailable_blockchain_component("simulated missing source")
