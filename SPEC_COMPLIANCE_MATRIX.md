@@ -30,7 +30,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
 | Offline regression suite | **PASS** in Codespaces finalization run `49818857743`: compilation passed; 237 passed, 10 skipped, 14 subtests passed. |
-| Codespaces source apply | Earlier apply run `49541564460` passed on an earlier source revision. Uploaded workspace manifest reports commit `011f3a20`, older than latest TP-fix merge `f3d0f317`; current Codespaces synchronization is **NOT VERIFIED / OUTDATED**. |
+| Codespaces source apply | **PASS** in finalization run `49818857743`: workspace synchronized to `main` commit `d33ba8aa9d67a594d25338297f40b843225f2f68`; compilation and 237-test suite passed. Telegram and Supabase read-only preflight checks passed. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
