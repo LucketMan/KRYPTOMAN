@@ -1,0 +1,44 @@
+name: Fresh live-market validation (dry run)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'tools/fresh_market_validation.py'
+      - '.github/workflows/fresh-market-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fresh-market-validation:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 20
+    steps:
+      - name: Synchronize the active Codespace to the exact main revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          test -d "$TARGET/.git"
+          git -C "$TARGET" fetch origin main
+          git -C "$TARGET" reset --hard origin/main
+          echo "VALIDATION_HEAD=$(git -C "$TARGET" rev-parse HEAD)"
+
+      - name: Run fresh Bybit market data through the real analysis and final gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 tools/fresh_market_validation.py
+
+      - name: Upload fresh market validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kryptoman-fresh-market-validation
+          path: /workspaces/KRYPTOMAN/artifacts/fresh_market_validation.json
+          if-no-files-found: warn
+          retention-days: 14
