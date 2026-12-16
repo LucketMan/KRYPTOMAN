@@ -188,6 +188,6 @@ Run 49874298976 completed with a validation failure in the report checker: it fl
 
 - Timeframe-local preliminary warnings are preserved in preliminary_warnings; they must not contradict a confirmed unified MTF decision in the final warnings field. Genuine warnings about weak volume, source quality and senior timeframe context remain.
 - Numeric configured timeframe values are normalized to report labels before coverage validation. This prevents false missing-timeframe reports when values such as 5 and 60 are represented as 5m and 1h.
-- Current canonical main is 25de99f7fd0071e38d25d13817c21be72c38dfe1. PR #28 (warning scope) and PR #29 (timeframe coverage normalization) are merged.
-- Latest main regression 49878242427 is in progress; fresh three-cycle validation 49878242401 is queued. Earlier run 49874298976 failed its report checker due cross-cycle duplicate counting and inconsistent aggregate candidate totals; zero signals were approved and no Telegram messages or orders were sent.
+- Current canonical main is 4696fde34947c1a0f5838ebfab0247840b4f55b4. PR #28 (warning scope), PR #29 (timeframe coverage normalization) and PR #30 (Codespaces apply triggers for runtime-source changes) are merged.
+- Latest main regression 49878242427 passed; fresh three-cycle validation 49878242401 is queued. Earlier run 49874298976 failed its report checker due cross-cycle duplicate counting and inconsistent aggregate candidate totals; zero signals were approved and no Telegram messages or orders were sent.
 - Codespaces apply is still queued for prior commit 7da1d38. The active workspace must be verified against current main before synchronization can be claimed.
