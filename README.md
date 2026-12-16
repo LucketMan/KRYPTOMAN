@@ -122,3 +122,11 @@ The first three-cycle public-Bybit dry run (49874298976) completed with a report
 - Latest main regression run 49878242427 passed; fresh three-cycle Bybit validation run 49878450737 is in progress (hosted dry run).
 - The previous three-cycle run 49874298976 failed report validation due cross-cycle duplicate counting and aggregate-count mismatch. No signals were approved, no Telegram messages were sent and no orders were placed.
 - Current Codespaces apply has not completed; the queued apply run 49878650342 targets current main but has not yet completed.
+
+
+## Latest live-validation and deployment status — 16 December 2026
+
+- Main regression 49878242427 passed.
+- Hosted Bybit validation 49878450737 failed before analysis because Bybit returned HTTP 403 in all three cycles; zero symbols/reports were analyzed. No fallback, Telegram notification or exchange order was used.
+- The earlier Codespaces validation 49874298976 captured 30 reports but failed report validation due cross-cycle duplicate counting and aggregate-count mismatch. Reporting fixes and timeframe normalization are now merged.
+- Current Codespaces apply run 49880504197 is queued. PR #34 adds automatic backup-first Git finalization and a full audit after successful apply. Do not start MAIN until that chain completes and the runtime preflights are reviewed.
