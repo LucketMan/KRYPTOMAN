@@ -201,9 +201,26 @@ def main() -> int:
                 if isinstance(alignment_frames.get("5m"), dict) else None
             ),
             "signal_reasons": report.get("signal_reasons", []),
+            "warnings": report.get("warnings", []),
+            "preliminary_warnings": report.get("preliminary_warnings", []),
             "critic_errors": report.get("critic_errors", []),
         }
         rows.append(row)
+
+        # Approved unified reports must not present stale preliminary NO TRADE
+        # messages as if they were the final MTF decision.
+        if row["signal_approved"]:
+            stale_markers = (
+                "snapshot remains watch/no trade",
+                "insufficient directional technical evidence:",
+                "shared mtf evaluator withheld candidate:",
+                "mtf: критическое противоречие между 5m и старшими таймфреймами",
+                "mtf: единого направленного преимущества недостаточно",
+                "main did not retain an approved unified technical direction after mtf/temporal gates",
+            )
+            if any(any(marker in str(warning).casefold() for marker in stale_markers)
+                   for warning in row["warnings"]):
+                violations.append(f"{row['symbol']}: approved signal retains stale preliminary NO TRADE warning")
 
         # A failed mandatory signal gate must also reject the nested scenario.
         if report.get("signal_approved") is not True:
