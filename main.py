@@ -6973,7 +6973,7 @@ def validate_python_analysis(report: dict) -> dict:
             "financial_scenario_valid": financial_valid, "final_status": status, "final_approved": approved}
 
 def _enforce_final_decision_consistency(report: dict) -> bool:
-    """Make every downstream approval flag agree with the authoritative final gate.
+    """Keep approved and rejected signal/scenario states internally consistent.
 
     This is a fail-closed consistency check, not an additional market filter:
     it cannot approve a candidate and never changes the required signal criteria.
@@ -6985,33 +6985,57 @@ def _enforce_final_decision_consistency(report: dict) -> bool:
     scenario = report.get("profitability_scenario")
     scenario = scenario if isinstance(scenario, dict) else None
     approved_statuses = {"APPROVED", "APPROVED_WITH_WARNINGS"}
-    consistent = (
-        report.get("signal_approved") is True
-        and report.get("signal_status") == "CANDIDATE"
-        and report.get("final_approved") is True
-        and report.get("critic_available") is True
-        and report.get("financial_scenario_valid") is True
-        and report.get("final_status") in approved_statuses
-        and scenario is not None
-        and scenario.get("scenario_created") is True
-        and scenario.get("approved") is True
-        and scenario.get("signal_approved") is True
-        and scenario.get("scenario_status") == "APPROVED"
-    )
+
+    if report.get("signal_approved") is True:
+        consistent = (
+            report.get("signal_status") == "CANDIDATE"
+            and report.get("final_approved") is True
+            and report.get("critic_available") is True
+            and report.get("financial_scenario_valid") is True
+            and report.get("final_status") in approved_statuses
+            and scenario is not None
+            and scenario.get("scenario_created") is True
+            and scenario.get("approved") is True
+            and scenario.get("signal_approved") is True
+            and scenario.get("scenario_status") == "APPROVED"
+        )
+    else:
+        scenario_rejected = (
+            scenario is None
+            or (
+                scenario.get("scenario_created") is not True
+                and scenario.get("approved") is not True
+                and scenario.get("signal_approved") is not True
+                and scenario.get("scenario_status") in ("NOT_CREATED", "REJECTED")
+            )
+            or (
+                scenario.get("scenario_created") is True
+                and scenario.get("approved") is False
+                and scenario.get("signal_approved") is False
+                and scenario.get("scenario_status") == "REJECTED"
+            )
+        )
+        consistent = (
+            report.get("signal_status") == "REJECTED"
+            and report.get("final_approved") is False
+            and scenario_rejected
+        )
     if consistent:
         return True
 
     reasons = []
     if report.get("signal_approved") is not True:
         reasons.append("signal_approved is not true")
+    if report.get("signal_status") != "REJECTED":
+        reasons.append(f"signal_status is {report.get('signal_status', 'UNKNOWN')}")
     if report.get("final_approved") is not True:
         reasons.append(f"final gate status={report.get('final_status', 'UNKNOWN')}")
-    if report.get("final_status") not in approved_statuses:
-        reasons.append(f"final_status is {report.get('final_status', 'UNKNOWN')}")
     if report.get("critic_available") is not True:
         reasons.append("final validation is unavailable")
     if report.get("financial_scenario_valid") is not True:
         reasons.append("financial scenario validation did not pass")
+    if report.get("final_status") not in approved_statuses:
+        reasons.append(f"final_status is {report.get('final_status', 'UNKNOWN')}")
     if scenario is None or scenario.get("scenario_created") is not True:
         reasons.append("financial scenario was not created")
     elif not (
