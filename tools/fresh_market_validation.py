@@ -24,6 +24,24 @@ def finite_positive(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
 
 
+def normalize_timeframe_label(value):
+    """Normalize MAIN's numeric minute settings to the labels used in MTF reports."""
+    raw = str(value).strip().lower()
+    if raw in ("d", "1d", "1440"):
+        return "1d"
+    if raw.endswith(("m", "h")):
+        return raw
+    try:
+        minutes = int(raw)
+    except (TypeError, ValueError):
+        return raw
+    if minutes < 60:
+        return f"{minutes}m"
+    if minutes % 60 == 0:
+        return f"{minutes // 60}h"
+    return f"{minutes}m"
+
+
 def wait_for_next_5m_close():
     """Wait until the next completed 5m candle is available, with a small API-settlement buffer."""
     now = time.time()
@@ -180,8 +198,11 @@ def main() -> int:
             "timeframe_coverage": {
                 "available": sorted(str(k) for k in alignment_frames),
                 "count": len(alignment_frames),
-                "expected": len(app.ANALYSIS_TIMEFRAMES),
-                "missing": sorted(set(str(k) for k in app.ANALYSIS_TIMEFRAMES) - set(str(k) for k in alignment_frames)),
+                "expected": len({normalize_timeframe_label(tf) for tf in app.ANALYSIS_TIMEFRAMES}),
+                "missing": sorted(
+                    {normalize_timeframe_label(tf) for tf in app.ANALYSIS_TIMEFRAMES}
+                    - {str(k) for k in alignment_frames}
+                ),
             },
             "temporal_confirmation": alignment.get("temporal_confirmation"),
             "temporal_observations": alignment.get("temporal_observations"),
