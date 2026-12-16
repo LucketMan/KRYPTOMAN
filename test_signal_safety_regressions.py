@@ -656,3 +656,36 @@ class CoherentNoTradeStateRegressionTests(unittest.TestCase):
         self.assertEqual(report["profitability_scenario"]["scenario_status"], "REJECTED")
         self.assertFalse(any("FINAL_APPROVAL_CONTRACT_REJECTED" in reason
                              for reason in report.get("signal_reasons", [])))
+
+
+class SparseFamilyDiagnosticsRegressionTests(unittest.TestCase):
+    def _evaluate(self, report):
+        approved_scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "reasons": [], "warnings": [],
+        }
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            return main.evaluate_signal_quality(report)
+
+    def test_omitted_participation_vote_is_neutral_not_missing_diagnostics(self):
+        report = SignalSafetyRegressionTests()._quality_report_with_primary_participation("LONG", "LONG")
+        del report["multi_timeframe_alignment"]["timeframes"]["15m"]["family_directions"]["participation"]
+        result = self._evaluate(report)
+        reasons = result["signal_reasons"]
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("participation must confirm" in reason for reason in reasons))
+        self.assertFalse(any("invalid or missing 5m/15m impulse fields" in reason for reason in reasons))
+
+    def test_absent_family_directions_container_remains_fail_closed(self):
+        report = SignalSafetyRegressionTests()._quality_report_with_primary_participation("LONG", "LONG")
+        report["multi_timeframe_alignment"]["timeframes"]["15m"]["family_directions"] = None
+        result = self._evaluate(report)
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("15m:family_directions" in reason for reason in result["signal_reasons"]))
+
+    def test_explicit_invalid_family_vote_remains_fail_closed(self):
+        report = SignalSafetyRegressionTests()._quality_report_with_primary_participation("LONG", "LONG")
+        report["multi_timeframe_alignment"]["timeframes"]["15m"]["family_directions"]["participation"] = None
+        result = self._evaluate(report)
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("15m:participation" in reason for reason in result["signal_reasons"]))

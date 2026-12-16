@@ -101,3 +101,10 @@ Confirmation-button startup recovery is diagnostic and fail-safe: already-sent c
 - The second scan waits until a new 5m candle has closed. Per-cycle temporal status, observation count and closed-candle timestamp are recorded separately.
 - Telegram delivery, background workers, persistence to the real project state and exchange order execution remain disabled. The test artifact is produced from an isolated worktree of the exact PR commit.
 - A two-cycle run is still not a profitability guarantee and must not be used to force a signal when market conditions fail the existing gates.
+
+
+## Sparse DECISIONS family diagnostics
+
+- `family_directions` is intentionally sparse: a family appears only when it has a directional vote. An omitted family key is a neutral/no-vote result, not a missing diagnostics container and never a confirmation.
+- A missing/non-dictionary `family_directions` container or an explicitly invalid family value remains a fail-closed data-contract error.
+- 5m/15m participation diagnostics retain volume ratio and trade-flow availability/direction separately from the family vote. Weak or unavailable participation remains non-confirming and cannot authorize a signal.

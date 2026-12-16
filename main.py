@@ -5500,16 +5500,23 @@ def evaluate_signal_quality(report: dict) -> dict:
         for primary_tf in ("5m", "15m"):
             frame = alignment_frames.get(primary_tf)
             family_map = frame.get("family_directions") if isinstance(frame, dict) else None
-            required_families = ("trend", "momentum", "participation")
+            known_families = {
+                "trend", "momentum", "volatility_location",
+                "market_structure", "participation",
+            }
             if not isinstance(family_map, dict):
                 invalid_family_contracts.append(f"{primary_tf}:family_directions")
                 primary_participation[primary_tf] = "NEUTRAL"
                 continue
-            for family in required_families:
-                value = family_map.get(family)
-                if not isinstance(value, str) or value.upper() not in ("LONG", "SHORT", "NEUTRAL"):
+            # DECISIONS intentionally stores only directional family votes.
+            # An omitted key means that family produced no directional vote;
+            # it is NOT a missing diagnostics payload. Explicit invalid values
+            # and an absent family_directions container remain fail-closed.
+            for family, value in family_map.items():
+                if (family not in known_families or not isinstance(value, str)
+                        or value.upper() not in ("LONG", "SHORT", "NEUTRAL")):
                     invalid_family_contracts.append(f"{primary_tf}:{family}")
-            participation_value = family_map.get("participation")
+            participation_value = family_map.get("participation", "NEUTRAL")
             primary_participation[primary_tf] = (
                 participation_value.upper()
                 if isinstance(participation_value, str)
@@ -5542,8 +5549,7 @@ def evaluate_signal_quality(report: dict) -> dict:
             family_map = family_map if isinstance(family_map, dict) else {}
             missing_families = [
                 family for family in ("trend", "momentum")
-                if isinstance(family_map.get(family), str)
-                and family_map.get(family).upper() != final_side
+                if str(family_map.get(family, "NEUTRAL")).upper() != final_side
             ]
             if missing_families:
                 reasons.append(
@@ -6690,6 +6696,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             else:
                 frame_direction = "NEUTRAL" if candidate_side_for_display else score_direction
             frame_directions.append(frame_direction)
+            micro_item = item.get("microstructure") if isinstance(item.get("microstructure"), dict) else {}
+            flow_item = micro_item.get("trade_flow") if isinstance(micro_item.get("trade_flow"), dict) else {}
             frame_details[timeframe_label_from_minutes(tf)] = {
                 "direction": frame_direction,
                 "score_direction": score_direction,
@@ -6697,6 +6705,13 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                 "ema20": item.get("ema20"),
                 "ema50": item.get("ema50"),
                 "family_directions": family_map,
+                "participation_context": {
+                    "volume_ratio": item.get("volume_ratio"),
+                    "trade_flow_status": flow_item.get("status", "UNAVAILABLE"),
+                    "trade_flow_direction": flow_item.get("direction", "NEUTRAL"),
+                    "trade_flow_delta_pct": flow_item.get("volume_delta_pct"),
+                    "family_vote_present": "participation" in family_map,
+                },
                 "supporting_families": supporting_families,
                 "opposing_families": opposing_families,
                 "score_long": round(long_value, 4),
