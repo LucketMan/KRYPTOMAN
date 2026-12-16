@@ -1,9 +1,6 @@
 name: Verify KRYPTOMAN in the active Codespace
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
