@@ -1283,20 +1283,33 @@ def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> 
 
 def _position_target_level_events(direction: str, last_trade_price: Optional[float],
                               targets: dict[str, Any]) -> list[str]:
-    """Return TP events only when the last traded price reaches a target.
+    """Return a TP event only for a valid target crossed by the live last price.
 
-    Mark price remains appropriate for unrealized-PnL and mark-trigger SL
-    monitoring, but it can diverge from the last price visible on chart candles.
+    A target already marked as hit at user confirmation must never be announced
+    again. Target geometry is checked against the actual fill, not the planned
+    scenario entry. This is deliberately fail-closed for malformed legacy state.
     """
     side = str(direction or "").upper()
-    if side not in ("LONG", "SHORT") or not valid_number(last_trade_price) or last_trade_price <= 0:
+    entry = safe_float(targets.get("entry_price"))
+    if (side not in ("LONG", "SHORT") or entry is None or entry <= 0
+            or not valid_number(last_trade_price) or last_trade_price <= 0):
         return []
     events = []
     for label in ("TP1", "TP2", "TP3"):
-        target = safe_float(targets.get(f"take_profit_{label[-1]}"))
-        if target is not None and ((side == "LONG" and last_trade_price >= target)
-                                   or (side == "SHORT" and last_trade_price <= target)):
+        key = f"take_profit_{label[-1]}"
+        hit_key = f"{label.lower()}_hit"
+        target = safe_float(targets.get(key))
+        if targets.get(hit_key) is True or targets.get(f"{hit_key}_at_confirmation") is True:
+            continue
+        if target is None or target <= 0:
+            continue
+        # Reject a target on the wrong side of the actual user-reported fill.
+        if (side == "LONG" and target <= entry) or (side == "SHORT" and target >= entry):
+            continue
+        reached = (last_trade_price >= target) if side == "LONG" else (last_trade_price <= target)
+        if reached:
             events.append(f"{label}_LEVEL_REACHED")
+            targets[hit_key] = True
     return events
 
 
@@ -5350,6 +5363,12 @@ def evaluate_signal_quality(report: dict) -> dict:
     mtf_indicator_context = report.get("indicator_context_mtf") if isinstance(report.get("indicator_context_mtf"), dict) else {}
     structure_events = mtf_indicator_context.get("structure_events") if isinstance(mtf_indicator_context.get("structure_events"), list) else []
     final_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
+    early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+    if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
+        reasons.append(
+            f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
+            "новый сценарий блокируется до исчезновения противоположного импульса. NO TRADE."
+        )
     # Scalp quality gate: at least one primary frame (5m/15m) must have
     # directional participation evidence (confirmed candle volume or trade-flow),
     # and neither primary frame may show participation against the candidate.
@@ -6016,12 +6035,16 @@ def _append_market_audit_record(record: dict) -> bool:
 
 
 def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
-    """Record every 1m observation locally; never send early market events to Telegram."""
+    """Log 1m events, expose active opposition to the signal gate, and notify Telegram."""
     one_minute_by_symbol = {str(item.get("symbol") or "").upper(): item for item in market_reports
                             if isinstance(item, dict) and item.get("timeframe_minutes") == 1}
     logged_count = 0
+    queued_count = 0
     for symbol, report in one_minute_by_symbol.items():
         event = _build_early_market_warning(report)
+        # The current event is copied into the unified symbol report below.
+        # An opposite-side event blocks a fresh entry; it is not an entry signal.
+        report["early_market_warning"] = copy.deepcopy(event) if isinstance(event, dict) else None
         state = _load_runtime_state()
         notify = None
         with RUNTIME_STATE_LOCK:
@@ -6058,9 +6081,29 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
         if _append_market_audit_record(record):
             logged_count += 1
         if notify:
-            print(f"EARLY MARKET OBSERVATION LOGGED ONLY | {symbol} | {notify.get('direction')} | {notify.get('stage')} | Telegram suppressed")
-    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": 0,
-            "warnings_logged": logged_count, "telegram_suppressed": True}
+            payload = {
+                "component": "MARKET SCANNER", "symbol": symbol,
+                "direction": notify.get("direction"), "stage": notify.get("stage"),
+                "current_price": notify.get("current_price"),
+                "details": "; ".join(notify.get("evidence") or []),
+                "families": ", ".join(notify.get("families") or []),
+                "event_id": f"{symbol}:{report.get('last_closed_candle_timestamp')}:{notify.get('signature')}",
+                "occurred_at": utc_now(),
+            }
+            try:
+                delivery = telegram_component.send_system_event(
+                    "MARKET_EARLY_WARNING", payload,
+                    dedupe_key=f"market-early:{payload['event_id']}", asynchronous=True
+                )
+                if isinstance(delivery, dict) and delivery.get("sent") is not False:
+                    queued_count += 1
+                elif isinstance(delivery, Future):
+                    queued_count += 1
+                print(f"EARLY MARKET WARNING | {symbol} | {notify.get('direction')} | {notify.get('stage')} | telegram={delivery}")
+            except Exception as notify_exc:
+                print(f"EARLY MARKET WARNING TELEGRAM FAILED | {symbol} | {type(notify_exc).__name__}: {notify_exc}")
+    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": queued_count,
+            "warnings_logged": logged_count, "telegram_suppressed": False}
 
 
 def _temporal_confirmation_step(prior: dict, candidate: Optional[str], candle_timestamp: Any,
@@ -6256,6 +6299,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # The mandatory 4/5 threshold is applied once to the unified five-family
         # consensus below; a strong opposing 5m direction still triggers veto.
         base = copy.deepcopy(base_source)
+        one_minute_source = frames.get(1)
+        if isinstance(one_minute_source, dict) and isinstance(one_minute_source.get("early_market_warning"), dict):
+            base["early_market_warning"] = copy.deepcopy(one_minute_source["early_market_warning"])
         usable: list[tuple[int, dict, float, float, float]] = []
         for tf, item in sorted(frames.items()):
             decision = item.get("decisions_report") if isinstance(item.get("decisions_report"), dict) else {}
