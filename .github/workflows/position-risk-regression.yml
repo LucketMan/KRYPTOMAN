@@ -4,10 +4,15 @@ on:
   push:
     branches:
       - fix/position-risk-reversal
+      - fix/tp-false-alerts-and-preentry-reversal
     paths:
       - "main.py"
+      - "telegram.py"
       - "emergency_risk.py"
       - "test_emergency_risk.py"
+      - "test_signal_safety_regressions.py"
+      - "test_telegram_event_regression.py"
+      - "MASTER_TRADING_SPEC.md"
       - ".github/workflows/position-risk-regression.yml"
   workflow_dispatch:
 
@@ -28,6 +33,6 @@ jobs:
       - name: Compile core modules
         run: |
           python -m py_compile main.py emergency_risk.py telegram.py
-      - name: Run position risk regression tests
+      - name: Run complete offline regression suite
         run: |
-          python -m unittest -v test_emergency_risk.py
+          python -m unittest discover -v
