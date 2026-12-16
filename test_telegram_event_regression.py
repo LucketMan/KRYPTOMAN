@@ -37,5 +37,21 @@ class TelegramEventRegressionTests(unittest.TestCase):
         message = telegram._format_operational_event("POSITION MONITOR", "SL_HIT", payload)
         self.assertIn("НЕ подтверждает исполнение биржевого стоп-ордера", message)
 
+
+    def test_tp_hit_message_displays_verified_previous_price_and_target(self):
+        payload = {
+            "position_id": "POS-TP-CROSSING-AUDIT", "symbol": "BTCUSDT",
+            "direction": "SHORT", "user_confirmed_open": True,
+            "event_id": "tp-crossing-audit", "current_price": 99.6,
+            "entry_price": 100.0, "take_profit_1": 99.7,
+            "tp_target_price": 99.7, "tp_previous_last_price": 99.8,
+            "tp_crossing_verified": True, "price_basis": "LAST_PRICE",
+        }
+        message = telegram._format_operational_event("POSITION MONITOR", "TP1_HIT", payload)
+        self.assertIn("Пересечение подтверждено", message)
+        self.assertIn("99.8", message)
+        self.assertIn("99.6", message)
+        self.assertIn("99.7", message)
+
 if __name__ == "__main__":
     unittest.main()

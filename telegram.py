@@ -75,7 +75,7 @@ def _load_local_env_file() -> None:
 
 _load_local_env_file()
 
-VERSION = "1.36.17"
+VERSION = "1.36.18"
 
 _TOKEN_RE = re.compile(r"^[0-9]+:[A-Za-z0-9_-]+$")
 
@@ -2065,6 +2065,14 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
                          + " | Сейчас: " + (str(current_value)[:28] if current_value is not None else "—"))
         if kind in ("TP1_HIT", "TP2_HIT", "TP3_HIT") and payload.get("price_basis") == "LAST_PRICE":
             lines.append("TP проверен по последней сделке (Last Price), не по Mark Price.")
+            previous_last = payload.get("tp_previous_last_price")
+            target_price = payload.get("tp_target_price")
+            if payload.get("tp_crossing_verified") is True and previous_last is not None and target_price is not None:
+                lines.append(
+                    f"Пересечение подтверждено: Last Price {previous_last} → {current_value}; цель {target_price}."
+                )
+            else:
+                lines.append("Внимание: в payload отсутствуют данные для подтверждения пересечения TP.")
         sl_value = payload.get("stop_loss")
         tp_values = [payload.get(k) for k in ("take_profit_1", "take_profit_2", "take_profit_3")]
         if sl_value is not None or any(v is not None for v in tp_values):
