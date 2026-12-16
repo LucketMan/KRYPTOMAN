@@ -85,14 +85,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import re
           from pathlib import Path
           root = Path("/workspaces/KRYPTOMAN")
           legacy = root / "o"
           if legacy.is_file():
               header = legacy.read_text(encoding="utf-8", errors="replace")[:180]
               if "KRYPTONITE AI" in header and "BLOCKCHAIN.PY v26.12.9" in header:
-                  pattern = re.compile(r"(?:from|import)\\s+o\\b|(?:Path|open)\\(\\s*['\\\"]\\.?/?o['\\\"]|['\\\"]\\./o['\\\"]")
+                  patterns = ("import o", "from o import", "Path('o')", 'Path("o")', "open('o')", 'open("o")', "'./o'", '"./o"', "o.py")
                   refs = []
                   for p in root.rglob("*"):
                       if not p.is_file() or p == legacy:
@@ -106,7 +105,7 @@ jobs:
                           text = p.read_text(encoding="utf-8")
                       except (UnicodeDecodeError, OSError):
                           continue
-                      if pattern.search(text):
+                      if any(token in text for token in patterns):
                           refs.append(rel.as_posix())
                   if not refs:
                       legacy.unlink()
