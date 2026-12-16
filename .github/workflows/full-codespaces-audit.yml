@@ -1,0 +1,161 @@
+name: Full Codespaces repository audit
+
+on:
+  push:
+    branches: ["fix/position-risk-reversal"]
+    paths:
+      - ".github/workflows/full-codespaces-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Checkout audited reference
+        uses: actions/checkout@v4
+        with:
+          ref: fix/position-risk-reversal
+          path: audit-reference
+          persist-credentials: false
+
+      - name: Audit live Codespaces files and run project checks
+        shell: bash
+        run: |
+          set +e
+          set -o pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          echo "=== KRYPTOMAN FULL LIVE CODESPACES AUDIT ==="
+          echo "UTC: $(date -u +%FT%TZ)"
+          echo "Reference: $(git -C "$GITHUB_WORKSPACE/audit-reference" rev-parse HEAD)"
+          echo
+          if ! git -C "$TARGET" rev-parse --show-toplevel; then
+            echo "FATAL: target repository not found"
+            exit 1
+          fi
+          echo "=== GIT STATUS ==="
+          git -C "$TARGET" status --short --branch
+          echo
+          echo "=== PROJECT FILE INVENTORY (secrets and runner internals omitted) ==="
+          python3 - "$TARGET" <<'PY'
+          import hashlib, sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          skip={".git","_work","externals","actions-runner",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache"}
+          secret_words=("secret","credential","password","token","private","rsa")
+          files=[]
+          for p in root.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(root)
+              if any(x in skip for x in rel.parts): continue
+              if p.name in {".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh"}: continue
+              if p.name.startswith(".env") and p.name != ".env.example": continue
+              if any(w in p.name.lower() for w in secret_words): continue
+              try:
+                  data=p.read_bytes()
+                  digest=hashlib.sha256(data).hexdigest()
+                  files.append((rel.as_posix(),len(data),digest))
+              except Exception as e:
+                  print("UNREADABLE",rel.as_posix(),type(e).__name__)
+          for name,size,digest in sorted(files):
+              print(f"{name}\t{size} bytes\t{digest[:16]}")
+          print(f"TOTAL_SAFE_PROJECT_FILES={len(files)}")
+          exts={}
+          for name,_,_ in files:
+              suffix=Path(name).suffix.lower() or "[no extension]"
+              exts[suffix]=exts.get(suffix,0)+1
+          print("EXTENSION_COUNTS",dict(sorted(exts.items())))
+          empty=[n for n,z,_ in files if z==0]
+          print("EMPTY_FILES",empty)
+          byhash={}
+          for n,z,h in files: byhash.setdefault(h,[]).append(n)
+          print("DUPLICATE_CONTENT_GROUPS")
+          for h,names in byhash.items():
+              if len(names)>1: print("DUPLICATE",names)
+          PY
+          echo
+          echo "=== REFERENCE BRANCH FILE INTEGRITY ==="
+          python3 - "$TARGET" "$GITHUB_WORKSPACE/audit-reference" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          target,ref=map(Path,sys.argv[1:])
+          excluded={".git","_work","externals","actions-runner",".venv","venv","node_modules","__pycache__",".pytest_cache"}
+          protected={".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh","run.sh","run-helper.sh","RUNNER_LOG.txt"}
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          missing=[];diff=[];extra=[];count=0
+          expected={}
+          for p in ref.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(ref)
+              if any(x in excluded for x in rel.parts) or p.name in protected: continue
+              if p.name.startswith(".env") and p.name!=".env.example": continue
+              if any(w in p.name.lower() for w in ("secret","credential","password","token","private","rsa")): continue
+              expected[rel.as_posix()]=p
+              q=target/rel
+              if not q.is_file(): missing.append(rel.as_posix())
+              else:
+                  count+=1
+                  if sha(p)!=sha(q): diff.append(rel.as_posix())
+          for p in target.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(target)
+              if any(x in excluded for x in rel.parts) or p.name in protected: continue
+              if p.name.startswith(".env") and p.name!=".env.example": continue
+              if any(w in p.name.lower() for w in ("secret","credential","password","token","private","rsa")): continue
+              if rel.as_posix() not in expected: extra.append(rel.as_posix())
+          print("REFERENCE_MATCHED",count)
+          print("MISSING_FROM_CODESPACE",len(missing),missing)
+          print("DIFFERENT_FROM_REFERENCE",len(diff),diff)
+          print("EXTRA_LIVE_FILES",len(extra),extra)
+          PY
+          echo
+          echo "=== PYTHON COMPILE CHECK (ROOT PROJECT MODULES) ==="
+          cd "$TARGET"
+          python -m compileall -q *.py tools supabase
+          echo "COMPILE_EXIT=$?"
+          echo
+          echo "=== PYTEST ROOT TEST SUITE ONLY ==="
+          python -m pytest -q test_*.py
+          echo "PYTEST_EXIT=$?"
+          echo
+          echo "=== IMPORT CHECK FOR MAIN ENTRY POINT ==="
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          p=Path("main.py")
+          spec=importlib.util.spec_from_file_location("kryptoman_main_audit",p)
+          try:
+              mod=importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(mod)
+              print("MAIN_IMPORT=PASS")
+          except Exception as e:
+              print("MAIN_IMPORT=FAIL",type(e).__name__,str(e)[:500])
+          PY
+          echo
+          echo "=== DOCUMENTATION INVENTORY / SPEC CONSISTENCY ==="
+          python - <<'PY'
+          from pathlib import Path
+          root=Path(".")
+          docs=sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in {".md",".txt"} and not any(x in p.parts for x in {".git","_work","externals","__pycache__"}))
+          print("DOC_COUNT",len(docs))
+          for p in docs:
+              try: s=p.read_text(encoding="utf-8",errors="replace")
+              except Exception as e: print("DOC_READ_ERROR",p,type(e).__name__); continue
+              print(f"DOC {p} lines={len(s.splitlines())} chars={len(s)}")
+          pairs=[("MASTER_TRADING_SPEC.md","MASTER_TRADING_SPEC.txt")]
+          for a,b in pairs:
+              pa,pb=Path(a),Path(b)
+              if pa.exists() and pb.exists():
+                  sa=pa.read_text(encoding="utf-8",errors="replace")
+                  sb=pb.read_text(encoding="utf-8",errors="replace")
+                  print(f"SPEC_PAIR {a}/{b}: md_lines={len(sa.splitlines())} txt_lines={len(sb.splitlines())}")
+                  for term in ("LONG","SHORT","NO TRADE","TP1","TP2","TP3","1m","5m","15m","Last Price","reversal","разворот"):
+                      print(f"  {term}: md={sa.lower().count(term.lower())} txt={sb.lower().count(term.lower())}")
+          PY
+          echo
+          echo "=== SAFE CACHE CLEANUP ==="
+          find "$TARGET" -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \) -prune -exec rm -rf {} +
+          find "$TARGET" -type f -name '*.pyc' -delete
+          echo "Removed only generated Python/test caches."
