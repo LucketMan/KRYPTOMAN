@@ -1916,6 +1916,7 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
         self.assertEqual(main._position_target_level_events("LONG", 101.0, long_targets), ["TP1_LEVEL_REACHED"])
         short_targets = {"entry_price": 100.0, "take_profit_1": 99.0,
                          "take_profit_2": 98.0, "take_profit_3": 97.0}
+        self.assertEqual(main._position_target_level_events("SHORT", 99.2, short_targets), [])
         self.assertEqual(main._position_target_level_events("SHORT", 96.9, short_targets),
                          ["TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED"])
 
