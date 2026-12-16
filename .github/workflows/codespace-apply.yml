@@ -2,6 +2,11 @@ name: Apply verified KRYPTOMAN source to Codespaces
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/codespace-apply.yml'
 
 permissions:
   contents: read
@@ -13,7 +18,7 @@ jobs:
       - name: Check out the verified source branch
         uses: actions/checkout@v4
         with:
-          ref: fix/position-risk-reversal
+          ref: main
           path: _kryptoman_apply_source
           persist-credentials: false
 
@@ -104,8 +109,8 @@ jobs:
                   print("Removed verified stale snapshot file 1.txt")
 
           manifest = [
-              "KRYPTOMAN verified source applied to Codespaces",
-              f"Branch: fix/position-risk-reversal",
+              "KRYPTOMAN verified main source applied to Codespaces",
+              f"Branch: main",
               f"Commit: {os.environ['SOURCE_COMMIT']}",
               f"Backup: {backup}",
               f"Files copied: {len(copied)}",
