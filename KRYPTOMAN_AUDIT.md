@@ -130,3 +130,15 @@ The uploaded snapshot was created at **2026-12-16 13:36:37 UTC**.
 - No workflow run for the new trigger is visible yet. Consequently, the live Codespaces workspace has **not** been confirmed synchronized. No cleanup or bot restart has been performed.
 
 **Current release gate:** synchronize the latest `fix/position-risk-reversal` source into `/workspaces/KRYPTOMAN`, verify the apply workflow and local compilation/tests, then perform controlled Telegram/Bybit checks. Do not start real-money trading based solely on repository CI.
+
+
+## 16 December 2026 — remove non-actionable 1m Telegram notifications
+
+- Operator requirement: no standalone 1m EARLY WARNING / DEVELOPING REVERSAL messages in Telegram. These are market observations, not actionable entry signals, and were creating notification noise.
+- `main.py` `_emit_early_market_warnings()` now persists 1m event state and local audit records only; it reports `warnings_queued=0` and does not enqueue a Telegram message.
+- `telegram.py` `send_system_event()` has a second fail-closed guard: `MARKET_EARLY_WARNING` returns `SUPPRESSED_NON_ACTIONABLE_EARLY_OBSERVATION` before message formatting or queue insertion.
+- Regression tests in `test_signal_safety_regressions.py`, `test_telegram_event_regression.py` and `test_spec_compliance.py` assert local logging, zero queueing, and gateway suppression.
+- The internal opposite-side 1m veto remains active before normal LONG/SHORT Telegram scenario enqueue; only the noisy standalone observation notification is disabled. Open-position reversal logic still relies on fresh closed 5m/15m evidence.
+- `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt` now state the same policy. `MASTER_TRADING_LOGIC_COMPLIANCE.md`, `SPEC_COMPLIANCE_MATRIX.md` and `README.md` were aligned; no current normative document authorizes sending 1m early observations to Telegram.
+- Verified Codespaces finalization run [49818857743](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49818857743): workspace synchronized to `main` commit `d33ba8aa9d67a594d25338297f40b843225f2f68`; compilation passed; 237 tests passed, 10 skipped, 14 subtests passed; Telegram and Supabase read-only preflight both returned exit code 0.
+- Remaining limitation: a previously claimed Telegram message cannot be recalled. The running bot must be restarted to load the synchronized code; historical signal quality and live 24/7 behaviour are not certified by offline tests.
