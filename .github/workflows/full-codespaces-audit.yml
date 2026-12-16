@@ -139,6 +139,28 @@ jobs:
                   print("SPEC_PAIR",a,b,"md_lines",len(x.splitlines()),"txt_lines",len(y.splitlines()))
                   for term in ("LONG","SHORT","NO TRADE","TP1","TP2","TP3","1m","5m","15m","Last Price","reversal","разворот"):
                       print(term,"MD",x.lower().count(term.lower()),"TXT",y.lower().count(term.lower()))
+                  md_headings = [
+                      line.lstrip("# ").strip()
+                      for line in x.splitlines()
+                      if line.startswith("## ")
+                  ]
+                  missing_headings = [
+                      heading for heading in md_headings
+                      if heading.casefold() not in y.casefold()
+                  ]
+                  required = (
+                      "participation", "neutral", "missing", "5m", "15m",
+                      "long", "short", "no trade", "tp1", "tp2", "tp3",
+                      "preliminary_warnings", "unified mtf", "telegram", "bybit",
+                  )
+                  missing_md = [term for term in required if term.casefold() not in x.casefold()]
+                  missing_txt = [term for term in required if term.casefold() not in y.casefold()]
+                  print("SPEC_MISSING_MD_HEADINGS",missing_headings)
+                  print("SPEC_MISSING_MD_ANCHORS",missing_md)
+                  print("SPEC_MISSING_TXT_ANCHORS",missing_txt)
+                  if missing_headings or missing_md or missing_txt:
+                      raise SystemExit("MASTER_TRADING_SPEC.md and .txt are not semantically aligned") 
+                  print("MASTER_SPEC_MD_TXT_ALIGNMENT=PASS")
           PY
           echo
           echo "=== SAFE CACHE CLEANUP ==="
