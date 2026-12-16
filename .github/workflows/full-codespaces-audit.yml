@@ -33,11 +33,10 @@ jobs:
             echo "Reference commit: $(git -C "$GITHUB_WORKSPACE/audit-reference" rev-parse HEAD)"
             echo
             echo "=== LIVE REPOSITORY ==="
-            if [ ! -d "$TARGET/.git" ]; then
-              echo "ERROR: live repository missing at $TARGET"
+            if ! git -C "$TARGET" rev-parse --show-toplevel; then
+              echo "ERROR: live git repository unavailable at $TARGET"
               exit 2
             fi
-            git -C "$TARGET" rev-parse --show-toplevel
             git -C "$TARGET" status --short --branch
             echo
             echo "=== ALL FILES (sensitive contents never printed) ==="
