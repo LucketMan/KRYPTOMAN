@@ -1022,7 +1022,9 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
         )
     )
     candle_snapshot = {tf: (collected.get(tf, {}).get("last_closed_candle_timestamp")) for tf in ("1", "5", "15")}
-    snapshot_key = "|".join(f"{tf}:{candle_snapshot.get(tf) or 'NA'}" for tf in ("1", "5", "15"))
+    # Position reversal stages advance on primary 5m/15m closes only.
+    # A fresh 1m candle cannot clear or advance the position thesis by itself.
+    snapshot_key = "|".join(f"{tf}:{candle_snapshot.get(tf) or 'NA'}" for tf in ("5", "15"))
     early_evidence = []
     if not post_entry_primary_ready:
         early_evidence.append("ожидание закрытия новых 5m и 15m свечей после фактического входа; старые признаки не считаются разворотом позиции")
@@ -1100,19 +1102,31 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
 
 
 def _advance_position_reversal_state(previous: dict, assessment: dict) -> tuple[dict, list[str]]:
-    """Advance one confirmed position's reversal state on distinct closed-candle snapshots only."""
+    """Advance position reversal only on a fresh post-entry 5m/15m candle pair."""
     reversal = dict(previous) if isinstance(previous, dict) else {}
     snapshot_key = str(assessment.get("candle_snapshot_key") or "")
     previous_snapshot = str(reversal.get("last_snapshot_key") or "")
     new_snapshot = bool(snapshot_key and snapshot_key != previous_snapshot)
-    warning_now = assessment.get("early_reversal_warning") is True
-    confirmed_now = assessment.get("state") == "OPPOSITE_CONFIRMED"
+    post_entry_ready = assessment.get("post_entry_confirmation_ready") is True
+    opposite_primary = int(assessment.get("early_opposite_lower_timeframes", 0) or 0)
+    evidence_families = int(assessment.get("early_evidence_families", 0) or 0)
+    # A market-wide 1m observation is not a position reversal. Position warnings
+    # require post-fill primary candles and independently corroborating evidence.
+    warning_now = (
+        new_snapshot and post_entry_ready
+        and assessment.get("early_reversal_warning") is True
+        and opposite_primary >= 1 and evidence_families >= 1
+    )
+    confirmed_now = (
+        new_snapshot and post_entry_ready
+        and assessment.get("state") == "OPPOSITE_CONFIRMED"
+    )
     prior_stage = str(reversal.get("stage") or "IDLE")
     next_stage = prior_stage
     if confirmed_now:
         next_stage = "CONFIRMED"
     elif warning_now:
-        next_stage = "DEVELOPING" if assessment.get("early_reversal_developing") else "EARLY"
+        next_stage = "DEVELOPING" if assessment.get("early_reversal_developing") is True else "EARLY"
     elif prior_stage in ("EARLY", "DEVELOPING") and new_snapshot:
         clears = int(reversal.get("clear_count", 0) or 0) + 1
         reversal["clear_count"] = clears
@@ -1283,21 +1297,43 @@ def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> 
 
 def _position_target_level_events(direction: str, last_trade_price: Optional[float],
                               targets: dict[str, Any]) -> list[str]:
-    """Return TP events only when the last traded price reaches a target.
+    """Return only not-yet-hit targets that lie beyond the actual fill.
 
-    Mark price remains appropriate for unrealized-PnL and mark-trigger SL
-    monitoring, but it can diverge from the last price visible on chart candles.
+    TP checks use last traded price (not mark price). A target already passed
+    before user confirmation is historical and must never be announced as a
+    post-entry TP event.
     """
     side = str(direction or "").upper()
     if side not in ("LONG", "SHORT") or not valid_number(last_trade_price) or last_trade_price <= 0:
         return []
+    entry = safe_float(targets.get("entry_price"))
     events = []
-    for label in ("TP1", "TP2", "TP3"):
-        target = safe_float(targets.get(f"take_profit_{label[-1]}"))
-        if target is not None and ((side == "LONG" and last_trade_price >= target)
-                                   or (side == "SHORT" and last_trade_price <= target)):
+    for index in (1, 2, 3):
+        label = f"TP{index}"
+        if targets.get(f"tp{index}_hit") is True or targets.get(f"tp{index}_hit_at_confirmation") is True:
+            continue
+        target = safe_float(targets.get(f"take_profit_{index}"))
+        if target is None:
+            continue
+        # Fail closed for legacy/malformed records whose target is on the
+        # wrong side of the actual user-reported fill.
+        if entry is not None and ((side == "LONG" and target <= entry)
+                                  or (side == "SHORT" and target >= entry)):
+            continue
+        if ((side == "LONG" and last_trade_price >= target)
+                or (side == "SHORT" and last_trade_price <= target)):
             events.append(f"{label}_LEVEL_REACHED")
     return events
+
+
+def _mark_position_target_levels_hit(position: dict, events: list[str]) -> None:
+    """Persist one-way TP hit flags so a target can be announced only once."""
+    if not isinstance(position, dict):
+        return
+    for event in events or []:
+        match = re.fullmatch(r"TP([123])_LEVEL_REACHED", str(event))
+        if match:
+            position[f"tp{match.group(1)}_hit"] = True
 
 
 def _position_monitor_once() -> None:
@@ -1431,8 +1467,11 @@ def _position_monitor_once() -> None:
                 if stop is not None and ((direction == "LONG" and mark <= stop) or (direction == "SHORT" and mark >= stop)):
                     events.append("STOP_LEVEL_REACHED")
                 else:
-                    # TP alerts use the last traded price shown on ordinary Bybit charts.
-                    events.extend(_position_target_level_events(direction, last_trade, live))
+                    # TP alerts use last price, skip targets already passed at fill,
+                    # and persist a one-way hit flag for every newly reached level.
+                    target_events = _position_target_level_events(direction, last_trade, live)
+                    _mark_position_target_levels_hit(live, target_events)
+                    events.extend(target_events)
                 for event in events:
                     alert_key = _position_alert_dedupe_key(
                         identity, event, technical_assessment, reversal,
@@ -6016,10 +6055,11 @@ def _append_market_audit_record(record: dict) -> bool:
 
 
 def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
-    """Record every 1m observation locally; never send early market events to Telegram."""
+    """Log 1m observations and Telegram-notify each qualified early market episode once."""
     one_minute_by_symbol = {str(item.get("symbol") or "").upper(): item for item in market_reports
                             if isinstance(item, dict) and item.get("timeframe_minutes") == 1}
     logged_count = 0
+    warnings_queued = 0
     for symbol, report in one_minute_by_symbol.items():
         event = _build_early_market_warning(report)
         state = _load_runtime_state()
@@ -6058,9 +6098,29 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
         if _append_market_audit_record(record):
             logged_count += 1
         if notify:
-            print(f"EARLY MARKET OBSERVATION LOGGED ONLY | {symbol} | {notify.get('direction')} | {notify.get('stage')} | Telegram suppressed")
-    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": 0,
-            "warnings_logged": logged_count, "telegram_suppressed": True}
+            stamp = str(notify.get("candle_timestamp") or report.get("last_closed_candle_timestamp") or "unknown")
+            signature = str(notify.get("signature") or "")
+            token = hashlib.sha256(f"{stamp}|{signature}".encode("utf-8")).hexdigest()[:16]
+            dedupe_key = f"market-early:{symbol}:{token}"
+            payload = {
+                "component": "MARKET SCANNER",
+                "symbol": symbol,
+                "direction": notify.get("direction"),
+                "stage": notify.get("stage"),
+                "current_price": notify.get("current_price"),
+                "details": "; ".join(notify.get("evidence") or []),
+                "families": ", ".join(notify.get("families") or []),
+                "title": f"РАННЕЕ ДВИЖЕНИЕ РЫНКА — {notify.get('stage')}",
+                "event_id": dedupe_key,
+                "occurred_at": utc_now(),
+            }
+            if _queue_telegram_operational_event("SYSTEM", "MARKET_EARLY_WARNING", payload, dedupe_key):
+                warnings_queued += 1
+                print(f"EARLY MARKET WARNING QUEUED | {symbol} | {notify.get('direction')} | {notify.get('stage')}")
+            else:
+                print(f"EARLY MARKET WARNING NOT QUEUED | {symbol} | {notify.get('direction')} | {notify.get('stage')}")
+    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": warnings_queued,
+            "warnings_logged": logged_count, "telegram_suppressed": False}
 
 
 def _temporal_confirmation_step(prior: dict, candidate: Optional[str], candle_timestamp: Any,
