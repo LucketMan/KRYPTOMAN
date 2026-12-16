@@ -768,8 +768,9 @@ def _queue_reversal_scan_for_position(position: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Enforce the 14-Dec master policy: 4/5 families, 5m/15m/30m agreement,
-    1h-or-4h support, and explicit opposing-CHoCH vetoes. 1m and 1d are context only.
+    """Enforce four-of-five family consensus, 5m/15m/30m agreement,
+    two-frame 1h/2h/4h support (including 1h or 4h), and opposing-CHoCH vetoes.
+    1m and 1d remain context only.
     """
     weights = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -826,8 +827,20 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
+    # Require two senior frames (1h/2h/4h) to support the candidate, including
+    # 1h or 4h. A majority of senior frames against the candidate is a hard veto.
+    # Keep the published 1h/4h support diagnostics stable; 2h may add a
+    # confirming senior vote but cannot replace 1h or 4h as the anchor.
     support_frames = [tf for tf in (60, 240) if tf in usable and usable[tf]["direction"] == candidate]
-    higher_support = candidate != "NEUTRAL" and bool(support_frames)
+    senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable
+                             and usable[tf]["direction"] == candidate]
+    higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable
+                              and candidate != "NEUTRAL"
+                              and usable[tf]["direction"] == ("SHORT" if candidate == "LONG" else "LONG")]
+    senior_coverage = len(higher) >= 2
+    higher_support = (candidate != "NEUTRAL" and senior_coverage and len(senior_support_frames) >= 2
+                      and bool(support_frames))
+    higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
     primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
     execution_conflict = candidate != "NEUTRAL" and any(value != candidate for value in primary_directions.values())
     opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
@@ -839,7 +852,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     opposite_choch_block = candidate != "NEUTRAL" and (
         len(primary_opposite_choch_frames) == 2 or bool(higher_opposite_choch_frames)
     )
-    hard_higher_conflict = candidate != "NEUTRAL" and not higher_support
+    hard_higher_conflict = candidate != "NEUTRAL" and (not higher_support or higher_majority_opposition)
     opposite_side = "SHORT" if candidate == "LONG" else "LONG"
     context_opposite_frames = [tf for tf, row in usable.items()
                                if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
@@ -863,6 +876,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
             "dominance": round(dominance, 8), "higher_context": higher,
             "higher_context_side": higher_side, "higher_context_counts": higher_counts,
+            "senior_coverage": senior_coverage, "senior_support_frames": senior_support_frames,
+            "higher_majority_opposition": higher_majority_opposition,
+            "higher_opposing_frames": higher_opposing_frames,
             "hard_higher_conflict": hard_higher_conflict, "higher_support": higher_support,
             "higher_support_frames": support_frames, "opposite_choch_block": opposite_choch_block,
             "opposite_choch_frames": opposite_choch_frames,
@@ -5456,12 +5472,13 @@ def evaluate_signal_quality(report: dict) -> dict:
             f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
             "новый сценарий блокируется до исчезновения противоположного импульса. NO TRADE."
         )
-    # Scalp quality gate: at least one primary frame (5m/15m) must have
-    # directional participation evidence (confirmed candle volume or trade-flow),
-    # and neither primary frame may show participation against the candidate.
-    # The base 4/5 independent-family rule and all timeframe weights remain unchanged.
+    # Strong-impulse quality gate: BOTH closed primary frames (5m and 15m)
+    # must confirm Trend, Momentum and Participation in the candidate direction.
+    # Missing or neutral evidence fails closed; weak counter-moves are not signals.
     alignment = report.get("multi_timeframe_alignment")
     alignment_frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
+    if final_side and not isinstance(alignment_frames, dict):
+        reasons.append("NO TRADE: required 5m/15m impulse diagnostics are missing.")
     if final_side and isinstance(alignment_frames, dict):
         primary_participation = {}
         for primary_tf in ("5m", "15m"):
@@ -5481,11 +5498,23 @@ def evaluate_signal_quality(report: dict) -> dict:
                 + ", ".join(opposing_frames)
                 + f" oppose {final_side}; no scalp signal is issued."
             )
-        elif not supporting_frames:
-            warnings.append(
-                "Directional participation is not independently confirmed on 5m/15m; "
-                "the 4-of-5 technical-family rule and sideways/structure gates remain decisive."
+        elif len(supporting_frames) != 2:
+            reasons.append(
+                "NO TRADE: directional participation must confirm the same side on BOTH closed 5m and 15m frames."
             )
+        # Require a synchronized trend + momentum impulse on both primary frames.
+        # A small counter-move without this agreement is not a trade-quality setup.
+        for primary_tf in ("5m", "15m"):
+            frame = alignment_frames.get(primary_tf) if isinstance(alignment_frames, dict) else None
+            family_map = frame.get("family_directions") if isinstance(frame, dict) else {}
+            family_map = family_map if isinstance(family_map, dict) else {}
+            missing_families = [family for family in ("trend", "momentum")
+                                if str(family_map.get(family, "NEUTRAL")).upper() != final_side]
+            if missing_families:
+                reasons.append(
+                    f"NO TRADE: {primary_tf} trend/momentum confirmation is incomplete for {final_side} "
+                    f"({', '.join(missing_families)})."
+                )
     opposing_choch = ("CHOCH_BEARISH" if final_side == "LONG" else "CHOCH_BULLISH") if final_side else None
     opposing_choch_count = sum(1 for event in structure_events if event == opposing_choch) if opposing_choch else 0
     mtf_indicator_context["opposite_choch_count"] = opposing_choch_count
@@ -6356,7 +6385,7 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     return {"passed": sum(checks.values()), "failed": len(checks)-sum(checks.values()), "checks": checks}
 
 
-_MTF_WEIGHTS = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
+_MTF_WEIGHTS = {1: 0.10, 5: 1.00, 15: 1.00, 30: 0.80, 60: 0.90, 120: 0.80, 240: 0.70, 1440: 0.0}
 # Mandatory intraday alignment: 5m + 15m + 30m; at least 1h or 4h must support.
 # 1m is timing-only; 1d is context-only and never votes.
 _MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30})
@@ -6366,8 +6395,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
     """Collapse timeframe-level analyses into exactly one scenario candidate per symbol.
 
     The unified scenario requires directional agreement on 5m, 15m and 30m,
-    plus support from 1h or 4h. Opposing CHoCH on 30m/1h/2h/4h or on both
-    5m and 15m blocks the setup; 1m and 1d remain context-only.
+    plus support from two senior frames among 1h/2h/4h including 1h or 4h.
+    Opposing senior majority or CHoCH blocks the setup; 1m and 1d remain context-only.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:

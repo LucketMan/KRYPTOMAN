@@ -50,12 +50,12 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertTrue(result["execution_conflict"])
 
-    def test_requires_support_from_1h_or_4h(self):
-        data = {5: frame(), 15: frame(), 30: frame()}
+    def test_requires_two_senior_frames_including_1h_or_4h(self):
+        data = {5: frame(), 15: frame(), 30: frame(), 240: frame()}
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertTrue(result["hard_higher_conflict"])
-        data[240] = frame()
+        data[60] = frame()
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "LONG")
 
@@ -83,13 +83,22 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         self.assertTrue(result["opposite_choch_block"])
         self.assertEqual(result["primary_opposite_choch_frames"], [5, 15])
 
-    def test_2h_alone_does_not_satisfy_1h_or_4h_support(self):
+    def test_2h_alone_does_not_satisfy_senior_support(self):
         data = {5: frame(), 15: frame(), 30: frame(), 120: frame()}
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["candidate"], "LONG")
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertFalse(result["higher_support"])
         self.assertTrue(result["hard_higher_conflict"])
+
+    def test_two_senior_frames_against_candidate_veto_signal(self):
+        data = frames()
+        data[60] = frame(direction="SHORT", votes=5)
+        data[240] = frame(direction="SHORT", votes=5)
+        result = main._evaluate_mtf_family_consensus(data)
+        self.assertEqual(result["candidate"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["higher_majority_opposition"])
 
 
 if __name__ == "__main__":

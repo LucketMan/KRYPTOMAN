@@ -142,3 +142,16 @@ The uploaded snapshot was created at **2026-12-16 13:36:37 UTC**.
 - `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt` now state the same policy. `MASTER_TRADING_LOGIC_COMPLIANCE.md`, `SPEC_COMPLIANCE_MATRIX.md` and `README.md` were aligned; no current normative document authorizes sending 1m early observations to Telegram.
 - Verified Codespaces finalization run [49818857743](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49818857743): workspace synchronized to `main` commit `d33ba8aa9d67a594d25338297f40b843225f2f68`; compilation passed; 237 tests passed, 10 skipped, 14 subtests passed; Telegram and Supabase read-only preflight both returned exit code 0.
 - Remaining limitation: a previously claimed Telegram message cannot be recalled. The running bot must be restarted to load the synchronized code; historical signal quality and live 24/7 behaviour are not certified by offline tests.
+
+
+## 16-Dec-2026 — Strong impulse signal-quality hardening (offline regression PASS)
+
+The repeated user-reported failure mode is a short counter-move being promoted to SHORT shortly before a materially larger move in the opposite direction. This is a signal-quality defect, not a Telegram wording issue. The following fail-closed gates were added on branch `fix/strong-impulse-signal-quality`:
+
+- MTF weights were rebalanced: 5m/15m reduced; 1h/2h/4h increased.
+- A candidate now needs support from at least two available senior frames among 1h/2h/4h, including 1h or 4h. Two senior frames against the candidate veto the scenario.
+- Both closed 5m and 15m frames must independently confirm Trend, Momentum and Participation in the same direction. Missing diagnostics or neutral/opposing confirmation returns NO TRADE.
+- Existing 5m/15m/30m agreement, four-of-five family consensus, two closed 5m temporal confirmations, CHoCH vetoes, structural Entry/SL/TP and cost checks remain in force.
+- Regression tests were updated for the stricter senior-frame and synchronized-impulse requirements.
+
+This is a quality filter, not a forecast guarantee. It deliberately reduces signal frequency and may miss some fast reversals. GitHub Actions run `49823612461` passed Python compilation, undefined-name checks and 249 offline regression tests (10 optional skipped). The branch is not merged to main or applied to the active Codespace. Historical replay of the XAUUSDT and BARDUSDT incidents is still required before production use.
