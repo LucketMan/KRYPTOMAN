@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Fresh Bybit market validation through MAIN's real analysis/final-gate pipeline.
+
+This is a dry-run only: it uses public market data, disables all background
+workers and external notifications, redirects runtime state to a temporary
+directory, and never places exchange orders.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import math
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+def finite_positive(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
+
+
+def main() -> int:
+    import main as app
+
+    captured = []
+    suppressed_notifications = []
+
+    # Isolate all mutable runtime state and audit output from the real project.
+    temp = tempfile.TemporaryDirectory(prefix="kryptoman-fresh-validation-")
+    temp_root = Path(temp.name)
+    app.RUNTIME_STATE_PATH = temp_root / "runtime_state.json"
+    app._MARKET_AUDIT_PATH = temp_root / "market_audit.jsonl"
+    app.RUNTIME_STATE = {
+        "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+        "pending_reversal_scans": {}, "decision_history": {},
+    }
+    app.RUNTIME_STATE_LOADED = True
+    app.RUNTIME_STATE_LOAD_ERROR = None
+    app._RUNTIME_STATE_COMMITTED = copy.deepcopy(app.RUNTIME_STATE)
+
+    # Disable workers, persistence and all message delivery for this run.
+    app.ensure_position_monitor = lambda: {"started": False, "status": "DRY_RUN_DISABLED"}
+    app.ensure_emergency_risk_monitor = lambda: {"started": False, "status": "DRY_RUN_DISABLED"}
+    app.ensure_blockchain_collector = lambda: {"started": False, "status": "DRY_RUN_DISABLED"}
+    app.ensure_whale_scanner = lambda: {"started": False, "status": "DRY_RUN_DISABLED"}
+    app.get_whale_component_report = lambda: {"status": "UNAVAILABLE", "alerts": [], "directional_signal": None}
+    app.ensure_orderbook_engine = lambda symbols: {"status": "DRY_RUN_DISABLED", "symbols": 0}
+    app.get_orderbook_component_report = lambda symbol=None: {
+        "status": "UNAVAILABLE", "direction": "NEUTRAL",
+        "score_applied_to_trade_direction": False, "symbol": symbol,
+    }
+    app.get_blockchain_component_report = lambda: {
+        "status": "UNAVAILABLE", "collector_running": False,
+        "directional_signal": None, "events": [],
+    }
+    app._save_market_memory = lambda report: None
+    app._append_market_audit_record = lambda record: True
+    app._update_existing_scenarios = lambda report: None
+    app._update_sideways_watch_state = lambda *args, **kwargs: None
+    app.analyze_news_for_market = lambda force=False: {
+        "status": "UNAVAILABLE_DRY_RUN", "articles_count": 0,
+        "summary": "News excluded from this isolated market-logic validation.",
+        "warnings": ["News source deliberately disabled in dry-run validation."],
+    }
+    app.get_last_run_report = lambda: {}
+    app._record_scenario = lambda report: captured.append(copy.deepcopy(report)) or "DRY_RUN_CAPTURED"
+
+    tg = app.telegram_component
+    def suppress(*args, **kwargs):
+        suppressed_notifications.append({"method": "suppressed"})
+        return {"status": "DRY_RUN_SUPPRESSED", "queued": False}
+    for method in (
+        "send_signal", "send_signal_async", "send_scanner_event",
+        "send_position_event", "send_system_event",
+    ):
+        if hasattr(tg, method):
+            setattr(tg, method, suppress)
+
+    print("KRYPTOMAN FRESH LIVE-MARKET VALIDATION")
+    print("UTC_START=" + datetime.now(timezone.utc).isoformat())
+    print("MODE=PUBLIC_BYBIT_DATA_DRY_RUN")
+    print("SYMBOL_TARGET=" + str(app.MAX_SYMBOLS_PER_SCAN))
+    print("TIMEFRAMES=" + ",".join(app.ANALYSIS_TIMEFRAMES))
+    print("TELEGRAM_DELIVERY=DISABLED")
+    print("ORDER_EXECUTION=DISABLED")
+    print("RUNTIME_STATE=PERSISTENCE_ISOLATED_TO_TEMP_DIRECTORY")
+
+    try:
+        app._run_market_scan_impl()
+    except Exception as exc:
+        print(f"FATAL_SCAN_ERROR={type(exc).__name__}: {exc}")
+        return 2
+
+    if not captured:
+        print("RESULT=FAIL_NO_UNIFIED_SYMBOL_REPORTS")
+        return 3
+
+    rows = []
+    violations = []
+    for report in captured:
+        scenario = report.get("profitability_scenario") if isinstance(report.get("profitability_scenario"), dict) else {}
+        side = report.get("direction")
+        row = {
+            "symbol": report.get("symbol"),
+            "direction": side,
+            "signal_status": report.get("signal_status"),
+            "signal_approved": report.get("signal_approved") is True,
+            "final_status": report.get("final_status"),
+            "final_approved": report.get("final_approved") is True,
+            "scenario_status": scenario.get("scenario_status"),
+            "scenario_approved": scenario.get("approved") is True,
+            "entry_price": scenario.get("entry_price"),
+            "stop_loss": scenario.get("stop_loss"),
+            "take_profit_1": scenario.get("take_profit_1"),
+            "take_profit_2": scenario.get("take_profit_2"),
+            "take_profit_3": scenario.get("take_profit_3"),
+            "reward_to_risk": scenario.get("reward_to_risk"),
+            "live_price": report.get("price"),
+            "live_price_status": report.get("live_price_status"),
+            "ticker_timestamp": report.get("ticker_timestamp"),
+            "last_closed_candle_timestamp": report.get("last_closed_candle_timestamp"),
+            "timeframe_coverage": report.get("timeframe_coverage"),
+            "signal_reasons": report.get("signal_reasons", []),
+            "critic_errors": report.get("critic_errors", []),
+        }
+        rows.append(row)
+
+        # A failed mandatory signal gate must also reject the nested scenario.
+        if report.get("signal_approved") is not True:
+            if scenario.get("approved") is True or scenario.get("signal_approved") is True or scenario.get("scenario_status") == "APPROVED":
+                violations.append(f"{row['symbol']}: rejected signal retained an approved scenario")
+
+        # Final approval must imply every upstream approval layer.
+        if report.get("final_approved") is True:
+            if report.get("signal_approved") is not True or scenario.get("approved") is not True or scenario.get("signal_approved") is not True:
+                violations.append(f"{row['symbol']}: final approval bypassed an upstream approval gate")
+            if scenario.get("scenario_status") != "APPROVED":
+                violations.append(f"{row['symbol']}: final approval has non-approved scenario status")
+
+        # Validate SL/TP ordering for every scenario actually marked approved.
+        if scenario.get("approved") is True:
+            entry, stop = scenario.get("entry_price"), scenario.get("stop_loss")
+            tps = [scenario.get("take_profit_1"), scenario.get("take_profit_2"), scenario.get("take_profit_3")]
+            if not all(finite_positive(x) for x in [entry, stop, *tps]):
+                violations.append(f"{row['symbol']}: approved scenario has missing/non-positive Entry/SL/TP")
+            elif side == "LONG BIAS":
+                if not (stop < entry < tps[0] < tps[1] < tps[2]):
+                    violations.append(f"{row['symbol']}: LONG Entry/SL/TP geometry is invalid")
+            elif side == "SHORT BIAS":
+                if not (stop > entry > tps[0] > tps[1] > tps[2]):
+                    violations.append(f"{row['symbol']}: SHORT Entry/SL/TP geometry is invalid")
+            else:
+                violations.append(f"{row['symbol']}: approved scenario has no LONG/SHORT direction")
+
+    symbols = [r["symbol"] for r in rows if r.get("symbol")]
+    if len(symbols) != len(set(symbols)):
+        violations.append("Duplicate unified symbol reports were produced")
+
+    summary = {
+        "started_at_utc": datetime.now(timezone.utc).isoformat(),
+        "mode": "PUBLIC_BYBIT_DATA_DRY_RUN",
+        "symbols_analyzed": len(rows),
+        "symbols": symbols,
+        "signal_candidates": sum(r["signal_approved"] for r in rows),
+        "final_approved": sum(r["final_approved"] for r in rows),
+        "no_trade_or_rejected": sum(not r["signal_approved"] for r in rows),
+        "scenario_approved": sum(r["scenario_approved"] for r in rows),
+        "violations": violations,
+        "telegram_notifications_suppressed": len(suppressed_notifications),
+        "exchange_orders_placed": 0,
+        "reports": rows,
+    }
+    out = ROOT / "artifacts" / "fresh_market_validation.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
+    print("FRESH_VALIDATION_SUMMARY=" + json.dumps({k: v for k, v in summary.items() if k != "reports"}, ensure_ascii=False, default=str))
+    for row in rows:
+        print("SYMBOL_RESULT=" + json.dumps(row, ensure_ascii=False, default=str))
+    if violations:
+        print("RESULT=FAIL")
+        for item in violations:
+            print("SAFETY_VIOLATION=" + item)
+        return 4
+    print("RESULT=PASS_PIPELINE_INVARIANTS")
+    print("NOTE=Market outcomes are a point-in-time snapshot, not evidence of predictive profitability.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
