@@ -137,7 +137,7 @@ jobs:
           print("PRESERVED_BACKUPS")
           for p in backups:
               print(p.name, "bytes", sum(x.stat().st_size for x in p.rglob("*") if x.is_file()))
-          print("No backups were deleted by this finalize workflow.")
+          print("No backups were deleted by this finalize workflow; all rollback points were retained.")
           print("Finalization source revision is recorded in the GitHub Actions run metadata.")
           PY
           echo "REMAINING BACKUP INVENTORY:"
