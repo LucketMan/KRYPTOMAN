@@ -124,14 +124,16 @@ jobs:
           echo
           echo "=== MAIN MODULE IMPORT CHECK ==="
           python - <<'PY'
-          import importlib.util
+          import importlib.util,sys
           try:
               spec=importlib.util.spec_from_file_location("kryptoman_main_audit","main.py")
               mod=importlib.util.module_from_spec(spec)
+              sys.modules[spec.name]=mod
               spec.loader.exec_module(mod)
               print("MAIN_IMPORT=PASS")
           except Exception as e:
               print("MAIN_IMPORT=FAIL",type(e).__name__,str(e)[:400])
+              raise SystemExit(1)
           PY
           echo
           echo "=== MARKDOWN AND TXT DOCUMENT INVENTORY ==="
