@@ -92,6 +92,6 @@ Current main is 4696fde34947c1a0f5838ebfab0247840b4f55b4. The queued apply run 4
 
 ## Current source deployment and credential verification boundary — 16 December 2026
 
-The documentation/workflow baseline is `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; runtime source was synchronized to `4696fde34947c1a0f5838ebfab0247840b4f55b4` during self-hosted validation run `49876774398`. Regression run `49878242427` passed (266 tests, 10 skipped). Current Codespaces apply run `49879202838` is queued to apply the latest docs and Git revision. Do not claim current Telegram/Supabase credentials or runtime connectivity have been revalidated on the latest revision.
+Current main is `e936f153f28b784f3a2c2bcc18666c7188aa485c`. Latest regression run `49882198197` passed (267 tests, 10 skipped). The self-hosted Bybit validation passed on prior runtime revision `4696fde`; the latest diagnostics-only change still requires a new validation after Codespaces apply. Apply run `49882198270` is queued. Do not claim current Telegram/Supabase credentials or runtime connectivity have been revalidated on the latest revision.
 
 After the apply and full audit complete, repeat only the read-only Telegram identity/configuration and Supabase connectivity/schema checks. Do not print secret values, send test messages, modify database records, or start MAIN as part of synchronization. Historical Telegram/Bybit event replay and a controlled delivery test remain separate release gates.
