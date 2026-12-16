@@ -126,23 +126,27 @@ The first three-cycle public-Bybit dry run (49874298976) completed with a report
 
 ## Authoritative repository and Codespaces status — 16 December 2026
 
-- Current main: `e936f153f28b784f3a2c2bcc18666c7188aa485c`. The latest source change preserves preliminary warning diagnostics; trading thresholds are unchanged.
-- Latest regression run `49882198197`: compile and undefined-name checks passed; 267 tests passed, 10 skipped. Current PR regression `49882704231` also completed all 267 tests (10 skipped).
-- Self-hosted Bybit validation `49876774398` passed pipeline invariants on runtime revision `4696fde`: 3 cycles, 10 symbols, 30 reports, 3 distinct closed 5m candles, 2 final dry-run approvals, 28 rejected/NO TRADE, zero violations. No Telegram messages or exchange orders were sent. This predates the diagnostics-only main change and does not prove profitability.
+- Documentation/workflow baseline: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; runtime source validated at `4696fde34947c1a0f5838ebfab0247840b4f55b4` (documentation/workflow-only difference).
+- Regression run `49878242427`: compile and undefined-name checks passed; 266 tests passed, 10 skipped.
+- Self-hosted Bybit validation run `49876774398` passed pipeline invariants across 3 cycles and 10 symbols (30 reports, 3 distinct closed 5m candles). Two final dry-run approvals were observed; 28 reports were rejected/NO TRADE. No Telegram messages or exchange orders were sent. This does not prove profitability.
 - Hosted run `49878450737` failed before symbol analysis because Bybit returned HTTP 403 to the public dynamic-universe request; zero reports were produced. No fixed-list fallback is permitted.
-- Current Codespaces apply run `49882198270` is queued. PR #43 makes the apply sync Git HEAD safely and adds a strict hash/document parity audit. A new live Bybit validation is configured to run after successful apply.
+- Runtime source was synchronized to `4696fde` during the self-hosted validation. Latest documentation/Git HEAD apply run `49879202838` is queued; exact live hashes and full audit remain pending.
 - The 49-file snapshot from run `49876269607` records an older applied revision and is not authoritative. Do not merge the snapshot branch over main.
-- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Do not start MAIN until latest apply, exact hash comparison, compile/tests and final Git status are verified.
+- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Do not start MAIN until the latest apply, exact hash comparison, compile/tests and final Git status are verified.
 - Historical QQQUSDT replay, predictive performance, live event replay and 24/7 soak remain unverified. Not production-certified.
 
 
-## Authoritative current status — 16 December 2026
+## Latest main, validation and deployment status — 16 December 2026
 
-- Current repository main at the start of this audit update: `e936f153f28b784f3a2c2bcc18666c7188aa485c`. This is the exact source baseline for the pending Codespaces apply.
-- Regression run `49882198197` on this main revision completed successfully. Additional regression run `49882704231` also passed on a later candidate revision; run `49882992146` is still in progress on the audit branch. Do not mix these test results with the live workspace status.
-- Codespaces apply run `49882198270` targets current main and is queued. No final apply manifest, live Git HEAD, complete source hash comparison, full MD/TXT inventory, post-sync compile/test report or clean tracked Git status has yet been confirmed for this exact revision.
-- Last successful self-hosted three-cycle Bybit dry run `49876774398` tested earlier runtime revision `daca42f88514da8739438befd16dc626660d481d`: 30 reports, 2 final approvals, 28 rejected/NO TRADE, 0 invariant violations. Telegram delivery, persistence, background workers and exchange order execution were disabled. This validates pipeline invariants for that sample only, not profitability or current-main behavior.
-- Hosted Bybit validation `49882198035` is in progress; no result is claimed until it finishes and its artifact is reviewed. The earlier hosted run `49878450737` failed before symbol analysis with HTTP 403.
-- The full audit must inventory and compare user-owned files, including logs and data, without printing secret contents or deleting user data. Only runner internals, credentials and generated caches may be excluded from appropriate reports; no unknown files may be removed.
-- Historical QQQUSDT SHORT replay, predictive performance, live Telegram delivery test and 24/7 soak remain NOT VERIFIED. Production certification is withheld.
+Repository baseline reviewed before this audit PR: `e936f153f28b784f3a2c2bcc18666c7188aa485c`.
+
+- PR #38 and PR #41 are merged. They filter preliminary-only warning notices from both MTF evidence sources for confirmed unified decisions, while preserving the original diagnostics in the preliminary audit record. These are warning/reporting changes; no directional thresholds or signal-quality gates were loosened.
+- Current-main regression run `49882198197`: PASS — compilation and undefined-name checks passed; 267 tests passed, 10 skipped.
+- The successful self-hosted Bybit dry run `49876774398` ran against runtime revision `4696fde34947c1a0f5838ebfab0247840b4f55b4`: 3 cycles × 10 instruments = 30 reports, 3 distinct closed 5m timestamps, 6 directional candidate observations, 2 final dry-run approvals (SOXLUSDT LONG and SOXSUSDT SHORT), 28 rejected/NO TRADE and 0 invariant violations. Telegram delivery and exchange orders were disabled. This is a pipeline sample, not proof of profitability.
+- Current Codespaces apply run `49882198270` is queued for baseline `e936f153...`. The current workspace has not yet been verified against this revision. Earlier run `49881683436` is queued for a prior main event; its actual validated revision must be read from its job log, not inferred from the event SHA.
+- Hosted Bybit validation `49882198035` is still in progress at this status snapshot. Earlier hosted run `49878450737` failed before symbol analysis with HTTP 403; this is an external access failure, not a strategy result.
+- This audit PR adds: exact-trigger-commit apply checkout, backup-first alignment of Codespaces Git HEAD/index without deleting untracked files, a guard against stale source snapshots, exact source-hash/HEAD checks, and MD/TXT section-title parity checks. The Bybit validation workflow is moved to an isolated worktree at the exact triggering commit so it no longer resets or overwrites the user's active Codespaces workspace. After this PR merges, its own apply/finalization/full-audit chain must complete before synchronization is declared.
+- The supplied `1 (8).txt` confirms QQQUSDT SHORT was approved and delivered, with Entry 631.33, SL 631.90, TP1 628.82, TP2 626.97, TP3 624.57 and reported R/R 1.6024. The approval carried a bullish-against-SHORT long/short ratio warning (1.58398) and a weak-volume warning; the log later records SL_HIT at Mark 632.51. The complete user-fill/post-entry chronology is not established, so this single loss does not justify silently changing the derivatives threshold. Full replay remains open.
+- Historical QQQUSDT causal replay, out-of-sample predictive performance, live Telegram delivery retest and 24/7 soak remain NOT VERIFIED. Production certification remains withheld.
+- Preserve databases, logs, news archive, user TXT files, credentials, Runner internals, unknown/untracked files and backups. Only generated caches and individually confirmed obsolete artifacts may be removed after backup and identity checks.
 
