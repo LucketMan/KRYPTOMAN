@@ -121,3 +121,12 @@ Confirmation-button startup recovery is diagnostic and fail-safe: already-sent c
 - PR #29 normalizes numeric configured timeframe values and report labels before calculating MTF coverage; this changes reporting/validation only, not signal thresholds.
 - Latest main regression run 49878242427 is in progress; latest fresh three-cycle Bybit validation run 49878450737 is in progress (hosted dry run).
 - Codespaces apply is still queued for prior commit 7da1d38; current main 25de99f must be applied and verified separately. Historical QQQUSDT replay and predictive performance remain unverified.
+
+
+## Latest validation boundary — 16 December 2026
+
+- Main regression run 49878242427 passed.
+- Hosted public-Bybit run 49878450737 failed before analysis because all three cycles received HTTP 403 from Bybit. Zero symbols/reports were analyzed; this is a hosted-network restriction, not a strategy decision. No fallback list, Telegram delivery or exchange orders were used.
+- The earlier Codespaces run 49874298976 captured 30 reports but failed the validator's cross-cycle duplicate and aggregate-count checks. The reporting fixes and timeframe normalization are merged; a fresh Codespaces-network validation remains required.
+- Current Codespaces apply run 49880504197 is queued for source revision 098752ce353f423bb061f51a3555286db227fe34. PR #34 adds automatic backup-first Git finalization and a full audit after successful apply.
+- Historical QQQUSDT replay and predictive performance remain unverified.

@@ -88,3 +88,8 @@ The current repository main is cf5253a8160d206fbd8e3a2ce6024116af879e88. Codespa
 The last fully documented Codespaces finalization (run 49857780889) synchronized the workspace to commit 6a8f478a7b7e0b4152795e9bf9dca71b2a95a042 and passed read-only Telegram/Supabase preflights. That is a historical record only.
 
 Current main is 4696fde34947c1a0f5838ebfab0247840b4f55b4. The queued apply run 49878650342 targets current main but has not yet completed. Do not start MAIN or claim current Telegram/Supabase runtime verification until the latest apply/finalization checks complete. No credentials or secret values are included in audit reports.
+
+
+## Latest deployment status — 16 December 2026
+
+The current Codespaces apply run 49880504197 is queued for source revision 098752ce353f423bb061f51a3555286db227fe34. PR #34 adds automatic backup-first Git finalization and a full workspace audit after successful apply. Do not start MAIN or claim current Telegram/Supabase runtime verification until the apply, finalizer, read-only preflights and full audit all complete. No credentials or secret values are included in audit reports.

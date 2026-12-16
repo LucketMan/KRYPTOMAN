@@ -341,3 +341,13 @@ The three-cycle public-Bybit dry run completed with a validation failure, not a 
 - Run 49874298976 failed only its report-validation step: cross-cycle repeated symbols were incorrectly flagged and aggregate candidate counts did not reconcile. No signals were approved, no Telegram notifications were sent and no orders were placed. The corrected report logic is in main; revalidation remains queued.
 - Preserve user logs, SQLite/Supabase state, credentials, Runner files and backups. No unknown file is to be deleted without exact identification and backup.
 - Historical QQQUSDT replay, predictive performance, live event replay and 24/7 soak remain unverified. Production certification remains withheld.
+
+
+## Latest live-validation and Codespaces state — 16 December 2026
+
+- Source revision under audit before this documentation update: `098752ce353f423bb061f51a3555286db227fe34`. PR #34 merged the automatic apply → Git finalization → full audit chain. A successful apply now triggers backup-first finalization; a successful finalization triggers full live workspace inventory and source comparison.
+- Current Codespaces apply run [49880504197](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49880504197) is queued for that source revision. The self-hosted runner has not yet started it; no live workspace manifest or final audit exists yet.
+- Hosted Bybit validation run [49878450737](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49878450737) failed before market analysis: the hosted runner received HTTP 403 from Bybit in all three cycles, so zero symbols/reports were analyzed and no report artifact was produced. This is a network-access failure, not a LONG/SHORT/NO TRADE outcome. No fixed-list fallback was used.
+- Earlier Codespaces dry run 49874298976 captured 30 reports across three cycles but its report checker incorrectly flagged repeated symbols across different cycles and mismatched aggregate counts. No signal was approved, no Telegram notification was sent and no order was placed. The per-cycle accounting and timeframe-label normalization corrections are now merged.
+- Main regression run 49878242427 passed. Live validation remains **NOT VERIFIED** until a fresh scan can run from a network environment with Bybit access and its report is inspected.
+- Preserve user files, 1.txt, logs, databases, secrets, Runner internals and backups. Only the exact obsolete artifacts already guarded by the finalizer may be removed after backup and identity checks.
