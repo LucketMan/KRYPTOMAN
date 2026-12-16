@@ -66,4 +66,4 @@ Verify the full source tree, documentation and tests together. Run compile, offl
 
 ## 16 December 2026 — targeted TP/reversal regression
 
-The isolated fix branch `fix/tp-false-alerts-and-preentry-reversal` passed Python core compilation and the complete offline regression suite in workflow [49778911654](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49778911654), commit `63033ee` (232 passed, 10 optional tests skipped). This confirms offline regression only; the branch has not yet been synchronized to the active Codespace, and live TP/reversal behavior, historical signal quality and 24/7 soak remain unverified.
+The isolated fix branch `fix/tp-false-alerts-and-preentry-reversal` passed Python core compilation and the complete offline regression suite in workflow [49779250393](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49779250393), commit `f51ef19` (232 passed, 10 optional tests skipped). This confirms offline regression only; the branch has not yet been synchronized to the active Codespace, and live TP/reversal behavior, historical signal quality and 24/7 soak remain unverified.
