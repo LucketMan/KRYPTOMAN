@@ -221,3 +221,11 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - Process inspection found no active KRYPTOMAN Python bot process or system service. No bot process was stopped or started.
 - No tracked project file was deleted: the 52-file tree consists of active runtime modules, tests, migration/schema, docs and workflows. Runner internals, local databases, logs, secrets and unknown workspace files were preserved.
 - Remaining release gates: historical/backtest signal replay, live Telegram delivery verification and sustained 24/7 soak test. Offline tests cannot guarantee TP1 or profitability.
+
+
+## 16 December 2026 — preserve post-fill entry-quality warning
+
+- A final gateway review found that suppressing all `EXIT_WARNING` events also suppressed a separate, valid warning emitted when the user's actual fill differs from the planned entry/SL/TP geometry.
+- MAIN now emits this case as `ENTRY_QUALITY_WARNING`, not as a reversal-related `EXIT_WARNING`.
+- Telegram has a dedicated event priority/title for `ENTRY_QUALITY_WARNING`; the fail-closed reversal gate continues to reject `EARLY_REVERSAL_WARNING` and `EXIT_WARNING`, and accepts `REVERSAL_WARNING` only with CONFIRMED + OPPOSITE_CONFIRMED post-entry MTF evidence.
+- Added a gateway regression ensuring entry-quality warnings remain deliverable.

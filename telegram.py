@@ -1973,6 +1973,7 @@ _POSITION_EVENT_PRIORITY = {
     "POSITION_OPENED": 85, "MONITORING_ACTIVE": 86, "POSITION_UPDATE": 45, "TP1_HIT": 75,
     "TP2_HIT": 85, "TP3_HIT": 95, "SL_WARNING": 100, "SL_HIT": 100,
     "EARLY_REVERSAL_WARNING": 93, "REVERSAL_WARNING": 98, "EXIT_WARNING": 95,
+    "ENTRY_QUALITY_WARNING": 96,
     "PROFIT_MILESTONE": 88, "PROFIT_GIVEBACK_WARNING": 96, "MONITORING_UNAVAILABLE": 85,
     "EMERGENCY_RISK_WARNING": 100, "POSITION_CLOSED": 100,
 }
@@ -2059,6 +2060,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             "EARLY_REVERSAL_WARNING": "⚠️ РАННИЕ ПРИЗНАКИ РАЗВОРОТА",
             "REVERSAL_WARNING": "🔴 ПОДТВЕРЖДЁННЫЙ РАЗВОРОТ ПРОТИВ ПОЗИЦИИ",
             "EXIT_WARNING": "⚠️ РЕКОМЕНДАЦИЯ ПЕРЕОЦЕНКИ ВЫХОДА",
+            "ENTRY_QUALITY_WARNING": "⚠️ ФАКТИЧЕСКИЙ ВХОД ОТЛИЧАЕТСЯ ОТ СЦЕНАРИЯ",
             "PROFIT_MILESTONE": "ℹ️ ПРОМЕЖУТОЧНЫЙ УРОВЕНЬ PNL — ЭТО НЕ TP1",
             "PROFIT_GIVEBACK_WARNING": "🟠 ОТДАЧА НАКОПЛЕННОЙ ПРИБЫЛИ",
             "MONITORING_UNAVAILABLE": "⚠️ МОНИТОРИНГ ВРЕМЕННО НЕДОСТУПЕН",
