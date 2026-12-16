@@ -299,3 +299,16 @@ The signal-quality function could return a rejected candidate while leaving its 
 - Local Codespaces logs, generated reports and `1.txt` are now ignored by Git to prevent accidental commits. No runtime database, market log or user diagnostic file was deleted.
 
 **Release status remains NOT PRODUCTION-CERTIFIED.** Historical QQQUSDT replay, predictive signal-quality statistics, controlled live Telegram/Bybit incident replay and sustained 24/7 soak remain outstanding. Offline checks and configuration preflights do not prove profitable signals.
+
+
+## Current verified state — 16 December 2026 (supersedes earlier deployment-status notes)
+
+- PR #23, `Distinguish neutral 5m/15m participation from missing diagnostics`, is merged into `main` at `7ed7c533970ca01ef604dea450faa18407215570`.
+- The fix records valid but weak/non-directional participation as NEUTRAL without creating a directional vote. Missing/invalid participation inputs remain absent and fail closed; neutral cannot satisfy the required 5m/15m same-side participation gate.
+- GitHub Actions run [49876190354](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876190354) passed core compilation, undefined-name checks and 263 tests; 10 optional blockchain tests were skipped.
+- Codespaces apply run [49876324319](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876324319) is queued. Workspace synchronization is NOT YET VERIFIED. Inspect the run's backup path, applied commit manifest, compile/test results and final Git status before claiming it is synchronized.
+- The separate Codespaces snapshot run [49876269607](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876269607) targets the `port/kryptoman-full-source` working branch; it is not evidence that the canonical `main` source has been applied.
+- The current patch does not prove that the historical QQQUSDT SHORT was correct or profitable. Historical replay, predictive performance statistics, live Telegram/Bybit incident replay and 24/7 soak remain release gates.
+- No live trade, exchange order, Telegram test message or database write was performed by this regression run. Keep real-money use disabled until the remaining release gates pass.
+
+Earlier dated entries below are retained as historical audit records; their branch names, test counts and deployment states are not current status.
