@@ -64,13 +64,3 @@ MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queu
 ## Secret handling
 
 Never paste bot tokens, database passwords, service-role keys or full connection strings into chat or Git. Do not reuse the old agent's generic `SUPABASE_DB_URL`. Keep `.env`, local SQLite files and runtime logs out of Git.
-
-## Source revision and Codespaces synchronization
-
-The branch `fix/prevalidation-opposite-1m-v2` is based on the latest `fix/position-risk-reversal` source and adds pre-validation opposite-1m rejection logic. A GitHub branch update does not modify an already-running Codespace. Confirm the branch/commit in `/workspaces/KRYPTOMAN`, pull the reviewed revision, restart the bot, and verify Telegram events before treating the fix as active.
-The pre-validation opposite-1m veto revision `fix/prevalidation-opposite-1m-v2` passed GitHub Actions run `49780750047` (249 tests passed, 10 skipped; Python compilation passed). This does not update an already-running Codespace: pull the reviewed commit and restart MAIN before live verification.
-The latest reversal/entry-safety regression run `49782430172` passed: 252 tests passed, 10 skipped; Python compilation passed. Active opposite 1m events now cancel stale unentered cards and send a Telegram cancellation notice. Pull the reviewed source branch and restart MAIN before live verification; the existing Codespace does not update automatically.
-The exact Codespaces snapshot repair was merged by PR #11 into `port/kryptoman-full-source` at `2a5d1560`, based on snapshot commit `e494c942`. Its regression workflow `49782939983` passed (252 tests passed, 10 skipped; compilation passed). Pull `origin/port/kryptoman-full-source` inside `/workspaces/KRYPTOMAN`, then restart MAIN; the existing process does not update automatically.
-## Latest Actions status — 16 December 2026
-
-Trading regression on `port/kryptoman-full-source` passed in run `49783858722` (252 tests passed, 10 skipped; compilation passed). The separate Supabase workflow `49783858756` failed before connecting because `KRYPTOMAN_SUPABASE_DB_URL` was not set in the Actions environment. Confirm that this exact secret name exists under repository Settings → Secrets and variables → Actions; do not paste its value into chat or Git.

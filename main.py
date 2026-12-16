@@ -528,17 +528,12 @@ def _build_confirmed_position_record(position: dict) -> dict:
             "scenario_preflight_warnings": unique_messages(position.get("scenario_preflight_warnings") or []),
             "planned_entry_price": safe_float(position.get("planned_entry_price")),
             "actual_net_rr_to_tp2": safe_float(position.get("actual_net_rr_to_tp2")),
-            # A target crossed before the actual user-reported fill is NOT a
-            # successful TP for this position. It is recorded only as a
-            # pre-entry observation; every TP starts unhit and must be crossed
-            # again by a fresh post-entry LAST_PRICE quote.
-            "tp1_hit": False, "tp2_hit": False, "tp3_hit": False,
-            "tp1_hit_at_confirmation": False,
-            "tp2_hit_at_confirmation": False,
-            "tp3_hit_at_confirmation": False,
-            "tp1_preentry_crossed": bool(position.get("tp1_preentry_crossed") or position.get("tp1_hit_at_confirmation")),
-            "tp2_preentry_crossed": bool(position.get("tp2_preentry_crossed") or position.get("tp2_hit_at_confirmation")),
-            "tp3_preentry_crossed": bool(position.get("tp3_preentry_crossed") or position.get("tp3_hit_at_confirmation")),
+            "tp1_hit": bool(position.get("tp1_hit_at_confirmation")),
+            "tp2_hit": bool(position.get("tp2_hit_at_confirmation")),
+            "tp3_hit": bool(position.get("tp3_hit_at_confirmation")),
+            "tp1_hit_at_confirmation": bool(position.get("tp1_hit_at_confirmation")),
+            "tp2_hit_at_confirmation": bool(position.get("tp2_hit_at_confirmation")),
+            "tp3_hit_at_confirmation": bool(position.get("tp3_hit_at_confirmation")),
             "initial_stop_loss": stop, "initial_risk_pct": (abs(entry - stop) / entry * 100.0) if stop is not None else None,
             "peak_r_multiple": None, "peak_net_pnl_pct": None,
             "peak_favorable_price": entry, "peak_price_move_pct": 0.0,
@@ -710,12 +705,7 @@ def _find_open_confirmed_position(symbol: str, state: Optional[dict] = None) -> 
 
 
 def _post_entry_primary_confirmation_frames(collected: dict, opened_at: Any) -> list[str]:
-    """Return only 5m/15m candles that began after the actual fill.
-
-    A candle that began before the fill can contain mostly pre-entry evidence,
-    even if it closes after the position was opened. It cannot confirm a
-    reversal of this position.
-    """
+    """Return 5m/15m frames whose latest completed candle closed after the fill time."""
     opened_epoch = _candle_timestamp_seconds(opened_at)
     if opened_epoch is None or not isinstance(collected, dict):
         return []
@@ -725,7 +715,7 @@ def _post_entry_primary_confirmation_frames(collected: dict, opened_at: Any) -> 
         if not isinstance(frame, dict):
             continue
         candle_epoch = _candle_timestamp_seconds(frame.get("last_closed_candle_timestamp"))
-        if candle_epoch is not None and candle_epoch >= opened_epoch:
+        if candle_epoch is not None and candle_epoch + int(timeframe) * 60 > opened_epoch:
             ready.append(timeframe)
     return ready
 
@@ -1032,9 +1022,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
         )
     )
     candle_snapshot = {tf: (collected.get(tf, {}).get("last_closed_candle_timestamp")) for tf in ("1", "5", "15")}
-    # Position reversal stages advance on primary 5m/15m closes only.
-    # A fresh 1m candle cannot clear or advance the position thesis by itself.
-    snapshot_key = "|".join(f"{tf}:{candle_snapshot.get(tf) or 'NA'}" for tf in ("5", "15"))
+    snapshot_key = "|".join(f"{tf}:{candle_snapshot.get(tf) or 'NA'}" for tf in ("1", "5", "15"))
     early_evidence = []
     if not post_entry_primary_ready:
         early_evidence.append("ожидание закрытия новых 5m и 15m свечей после фактического входа; старые признаки не считаются разворотом позиции")
@@ -1078,7 +1066,10 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
         "trade_flow_delta_pct_5m": flow_delta,
         "opposite_flow_5m": flow_opposite,
         "opposite_choch_frames": opposite_choch_frames,
-        "profit_protection_threat": bool(early_warning or developing_warning or structure_opposite or flow_opposite),
+        "profit_protection_threat": bool(
+            post_entry_primary_ready
+            and (early_warning or developing_warning or structure_opposite or flow_opposite)
+        ),
         "required_coverage": sum(1 for tf in collected if tf in {"5", "15", "30"}),
         "expected_timeframes": len(_MTF_REQUIRED_TIMEFRAMES),
         "configured_timeframes": len(ANALYSIS_TIMEFRAMES),
@@ -1101,10 +1092,10 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
         "failures": failures, "updated_at": utc_now(),
         "interpretation": {
             "THESIS_INTACT": "Исходная техническая гипотеза сохраняется.",
-            "POST_ENTRY_CONFIRMATION_PENDING": "После фактического входа ещё не закрылись новые основные 5m/15m свечи; разворот пока не подтверждается и старые свечи не учитываются.",
             "OPPOSITE_CONFIRMED": "Подтверждён противоположный технический сценарий на нескольких таймфреймах.",
             "MARKET_UNCLEAR": "Рынок противоречивый: подтверждения исходной гипотезы ослабли.",
             "DATA_UNAVAILABLE": "Недостаточно свежих таймфреймов для надёжной оценки позиции.",
+            "POST_ENTRY_CONFIRMATION_PENDING": "Ожидание закрытия новых 5m и 15m свечей после фактического входа; старые признаки не считаются разворотом.",
         }[state],
     }
     with _POSITION_TECHNICAL_CACHE_LOCK:
@@ -1113,31 +1104,19 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
 
 
 def _advance_position_reversal_state(previous: dict, assessment: dict) -> tuple[dict, list[str]]:
-    """Advance position reversal only on a fresh post-entry 5m/15m candle pair."""
+    """Advance one confirmed position's reversal state on distinct closed-candle snapshots only."""
     reversal = dict(previous) if isinstance(previous, dict) else {}
     snapshot_key = str(assessment.get("candle_snapshot_key") or "")
     previous_snapshot = str(reversal.get("last_snapshot_key") or "")
     new_snapshot = bool(snapshot_key and snapshot_key != previous_snapshot)
-    post_entry_ready = assessment.get("post_entry_confirmation_ready") is True
-    opposite_primary = int(assessment.get("early_opposite_lower_timeframes", 0) or 0)
-    evidence_families = int(assessment.get("early_evidence_families", 0) or 0)
-    # A market-wide 1m observation is not a position reversal. Position warnings
-    # require post-fill primary candles and independently corroborating evidence.
-    warning_now = (
-        new_snapshot and post_entry_ready
-        and assessment.get("early_reversal_warning") is True
-        and opposite_primary >= 1 and evidence_families >= 1
-    )
-    confirmed_now = (
-        new_snapshot and post_entry_ready
-        and assessment.get("state") == "OPPOSITE_CONFIRMED"
-    )
+    warning_now = assessment.get("early_reversal_warning") is True
+    confirmed_now = assessment.get("state") == "OPPOSITE_CONFIRMED"
     prior_stage = str(reversal.get("stage") or "IDLE")
     next_stage = prior_stage
     if confirmed_now:
         next_stage = "CONFIRMED"
     elif warning_now:
-        next_stage = "DEVELOPING" if assessment.get("early_reversal_developing") is True else "EARLY"
+        next_stage = "DEVELOPING" if assessment.get("early_reversal_developing") else "EARLY"
     elif prior_stage in ("EARLY", "DEVELOPING") and new_snapshot:
         clears = int(reversal.get("clear_count", 0) or 0) + 1
         reversal["clear_count"] = clears
@@ -1308,51 +1287,20 @@ def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> 
 
 def _position_target_level_events(direction: str, last_trade_price: Optional[float],
                               targets: dict[str, Any]) -> list[str]:
-    """Emit TP only after a fresh quote observed its unhit side, then a later cross.
+    """Return TP events only when the last traded price reaches a target.
 
-    The actual fill must be on the unhit side of the target. The first monitor
-    quote must also observe that side before the target is armed. This fails
-    closed when the first quote is stale, mismatched, or already beyond a
-    malformed target, rather than announcing a TP immediately on registration.
+    Mark price remains appropriate for unrealized-PnL and mark-trigger SL
+    monitoring, but it can diverge from the last price visible on chart candles.
     """
     side = str(direction or "").upper()
-    entry = safe_float(targets.get("entry_price"))
-    if (side not in ("LONG", "SHORT") or entry is None or entry <= 0
-            or not valid_number(last_trade_price) or last_trade_price <= 0):
+    if side not in ("LONG", "SHORT") or not valid_number(last_trade_price) or last_trade_price <= 0:
         return []
     events = []
-    for index in (1, 2, 3):
-        label = f"TP{index}"
-        hit_key = f"tp{index}_hit"
-        armed_key = f"tp{index}_armed"
-        target = safe_float(targets.get(f"take_profit_{index}"))
-        if targets.get(f"{hit_key}_at_confirmation") is True:
-            # Legacy records incorrectly treated a target crossed before the
-            # user's actual fill as an already-earned TP. Migrate that state
-            # back to an unhit target and require a fresh post-entry crossing.
-            targets[hit_key] = False
-            targets[f"{label.lower()}_preentry_crossed"] = True
-            targets[f"{hit_key}_at_confirmation"] = False
-            targets[armed_key] = False
-        if targets.get(hit_key) is True:
-            continue
-        if target is None or target <= 0:
-            continue
-        # Fail closed for targets on the wrong side of the user-reported fill.
-        if (side == "LONG" and target <= entry) or (side == "SHORT" and target >= entry):
-            continue
-        reached = last_trade_price >= target if side == "LONG" else last_trade_price <= target
-        if targets.get(armed_key) is not True:
-            observed_unhit_side = last_trade_price < target if side == "LONG" else last_trade_price > target
-            if observed_unhit_side:
-                targets[armed_key] = True
-            # A first quote already beyond the target is not proof that the
-            # monitor observed a post-registration crossing.
-            continue
-        if reached:
+    for label in ("TP1", "TP2", "TP3"):
+        target = safe_float(targets.get(f"take_profit_{label[-1]}"))
+        if target is not None and ((side == "LONG" and last_trade_price >= target)
+                                   or (side == "SHORT" and last_trade_price <= target)):
             events.append(f"{label}_LEVEL_REACHED")
-            targets[hit_key] = True
-            targets[armed_key] = False
     return events
 
 
@@ -1487,8 +1435,7 @@ def _position_monitor_once() -> None:
                 if stop is not None and ((direction == "LONG" and mark <= stop) or (direction == "SHORT" and mark >= stop)):
                     events.append("STOP_LEVEL_REACHED")
                 else:
-                    # TP alerts use last price, skip targets already passed at fill,
-                    # and persist a one-way hit flag for every newly reached level.
+                    # TP alerts use the last traded price shown on ordinary Bybit charts.
                     events.extend(_position_target_level_events(direction, last_trade, live))
                 for event in events:
                     alert_key = _position_alert_dedupe_key(
@@ -2256,29 +2203,6 @@ def _supersede_active_preentry_scenarios(state: dict, symbol: str, timeframe: st
     return superseded
 
 
-def _active_early_market_warning_opposes(state: dict, symbol: str, direction: str) -> bool:
-    """Fail closed when a persisted 1m opposite-side warning is still active."""
-    if not isinstance(state, dict):
-        return False
-    history_map = state.get("decision_history")
-    history = history_map.get(str(symbol or "").upper()) if isinstance(history_map, dict) else None
-    warning = history.get("early_market_warning_state") if isinstance(history, dict) else None
-    if not isinstance(warning, dict):
-        return False
-    stage = str(warning.get("stage") or "IDLE").upper()
-    try:
-        clear_count = int(warning.get("clear_count", 0) or 0)
-    except (TypeError, ValueError, OverflowError):
-        clear_count = 0
-    warning_direction = str(warning.get("direction") or "").upper()
-    return (
-        stage not in ("IDLE", "CANCELLED")
-        and clear_count < 2
-        and warning_direction in ("LONG", "SHORT")
-        and warning_direction != str(direction or "").upper()
-    )
-
-
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -2314,23 +2238,6 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
-    # Last fail-safe before Telegram delivery: do not send a normal entry if
-    # the latest persisted 1m warning still points strongly the other way.
-    # Position-linked reversal scans are handled separately and remain eligible.
-    if not reversal_position_id and _active_early_market_warning_opposes(
-        state, symbol, report_direction
-    ):
-        with RUNTIME_STATE_LOCK:
-            warning_state = copy.deepcopy(
-                (state.get("decision_history", {}).get(symbol, {}) or {}).get("early_market_warning_state", {})
-            )
-        print(
-            f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | "
-            f"reason=ACTIVE_OPPOSITE_1M_EARLY_WARNING | "
-            f"candidate={report_direction} | warning={warning_state.get('direction')} "
-            f"stage={warning_state.get('stage')} clear_count={warning_state.get('clear_count')}"
-        )
-        return "ACTIVE_OPPOSITE_EARLY_MARKET_WARNING"
     # A matched reversal scenario is explicitly tied to the still-open source
     # position. Ordinary entry scenarios remain blocked for every open symbol.
     if reversal_position_id:
@@ -2930,8 +2837,6 @@ def _scenario_entry_preflight_snapshot(snapshot: dict, *, actual_entry_price: Op
     lifecycle = str(snapshot.get("lifecycle_status") or "UNKNOWN")
     if lifecycle not in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE"):
         warnings.append(f"Исходный сценарий имеет статус {lifecycle}; новый вход не рекомендуется, подтверждённая пользователем позиция всё равно будет сопровождаться")
-    invalidation_reason = str(snapshot.get("invalidation_reason") or "").strip()
-    if invalidation_reason: warnings.append(invalidation_reason)
     result = {"valid": True, "age_seconds": age, "scenario_lifecycle": lifecycle,
               "warnings": warnings}
     if actual_entry_price is not None:
@@ -3028,12 +2933,9 @@ def confirm_scenario_entry(scenario_id: str, *, confirmed_by_user: bool,
                "scenario_lifecycle_at_confirmation": lifecycle_at_confirmation,
                "scenario_preflight_warnings": latest_preflight.get("warnings", []),
                "planned_entry_price": scenario.get("entry_price"),
-               # Targets already passed before this actual fill are NOT
-               # successful position exits. Preserve the observation for
-               # diagnostics, but never initialize TP hit flags from it.
-               "tp1_preentry_crossed": "TP1" in passed_before_confirmation,
-               "tp2_preentry_crossed": "TP2" in passed_before_confirmation,
-               "tp3_preentry_crossed": "TP3" in passed_before_confirmation,
+               "tp1_hit_at_confirmation": "TP1" in passed_before_confirmation,
+               "tp2_hit_at_confirmation": "TP2" in passed_before_confirmation,
+               "tp3_hit_at_confirmation": "TP3" in passed_before_confirmation,
                "notes": "User confirmed the manually opened position and supplied its actual entry price. Any late/outside-scenario fill is flagged; monitoring continues. No order was placed."}
         record = _build_confirmed_position_record(pos)
         if record["position_id"] in state["positions"]:
@@ -3731,48 +3633,6 @@ def apply_orderbook_gate(report: dict) -> None:
             warning += f": {detail}"
         report.setdefault("warnings", []).append(warning)
 
-
-def apply_preentry_early_market_veto(report: dict) -> bool:
-    """Reject a fresh entry when an active 1m warning points the other way.
-
-    The 1m event is veto-only: it cannot create or reverse a trade direction.
-    The persisted warning is episode-deduplicated and remains active until
-    two subsequent clear 1m closes.
-    """
-    if not isinstance(report, dict):
-        return False
-    warning = report.get("early_market_warning")
-    if not isinstance(warning, dict):
-        return False
-    candidate = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
-    warning_direction = str(warning.get("direction") or "").upper().strip()
-    stage = str(warning.get("stage") or "").upper().strip()
-    if (candidate not in ("LONG", "SHORT") or warning_direction not in ("LONG", "SHORT")
-            or warning_direction == candidate or stage not in ("EARLY WARNING", "DEVELOPING REVERSAL")):
-        return False
-    reason = (f"ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m: активное предупреждение {warning_direction} "
-              f"({stage}) конфликтует с кандидатом {candidate}; новый вход запрещён до "
-              "двух последующих чистых закрытий 1m. Статус: NO TRADE.")
-    report["pre_entry_reversal_veto"] = {"blocked": True, "candidate_direction": candidate,
-        "warning_direction": warning_direction, "warning_stage": stage,
-        "warning_signature": warning.get("signature"), "reason": reason}
-    report["signal_approved"] = False
-    report["signal_status"] = "REJECTED"
-    report["signal_message"] = "NO TRADE: обнаружено активное сильное движение рынка против сценария."
-    report["signal_reasons"] = unique_messages(list(report.get("signal_reasons", [])) + [reason])
-    report["signal_warnings"] = unique_messages(list(report.get("signal_warnings", [])) + [reason])
-    scenario = report.get("profitability_scenario")
-    if isinstance(scenario, dict):
-        scenario["approved"] = False
-        scenario["signal_approved"] = False
-        scenario["scenario_status"] = "REJECTED"
-        scenario["reasons"] = unique_messages(list(scenario.get("reasons", [])) + [reason])
-    decision = report.get("decisions_report")
-    if isinstance(decision, dict):
-        decision["approved"] = False
-        decision["status"] = "PRE_ENTRY_OPPOSITE_WARNING_VETO"
-        decision["final_decision"] = False
-    return True
 
 def apply_mtf_gate(report: dict) -> None:
     """Record multi-timeframe disagreement for weighted aggregation.
@@ -5494,12 +5354,6 @@ def evaluate_signal_quality(report: dict) -> dict:
     mtf_indicator_context = report.get("indicator_context_mtf") if isinstance(report.get("indicator_context_mtf"), dict) else {}
     structure_events = mtf_indicator_context.get("structure_events") if isinstance(mtf_indicator_context.get("structure_events"), list) else []
     final_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
-    early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
-    if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
-        reasons.append(
-            f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
-            "новый сценарий блокируется до исчезновения противоположного импульса. NO TRADE."
-        )
     # Scalp quality gate: at least one primary frame (5m/15m) must have
     # directional participation evidence (confirmed candle volume or trade-flow),
     # and neither primary frame may show participation against the candidate.
@@ -6063,26 +5917,6 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     if volume_ratio is not None and volume_ratio >= 1.5 and candle_side == side:
         evidence.append(f"DIRECTIONAL_VOLUME_SPIKE_{volume_ratio:.2f}X")
         event_families.add("participation")
-
-    # Catch a strong independent-family momentum turn even when a fresh
-    # structure/liquidity/Keltner event has not printed yet. 1m remains a
-    # veto-only timing input: it can block the opposite entry, never create one.
-    rsi = safe_float(report.get("rsi14"))
-    macd_hist = safe_float(report.get("macd_histogram"))
-    momentum_agrees = (
-        rsi is not None and macd_hist is not None
-        and ((side == "LONG" and rsi >= 55.0 and macd_hist > 0)
-             or (side == "SHORT" and rsi <= 45.0 and macd_hist < 0))
-    )
-    strong_family_confluence = (
-        len(aligned_families) >= 3
-        and abs(long_score - short_score) >= 1.0
-        and candle_side == side
-        and momentum_agrees
-    )
-    if strong_family_confluence and not evidence:
-        evidence.append("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE")
-        event_families.add("momentum")
     if not evidence:
         return None
     stage = "DEVELOPING REVERSAL" if len(aligned_families) >= 3 and len(event_families) >= 2 else "EARLY WARNING"
@@ -6103,8 +5937,7 @@ def _advance_early_market_warning_state(previous: dict, event: Optional[dict], c
     if not isinstance(event, dict):
         state["clear_count"] = int(state.get("clear_count", 0) or 0) + 1
         if state["clear_count"] >= 2:
-            state.update({"stage": "IDLE", "direction": None, "signature": None,
-                          "clear_count": 0, "last_event": None})
+            state.update({"stage": "IDLE", "direction": None, "signature": None, "clear_count": 0})
         return state, None
     state["clear_count"] = 0
     direction, signature, requested_stage = event.get("direction"), event.get("signature"), event.get("stage")
@@ -6113,37 +5946,9 @@ def _advance_early_market_warning_state(previous: dict, event: Optional[dict], c
     stage_upgrade = requested_stage == "DEVELOPING REVERSAL" and previous_stage != "DEVELOPING REVERSAL"
     notification = dict(event) if changed_episode or stage_upgrade else None
     state.update({"stage": requested_stage, "direction": direction, "signature": signature,
-                  "last_event_timestamp": str(candle_timestamp), "last_event": copy.deepcopy(event)})
+                  "last_event_timestamp": str(candle_timestamp)})
     return state, notification
 
-
-def _invalidate_conflicting_preentry_scenarios(state: dict, symbol: str, warning: dict) -> list[dict]:
-    """Cancel unentered scenarios opposed by an active 1m warning, but preserve manual-fill monitoring."""
-    if not isinstance(state, dict) or not isinstance(warning, dict): return []
-    warning_side = str(warning.get("direction") or "").upper().strip()
-    if warning_side not in ("LONG", "SHORT"): return []
-    symbol_key = str(symbol or "").upper().strip()
-    reason = (f"Сценарий отменён: активное раннее движение 1m направлено {warning_side}, "
-              "то есть противоположно стороне сценария. Не открывай новую сделку по старой карточке. "
-              "Если позиция уже была открыта вручную, её можно зарегистрировать только для мониторинга.")
-    invalidated = []
-    scenarios = state.get("scenarios")
-    if not isinstance(scenarios, dict): return invalidated
-    for scenario_id, snapshot in scenarios.items():
-        if not isinstance(snapshot, dict) or str(snapshot.get("symbol") or "").upper() != symbol_key: continue
-        lifecycle = str(snapshot.get("lifecycle_status") or "").upper()
-        if lifecycle not in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE"): continue
-        candidate = str(snapshot.get("direction") or "").upper().replace(" BIAS", "").strip()
-        if candidate not in ("LONG", "SHORT") or candidate == warning_side: continue
-        snapshot["lifecycle_status"] = "SCENARIO_CANCELLED"
-        snapshot["entry_approach_status"] = "CANCELLED_BY_OPPOSITE_1M_WARNING"
-        snapshot["invalidated_at"] = utc_now()
-        snapshot["invalidation_reason"] = reason
-        snapshot["invalidation_warning"] = copy.deepcopy(warning)
-        scenario = snapshot.get("scenario")
-        if isinstance(scenario, dict): scenario["warnings"] = unique_messages(list(scenario.get("warnings", [])) + [reason])
-        invalidated.append({"scenario_id": str(scenario_id), "symbol": symbol_key, "direction": candidate, "reason": reason})
-    return invalidated
 
 # Bounded local diagnostics. Runtime logs are intentionally git-ignored.
 _MARKET_AUDIT_LOCK = threading.Lock()
@@ -6215,11 +6020,10 @@ def _append_market_audit_record(record: dict) -> bool:
 
 
 def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
-    """Log 1m observations and Telegram-notify each qualified early market episode once."""
+    """Record every 1m observation locally; never send early market events to Telegram."""
     one_minute_by_symbol = {str(item.get("symbol") or "").upper(): item for item in market_reports
                             if isinstance(item, dict) and item.get("timeframe_minutes") == 1}
     logged_count = 0
-    warnings_queued = 0
     for symbol, report in one_minute_by_symbol.items():
         event = _build_early_market_warning(report)
         state = _load_runtime_state()
@@ -6232,22 +6036,13 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
                 history_map[symbol] = history
             previous = history.get("early_market_warning_state", {})
             updated, notify = _advance_early_market_warning_state(previous, event, report.get("last_closed_candle_timestamp"))
-            active_event = event if isinstance(event, dict) else (
-                updated.get("last_event") if updated.get("stage") not in (None, "IDLE", "CANCELLED")
-                and int(updated.get("clear_count", 0) or 0) < 2 else None
-            )
-            if not isinstance(active_event, dict) and updated.get("stage") not in (None, "IDLE", "CANCELLED"):
-                active_event = {"direction": updated.get("direction"), "stage": updated.get("stage")}
-            report["early_market_warning"] = copy.deepcopy(active_event) if isinstance(active_event, dict) else None
-            invalidated_scenarios = _invalidate_conflicting_preentry_scenarios(state, symbol, active_event) if isinstance(active_event, dict) else []
-            state_changed = updated != previous or bool(invalidated_scenarios)
-            if updated != previous: history["early_market_warning_state"] = updated
-            if state_changed:
-                try: _save_runtime_state()
+            if updated != previous:
+                history["early_market_warning_state"] = updated
+                try:
+                    _save_runtime_state()
                 except Exception as exc:
                     print(f"EARLY MARKET WARNING STATE PERSISTENCE FAILED | {symbol} | {type(exc).__name__}: {exc}")
                     notify = None
-                    invalidated_scenarios = []
         record = {
             "record_type": "EARLY_1M_OBSERVATION",
             "observed_at": utc_now(),
@@ -6263,44 +6058,13 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
             "core_validation_passed": report.get("core_validation_passed"),
             "core_technical_contract_passed": report.get("core_technical_contract_passed"),
             "data_quality": report.get("data_quality"),
-            "invalidated_scenarios": invalidated_scenarios,
         }
         if _append_market_audit_record(record):
             logged_count += 1
-        for cancelled in invalidated_scenarios:
-            scenario_id = cancelled["scenario_id"]
-            cancel_key = f"scenario:{scenario_id}:cancelled:opposite-1m:{report.get('last_closed_candle_timestamp')}"
-            cancel_payload = {"scenario_id": scenario_id, "symbol": symbol, "direction": cancelled.get("direction"),
-                "title": "СЦЕНАРИЙ ОТМЕНЁН — ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ РЫНКА",
-                "reason": cancelled.get("reason"), "warning_direction": active_event.get("direction"),
-                "warning_stage": active_event.get("stage"), "event_id": cancel_key, "occurred_at": utc_now()}
-            if _queue_telegram_operational_event("SCANNER", "SCENARIO_CANCELLED", cancel_payload, cancel_key):
-                print(f"PRE-ENTRY SCENARIO CANCELLED | {symbol} | {scenario_id} | opposite_1m={active_event.get('direction')}")
-
         if notify:
-            stamp = str(notify.get("candle_timestamp") or report.get("last_closed_candle_timestamp") or "unknown")
-            signature = str(notify.get("signature") or "")
-            token = hashlib.sha256(f"{stamp}|{signature}".encode("utf-8")).hexdigest()[:16]
-            dedupe_key = f"market-early:{symbol}:{token}"
-            payload = {
-                "component": "MARKET SCANNER",
-                "symbol": symbol,
-                "direction": notify.get("direction"),
-                "stage": notify.get("stage"),
-                "current_price": notify.get("current_price"),
-                "details": "; ".join(notify.get("evidence") or []),
-                "families": ", ".join(notify.get("families") or []),
-                "title": f"РАННЕЕ ДВИЖЕНИЕ РЫНКА — {notify.get('stage')}",
-                "event_id": dedupe_key,
-                "occurred_at": utc_now(),
-            }
-            if _queue_telegram_operational_event("SYSTEM", "MARKET_EARLY_WARNING", payload, dedupe_key):
-                warnings_queued += 1
-                print(f"EARLY MARKET WARNING QUEUED | {symbol} | {notify.get('direction')} | {notify.get('stage')}")
-            else:
-                print(f"EARLY MARKET WARNING NOT QUEUED | {symbol} | {notify.get('direction')} | {notify.get('stage')}")
-    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": warnings_queued,
-            "warnings_logged": logged_count, "telegram_suppressed": False}
+            print(f"EARLY MARKET OBSERVATION LOGGED ONLY | {symbol} | {notify.get('direction')} | {notify.get('stage')} | Telegram suppressed")
+    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": 0,
+            "warnings_logged": logged_count, "telegram_suppressed": True}
 
 
 def _temporal_confirmation_step(prior: dict, candidate: Optional[str], candle_timestamp: Any,
@@ -6403,24 +6167,18 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
         missing_timestamp_rejected = True
     checks["scenario timestamp rejects missing value"] = missing_timestamp_rejected
     reversal_a, reversal_events_a = _advance_position_reversal_state({}, {
-        "candle_snapshot_key": "5:300|15:900", "post_entry_confirmation_ready": True,
-        "early_opposite_lower_timeframes": 1, "early_evidence_families": 1,
-        "early_reversal_warning": True, "early_reversal_developing": False,
-        "state": "THESIS_INTACT",
+        "candle_snapshot_key": "1:60|5:300|15:900", "early_reversal_warning": True,
+        "early_reversal_developing": False, "state": "THESIS_INTACT",
         "early_reversal_evidence": ["RSI/MACD против позиции"]})
     checks["first early reversal stage emits warning"] = reversal_a.get("stage") == "EARLY" and reversal_events_a == ["EARLY_REVERSAL_WARNING"]
     reversal_b, reversal_events_b = _advance_position_reversal_state(reversal_a, {
-        "candle_snapshot_key": "5:600|15:900", "post_entry_confirmation_ready": True,
-        "early_opposite_lower_timeframes": 2, "early_evidence_families": 2,
-        "early_reversal_warning": True, "early_reversal_developing": True,
-        "state": "MARKET_UNCLEAR",
+        "candle_snapshot_key": "1:120|5:300|15:900", "early_reversal_warning": True,
+        "early_reversal_developing": True, "state": "MARKET_UNCLEAR",
         "early_reversal_evidence": ["RSI/MACD против позиции", "Supertrend против позиции"]})
     checks["developing reversal stage emits a distinct escalation"] = reversal_b.get("stage") == "DEVELOPING" and reversal_events_b == ["REVERSAL_WARNING"]
     reversal_c, reversal_events_c = _advance_position_reversal_state(reversal_b, {
-        "candle_snapshot_key": "5:900|15:1800", "post_entry_confirmation_ready": True,
-        "early_opposite_lower_timeframes": 2, "early_evidence_families": 2,
-        "early_reversal_warning": True, "early_reversal_developing": True,
-        "state": "OPPOSITE_CONFIRMED",
+        "candle_snapshot_key": "1:180|5:600|15:900", "early_reversal_warning": True,
+        "early_reversal_developing": True, "state": "OPPOSITE_CONFIRMED",
         "early_reversal_evidence": ["opposite MTF confirmed"]})
     checks["confirmed reversal stage emits a further escalation"] = reversal_c.get("stage") == "CONFIRMED" and reversal_events_c == ["REVERSAL_WARNING"]
     k_early = _position_alert_dedupe_key("POS-test", "EARLY_REVERSAL_WARNING", {}, reversal_a, {}, {}, 0)
@@ -6502,9 +6260,6 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # The mandatory 4/5 threshold is applied once to the unified five-family
         # consensus below; a strong opposing 5m direction still triggers veto.
         base = copy.deepcopy(base_source)
-        one_minute_source = frames.get(1)
-        if isinstance(one_minute_source, dict) and isinstance(one_minute_source.get("early_market_warning"), dict):
-            base["early_market_warning"] = copy.deepcopy(one_minute_source["early_market_warning"])
         usable: list[tuple[int, dict, float, float, float]] = []
         for tf, item in sorted(frames.items()):
             decision = item.get("decisions_report") if isinstance(item.get("decisions_report"), dict) else {}
@@ -7337,9 +7092,6 @@ def _run_market_scan_impl() -> None:
     market_reports = build_unified_symbol_reports(market_reports)
     for item in market_reports:
         apply_mtf_gate(item)
-        if apply_preentry_early_market_veto(item):
-            warning = item.get("early_market_warning") or {}
-            print(f"PRE-ENTRY NO TRADE | {item.get('symbol')} | candidate={item.get('direction')} | warning={warning.get('direction')} | stage={warning.get('stage')}")
         _append_market_audit_record({
             "record_type": "UNIFIED_SYMBOL_RESULT",
             "observed_at": utc_now(),

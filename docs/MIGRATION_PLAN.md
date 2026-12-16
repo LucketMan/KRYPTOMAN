@@ -31,16 +31,3 @@ Python-only deterministic runtime: public Bybit USDT linear perpetual market dat
 7. Historical/backtest signal-quality evaluation and 24/7 soak test.
 
 A repository branch update does not automatically modify an already-open Codespace working tree. Synchronize the verified adaptation branch into `/workspaces/KRYPTOMAN` using Git in Codespaces. Preserve Runner credentials, local databases, ignored environment files and private user data.
-
-## 16 December 2026 — reversal safeguard follow-up
-
-The branch `fix/prevalidation-opposite-1m-v2` adds a pre-validation NO TRADE veto for an active opposite 1m event, in addition to the final Telegram enqueue guard. This branch is based on the latest `fix/position-risk-reversal` revision. Regression workflow `49780750047` passed: 249 tests passed, 10 skipped; Python compilation passed. Codespaces synchronization and live TP/reversal checks remain required before production use.
-## 16 December 2026 — stale entry-card cancellation
-
-A qualified opposite 1m event now cancels an unentered conflicting scenario card and sends `SCENARIO_CANCELLED`. If the user already opened manually, the actual fill remains monitorable with an explicit invalidation warning. Regression workflow `49782430172` passed: 252 tests passed, 10 skipped; Python compilation passed. Synchronize and restart the Codespace, then replay the TP and reversal incidents before production use.
-## Codespaces snapshot repair
-
-The repair was merged by PR #11 into `port/kryptoman-full-source` at `2a5d1560`, based on the exact Codespaces snapshot commit `e494c942`. CI run `49782939983` passed: 252 tests passed, 10 skipped; Python compilation passed. Pull `origin/port/kryptoman-full-source` and restart the running Codespace. Live Telegram/Bybit TP and reversal replay remains a release gate.
-## Post-merge CI status
-
-Regression run `49783858722` on `port/kryptoman-full-source` passed: 252 tests passed, 10 skipped; Python compilation passed. The separate Supabase workflow `49783858756` did not connect because `KRYPTOMAN_SUPABASE_DB_URL` was missing from the Actions environment. Recheck the repository secret separately; this does not change the passing trading regression result.

@@ -79,20 +79,6 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             }},
         }
 
-    def test_opposite_early_market_warning_blocks_new_signal(self):
-        report = self._quality_report_with_primary_participation("LONG", "LONG")
-        report["early_market_warning"] = {
-            "direction": "SHORT", "stage": "DEVELOPING REVERSAL",
-        }
-        approved_scenario = {"scenario_created": True, "approved": True,
-                             "signal_approved": True, "scenario_status": "APPROVED",
-                             "reasons": [], "warnings": []}
-        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
-            result = main.evaluate_signal_quality(report)
-        self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
-                            for reason in result["signal_reasons"]))
-
     def test_primary_participation_opposing_candidate_blocks_signal(self):
         report = self._quality_report_with_primary_participation("SHORT", "NEUTRAL")
         approved_scenario = {"scenario_created": True, "approved": True,
@@ -181,46 +167,16 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertFalse(result["signal_approved"])
         self.assertTrue(any("SIDEWAYS / NO TRADE" in reason for reason in result["signal_reasons"]))
 
-    def test_one_minute_opposite_move_cannot_raise_position_reversal_warning(self):
+    def test_one_minute_opposite_move_can_raise_early_warning(self):
         assessment = {
-            "candle_snapshot_key": "5:300000|15:900000",
-            "post_entry_confirmation_ready": False,
+            "candle_snapshot_key": "1:60000|5:300000|15:900000",
             "early_reversal_warning": True, "early_reversal_developing": False,
-            "early_timing_1m_opposite": True,
-            "early_opposite_lower_timeframes": 0, "early_evidence_families": 0,
             "state": "THESIS_INTACT",
             "early_reversal_evidence": ["1m показывает противоположное направление"],
         }
         reversal, events = main._advance_position_reversal_state({}, assessment)
-        self.assertNotEqual(reversal.get("stage"), "EARLY")
-        self.assertEqual(events, [])
-
-    def test_fresh_post_entry_primary_evidence_can_raise_early_warning(self):
-        assessment = {
-            "candle_snapshot_key": "5:300000|15:900000",
-            "post_entry_confirmation_ready": True,
-            "early_reversal_warning": True, "early_reversal_developing": False,
-            "early_opposite_lower_timeframes": 1, "early_evidence_families": 1,
-            "state": "THESIS_INTACT",
-            "early_reversal_evidence": ["5m направлен против позиции", "RSI/MACD против позиции"],
-        }
-        reversal, events = main._advance_position_reversal_state({}, assessment)
         self.assertEqual(reversal.get("stage"), "EARLY")
         self.assertEqual(events, ["EARLY_REVERSAL_WARNING"])
-
-    def test_1m_only_change_does_not_clear_position_reversal_stage(self):
-        previous = {"stage": "EARLY", "last_snapshot_key": "5:300000|15:900000", "clear_count": 0}
-        assessment = {
-            "candle_snapshot_key": "5:300000|15:900000",
-            "post_entry_confirmation_ready": True,
-            "early_reversal_warning": False,
-            "early_opposite_lower_timeframes": 0, "early_evidence_families": 0,
-            "state": "THESIS_INTACT",
-        }
-        reversal, events = main._advance_position_reversal_state(previous, assessment)
-        self.assertEqual(reversal.get("stage"), "EARLY")
-        self.assertEqual(reversal.get("clear_count"), 0)
-        self.assertEqual(events, [])
 
     def test_weak_adx_and_bollinger_compression_are_sideways_even_with_undirected_volume_spike(self):
         report = self._quality_report_with_primary_participation("NEUTRAL", "LONG")
@@ -358,174 +314,5 @@ class SignalSafetyRegressionTests(unittest.TestCase):
              "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
         )
 
-    def test_strong_one_minute_momentum_turn_is_detected_without_structure_event(self):
-        report = {
-            "timeframe_minutes": 1,
-            "symbol": "BTCUSDT",
-            "price": 101.0,
-            "volume_ratio": 1.0,
-            "rsi14": 62.0,
-            "macd_histogram": 0.25,
-            "last_closed_candle": {"open": 100.0, "close": 101.0},
-            "decisions_report": {
-                "family_directions": {
-                    "trend": "LONG", "momentum": "LONG", "volatility_location": "LONG",
-                    "market_structure": "NEUTRAL", "participation": "NEUTRAL",
-                },
-                "score_long": 3.5, "score_short": 1.0,
-            },
-            "market_structure": {"event": "NONE"},
-            "microstructure": {},
-        }
-        event = main._build_early_market_warning(report)
-        self.assertIsNotNone(event)
-        self.assertEqual(event["direction"], "LONG")
-        self.assertIn("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE", event["evidence"])
-
-    def test_opposite_1m_warning_cancels_waiting_short_but_preserves_open_position(self):
-        state = {"scenarios": {
-            "SHORT-WAIT": {"symbol": "BTCUSDT", "direction": "SHORT BIAS", "lifecycle_status": "WAITING_FOR_ENTRY", "scenario": {"warnings": []}},
-            "LONG-WAIT": {"symbol": "BTCUSDT", "direction": "LONG BIAS", "lifecycle_status": "ENTRY_ZONE_ACTIVE", "scenario": {"warnings": []}},
-            "SHORT-OPEN": {"symbol": "BTCUSDT", "direction": "SHORT BIAS", "lifecycle_status": "ENTRY_CONFIRMED", "scenario": {"warnings": []}},
-            "OTHER": {"symbol": "ETHUSDT", "direction": "SHORT BIAS", "lifecycle_status": "WAITING_FOR_ENTRY", "scenario": {"warnings": []}},
-        }}
-        warning = {"direction": "LONG", "stage": "DEVELOPING REVERSAL"}
-        invalidated = main._invalidate_conflicting_preentry_scenarios(state, "BTCUSDT", warning)
-        self.assertEqual([x["scenario_id"] for x in invalidated], ["SHORT-WAIT"])
-        self.assertEqual(state["scenarios"]["SHORT-WAIT"]["lifecycle_status"], "SCENARIO_CANCELLED")
-        self.assertEqual(state["scenarios"]["LONG-WAIT"]["lifecycle_status"], "ENTRY_ZONE_ACTIVE")
-        self.assertEqual(state["scenarios"]["SHORT-OPEN"]["lifecycle_status"], "ENTRY_CONFIRMED")
-        self.assertEqual(state["scenarios"]["OTHER"]["lifecycle_status"], "WAITING_FOR_ENTRY")
-
-    def test_cancelled_scenario_can_still_be_registered_for_real_position_monitoring(self):
-        snapshot = {"signal_approved": True, "final_approved": True, "direction": "SHORT BIAS",
-            "lifecycle_status": "SCENARIO_CANCELLED", "invalidation_reason": "Сценарий отменён из-за противоположного движения 1m.",
-            "created_at": main.utc_now(), "scenario": {"scenario_created": True, "approved": True,
-                "signal_approved": True, "scenario_status": "APPROVED", "entry_price": 100.0,
-                "stop_loss": 101.0, "take_profit_1": 99.0}}
-        preflight = main._scenario_entry_preflight_snapshot(snapshot)
-        self.assertTrue(preflight["valid"])
-        self.assertTrue(any("отменён" in x.lower() for x in preflight["warnings"]))
-
-    def test_cancelled_scenario_telegram_message_says_do_not_open_old_card(self):
-        message = telegram._format_operational_event("SCANNER", "SCENARIO_CANCELLED", {
-            "scenario_id": "OLD-SHORT", "symbol": "BTCUSDT", "direction": "SHORT", "reason": "Opposite 1m warning"})
-        self.assertIn("Сценарий отменён", message)
-        self.assertIn("Не открывай новую сделку по старой карточке", message)
-        self.assertIn("только для мониторинга", message)
-    def test_preentry_opposite_1m_warning_rejects_short_before_final_validation(self):
-        report = {"symbol": "BTCUSDT", "direction": "SHORT BIAS",
-            "signal_approved": True, "signal_status": "CANDIDATE",
-            "signal_reasons": [], "signal_warnings": [],
-            "early_market_warning": {"direction": "LONG", "stage": "DEVELOPING REVERSAL",
-                "signature": "LONG|THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE"},
-            "decisions_report": {"approved": True, "status": "PRELIMINARY_SIGNAL"},
-            "profitability_scenario": {"scenario_created": True, "approved": True,
-                "signal_approved": True, "scenario_status": "APPROVED", "reasons": []}}
-        self.assertTrue(main.apply_preentry_early_market_veto(report))
-        self.assertFalse(report["signal_approved"])
-        self.assertEqual(report["signal_status"], "REJECTED")
-        self.assertFalse(report["profitability_scenario"]["approved"])
-        self.assertEqual(report["profitability_scenario"]["scenario_status"], "REJECTED")
-        self.assertEqual(report["decisions_report"]["status"], "PRE_ENTRY_OPPOSITE_WARNING_VETO")
-        self.assertTrue(report["pre_entry_reversal_veto"]["blocked"])
-        self.assertTrue(any("NO TRADE" in x for x in report["signal_reasons"]))
-
-    def test_preentry_same_direction_1m_warning_does_not_veto_candidate(self):
-        report = {"direction": "LONG BIAS", "signal_approved": True,
-            "signal_status": "CANDIDATE", "signal_reasons": [],
-            "early_market_warning": {"direction": "LONG", "stage": "DEVELOPING REVERSAL"},
-            "profitability_scenario": {"scenario_created": True, "approved": True,
-                "signal_approved": True, "scenario_status": "APPROVED", "reasons": []}}
-        self.assertFalse(main.apply_preentry_early_market_veto(report))
-        self.assertTrue(report["signal_approved"])
-        self.assertTrue(report["profitability_scenario"]["approved"])
-    def test_active_opposite_early_warning_is_a_final_signal_dispatch_veto(self):
-        state = {
-            "decision_history": {
-                "BTCUSDT": {
-                    "early_market_warning_state": {
-                        "stage": "DEVELOPING REVERSAL", "direction": "LONG",
-                        "clear_count": 0,
-                    }
-                }
-            }
-        }
-        self.assertTrue(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
-        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "LONG"))
-        state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["clear_count"] = 2
-        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
-
 if __name__ == "__main__":
     unittest.main()
-
-
-class EarlyMarketTelegramRegressionTests(unittest.TestCase):
-    def test_qualified_early_market_episode_is_queued_to_telegram(self):
-        state = {"decision_history": {}, "alerted": {}}
-        report = {
-            "symbol": "ETHUSDT",
-            "timeframe_minutes": 1,
-            "last_closed_candle_timestamp": 1800000000000,
-            "price": 2500.0,
-        }
-        event = {
-            "symbol": "ETHUSDT", "direction": "LONG",
-            "stage": "DEVELOPING REVERSAL",
-            "signature": "LONG|CHOCH_BULLISH|DIRECTIONAL_VOLUME_SPIKE_2X",
-            "families": ["trend", "momentum", "market_structure"],
-            "evidence": ["CHOCH_BULLISH", "DIRECTIONAL_VOLUME_SPIKE_2X"],
-            "current_price": 2500.0,
-            "candle_timestamp": report["last_closed_candle_timestamp"],
-        }
-        with (
-            patch.object(main, "_build_early_market_warning", return_value=event),
-            patch.object(main, "_load_runtime_state", return_value=state),
-            patch.object(main, "_save_runtime_state"),
-            patch.object(main, "_append_market_audit_record", return_value=True),
-            patch.object(main, "_queue_telegram_operational_event", return_value=True) as queue,
-        ):
-            result = main._emit_early_market_warnings([report])
-        self.assertEqual(result["warnings_queued"], 1)
-        self.assertFalse(result["telegram_suppressed"])
-        self.assertEqual(queue.call_args.args[0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
-        self.assertIn("ETHUSDT", queue.call_args.args[2]["symbol"])
-
-
-class TakeProfitPostEntryRegressionTests(unittest.TestCase):
-    def test_tp_is_not_marked_hit_when_user_fill_is_already_beyond_target(self):
-        record = main._build_confirmed_position_record({
-            "symbol": "BTCUSDT", "side": "LONG", "entry_price": 111.0,
-            "stop_loss": 95.0, "take_profit_1": 110.0,
-            "take_profit_2": 115.0, "take_profit_3": 120.0,
-            "scenario_id": "scenario-1", "_scenario_fill_confirmed": True,
-            "confirmed_by_user": True,
-            "tp1_hit_at_confirmation": True,
-            "tp2_hit_at_confirmation": False,
-            "tp3_hit_at_confirmation": False,
-        })
-        self.assertFalse(record["tp1_hit"])
-        self.assertFalse(record["tp1_hit_at_confirmation"])
-        self.assertTrue(record["tp1_preentry_crossed"])
-
-    def test_tp_requires_unhit_side_observation_then_a_later_cross(self):
-        targets = {"entry_price": 100.0, "take_profit_1": 110.0}
-        self.assertEqual(main._position_target_level_events("LONG", 111.0, targets), [])
-        self.assertFalse(targets.get("tp1_armed", False))
-        self.assertEqual(main._position_target_level_events("LONG", 109.0, targets), [])
-        self.assertTrue(targets["tp1_armed"])
-        self.assertEqual(main._position_target_level_events("LONG", 110.0, targets),
-                         ["TP1_LEVEL_REACHED"])
-        self.assertTrue(targets["tp1_hit"])
-
-    def test_legacy_preconfirmation_tp_flag_is_migrated_not_reported_as_hit(self):
-        targets = {
-            "entry_price": 100.0, "take_profit_1": 110.0,
-            "tp1_hit": True, "tp1_hit_at_confirmation": True,
-        }
-        self.assertEqual(main._position_target_level_events("LONG", 111.0, targets), [])
-        self.assertFalse(targets["tp1_hit"])
-        self.assertTrue(targets["tp1_preentry_crossed"])
-        self.assertEqual(main._position_target_level_events("LONG", 109.0, targets), [])
-        self.assertEqual(main._position_target_level_events("LONG", 111.0, targets),
-                         ["TP1_LEVEL_REACHED"])

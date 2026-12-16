@@ -6,10 +6,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 |---|---|
 | Dynamic top-10 Bybit USDT perpetual universe | Implemented: turnover, spread, executable depth, OI notional and activity ranking; no fixed-list fallback. |
 | Eight configured timeframes | Implemented: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. |
-| 1m timing / 1d context only | Implemented as veto-only. Qualified opposite 1m events reject the unified candidate before final validation, are checked again before Telegram enqueue, and cancel already-sent unentered conflicting cards. A manual fill already opened remains monitorable with an explicit warning. |
-| TP monitor anti-false-hit arming | Implemented: each target must be armed by a fresh Last Price on its unhit side and crossed on a later quote; a first quote already beyond TP cannot emit a hit. |
-| Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
-| Reversal state snapshot gating | Implemented: EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot; 1m-only updates cannot advance or clear state. |
+| 1m timing / 1d context only | Implemented; neither is an independent directional family vote. |
 | Five independent technical families | Implemented in `decisions.py`; caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; total 10. |
 | Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
 | 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
@@ -22,17 +19,19 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | TP minimum movement | 0.30% / 0.50% / 1.00%, rechecked after conservative tick rounding. |
 | Costs and TP2 Net R/R | Taker fees, two-sided slippage and funding estimate included; TP2 Net R/R >= 1.50. Funding absence/invalidity blocks a new scenario. |
 | Profit protection | Activates after approx. +2% favorable underlying move; records favorable price and peak net PnL; material giveback plus fresh technical threat required; alert-only. |
-| One open position per symbol | **PASS** — confirmed OPEN position symbols are excluded from the entry scanner; same-symbol LONG and SHORT alerts and second registrations are suppressed until user-confirmed close. Position monitoring and reversal-risk alerts continue. |
+| Emergency market-activity alerts | Separate from reversal alerts; covers repeated SL breaches, severe/repeated adverse impulses, persistent spread blowouts and persistent top-of-book depth collapse. |
+| Post-entry reversal gating | Pre-entry candles, a lone 1m signal or one isolated factor cannot trigger a position reversal alert; wait for fresh 5m and 15m candles closed after actual fill, then require independent evidence families. |
+| One open position per symbol | **PASS with controlled exception** — ordinary same-symbol entry alerts remain blocked. Only a position-linked opposite-direction recheck is allowed after full MTF opposite confirmation and fresh post-entry 5m/15m candles; it cannot register a second open position. |
 | Telegram lifecycle | `ОТСЛЕЖИВАТЬ СИГНАЛ` -> manual fill -> `ОТКРЫЛ СДЕЛКУ` -> actual fill price -> position monitoring. |
 | Concise Telegram signal | Shows symbol, side, Entry, SL, TP1-3, family count, directional confluence and 5m/15m/30m confirmation. |
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Legacy Order Book score equivalence remains pending the user's reference implementation. |
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
-| Supabase live connection/schema | Earlier **PASS** in run `49541564427`; latest workflow `49783858756` did not connect because `KRYPTOMAN_SUPABASE_DB_URL` was not set in the Actions environment. Recheck the repository Actions secret. |
-| Offline regression suite | **PASS** on the merged Codespaces source branch `port/kryptoman-full-source`: 252 passed, 10 skipped; Python compilation passed (run `49783858722`). |
-| Codespaces source apply | Repair merged into `port/kryptoman-full-source` via PR #11 at `2a5d1560`; the running workspace still must pull the merge and restart MAIN. The last snapshot confirms the prior runtime was stale. |
+| Supabase live connection/schema | **PASS** in run `49541564427` on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`: PostgreSQL connection and read permissions verified without changing data. |
+| Offline regression suite | **PASS** on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`: 218 passed, 10 skipped, 14 subtests passed; compile and Ruff undefined-name checks passed. |
+| Codespaces source apply | Latest apply: **PASS** in run `49541564460` on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`; latest source synchronized and verified in Codespaces. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
 
-TP and reversal safeguards are merged into the Codespaces source branch `port/kryptoman-full-source` via PR #11. The running Codespace still must pull the merge and restart MAIN; live Telegram/Bybit incident replay remains pending. Earlier Codespaces and Supabase checks refer to a previous revision. Historical/backtest quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
+Core source regression tests, static undefined-name checks, latest Codespaces apply/snapshot and Supabase connection/read-permission checks pass. Historical/backtest quality and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
