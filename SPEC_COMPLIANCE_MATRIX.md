@@ -29,7 +29,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** on `fix/prevalidation-opposite-1m-v2`: 252 passed, 10 skipped; Python compilation passed (run `49782430172`). |
+| Offline regression suite | **PASS** on the exact Codespaces snapshot repair branch `fix/codespace-snapshot-repair`: 252 passed, 10 skipped; Python compilation passed (run `49782939983`). |
 | Codespaces source apply | Last apply: **PASS** in run `49541564460` on an earlier revision; the new TP/reversal changes have not yet been synchronized to Codespaces. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 

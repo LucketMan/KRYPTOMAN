@@ -55,8 +55,8 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 ## Verification status — 16 December 2026
 
-- Current verification branch: `fix/prevalidation-opposite-1m-v2` (based on the latest `fix/position-risk-reversal` revision).
-- GitHub Actions regression [49782430172](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49782430172) on `fix/prevalidation-opposite-1m-v2`: **PASS** — 252 tests passed, 10 optional blockchain tests skipped; core Python compilation passed, including the pre-validation NO TRADE veto, stale-card cancellation and manual-position monitoring safeguards.
+- Current Codespaces repair branch: `fix/codespace-snapshot-repair`, based directly on the captured Codespaces snapshot `e494c942`.
+- GitHub Actions regression [49782939983](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49782939983) on `fix/codespace-snapshot-repair`: **PASS** — 252 tests passed, 10 optional blockchain tests skipped; core Python compilation passed, including TP anti-false-hit arming, pre-validation NO TRADE veto, stale-card cancellation and manual-position monitoring safeguards.
 - Earlier Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460) and Supabase check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) verified a previous source revision only. The TP/reversal fixes have not yet been pulled into the active Codespace or live-tested through Telegram.
 - Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
 

@@ -38,3 +38,6 @@ The branch `fix/prevalidation-opposite-1m-v2` adds a pre-validation NO TRADE vet
 ## 16 December 2026 — stale entry-card cancellation
 
 A qualified opposite 1m event now cancels an unentered conflicting scenario card and sends `SCENARIO_CANCELLED`. If the user already opened manually, the actual fill remains monitorable with an explicit invalidation warning. Regression workflow `49782430172` passed: 252 tests passed, 10 skipped; Python compilation passed. Synchronize and restart the Codespace, then replay the TP and reversal incidents before production use.
+## Codespaces snapshot repair
+
+The repair branch `fix/codespace-snapshot-repair` is based on the exact Codespaces snapshot commit `e494c942`. CI run `49782939983` passed: 252 tests passed, 10 skipped; Python compilation passed. Review/merge into `port/kryptoman-full-source`, then pull and restart the running Codespace. Live Telegram/Bybit TP and reversal replay remains a release gate.
