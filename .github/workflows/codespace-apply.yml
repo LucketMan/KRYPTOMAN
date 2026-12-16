@@ -25,7 +25,7 @@ jobs:
       - name: Check out the verified source branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: main
           path: _kryptoman_apply_source
           persist-credentials: false
 
@@ -131,6 +131,33 @@ jobs:
           print(f"Backup created at {backup}")
           print("No files were deleted; secrets, databases, logs and Runner internals were preserved.")
           PY
+
+      - name: Align Codespaces Git metadata with applied main without deleting untracked data
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          SOURCE="$GITHUB_WORKSPACE/_kryptoman_apply_source"
+          EXPECTED="$(git -C "$SOURCE" rev-parse HEAD)"
+          test "$(git -C "$TARGET" branch --show-current)" = "main"
+          git -C "$TARGET" fetch --no-tags https://github.com/LucketMan/KRYPTOMAN.git main:refs/remotes/origin/main
+          ACTUAL="$(git -C "$TARGET" rev-parse refs/remotes/origin/main)"
+          test "$ACTUAL" = "$EXPECTED"
+          # --mixed updates HEAD/index but leaves untracked files untouched.
+          # The preceding backup is the rollback point for any tracked local edits.
+          git -C "$TARGET" reset --mixed "$ACTUAL"
+          git -C "$TARGET" branch --set-upstream-to=origin/main main
+          git -C "$TARGET" diff --quiet
+          git -C "$TARGET" diff --cached --quiet
+          {
+            echo "Git HEAD: $(git -C "$TARGET" rev-parse HEAD)"
+            echo "Tracked working tree: CLEAN"
+            echo "Git status:"
+            git -C "$TARGET" status --short --branch
+          } >> "$TARGET/CODESPACES_APPLIED_FIX_MANIFEST.txt"
+          echo "SYNCED_HEAD=$ACTUAL"
+          echo "TRACKED_WORKTREE=CLEAN"
+          git -C "$TARGET" status --short --branch
 
       - name: Inspect existing KRYPTOMAN bot processes without stopping anything
         shell: bash
