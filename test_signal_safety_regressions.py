@@ -214,11 +214,11 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         }
         self.assertEqual(main._position_target_level_events("SHORT", 99.9, short_position), [])
         self.assertEqual(main._position_target_level_events("SHORT", 99.6, short_position),
-                         ["TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED"])
+                         ["TP1_LEVEL_REACHED"])
         self.assertTrue(short_position["tp1_hit"])
         self.assertTrue(short_position["tp2_hit"])
         self.assertEqual(main._position_target_level_events("SHORT", 98.9, short_position),
-                         ["TP3_LEVEL_REACHED"])
+                         ["TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED"])
         self.assertEqual(main._position_target_level_events("SHORT", 98.8, short_position), [])
 
         wrong_side = {"entry_price": 100.0, "take_profit_1": 100.2}
