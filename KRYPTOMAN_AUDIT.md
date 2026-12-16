@@ -32,3 +32,25 @@ The master Markdown and TXT specifications agree. README, compliance matrix, set
 Historical/backtest signal-quality evaluation and sustained 24/7 soak testing remain to be verified. Offline tests and database connectivity do not prove trading performance or 24/7 stability.
 
 **Release status: NOT PRODUCTION-READY.**
+
+
+## 16 December 2026 — targeted re-audit: TP false alerts and reversal visibility
+
+### Confirmed source defects
+1. **TP state was not enforced by the monitor.** Position creation persists `tp1_hit_at_confirmation`, `tp2_hit_at_confirmation` and `tp3_hit_at_confirmation`, but `_position_target_level_events()` previously ignored those flags and did not validate each target against the actual reported fill. This allowed invalid/already-accounted targets to be reconsidered as fresh TP events. The position monitor uses Bybit ticker Last Price for TP checks and Mark Price for PnL/SL; both values are carried in the alert payload.
+2. **Early 1m market warnings were intentionally hidden.** `_emit_early_market_warnings()` only wrote local audit records and explicitly reported Telegram suppression. `telegram.send_system_event()` independently returned `SUPPRESSED_LOCAL_ONLY` for `MARKET_EARLY_WARNING`. The unified scenario builder also did not carry the 1m event into the final signal-quality gate. Therefore an opposite early 1m event could be observed internally without being shown to the user or blocking a conflicting candidate.
+3. **Position reversal state trusted a boolean assessment flag.** The state-advance function did not independently verify that the assessment contained fresh post-entry primary 5m/15m confirmation before emitting an early position warning. The assessment producer already attempted this check; the state transition now fails closed if the confirmation metadata is absent.
+
+### Changes applied on this branch
+- TP alerts now require a positive actual entry, correct target side relative to that fill, a fresh valid Last Price crossing, and an unset per-target hit flag. Each TP is marked hit once; a target already hit at confirmation is not announced again.
+- Strong opposite-side 1m early events are attached to the unified symbol report, delivered to Telegram with deduplication, and block a conflicting new LONG/SHORT candidate as NO TRADE while the event remains active.
+- Position-level early reversal alerts now require explicit post-entry primary confirmation metadata and at least one opposing 5m/15m frame. A lone 1m move cannot trigger a position reversal alert.
+- Updated Markdown and TXT master specifications, compliance document, regression tests and CI workflow.
+
+### Evidence limitation
+The uploaded runtime snapshot `1 (2).txt` does not contain a matching `TP1_HIT`, `TP2_HIT`, `TP3_HIT` or `TP*_LEVEL_REACHED` event. It therefore cannot identify the exact ticker values that caused the user's reported false TP message. The source defects above are confirmed independently; the precise live incident still requires the Telegram event payload/runtime log containing position ID, entry, all TP levels, Last Price, Mark Price and event timestamp.
+
+### Verification status
+Regression tests and compilation have **not yet been executed on this branch** at the time of this update. The new CI workflow is configured to run the full offline unittest suite on pushes to this branch. No live-trading performance claim is made. Historical signal-quality/backtest review and 24/7 soak testing remain release gates.
+
+**Release status: NOT PRODUCTION-READY pending CI and live verification.**
