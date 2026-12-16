@@ -1,7 +1,7 @@
 # KRYPTOMAN source audit — 16 December 2026
 
 ## Scope
-Reviewed the live working source branch `fix/position-risk-reversal` in `LucketMan/KRYPTOMAN`. The audit covered actual-fill confirmation, TP target geometry and event generation, position-monitor persistence, post-entry technical assessment, reversal-state progression, Telegram system-event routing, the unified MTF decision gate, controlling specifications, regression tests and the CI workflow.
+Reviewed the GitHub source branch `fix/position-risk-reversal` in `LucketMan/KRYPTOMAN`; the active Codespace runtime was not directly accessible during this audit. The audit covered actual-fill confirmation, TP target geometry and event generation, position-monitor persistence, post-entry technical assessment, reversal-state progression, Telegram system-event routing, the unified MTF decision gate, controlling specifications, regression tests and the CI workflow.
 
 ## Confirmed defects and corrections
 
@@ -92,3 +92,8 @@ The 1m early-event detector previously required at least two aligned families pl
 - If the active, persisted 1m early-market warning points opposite the unified LONG/SHORT candidate, the report and financial scenario are marked REJECTED / NO TRADE before Telegram queue processing. The 1m event remains veto-only; it cannot create a trade direction.
 - Added deterministic regressions for an opposite LONG warning blocking a SHORT candidate and a same-direction warning not blocking the candidate.
 - This change is on `fix/strong-opposite-1m-gate`; CI and Codespaces synchronization are pending. It is not a claim of live predictive accuracy.
+### 16 December 2026 — pre-validation opposite-1m veto
+- Added a fail-closed gate after the unified MTF report is built and before final validation/Telegram eligibility is calculated.
+- If the active, persisted 1m early-market warning points opposite the unified LONG/SHORT candidate, the report and financial scenario are marked REJECTED / NO TRADE before Telegram queue processing. The 1m event remains veto-only; it cannot create a trade direction.
+- Added deterministic regressions for an opposite LONG warning blocking a SHORT candidate and a same-direction warning not blocking the candidate.
+- CI passed for this change in run `49779264825`. The branch is still isolated; Codespaces synchronization and live incident replay remain pending.
