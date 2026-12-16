@@ -117,8 +117,30 @@ jobs:
           else:
               print("LEGACY_FILE_o_ALREADY_ABSENT")
           PY
-          echo "BACKUP INVENTORY:"
+          python3 - <<'PY'
+          import shutil
+          from pathlib import Path
+          root = Path("/workspaces")
+          backups = [p for p in root.glob("KRYPTOMAN_BACKUP_*") if p.is_dir()]
+          backups.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+          keep = {
+              "KRYPTOMAN_BACKUP_before_sync_49811800768",
+              "KRYPTOMAN_BACKUP_before_fix_49800652795-1",
+          }
+          if backups:
+              keep.add(backups[0].name)  # newest pre-cleanup rollback point
+          removed = []
+          for p in backups:
+              if p.name not in keep:
+                  shutil.rmtree(p)
+                  removed.append(p.name)
+          print("PRESERVED_BACKUPS", sorted(keep))
+          print("REMOVED_REDUNDANT_BACKUPS", removed)
+          PY
+          echo "REMAINING BACKUP INVENTORY:"
           find /workspaces -maxdepth 1 -type d -name 'KRYPTOMAN_BACKUP_*' -print0 | while IFS= read -r -d '' p; do du -sh "$p"; done
+          echo "FINAL_GIT_STATUS:"
+          git -C /workspaces/KRYPTOMAN status --short --branch
 
       - name: Recompile and rerun offline regression suite after Git sync
         shell: bash
