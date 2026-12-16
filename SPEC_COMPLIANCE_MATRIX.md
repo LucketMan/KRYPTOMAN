@@ -132,24 +132,16 @@ Earlier run IDs and counts in this matrix are retained as historical records; th
 - Current Codespaces apply has not completed; run 49878650342 targets current main but remains queued. Live workspace verification remains **NOT VERIFIED**.
 
 
-## Latest live validation and deployment — 16 December 2026
+## Current authoritative verification — 16 December 2026
 
-- Offline regression: **PASS** — run 49878242427.
-- Hosted Bybit dry run: **NOT VERIFIED** — run 49878450737 received HTTP 403 on all three cycles before any symbol analysis; zero reports were produced. This is network access, not signal logic.
-- Earlier Codespaces three-cycle run 49874298976: 30 reports, no approved signals, no Telegram messages/orders; report validation failed on cross-cycle duplicate accounting. Corrective report logic and timeframe normalization are merged.
-- Codespaces apply run 49880504197 is queued. PR #34 adds automatic backup-first Git finalization and full live audit. Live workspace verification remains **NOT VERIFIED** until the chain completes.
+- Repository documentation/workflow baseline: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; runtime source in the latest live validation: `4696fde34947c1a0f5838ebfab0247840b4f55b4` (difference is documentation/workflow-only).
+- Offline regression: **PASS**, run `49878242427` — compile and undefined-name checks passed; 266 tests passed, 10 skipped.
+- Self-hosted fresh Bybit validation: **PASS for pipeline invariants**, run `49876774398` — 3 cycles × 10 symbols, 30 unified reports, 3 distinct closed 5m timestamps, 6 directional candidate observations, 2 final approvals (SOXLUSDT LONG and SOXSUSDT SHORT), 28 rejected/NO TRADE, zero violations. Telegram and orders disabled. This is not a profitability test.
+- Hosted dry run `49878450737`: **FAIL / external access** — public Bybit dynamic-universe request returned HTTP 403 before symbol analysis; zero reports. Fixed-symbol fallback remains prohibited.
+- Codespaces apply `49879202838` is queued for documentation baseline `9f6d10e`. Runtime source was synced to `4696fde` during validation run `49876774398`; latest docs/Git HEAD sync and full hash audit remain pending.
+- Snapshot `49876269607` copied 49 safe files but its manifest recorded older applied revision `080d5565e9435614287e40bcd62e868d9417025e`; the snapshot branch is stale and is not to be merged into main.
+- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Master MD/TXT numbered sections and required trading concepts have been aligned; the full Codespaces audit will enforce parity and exact source hashes.
+- Historical QQQUSDT: supplied log confirms a SHORT was approved/sent and later SL_HIT was logged; the opposing long/short-ratio warning was non-blocking. Full replay is incomplete, so no threshold change is justified from this single trade.
+- Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification withheld.
 
-
-## Authoritative audit and deployment status — 16 December 2026
-
-Repository baseline reviewed: `92de6e3e82405960f829fd25910740a9b2a19cb3`. This status block supersedes earlier dated sections labelled current/latest; those entries remain as historical audit records.
-
-- Main offline regression run `49878242427`: PASS — compilation and undefined-name checks passed; 266 tests passed, 10 skipped.
-- Active Codespaces three-cycle public-Bybit dry run `49876774398`: PASS for pipeline invariants on source revision `daca42f88514da8739438befd16dc626660d481d`. The workflow synchronized the active workspace to that exact revision before scanning. It produced 30 reports (10 instruments × 3 cycles), 6 directional candidates, 2 final-approved scenarios and 28 rejected/NO TRADE reports; there were 0 reported invariant violations. Distinct closed 5m candle timestamps were recorded for all three cycles. The dry-run explicitly disabled Telegram delivery, background workers, persistence and exchange order execution; no message or order was sent.
-- The two point-in-time approved dry-run examples were SOXLUSDT LONG (cycle 2; Entry 35.46, SL 35.32, TP1 35.62, TP2 35.87, TP3 36.02, Net R/R 1.564) and SOXSUSDT SHORT (cycle 3; Entry 44.73, SL 45.10, TP1 43.81, TP2 43.32, TP3 43.23, Net R/R 2.838). These are historical market observations, not current recommendations or evidence of predictive profitability.
-- Important deployment boundary: the successful live Codespaces market run tested revision `daca42f...`, not the current repository baseline. PR #34 added the apply → backup-first finalization → full workspace audit chain; PR #37 pinned the apply checkout to the exact triggering commit to prevent source/finalizer SHA races; PR #38 filtered preliminary-only warnings from both MTF evidence sources and added regression coverage. PR #37 (exact-SHA Codespaces apply pin) and PR #38 (filter preliminary-only warnings from approved unified signals) are merged; current main is `92de6e3...`.
-- Latest Codespaces apply run `49881681573` targets current main `92de6e3...` and is queued. Current-main regression run `49881682022` passed. A new live Codespaces market validation `49881683436` is queued; hosted validation `49881681617` is in progress. The finalization/audit chain has not yet completed for this exact revision. Therefore current live Codespaces synchronization, its final Git status, full file/hash comparison and post-sync tests remain NOT VERIFIED.
-- Hosted Bybit run `49878450737` failed before symbol analysis with HTTP 403. This is a hosted-network access failure; no fixed-symbol fallback was used.
-- Historical QQQUSDT wrong-signal replay, out-of-sample predictive performance, live Telegram delivery test and 24/7 soak remain NOT VERIFIED. Production certification is withheld.
-- Preserve user logs, 1.txt, databases, news archive, credentials, Runner internals, untracked user files and backups. Delete only generated caches or individually confirmed obsolete artifacts after identity checks and backup. Do not remove unknown files.
-
+Earlier status blocks are historical records; this is the current authoritative release state.
