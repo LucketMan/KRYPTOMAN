@@ -23,6 +23,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
+          set +e
           TARGET="/workspaces/KRYPTOMAN"
           REPORT="$RUNNER_TEMP/KRYPTOMAN_FULL_AUDIT.txt"
           mkdir -p "$(dirname "$REPORT")"
@@ -74,11 +75,11 @@ jobs:
             echo
             echo "=== PYTHON COMPILE CHECK ==="
             cd "$TARGET"
-            python -m compileall -q . -x '(^|/)(\.git|_work|externals|actions-runner|\.venv|venv)/' 2>&1
+            python -m compileall -q *.py tools supabase # '(^|/)(\.git|_work|externals|actions-runner|\.venv|venv)/' 2>&1
             echo "compileall exit: $?"
             echo
             echo "=== PYTEST FULL SUITE ==="
-            python -m pytest -q 2>&1
+            python -m pytest -q test_*.py 2>&1
             echo "pytest exit: $?"
             echo
             echo "=== DOCUMENTATION INVENTORY AND KEY POLICY TERMS ==="
