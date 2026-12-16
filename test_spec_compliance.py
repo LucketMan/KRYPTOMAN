@@ -1831,6 +1831,7 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
         self.assertFalse(result["telegram_suppressed"])
         self.assertEqual(len(queued), 1)
         self.assertEqual(queued[0][0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
+        self.assertEqual(queued[0][2]["direction"], "SHORT")
 
     def test_repeated_early_warning_candle_is_queued_only_once(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
