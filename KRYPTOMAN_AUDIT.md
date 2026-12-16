@@ -186,3 +186,14 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - 601 untracked/extra workspace files were identified. They are predominantly Runner binaries and diagnostics, local databases, logs, lock/runtime state, `один.txt` and generated manifests. They were preserved because the audit cannot safely classify them as disposable. Duplicate content mostly belongs to Runner support files, logs and lock files.
 - Added `_diag/` to `.gitignore` so Runner diagnostics are not accidentally committed. A follow-up apply is required after the README, ignore rule and apply-workflow trigger updates to make the repository and workspace content match again.
 - No live bot process was started or stopped; no database, user log, secret or Runner component was deleted.
+
+
+## 16 December 2026 — suppress premature open-position reversal alerts
+
+- Operator requirement: Telegram must not announce EARLY or DEVELOPING reversal stages, and must not suggest closing a position when the market is merely unclear or one timeframe/indicator turns against the trade.
+- Root cause found in the active code: `_filter_position_telegram_events()` allowed `REVERSAL_WARNING` at the DEVELOPING stage and passed `EXIT_WARNING` even when the market state was `MARKET_UNCLEAR`. The monitor also converted a thesis transition to MARKET_UNCLEAR into an EXIT_WARNING event.
+- Corrected MAIN: only the position reversal state machine's `CONFIRMED` transition can pass `REVERSAL_WARNING`; EARLY, DEVELOPING and CANCELLED are internal only. Removed the MARKET_UNCLEAR-to-exit-notification path.
+- Added a second fail-closed gate in `telegram.py`: EARLY_REVERSAL_WARNING and EXIT_WARNING are rejected; REVERSAL_WARNING requires `reversal_stage=CONFIRMED`, `technical_assessment.state=OPPOSITE_CONFIRMED`, and fresh post-entry 5m/15m confirmation.
+- Updated `test_signal_safety_regressions.py`, `test_telegram_event_regression.py`, the controlling MD/TXT specifications, compliance document and compliance matrix.
+- GitHub Actions run [49843567085](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49843567085): **PASS** — compilation and undefined-name checks passed; 251 tests passed, 10 optional tests skipped.
+- This verifies offline logic only. Historical signal replay, live Telegram delivery and active Codespace synchronization/restart remain unverified. No signal can be guaranteed to reach TP1; production readiness remains unverified.
