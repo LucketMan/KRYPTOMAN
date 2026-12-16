@@ -90,3 +90,12 @@ A passing offline suite does not prove live Telegram, Supabase, historical signa
 - Git finalization [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889): Codespaces `main` synchronized and tracked working tree clean after backup. Local logs, SQLite databases, runner diagnostics and `1.txt` were preserved.
 - Read-only Telegram identity and Supabase connection/schema/read-permission checks passed. No bot process was started and no exchange orders were placed.
 - Historical QQQUSDT replay, predictive performance, live incident replay and sustained 24/7 stability remain unverified. **Not production-certified.**
+
+
+## Latest source verification — 16 December 2026
+
+- PR #23 merged to `main` at `7ed7c533970ca01ef604dea450faa18407215570`.
+- Valid weak/non-directional participation is now explicitly NEUTRAL (no vote); missing/invalid participation data remains missing and fail-closed. NEUTRAL does not satisfy the mandatory 5m/15m participation confirmation.
+- GitHub Actions run [49876190354](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876190354) passed compilation, undefined-name checks and 263 tests (10 optional skipped).
+- Codespaces apply run [49876324319](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876324319) is pending. The workspace must not be described as synchronized until its manifest, backup, compile, tests and Git status are verified.
+- Historical QQQUSDT replay, measured predictive performance, live Telegram/Bybit event replay and sustained 24/7 stability remain unverified. **Not production-certified.**
