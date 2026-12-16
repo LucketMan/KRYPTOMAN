@@ -93,3 +93,11 @@ Confirmation-button startup recovery is diagnostic and fail-safe: already-sent c
 - Added a final approval consistency guard: `signal_approved`, `final_approved`, validation status and scenario approval must all agree before a report can remain approved. Any mismatch is rejected and cannot be queued as a trade signal.
 - The existing 4/5 family consensus, primary timeframe confirmations, two closed 5m observations, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No filter was loosened.
 - Added regression coverage for preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
+
+
+## Two-cycle live-market validation
+
+- Fresh-market validation performs two complete public-Bybit scans in the same process, preserving only the isolated temporary decision history between cycles.
+- Cycle two waits until a new 5m candle has closed. Per-cycle temporal status, observation count, closed-candle timestamp, 5m/15m family votes and participation diagnostics are recorded separately.
+- Telegram delivery, real project state, background workers and exchange order execution remain disabled. The report is uploaded before the isolated Codespace worktree is removed.
+- This test does not force LONG/SHORT signals and is not a profitability guarantee.
