@@ -6224,18 +6224,24 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
         missing_timestamp_rejected = True
     checks["scenario timestamp rejects missing value"] = missing_timestamp_rejected
     reversal_a, reversal_events_a = _advance_position_reversal_state({}, {
-        "candle_snapshot_key": "1:60|5:300|15:900", "early_reversal_warning": True,
-        "early_reversal_developing": False, "state": "THESIS_INTACT",
+        "candle_snapshot_key": "5:300|15:900", "post_entry_confirmation_ready": True,
+        "early_opposite_lower_timeframes": 1, "early_evidence_families": 1,
+        "early_reversal_warning": True, "early_reversal_developing": False,
+        "state": "THESIS_INTACT",
         "early_reversal_evidence": ["RSI/MACD против позиции"]})
     checks["first early reversal stage emits warning"] = reversal_a.get("stage") == "EARLY" and reversal_events_a == ["EARLY_REVERSAL_WARNING"]
     reversal_b, reversal_events_b = _advance_position_reversal_state(reversal_a, {
-        "candle_snapshot_key": "1:120|5:300|15:900", "early_reversal_warning": True,
-        "early_reversal_developing": True, "state": "MARKET_UNCLEAR",
+        "candle_snapshot_key": "5:600|15:900", "post_entry_confirmation_ready": True,
+        "early_opposite_lower_timeframes": 2, "early_evidence_families": 2,
+        "early_reversal_warning": True, "early_reversal_developing": True,
+        "state": "MARKET_UNCLEAR",
         "early_reversal_evidence": ["RSI/MACD против позиции", "Supertrend против позиции"]})
     checks["developing reversal stage emits a distinct escalation"] = reversal_b.get("stage") == "DEVELOPING" and reversal_events_b == ["REVERSAL_WARNING"]
     reversal_c, reversal_events_c = _advance_position_reversal_state(reversal_b, {
-        "candle_snapshot_key": "1:180|5:600|15:900", "early_reversal_warning": True,
-        "early_reversal_developing": True, "state": "OPPOSITE_CONFIRMED",
+        "candle_snapshot_key": "5:900|15:1800", "post_entry_confirmation_ready": True,
+        "early_opposite_lower_timeframes": 2, "early_evidence_families": 2,
+        "early_reversal_warning": True, "early_reversal_developing": True,
+        "state": "OPPOSITE_CONFIRMED",
         "early_reversal_evidence": ["opposite MTF confirmed"]})
     checks["confirmed reversal stage emits a further escalation"] = reversal_c.get("stage") == "CONFIRMED" and reversal_events_c == ["REVERSAL_WARNING"]
     k_early = _position_alert_dedupe_key("POS-test", "EARLY_REVERSAL_WARNING", {}, reversal_a, {}, {}, 0)
