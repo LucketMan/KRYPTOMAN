@@ -63,3 +63,10 @@ Current main is `4696fde34947c1a0f5838ebfab0247840b4f55b4`. PR #28 separates pre
 The latest main regression run 49878242427 passed and the fresh three-cycle Bybit validation run 49878450737 is in progress (hosted dry run). Earlier run 49874298976 failed report validation because the checker treated repeated symbols across separate cycles as duplicates and aggregate candidate counts did not reconcile. No signals were approved, no Telegram notifications were sent and no orders were placed.
 
 Codespaces apply run 49877895701 is queued for prior main 7da1d38; a new apply must target current main after this documentation PR is merged. Verify the backup, applied commit manifest, compile/tests, full MD/TXT inventory and final Git status before declaring synchronization complete.
+
+
+## Latest deployment and market-validation boundary — 16 December 2026
+
+PR #34 merged the automatic Codespaces apply → backup-first Git finalization → full live audit chain. Apply run 49880504197 is queued for source revision 098752ce353f423bb061f51a3555286db227fe34. The live workspace must not be declared synchronized until the manifest, Git HEAD/status, compile/tests, read-only preflights and full source inventory are inspected.
+
+Hosted Bybit run 49878450737 failed before analysis because Bybit returned HTTP 403 on all three cycles; no symbols were analyzed and no report was produced. This is a hosted-network access failure. Earlier Codespaces run 49874298976 captured 30 reports but failed report validation due cross-cycle duplicate counting and inconsistent aggregate totals; no signals were approved, no Telegram messages were sent and no orders were placed. A fresh scan from the active Codespaces network is still required.
