@@ -312,3 +312,15 @@ The signal-quality function could return a rejected candidate while leaving its 
 - No live trade, exchange order, Telegram test message or database write was performed by this regression run. Keep real-money use disabled until the remaining release gates pass.
 
 Earlier dated entries below are retained as historical audit records; their branch names, test counts and deployment states are not current status.
+
+
+## Latest repository and Codespaces audit status — 16 December 2026
+
+- Canonical `main` is at `cf5253a8160d206fbd8e3a2ce6024116af879e88` after PR #23 (logic) and PR #26 (documentation) were merged.
+- PR #23 regression: compilation and undefined-name checks passed; 263 tests passed, 10 optional blockchain tests skipped. PR #26 documentation-only regression also passed.
+- A subsequent source commit `daca42f88514da8739438befd16dc626660d481d` improved three-cycle live-validation reporting: neutral participation state, correct symbol/candidate counts, and verification of three distinct closed 5m candles without changing trading gates.
+- Codespaces apply run [49876962362](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876962362) is queued for the current main revision. A prior fresh Bybit validation run [49874298976](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49874298976) is still occupying the self-hosted runner; apply/snapshot runs have therefore not completed.
+- The repository contains 54 tracked files, including 9 Markdown documents, 1 master specification TXT, and requirements.txt. This is a repository inventory only; the live Codespace may contain additional runtime TXT/MD files.
+- No live Codespaces inventory, document comparison against the live workspace, final Git status, or apply manifest has yet been obtained in this audit cycle. Do not mark workspace sync or cleanup complete.
+- Preserve user data, logs, SQLite/Supabase state, credentials, Runner files and backups. Delete only files identified as generated caches or confirmed obsolete artifacts with exact evidence.
+- Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain unverified. Production certification remains withheld.
