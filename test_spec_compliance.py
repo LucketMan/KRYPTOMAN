@@ -107,7 +107,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_release_component_versions_are_matched(self):
         self.assertEqual(main.VERSION, "3.2.36")
         self.assertEqual(news.MODULE_VERSION, "4.1.3")
-        self.assertEqual(telegram.VERSION, "1.36.17")
+        self.assertEqual(telegram.VERSION, "1.36.18")
         self.assertEqual(orderbook.VERSION, "2.1.5")
         if blockchain is not None:
             self.assertEqual(blockchain.VERSION, "26.9")

@@ -1,4 +1,4 @@
-"""KRYPTOMAN AI Telegram v1.36.17.
+"""KRYPTOMAN AI Telegram v1.36.18.
 
 Python standard-library only. Sends explicitly approved MAIN alerts, persists
 per-part delivery state, serializes duplicate delivery claims, retries only
