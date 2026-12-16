@@ -132,6 +132,17 @@ jobs:
           print("No files were deleted; secrets, databases, logs and Runner internals were preserved.")
           PY
 
+      - name: Align the Codespaces Git checkout with verified main
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          git -C "$TARGET" fetch origin main
+          git -C "$TARGET" reset --hard origin/main
+          echo "CODESPACES_GIT_HEAD=$(git -C "$TARGET" rev-parse HEAD)"
+          echo "=== POST-SYNC GIT STATUS ==="
+          git -C "$TARGET" status --short --branch
+
       - name: Inspect existing KRYPTOMAN bot processes without stopping anything
         shell: bash
         run: |
