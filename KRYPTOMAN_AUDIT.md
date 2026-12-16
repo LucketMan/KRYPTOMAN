@@ -107,3 +107,26 @@ The 1m early-event detector previously required at least two aligned families pl
 ### Deployment boundary
 - The repository branch contains the fix. The user's live Codespace has not yet been confirmed synchronized, and its running process has not been restarted.
 - TP success still means the market's public LAST_PRICE reached/crossed the target after a fresh unhit-side observation; it does not prove the user's exchange order was filled or closed.
+
+
+## 16 December 2026 — fresh Codespaces snapshot review
+
+The uploaded snapshot was created at **2026-12-16 13:36:37 UTC**.
+
+### Workspace state
+- The Codespaces Git working tree is on branch `main`, HEAD `da0822b223923bec133e16d222ef6f9401e4fd84`.
+- The KRYPTOMAN source files are present in the workspace but appear as untracked files relative to that old bootstrap commit.
+- `CODESPACES_APPLIED_FIX_MANIFEST.txt` reports that 46 files were copied from `fix/position-risk-reversal` at commit `011f3a20`.
+- The latest verified post-entry TP correction is later: PR #8 merge `f3d0f31702746b62dc29cf138b2ce62fc2f30878`, CI run `49780330423` (247 tests passed, 10 optional blockchain tests skipped). Therefore the uploaded workspace manifest does not prove that the latest TP correction is present.
+
+### Existing apply workflow caution
+- The workspace contains an untracked `.github/workflows/apply-adaptation-to-codespaces.yml` targeting the older branch `kryptoman/adaptation`, not the current canonical `fix/position-risk-reversal`.
+- Its hard-coded cleanup list includes audit/snapshot files and old module names. Do not execute that workflow unchanged against the current workspace.
+- The snapshot also contains active Runner internals, `_work`, `externals`, `_diag` and runtime logs. These are not safe to delete while the self-hosted Runner may be using them.
+
+### Actions taken
+- Updated `README.md`, `SPEC_COMPLIANCE_MATRIX.md` and `TELEGRAM_SUPABASE_SETUP.md` to report the 247-test latest CI result and the older Codespaces snapshot revision.
+- Added a guarded Codespaces apply workflow on the canonical branch and a main-branch trigger. It backs up the workspace, copies tracked project files, preserves secrets/databases/Runner state, and does not delete files or start MAIN.
+- No workflow run for the new trigger is visible yet. Consequently, the live Codespaces workspace has **not** been confirmed synchronized. No cleanup or bot restart has been performed.
+
+**Current release gate:** synchronize the latest `fix/position-risk-reversal` source into `/workspaces/KRYPTOMAN`, verify the apply workflow and local compilation/tests, then perform controlled Telegram/Bybit checks. Do not start real-money trading based solely on repository CI.
