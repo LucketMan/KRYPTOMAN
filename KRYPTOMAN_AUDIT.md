@@ -22,7 +22,7 @@ Corrections:
 - Position reversal confirmation now requires 5m and 15m candles that began at or after the actual fill.
 - Position reversal stages advance only on a new 5m/15m snapshot, not on 1m-only updates.
 - A 1m-only observation cannot independently create or confirm a position reversal.
-- Qualified market-wide early observations are delivered to Telegram once per episode when multiple technical families align with a structural, participation, or volatility event. They are explicitly labelled as early market context, not as a confirmed position reversal or entry instruction.
+- Historical note: the earlier implementation delivered qualified 1m observations to Telegram. This behaviour was removed on 16 December 2026 after operator feedback; current policy is local audit logging only. The opposite-side 1m veto remains active internally.
 - A confirmed opposite thesis queues only one position-linked opposite-direction scan; it does not place or reverse an exchange order.
 
 ### 3. Position monitor could crash while waiting for fresh post-entry candles
