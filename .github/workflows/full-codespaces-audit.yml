@@ -36,14 +36,14 @@ jobs:
           echo
           git -C "$TARGET" rev-parse --show-toplevel
           echo "=== GIT STATUS ==="
-          git -C "$TARGET" status --short --branch
+          git -C "$TARGET" status --short --branch --untracked-files=no
           echo
           echo "=== PROJECT FILE INVENTORY (secrets and runner internals omitted) ==="
           python3 - "$TARGET" <<'PY'
           import hashlib,sys
           from pathlib import Path
           root=Path(sys.argv[1])
-          skip={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache"}
+          skip={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache","data","logs","backups","secrets","credentials","artifacts"}
           secret_words=("secret","credential","password","token","private","rsa")
           files=[]
           for p in root.rglob("*"):
@@ -59,6 +59,20 @@ jobs:
               except Exception as e: print("UNREADABLE",rel.as_posix(),type(e).__name__)
           for n,z,h in sorted(files): print(f"{n}\t{z} bytes\t{h[:16]}")
           print("TOTAL_SAFE_FILES",len(files))
+          # Protected runtime state is counted, never hashed, listed or modified.
+          for name in ("data","logs","backups","secrets","credentials","artifacts"):
+              folder=root/name
+              count=0
+              total_bytes=0
+              if folder.is_dir():
+                  for item in folder.rglob("*"):
+                      if item.is_file():
+                          try:
+                              count+=1
+                              total_bytes+=item.stat().st_size
+                          except OSError:
+                              pass
+              print("PRESERVED_RUNTIME_DIR",name,"exists",folder.is_dir(),"files",count,"bytes",total_bytes)
           counts={}
           for n,_,_ in files:
               x=Path(n).suffix.lower() or "[no extension]"
@@ -76,7 +90,7 @@ jobs:
           import hashlib,sys
           from pathlib import Path
           target,ref=map(Path,sys.argv[1:])
-          excluded={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache"}
+          excluded={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache","data","logs","backups","secrets","credentials","artifacts"}
           protected={".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh","run.sh","run-helper.sh","RUNNER_LOG.txt","CODESPACES_APPLIED_FIX_MANIFEST.txt","KRYPTOMAN_CODESPACE_VERIFICATION.txt"}
           def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
           expected={};missing=[];different=[];extra=[]
