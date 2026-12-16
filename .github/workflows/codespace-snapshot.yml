@@ -26,6 +26,15 @@ jobs:
 
           test -d "$SOURCE"
           test -f "$SOURCE/.git/HEAD"
+          git -C "$SOURCE" fetch --no-tags origin main
+          LOCAL_HEAD="$(git -C "$SOURCE" rev-parse HEAD)"
+          REMOTE_HEAD="$(git -C "$SOURCE" rev-parse refs/remotes/origin/main)"
+          if [ "$LOCAL_HEAD" != "$REMOTE_HEAD" ]; then
+            echo "REFUSING_STALE_CODESPACES_SNAPSHOT local=$LOCAL_HEAD main=$REMOTE_HEAD"
+            echo "Synchronize and verify Codespaces before taking a source snapshot."
+            exit 1
+          fi
+          echo "SNAPSHOT_SOURCE_HEAD=$LOCAL_HEAD"
 
           # The self-hosted runner's work directory is inside SOURCE.
           # Remove leftovers from previous recursive snapshots and never copy
