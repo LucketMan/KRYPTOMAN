@@ -64,6 +64,7 @@ class ConfirmedPositionReversalGatewayTests(unittest.TestCase):
             "reversal_stage": "CONFIRMED",
             "technical_assessment": {"state": "OPPOSITE_CONFIRMED",
                                      "post_entry_confirmation_ready": True},
+            "occurred_at": "2026-12-16T16:20:00+00:00",
         }
         with patch.object(telegram, "send_message_async") as send:
             result = telegram.send_position_event("REVERSAL_WARNING", base, asynchronous=True)
