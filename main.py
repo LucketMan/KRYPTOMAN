@@ -1066,7 +1066,10 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
         "trade_flow_delta_pct_5m": flow_delta,
         "opposite_flow_5m": flow_opposite,
         "opposite_choch_frames": opposite_choch_frames,
-        "profit_protection_threat": bool(early_warning or developing_warning),
+        "profit_protection_threat": bool(
+            post_entry_primary_ready
+            and (early_warning or developing_warning or structure_opposite or flow_opposite)
+        ),
         "required_coverage": sum(1 for tf in collected if tf in {"5", "15", "30"}),
         "expected_timeframes": len(_MTF_REQUIRED_TIMEFRAMES),
         "configured_timeframes": len(ANALYSIS_TIMEFRAMES),
