@@ -91,3 +91,14 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Post-sync compile and tests: **246 passed, 10 skipped, 14 subtests**. Main import: PASS.
 - Telegram live identity and Supabase connectivity/schema/read permissions: PASS (read-only; no DB writes).
 - Historical QQQUSDT replay, historical performance statistics and 24/7 soak remain NOT VERIFIED. Release remains NOT PRODUCTION-CERTIFIED.
+
+
+## Latest verification — 16 December 2026 (PR #23)
+
+- Neutral-vs-missing participation handling: **PASS in regression**. Valid weak/non-directional participation is explicitly NEUTRAL, adds no vote and cannot satisfy the 5m/15m same-side gate. Missing/invalid inputs remain absent and fail closed.
+- PR #23 is merged to main at `7ed7c533970ca01ef604dea450faa18407215570`.
+- GitHub Actions run [49876190354](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876190354): compile passed, undefined-name check passed, 263 tests passed, 10 optional tests skipped.
+- Codespaces apply run [49876324319](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876324319) is pending; deployment is not yet verified.
+- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification remains withheld.
+
+Earlier run IDs and counts in this matrix are retained as historical records; this block is the latest regression status.

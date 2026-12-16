@@ -31,3 +31,12 @@ Python-only deterministic runtime: public Bybit USDT linear perpetual market dat
 7. Historical/backtest signal-quality evaluation and 24/7 soak test.
 
 Updates merged to `main` trigger the guarded Codespaces apply workflow, which backs up the workspace and copies tracked project files into `/workspaces/KRYPTOMAN`; it preserves Runner credentials, local databases, ignored environment files and private user data, and does not start MAIN. Verify the apply run and its compile/test results. If the workflow fails or is not triggered, synchronize manually in Codespaces using Git only after preserving local Runner state and runtime data; never use a blind hard reset.
+
+
+## Latest source and deployment state — 16 December 2026
+
+PR #23 is merged into canonical `main` at `7ed7c533970ca01ef604dea450faa18407215570`. Its participation diagnostic correction records valid but non-directional volume/trade-flow evidence as NEUTRAL (no vote), while genuinely missing/invalid data remains absent and fail-closed. The mandatory 5m/15m same-side confirmation is unchanged.
+
+GitHub run 49876190354 passed compilation, undefined-name checks and 263 tests (10 optional skips). Codespaces apply run 49876324319 is pending; confirm the generated backup, applied-source manifest, compile/test results and Git status before considering the workspace synchronized. No bot process should be started as part of source synchronization.
+
+Historical signal replay, predictive performance, live Telegram/Bybit event replay and 24/7 soak remain unverified; do not mark the agent production-ready.

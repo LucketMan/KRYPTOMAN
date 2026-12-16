@@ -93,3 +93,13 @@ Confirmation-button startup recovery is diagnostic and fail-safe: already-sent c
 - Added a final approval consistency guard: `signal_approved`, `final_approved`, validation status and scenario approval must all agree before a report can remain approved. Any mismatch is rejected and cannot be queued as a trade signal.
 - The existing 4/5 family consensus, primary timeframe confirmations, two closed 5m observations, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No filter was loosened.
 - Added regression coverage for preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
+
+
+## Latest regression update — 16 December 2026
+
+- Valid weak/non-directional participation diagnostics are explicitly NEUTRAL, with no directional vote. Missing/invalid volume and trade-flow inputs remain missing and fail closed.
+- The mandatory 5m/15m Trend, Momentum and Participation same-side confirmation remains unchanged; NEUTRAL cannot satisfy it.
+- PR #23 merged into main at `7ed7c533970ca01ef604dea450faa18407215570`.
+- GitHub run [49876190354](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876190354): compilation and undefined-name checks passed; 263 tests passed, 10 optional tests skipped.
+- Codespaces synchronization of this merge is pending run [49876324319](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876324319); do not infer deployment from repository CI.
+- Historical signal replay, measured predictive performance, live Telegram/Bybit event replay and sustained 24/7 operation remain unverified. The system is not production-certified.
