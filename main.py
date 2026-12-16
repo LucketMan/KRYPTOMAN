@@ -5479,18 +5479,48 @@ def evaluate_signal_quality(report: dict) -> dict:
     # Missing or neutral evidence fails closed; weak counter-moves are not signals.
     alignment = report.get("multi_timeframe_alignment")
     alignment_frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
-    if final_side and not isinstance(alignment_frames, dict):
-        reasons.append("NO TRADE: required 5m/15m impulse diagnostics are missing.")
-    if final_side and isinstance(alignment_frames, dict):
+    # Primary impulse checks are final-entry gates and therefore run only after
+    # MAIN has assembled the unified symbol snapshot. Per-timeframe reports are
+    # preliminary diagnostics; their flat MTF summary is not the 5m/15m contract.
+    unified_final_scope = report.get("analysis_role") == "MAIN_AGGREGATED"
+    if final_side and unified_final_scope and not isinstance(alignment_frames, dict):
+        reasons.append("NO TRADE: unified 5m/15m impulse diagnostics are missing.")
+    if final_side and unified_final_scope and isinstance(alignment_frames, dict):
+        missing_primary_frames = [
+            primary_tf for primary_tf in ("5m", "15m")
+            if not isinstance(alignment_frames.get(primary_tf), dict)
+        ]
+        if missing_primary_frames:
+            reasons.append(
+                "NO TRADE: missing closed-frame diagnostics for "
+                + ", ".join(missing_primary_frames) + "."
+            )
         primary_participation = {}
+        invalid_family_contracts = []
         for primary_tf in ("5m", "15m"):
             frame = alignment_frames.get(primary_tf)
             family_map = frame.get("family_directions") if isinstance(frame, dict) else None
-            if isinstance(family_map, dict):
-                value = family_map.get("participation")
-                primary_participation[primary_tf] = value if value in ("LONG", "SHORT") else "NEUTRAL"
-            else:
+            required_families = ("trend", "momentum", "participation")
+            if not isinstance(family_map, dict):
+                invalid_family_contracts.append(f"{primary_tf}:family_directions")
                 primary_participation[primary_tf] = "NEUTRAL"
+                continue
+            for family in required_families:
+                value = family_map.get(family)
+                if not isinstance(value, str) or value.upper() not in ("LONG", "SHORT", "NEUTRAL"):
+                    invalid_family_contracts.append(f"{primary_tf}:{family}")
+            participation_value = family_map.get("participation")
+            primary_participation[primary_tf] = (
+                participation_value.upper()
+                if isinstance(participation_value, str)
+                and participation_value.upper() in ("LONG", "SHORT", "NEUTRAL")
+                else "NEUTRAL"
+            )
+        if invalid_family_contracts:
+            reasons.append(
+                "NO TRADE: invalid or missing 5m/15m impulse fields: "
+                + ", ".join(sorted(set(invalid_family_contracts))) + "."
+            )
         supporting_frames = [tf for tf, value in primary_participation.items() if value == final_side]
         opposing_frames = [tf for tf, value in primary_participation.items()
                            if value == ("SHORT" if final_side == "LONG" else "LONG")]
@@ -5510,11 +5540,14 @@ def evaluate_signal_quality(report: dict) -> dict:
             frame = alignment_frames.get(primary_tf) if isinstance(alignment_frames, dict) else None
             family_map = frame.get("family_directions") if isinstance(frame, dict) else {}
             family_map = family_map if isinstance(family_map, dict) else {}
-            missing_families = [family for family in ("trend", "momentum")
-                                if str(family_map.get(family, "NEUTRAL")).upper() != final_side]
+            missing_families = [
+                family for family in ("trend", "momentum")
+                if isinstance(family_map.get(family), str)
+                and family_map.get(family).upper() != final_side
+            ]
             if missing_families:
                 reasons.append(
-                    f"NO TRADE: {primary_tf} trend/momentum confirmation is incomplete for {final_side} "
+                    f"NO TRADE: {primary_tf} trend/momentum does not confirm {final_side} "
                     f"({', '.join(missing_families)})."
                 )
         # Countertrend reversal veto: do not let a lagging bearish/bullish
@@ -6939,6 +6972,70 @@ def validate_python_analysis(report: dict) -> dict:
     return {"critic_available": True, "critic_verdict": status, "critic_warnings": warnings, "critic_errors": errors,
             "financial_scenario_valid": financial_valid, "final_status": status, "final_approved": approved}
 
+def _enforce_final_decision_consistency(report: dict) -> bool:
+    """Make every downstream approval flag agree with the authoritative final gate.
+
+    This is a fail-closed consistency check, not an additional market filter:
+    it cannot approve a candidate and never changes the required signal criteria.
+    """
+    if not isinstance(report, dict):
+        return False
+    scenario = report.get("profitability_scenario")
+    scenario = scenario if isinstance(scenario, dict) else None
+    approved_statuses = {"APPROVED", "APPROVED_WITH_WARNINGS"}
+    consistent = (
+        report.get("signal_approved") is True
+        and report.get("signal_status") == "CANDIDATE"
+        and report.get("final_approved") is True
+        and report.get("critic_available") is True
+        and report.get("financial_scenario_valid") is True
+        and report.get("final_status") in approved_statuses
+        and scenario is not None
+        and scenario.get("scenario_created") is True
+        and scenario.get("approved") is True
+        and scenario.get("signal_approved") is True
+        and scenario.get("scenario_status") == "APPROVED"
+    )
+    if consistent:
+        return True
+
+    reasons = []
+    if report.get("signal_approved") is not True:
+        reasons.append("signal_approved is not true")
+    if report.get("final_approved") is not True:
+        reasons.append(f"final gate status={report.get('final_status', 'UNKNOWN')}")
+    if report.get("critic_available") is not True:
+        reasons.append("final validation is unavailable")
+    if report.get("financial_scenario_valid") is not True:
+        reasons.append("financial scenario validation did not pass")
+    if scenario is None or scenario.get("scenario_created") is not True:
+        reasons.append("financial scenario was not created")
+    elif not (
+        scenario.get("approved") is True
+        and scenario.get("signal_approved") is True
+        and scenario.get("scenario_status") == "APPROVED"
+    ):
+        reasons.append("scenario approval flags are inconsistent")
+
+    reason = "FINAL_APPROVAL_CONTRACT_REJECTED: " + "; ".join(unique_messages(reasons))
+    report["signal_approved"] = False
+    report["signal_status"] = "REJECTED"
+    report["final_approved"] = False
+    report["signal_reasons"] = unique_messages(
+        (report.get("signal_reasons") if isinstance(report.get("signal_reasons"), list) else []) + [reason]
+    )
+    if scenario is not None:
+        scenario["approved"] = False
+        scenario["signal_approved"] = False
+        scenario["scenario_status"] = "REJECTED"
+        scenario["reasons"] = unique_messages(
+            (scenario.get("reasons") if isinstance(scenario.get("reasons"), list) else []) + [reason]
+        )
+    if report.get("final_status") in approved_statuses:
+        report["final_status"] = "FINAL_APPROVAL_CONTRACT_REJECTED"
+    return False
+
+
 # ------------------------------ REPORTS ------------------------------
 def print_report(report: dict) -> None:
     def fmt(value: Any, decimals: int = 5) -> str:
@@ -7398,6 +7495,7 @@ def _run_market_scan_impl() -> None:
                 report["final_approved"] = False
                 report["final_status"] = "RISK_MARKET_ASSESSMENT_REQUIRED" if isinstance(risk_gate, dict) and risk_gate.get("status") == "INSUFFICIENT_MARKET_DATA" else "RISK_MARKET_ASSESSMENT_REJECTED"
                 report.setdefault("critic_warnings", []).append("RISK market assessment did not pass; refresh market data and review the risk factors.")
+            _enforce_final_decision_consistency(report)
             print(f"Validation: {report['final_status']} | Final approval: {report['final_approved']}")
             for error in report.get("critic_errors", []): print(f"CRITICAL: {error}")
             for warning in report.get("critic_warnings", []): print(f"WARNING: {warning}")

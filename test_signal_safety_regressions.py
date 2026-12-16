@@ -56,6 +56,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         return {
             "core_technical_contract_passed": True,
             "core_validation_passed": True,
+            "analysis_role": "MAIN_AGGREGATED",
             "direction": "LONG BIAS",
             "score_difference": 1.5,
             "volume_ratio": 1.3,
@@ -559,3 +560,76 @@ class TakeProfitPostEntryRegressionTests(unittest.TestCase):
         self.assertEqual(main._position_target_level_events("LONG", 109.0, targets), [])
         self.assertEqual(main._position_target_level_events("LONG", 111.0, targets),
                          ["TP1_LEVEL_REACHED"])
+
+
+class FinalDecisionConsistencyRegressionTests(unittest.TestCase):
+    def _approved_report(self):
+        return {
+            "signal_approved": True,
+            "signal_status": "CANDIDATE",
+            "final_approved": True,
+            "critic_available": True,
+            "financial_scenario_valid": True,
+            "final_status": "APPROVED",
+            "profitability_scenario": {
+                "scenario_created": True,
+                "approved": True,
+                "signal_approved": True,
+                "scenario_status": "APPROVED",
+                "reasons": [],
+            },
+        }
+
+    def test_finally_approved_report_remains_approved(self):
+        report = self._approved_report()
+        self.assertTrue(main._enforce_final_decision_consistency(report))
+        self.assertTrue(report["final_approved"])
+
+    def test_final_rejection_cannot_leave_approved_scenario(self):
+        report = self._approved_report()
+        report["final_approved"] = False
+        report["final_status"] = "CRITICAL_ERRORS"
+        self.assertFalse(main._enforce_final_decision_consistency(report))
+        self.assertFalse(report["signal_approved"])
+        self.assertEqual(report["signal_status"], "REJECTED")
+        self.assertFalse(report["final_approved"])
+        self.assertFalse(report["profitability_scenario"]["approved"])
+        self.assertFalse(report["profitability_scenario"]["signal_approved"])
+        self.assertEqual(report["profitability_scenario"]["scenario_status"], "REJECTED")
+
+    def test_approved_final_flags_without_approved_scenario_fail_closed(self):
+        report = self._approved_report()
+        report["profitability_scenario"]["approved"] = False
+        report["profitability_scenario"]["scenario_status"] = "REJECTED"
+        self.assertFalse(main._enforce_final_decision_consistency(report))
+        self.assertFalse(report["final_approved"])
+        self.assertFalse(report["signal_approved"])
+        self.assertEqual(report["signal_status"], "REJECTED")
+
+
+class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
+    def test_per_timeframe_preliminary_report_does_not_claim_unified_impulse_data_is_missing(self):
+        report = SignalSafetyRegressionTests()._quality_report_with_primary_participation("LONG", "LONG")
+        report.pop("analysis_role", None)
+        report.pop("multi_timeframe_alignment", None)
+        approved_scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "reasons": [], "warnings": [],
+        }
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
+        self.assertFalse(any("unified 5m/15m impulse diagnostics are missing" in reason
+                             for reason in result["signal_reasons"]))
+
+    def test_unified_report_distinguishes_missing_frame_from_neutral_confirmation(self):
+        report = SignalSafetyRegressionTests()._quality_report_with_primary_participation("LONG", "LONG")
+        report["multi_timeframe_alignment"]["timeframes"].pop("15m")
+        approved_scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "reasons": [], "warnings": [],
+        }
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("missing closed-frame diagnostics for 15m" in reason
+                            for reason in result["signal_reasons"]))
