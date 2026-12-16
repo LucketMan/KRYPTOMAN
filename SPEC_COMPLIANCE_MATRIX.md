@@ -1,4 +1,4 @@
-# KRYPTOMAN — 14 December 2026 master-spec compliance matrix
+# KRYPTOMAN — 16 December 2026 master-spec compliance matrix
 
 Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-text equivalent is [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt).
 
@@ -59,3 +59,13 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Codespaces apply: run `49844252551`, 52 files copied, compile passed, 241 passed / 10 skipped / 14 subtests.
 - Confirmed-only position reversal alerts are enforced in both MAIN and Telegram gateway.
 - Historical signal quality, live Telegram/Bybit replay, current Supabase connection and 24/7 soak remain unverified. KRYPTOMAN is not production-certified.
+
+
+## Current release verification — 16 December 2026
+
+- Telegram trade cards: qualified LONG/SHORT only; NO TRADE is internal.
+- Position reversal Telegram warning: CONFIRMED + OPPOSITE_CONFIRMED only, with new post-entry 5m/15m confirmation; early/developing/unclear/cancelled states are suppressed in MAIN and the Telegram gateway.
+- Telegram low-priced contract prices: up to 10 decimal places; regression covers 1000PEPEUSDT Entry Zone and SL/TP formatting.
+- Latest GitHub Actions: 252 passed, 10 optional skipped.
+- Latest Codespaces apply: 52 files copied, compilation passed, 242 passed, 10 skipped, 14 subtests.
+- Still unverified: historical/backtest signal quality, live Telegram delivery and sustained 24/7 operation. The agent is not production-certified.
