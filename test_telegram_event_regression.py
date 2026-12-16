@@ -82,3 +82,14 @@ class EntryQualityWarningGatewayTests(unittest.TestCase):
         with patch.object(telegram, "send_message_async") as send:
             result = telegram.send_position_event("ENTRY_QUALITY_WARNING", payload, asynchronous=True)
         send.assert_called_once()
+
+    def test_early_manual_entry_warning_has_explicit_telegram_title(self):
+        payload = {
+            "position_id": "POS-early-entry-test", "symbol": "QQQUSDT",
+            "direction": "SHORT", "user_confirmed_open": True,
+            "status": "ENTRY_BEFORE_CONFIRMATION",
+            "occurred_at": "2026-12-16T16:30:00+00:00",
+            "details": "Entry retest and volume-confirmed 5m close were not observed.",
+        }
+        message = telegram._format_operational_event("POSITION", "ENTRY_QUALITY_WARNING", payload)
+        self.assertIn("ВХОД ВЫПОЛНЕН ДО ПОДТВЕРЖДЕНИЯ", message)
