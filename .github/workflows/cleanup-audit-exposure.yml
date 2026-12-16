@@ -1,0 +1,31 @@
+name: Remove exposed audit artifacts and logs
+
+on:
+  push:
+    branches: ["fix/position-risk-reversal"]
+    paths:
+      - ".github/workflows/cleanup-audit-exposure.yml"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  remove-audit-runs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete audit runs that may contain sensitive filenames
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run_id in 49801129383 49801251422 49801321048 49801604621; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" \
+              -X DELETE \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/LucketMan/KRYPTOMAN/actions/runs/$run_id")
+            echo "Deleted audit run $run_id: HTTP $code"
+            case "$code" in 204|404) ;; *) exit 1 ;; esac
+          done
