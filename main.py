@@ -1110,7 +1110,18 @@ def _advance_position_reversal_state(previous: dict, assessment: dict) -> tuple[
     reversal = dict(previous) if isinstance(previous, dict) else {}
     snapshot_key = str(assessment.get("candle_snapshot_key") or "")
     previous_snapshot = str(reversal.get("last_snapshot_key") or "")
-    new_snapshot = bool(snapshot_key and snapshot_key != previous_snapshot)
+    primary_parts = [part for part in snapshot_key.split("|")
+                     if part.startswith("5:") or part.startswith("15:")]
+    primary_snapshot_key = "|".join(primary_parts)
+    previous_primary_snapshot = str(reversal.get("last_primary_snapshot_key") or "")
+    if not previous_primary_snapshot and previous_snapshot:
+        previous_primary_snapshot = "|".join(
+            part for part in previous_snapshot.split("|")
+            if part.startswith("5:") or part.startswith("15:")
+        )
+    # A new state transition requires a new 5m or 15m candle snapshot.
+    # A changing 1m candle alone cannot advance, clear, or confirm reversal.
+    new_snapshot = bool(primary_snapshot_key and primary_snapshot_key != previous_primary_snapshot)
     # A position-level warning requires fresh post-entry primary 5m/15m
     # evidence. A lone 1m timing signal is context only and cannot trigger it.
     warning_now = (
@@ -1137,8 +1148,10 @@ def _advance_position_reversal_state(previous: dict, assessment: dict) -> tuple[
         next_stage = "CANCELLED" if clears >= 2 else prior_stage
     if warning_now or confirmed_now:
         reversal["clear_count"] = 0
-    if new_snapshot:
+    if snapshot_key:
         reversal["last_snapshot_key"] = snapshot_key
+    if new_snapshot:
+        reversal["last_primary_snapshot_key"] = primary_snapshot_key
     events = []
     if next_stage != prior_stage:
         reversal["stage"] = next_stage
@@ -6237,13 +6250,13 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
         "early_reversal_evidence": ["RSI/MACD против позиции"]})
     checks["first early reversal stage emits warning"] = reversal_a.get("stage") == "EARLY" and reversal_events_a == ["EARLY_REVERSAL_WARNING"]
     reversal_b, reversal_events_b = _advance_position_reversal_state(reversal_a, {
-        "candle_snapshot_key": "1:120|5:300|15:900", "early_reversal_warning": True,
+        "candle_snapshot_key": "1:120|5:600|15:1200", "early_reversal_warning": True,
         "early_reversal_developing": True, "post_entry_confirmation_ready": True,
         "early_opposite_lower_timeframes": 1, "early_evidence_families": 2, "state": "MARKET_UNCLEAR",
         "early_reversal_evidence": ["RSI/MACD против позиции", "Supertrend против позиции"]})
     checks["developing reversal stage emits a distinct escalation"] = reversal_b.get("stage") == "DEVELOPING" and reversal_events_b == ["REVERSAL_WARNING"]
     reversal_c, reversal_events_c = _advance_position_reversal_state(reversal_b, {
-        "candle_snapshot_key": "1:180|5:600|15:900", "early_reversal_warning": True,
+        "candle_snapshot_key": "1:180|5:900|15:1500", "early_reversal_warning": True,
         "early_reversal_developing": True, "post_entry_confirmation_ready": True,
         "early_opposite_lower_timeframes": 1, "early_evidence_families": 2, "state": "OPPOSITE_CONFIRMED",
         "early_reversal_evidence": ["opposite MTF confirmed"]})
