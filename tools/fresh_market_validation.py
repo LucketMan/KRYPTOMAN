@@ -115,9 +115,15 @@ def main() -> int:
         cycle_counts.append({
             "cycle": cycle,
             "reports": len(cycle_rows),
+            "symbols": sorted({str(r.get("symbol")) for r in cycle_rows if r.get("symbol")}),
             "candidate_directions": sum(r.get("direction") in ("LONG BIAS", "SHORT BIAS") for r in cycle_rows),
             "signal_approved": sum(r.get("signal_approved") is True for r in cycle_rows),
             "final_approved": sum(r.get("final_approved") is True for r in cycle_rows),
+            "closed_5m_timestamps": sorted({
+                str(((r.get("multi_timeframe_alignment") or {}).get("timeframes") or {}).get("5m", {}).get("last_closed_candle_timestamp"))
+                for r in cycle_rows
+                if isinstance(((r.get("multi_timeframe_alignment") or {}).get("timeframes") or {}).get("5m"), dict)
+            }),
             "temporal_states": {
                 str(r.get("symbol")): {
                     "status": (r.get("multi_timeframe_alignment") or {}).get("temporal_confirmation"),
@@ -179,6 +185,15 @@ def main() -> int:
                      if isinstance(alignment_frames.get(tf), dict) else None)
                 for tf in ("5m", "15m")
             },
+            "primary_participation_diagnostics": {
+                tf: (alignment_frames.get(tf, {}).get("participation_diagnostics")
+                     if isinstance(alignment_frames.get(tf), dict) else None)
+                for tf in ("5m", "15m")
+            },
+            "closed_5m_timestamp": (
+                alignment_frames.get("5m", {}).get("last_closed_candle_timestamp")
+                if isinstance(alignment_frames.get("5m"), dict) else None
+            ),
             "signal_reasons": report.get("signal_reasons", []),
             "critic_errors": report.get("critic_errors", []),
         }
@@ -211,20 +226,32 @@ def main() -> int:
             else:
                 violations.append(f"{row['symbol']}: approved scenario has no LONG/SHORT direction")
 
-    symbols = [r["symbol"] for r in rows if r.get("symbol")]
-    if len(symbols) != len(set(symbols)):
-        violations.append("Duplicate unified symbol reports were produced")
+    symbols = sorted({r["symbol"] for r in rows if r.get("symbol")})
+    if len(cycle_counts) != 3:
+        violations.append(f"Expected 3 consecutive scans, got {len(cycle_counts)}")
+    for cycle in cycle_counts:
+        cycle_symbols = [r.get("symbol") for r in rows if r.get("cycle") == cycle["cycle"] and r.get("symbol")]
+        if len(cycle_symbols) != len(set(cycle_symbols)):
+            violations.append(f"Duplicate unified symbol reports in cycle {cycle['cycle']}")
+        if len(cycle.get("closed_5m_timestamps", [])) != 1:
+            violations.append(f"Cycle {cycle['cycle']} did not expose one consistent closed 5m candle timestamp")
+    all_closed_5m = sorted({str(r.get("closed_5m_timestamp")) for r in rows if r.get("closed_5m_timestamp") is not None})
+    if len(all_closed_5m) < 3:
+        violations.append("Repeated scans did not prove three distinct closed 5m candle timestamps")
 
     summary = {
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "scan_cycles": cycle_counts,
         "cycle_count": len(cycle_counts),
+        "distinct_closed_5m_timestamps": all_closed_5m,
         "mode": "PUBLIC_BYBIT_DATA_DRY_RUN",
-        "symbols_analyzed": len(rows),
+        "symbols_analyzed": len(symbols),
+        "reports_total": len(rows),
         "symbols": symbols,
+        "directional_candidates": sum(r["direction"] in ("LONG BIAS", "SHORT BIAS") for r in rows),
         "signal_candidates": sum(r["signal_approved"] for r in rows),
         "final_approved": sum(r["final_approved"] for r in rows),
-        "no_trade_or_rejected": sum(not r["signal_approved"] for r in rows),
+        "no_trade_or_rejected": sum(not r["final_approved"] for r in rows),
         "scenario_approved": sum(r["scenario_approved"] for r in rows),
         "violations": violations,
         "telegram_notifications_suppressed": len(suppressed_notifications),
