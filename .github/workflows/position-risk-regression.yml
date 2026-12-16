@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/position-risk-reversal
+      - fix/tp-fill-reversal-alerts
     paths:
       - "main.py"
       - "emergency_risk.py"
@@ -30,4 +31,8 @@ jobs:
           python -m py_compile main.py emergency_risk.py telegram.py
       - name: Run position risk regression tests
         run: |
-          python -m unittest -v test_emergency_risk.py
+          python -m unittest -v \
+            test_emergency_risk.py \
+            test_spec_compliance.py \
+            test_signal_safety_regressions.py \
+            test_telegram_event_regression.py
