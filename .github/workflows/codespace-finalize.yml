@@ -1,0 +1,57 @@
+name: Finalize KRYPTOMAN Codespaces Git sync
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/codespace-finalize.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  finalize:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Back up and fast-forward the live Codespaces repository to merged main
+        shell: bash
+        env:
+          EXPECTED_MAIN: 58c4c46ac12d93ff25f080fb2f33e8685b6ca8ed
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          BACKUP="/workspaces/KRYPTOMAN_BACKUP_before_git_finalize_${RUN_ID}"
+          test -d "$TARGET/.git"
+          python3 - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          target = Path("/workspaces/KRYPTOMAN")
+          backup = Path("/workspaces") / f"KRYPTOMAN_BACKUP_before_git_finalize_{os.environ['RUN_ID']}"
+          protected = {".git", "_work", "externals", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "data", "logs", "secrets", "credentials"}
+          names = {".env", ".credentials", ".credentials_rsaparams", ".runner", ".runner_migrated", ".path", "config.sh", "env.sh", "run.sh", "run-helper.sh", "safe_sleep.sh", "svc.sh", "RUNNER_LOG.txt"}
+          def ignore(_root, entries):
+              return {n for n in entries if n in protected or n in names or n.startswith("actions-runner")}
+          if backup.exists():
+              raise SystemExit(f"Backup already exists: {backup}")
+          shutil.copytree(target, backup, ignore=ignore, symlinks=True)
+          print(f"BACKUP_CREATED={backup}")
+          PY
+          git -C "$TARGET" fetch --no-tags https://github.com/LucketMan/KRYPTOMAN.git main:refs/remotes/origin/main
+          ACTUAL="$(git -C "$TARGET" rev-parse refs/remotes/origin/main)"
+          test "$ACTUAL" = "$EXPECTED_MAIN"
+          git -C "$TARGET" reset --hard "$ACTUAL"
+          git -C "$TARGET" branch --set-upstream-to=origin/main main
+          echo "SYNCED_BRANCH=$(git -C "$TARGET" branch --show-current)"
+          echo "SYNCED_HEAD=$(git -C "$TARGET" rev-parse HEAD)"
+          echo "GIT_STATUS:"
+          git -C "$TARGET" status --short --branch
+
+      - name: Recompile and rerun offline regression suite after Git sync
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py supabase_connection.py tools
+          python3 -m pytest -q test_*.py
