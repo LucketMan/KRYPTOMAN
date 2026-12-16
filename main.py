@@ -5390,6 +5390,12 @@ def evaluate_signal_quality(report: dict) -> dict:
     mtf_indicator_context = report.get("indicator_context_mtf") if isinstance(report.get("indicator_context_mtf"), dict) else {}
     structure_events = mtf_indicator_context.get("structure_events") if isinstance(mtf_indicator_context.get("structure_events"), list) else []
     final_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
+    early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+    if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
+        reasons.append(
+            f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
+            "новый сценарий блокируется до исчезновения противоположного импульса. NO TRADE."
+        )
     # Scalp quality gate: at least one primary frame (5m/15m) must have
     # directional participation evidence (confirmed candle volume or trade-flow),
     # and neither primary frame may show participation against the candidate.
@@ -6063,6 +6069,9 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
     warnings_queued = 0
     for symbol, report in one_minute_by_symbol.items():
         event = _build_early_market_warning(report)
+        # Carry this 1m observation into the unified candidate so an opposite
+        # early impulse can veto a conflicting LONG/SHORT before the user opens.
+        report["early_market_warning"] = copy.deepcopy(event) if isinstance(event, dict) else None
         state = _load_runtime_state()
         notify = None
         with RUNTIME_STATE_LOCK:
@@ -6323,6 +6332,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # The mandatory 4/5 threshold is applied once to the unified five-family
         # consensus below; a strong opposing 5m direction still triggers veto.
         base = copy.deepcopy(base_source)
+        one_minute_source = frames.get(1)
+        if isinstance(one_minute_source, dict) and isinstance(one_minute_source.get("early_market_warning"), dict):
+            base["early_market_warning"] = copy.deepcopy(one_minute_source["early_market_warning"])
         usable: list[tuple[int, dict, float, float, float]] = []
         for tf, item in sorted(frames.items()):
             decision = item.get("decisions_report") if isinstance(item.get("decisions_report"), dict) else {}
