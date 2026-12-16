@@ -63,3 +63,12 @@ Current main is `4696fde34947c1a0f5838ebfab0247840b4f55b4`. PR #28 separates pre
 The latest main regression run 49878242427 passed and the fresh three-cycle Bybit validation run 49878450737 is in progress (hosted dry run). Earlier run 49874298976 failed report validation because the checker treated repeated symbols across separate cycles as duplicates and aggregate candidate counts did not reconcile. No signals were approved, no Telegram notifications were sent and no orders were placed.
 
 Codespaces apply run 49877895701 is queued for prior main 7da1d38; a new apply must target current main after this documentation PR is merged. Verify the backup, applied commit manifest, compile/tests, full MD/TXT inventory and final Git status before declaring synchronization complete.
+
+
+## Authoritative repository and live Codespaces status — 16 December 2026
+
+Source baseline reviewed: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`. Main regression run `49878242427` passed compilation, undefined-name checks and 266 tests (10 skipped). Self-hosted three-cycle Bybit validation `49876774398` remains in progress. Hosted validation `49878450737` failed before symbol analysis because the public Bybit dynamic-universe endpoint returned HTTP 403; zero reports were produced, and no fixed-list fallback may be added.
+
+Codespaces apply run `49879202838` is queued. The latest source snapshot run `49876269607` copied 49 safe files but recorded the older applied revision `080d5565e9435614287e40bcd62e868d9417025e`; that snapshot branch is not authoritative and must not be merged. The live Codespaces inventory, source hashes, MD/TXT parity, backup/manifest, compile/tests and final Git status remain pending. Preserve databases, logs, credentials, Runner internals, untracked user files and backups. Delete only confirmed generated caches or individually verified obsolete artifacts.
+
+Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain unverified. Do not start MAIN or claim production readiness before the remaining release gates pass.
