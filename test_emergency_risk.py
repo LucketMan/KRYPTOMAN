@@ -130,6 +130,53 @@ class EmergencyRiskTests(unittest.TestCase):
         self.assertIn("закрыть текущую позицию вручную", message)
         self.assertIn("не закрывает", message)
 
+    def test_post_entry_confirmation_requires_fresh_5m_and_15m_closes(self):
+        opened_at = 1_700_000_100
+        collected = {
+            "1": {"last_closed_candle_timestamp": 1_700_000_080},
+            "5": {"last_closed_candle_timestamp": 1_700_000_000},
+            "15": {"last_closed_candle_timestamp": 1_699_999_800},
+        }
+        self.assertEqual(
+            main._post_entry_primary_confirmation_frames(collected, opened_at),
+            ["5", "15"],
+        )
+
+    def test_old_15m_candle_and_opposite_1m_cannot_confirm_post_entry_reversal(self):
+        opened_at = 1_700_000_100
+        collected = {
+            "1": {"last_closed_candle_timestamp": 1_700_000_080},
+            "5": {"last_closed_candle_timestamp": 1_700_000_000},
+            "15": {"last_closed_candle_timestamp": 1_699_999_000},
+        }
+        self.assertEqual(
+            main._post_entry_primary_confirmation_frames(collected, opened_at),
+            ["5"],
+        )
+
+    def test_reversal_scan_is_queued_only_for_confirmed_open_position(self):
+        state = {
+            "positions": {"POS-TEST-1": dict(self.position)},
+            "pending_reversal_scans": {},
+        }
+        with patch.object(main, "_load_runtime_state", return_value=state), \
+             patch.object(main, "_save_runtime_state") as save:
+            result = main._queue_reversal_scan_for_position(self.position)
+        self.assertTrue(result["queued"])
+        self.assertEqual(result["expected_direction"], "SHORT")
+        self.assertEqual(state["pending_reversal_scans"]["POS-TEST-1"]["expected_direction"], "SHORT")
+        save.assert_called_once()
+
+    def test_pending_post_entry_state_does_not_emit_reversal_warning(self):
+        _, events = main._advance_position_reversal_state({}, {
+            "candle_snapshot_key": "1:1700000080|5:1700000000|15:1699999000",
+            "early_reversal_warning": False,
+            "early_reversal_developing": False,
+            "state": "POST_ENTRY_CONFIRMATION_PENDING",
+            "early_reversal_evidence": ["waiting for post-entry candles"],
+        })
+        self.assertEqual(events, [])
+
     def test_emergency_monitor_does_not_send_for_unconfirmed_position(self):
         position = {**self.position, "confirmed_by_user": False}
         with patch.object(main, "get_confirmed_positions", return_value=[position]), \
