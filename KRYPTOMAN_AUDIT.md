@@ -47,3 +47,17 @@ The unified scanner continues to require the configured 4-of-5 technical-family 
 - Historical/backtest signal-quality evaluation and sustained 24/7 stability remain release gates.
 
 **Release status: NOT PRODUCTION-READY. Do not use the runtime for real-money decisions until the Codespaces files are synchronized, the process is restarted, and the TP/reversal behavior is manually verified.**
+
+
+## 16 December 2026 — post-entry candle and TP false-alert hardening
+
+The active branch `fix/position-risk-reversal` now requires:
+- A fresh Last Price on the unhit side of each valid TP to arm that target, followed by a later fresh quote crossing the target. A first quote already beyond TP cannot generate an immediate TP hit.
+- Actual-fill geometry validation and one-way hit flags remain mandatory.
+- Reversal evidence candles must have opened at or after the actual fill. A candle that began before the fill is not post-entry evidence, even if it closed after entry.
+- Reversal stage transitions require a new 5m/15m primary snapshot; 1m-only changes cannot advance, confirm, or clear the position reversal state.
+- A strong opposite-side 1m market event is delivered to Telegram and blocks a conflicting fresh LONG/SHORT candidate as NO TRADE.
+
+GitHub Actions run `49777061148` on the active branch: **PASS** — Python compilation passed; **242 tests passed, 10 optional blockchain tests skipped**. This is offline verification only. The active Codespace has not yet been confirmed synchronized or restarted; no live Telegram/Bybit incident replay has been performed. Historical signal-quality review and a 24/7 soak test remain release gates.
+
+**Runtime status: not yet verified in the active Codespace. Keep real entries disabled until synchronization and live checks are completed.**
