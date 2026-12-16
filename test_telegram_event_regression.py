@@ -69,3 +69,16 @@ class ConfirmedPositionReversalGatewayTests(unittest.TestCase):
         with patch.object(telegram, "send_message_async") as send:
             result = telegram.send_position_event("REVERSAL_WARNING", base, asynchronous=True)
         send.assert_called_once()
+
+
+class EntryQualityWarningGatewayTests(unittest.TestCase):
+    def test_entry_quality_warning_remains_deliverable(self):
+        payload = {
+            "position_id": "POS-entry-quality-test", "symbol": "BTCUSDT",
+            "direction": "LONG", "user_confirmed_open": True,
+            "occurred_at": "2026-12-16T16:30:00+00:00",
+            "details": "Actual fill differs from planned scenario geometry.",
+        }
+        with patch.object(telegram, "send_message_async") as send:
+            result = telegram.send_position_event("ENTRY_QUALITY_WARNING", payload, asynchronous=True)
+        send.assert_called_once()
