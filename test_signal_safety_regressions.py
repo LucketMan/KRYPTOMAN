@@ -633,3 +633,26 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
         self.assertFalse(result["signal_approved"])
         self.assertTrue(any("missing closed-frame diagnostics for 15m" in reason
                             for reason in result["signal_reasons"]))
+
+
+class CoherentNoTradeStateRegressionTests(unittest.TestCase):
+    def test_existing_coherent_no_trade_is_not_relabelled_as_contract_error(self):
+        report = {
+            "signal_approved": False,
+            "signal_status": "REJECTED",
+            "final_approved": False,
+            "final_status": "SIGNAL_REJECTED",
+            "profitability_scenario": {
+                "scenario_created": True,
+                "approved": False,
+                "signal_approved": False,
+                "scenario_status": "REJECTED",
+                "reasons": ["5m participation does not confirm SHORT"],
+            },
+        }
+        self.assertTrue(main._enforce_final_decision_consistency(report))
+        self.assertFalse(report["signal_approved"])
+        self.assertFalse(report["final_approved"])
+        self.assertEqual(report["profitability_scenario"]["scenario_status"], "REJECTED")
+        self.assertFalse(any("FINAL_APPROVAL_CONTRACT_REJECTED" in reason
+                             for reason in report.get("signal_reasons", [])))
