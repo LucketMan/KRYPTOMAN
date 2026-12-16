@@ -767,6 +767,23 @@ def _queue_reversal_scan_for_position(position: dict) -> dict:
             "expected_direction": expected}
 
 
+def _decision_family_map_with_diagnostics(decision: dict) -> dict:
+    """Return directional family votes plus explicit neutral available participation."""
+    if not isinstance(decision, dict):
+        return {}
+    raw_families = decision.get("family_directions")
+    family_map = dict(raw_families) if isinstance(raw_families, dict) else {}
+    participation = decision.get("participation_diagnostics")
+    if (
+        "participation" not in family_map
+        and isinstance(participation, dict)
+        and participation.get("status") == "AVAILABLE_NEUTRAL"
+        and participation.get("direction") == "NEUTRAL"
+    ):
+        family_map["participation"] = "NEUTRAL"
+    return family_map
+
+
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     """Enforce four-of-five family consensus, 5m/15m/30m agreement,
     two-frame 1h/2h/4h support (including 1h or 4h), and opposing-CHoCH vetoes.
@@ -6678,7 +6695,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             score_direction = ("LONG BIAS" if frame_difference >= MIN_DIRECTIONAL_SCORE_MARGIN else
                                "SHORT BIAS" if frame_difference <= -MIN_DIRECTIONAL_SCORE_MARGIN else "NEUTRAL")
             decision_frame = item.get("decisions_report") if isinstance(item.get("decisions_report"), dict) else {}
-            family_map = decision_frame.get("family_directions") if isinstance(decision_frame.get("family_directions"), dict) else {}
+            family_map = _decision_family_map_with_diagnostics(decision_frame)
             supporting_families = sorted(name for name, value in family_map.items()
                                           if str(value).upper() == candidate_side_for_display) if candidate_side_for_display else []
             opposing_families = sorted(name for name, value in family_map.items()
