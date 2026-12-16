@@ -17,7 +17,7 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 - TP alerts are fail-closed: each target must first be armed by a fresh Last Price on the unhit side, then crossed on a later quote. A first quote already beyond TP is baseline only and cannot trigger an immediate TP alert.
 - Position reversal requires completed 5m/15m candles that started after the actual fill. Reversal state advances/clears only on a new 5m/15m snapshot; 1m-only updates cannot advance it.
 - A position TP_HIT notification requires an observed fresh Last Price on the unhit side of the valid target, followed by a later crossing. A first quote already beyond the target cannot trigger an immediate TP alert.
-- Qualified 1m early-market observations are delivered once per event episode. A persisted opposite-side warning is a final fail-closed veto before a normal scenario is queued to Telegram. 1m remains veto-only: it never authorizes an entry or independently advances an open-position reversal.
+- 1m early-market observations are recorded in the local market audit only and are never sent to Telegram. They remain a fail-closed veto against a conflicting fresh entry while active; they do not authorize an entry or independently advance an open-position reversal.
 
 ## Runtime modules
 
