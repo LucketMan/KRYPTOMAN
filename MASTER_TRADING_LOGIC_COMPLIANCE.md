@@ -29,7 +29,9 @@ All conditions must pass; otherwise return NO TRADE:
 - Valid, fresh, non-stale required market data. Missing/stale values are excluded, never converted into neutral evidence.
 - At least 4/5 independent families align to the same direction.
 - Each counted family confirms on at least two intraday timeframes.
-- 5m, 15m and 30m agree directionally.\n- Both closed 5m and 15m independently confirm Trend, Momentum and Participation for the same side; missing/neutral confirmation means NO TRADE.\n- At least two senior frames among 1h/2h/4h support the candidate, including 1h or 4h; senior majority opposition means NO TRADE.
+- 5m, 15m and 30m agree directionally.
+- Both closed 5m and 15m independently confirm Trend, Momentum and Participation for the same side; missing/neutral confirmation means NO TRADE.
+- At least two senior frames among 1h/2h/4h support the candidate, including 1h or 4h; senior majority opposition means NO TRADE.
 - At least 1h or 4h supports the candidate.
 - Two consecutive, distinct, contiguous, completed 5m candles confirm the same direction.
 - No critical structural contradiction.
