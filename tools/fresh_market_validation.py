@@ -117,8 +117,8 @@ def main() -> int:
                 "final_approved": sum(item.get("final_approved") is True for item in cycle_reports),
                 "temporal": {
                     item.get("symbol"): {
-                        "status": (item.get("mtf_consensus") or {}).get("temporal_confirmation"),
-                        "observations": (item.get("mtf_consensus") or {}).get("temporal_observations"),
+                        "status": (item.get("multi_timeframe_alignment") or {}).get("temporal_confirmation"),
+                        "observations": (item.get("multi_timeframe_alignment") or {}).get("temporal_observations"),
                         "closed_5m_timestamp": item.get("last_closed_candle_timestamp"),
                     } for item in cycle_reports
                 },
@@ -137,6 +137,8 @@ def main() -> int:
         report = captured_item["report"]
         scenario = report.get("profitability_scenario") if isinstance(report.get("profitability_scenario"), dict) else {}
         side = report.get("direction")
+        alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
+        alignment_frames = alignment.get("timeframes") if isinstance(alignment.get("timeframes"), dict) else {}
         row = {
             "cycle": captured_item["cycle"],
             "symbol": report.get("symbol"),
@@ -157,9 +159,22 @@ def main() -> int:
             "live_price_status": report.get("live_price_status"),
             "ticker_timestamp": report.get("ticker_timestamp"),
             "last_closed_candle_timestamp": report.get("last_closed_candle_timestamp"),
-            "timeframe_coverage": report.get("timeframe_coverage"),
-            "temporal_confirmation": (report.get("mtf_consensus") or {}).get("temporal_confirmation"),
-            "temporal_observations": (report.get("mtf_consensus") or {}).get("temporal_observations"),
+            "timeframe_coverage": {
+                "frames_analyzed": alignment.get("frames_analyzed"),
+                "frames_expected": alignment.get("frames_expected"),
+                "required_frames": alignment.get("required_frames"),
+                "status": alignment.get("status"),
+            },
+            "primary_impulse_diagnostics": {
+                tf: {
+                    "direction": (alignment_frames.get(tf) or {}).get("direction"),
+                    "family_directions": (alignment_frames.get(tf) or {}).get("family_directions"),
+                    "last_closed_candle_timestamp": (alignment_frames.get(tf) or {}).get("last_closed_candle_timestamp"),
+                } for tf in ("5m", "15m")
+            },
+            "component_consensus_direction": (report.get("component_consensus") or {}).get("direction"),
+            "temporal_confirmation": alignment.get("temporal_confirmation"),
+            "temporal_observations": alignment.get("temporal_observations"),
             "signal_reasons": report.get("signal_reasons", []),
             "critic_errors": report.get("critic_errors", []),
         }
