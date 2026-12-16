@@ -14,7 +14,6 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
 | Strong primary impulse | Both closed 5m and 15m must independently align Trend, Momentum and Participation with the candidate; otherwise NO TRADE. |
 | Neutral vs missing participation | Valid but weak volume/trade-flow diagnostics are explicitly recorded as NEUTRAL (no vote); genuinely missing/invalid inputs remain absent and fail closed. |
-| Preliminary vs final warnings | Timeframe-local preliminary NO TRADE/DEVELOPING messages are preserved separately and cannot contradict an approved unified MTF decision. |
 | Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |
 | 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
 | Senior trend support | Strengthened: at least two of 1h/2h/4h must support the candidate, including 1h or 4h; two senior frames opposing the candidate hard-veto it. |
@@ -103,3 +102,31 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification remains withheld.
 
 Earlier run IDs and counts in this matrix are retained as historical records; this block is the latest regression status.
+
+
+## Current verification and workspace status — 16 December 2026
+
+- Neutral-vs-missing participation handling: **PASS in regression**. Neutral adds no vote and cannot satisfy the 5m/15m same-side gate; missing/invalid inputs remain absent and fail closed.
+- Canonical main: `cf5253a8160d206fbd8e3a2ce6024116af879e88`; PR #23 and PR #26 merged.
+- Regression evidence: compilation passed, undefined-name check passed, 263 tests passed, 10 optional blockchain tests skipped; documentation PR regression passed.
+- Three-cycle validation reporting was improved in commit `daca42f88514da8739438befd16dc626660d481d`, including distinct closed 5m candle verification, without changing trading gates.
+- Codespaces apply run 49876962362 is queued. Live workspace file inventory, MD/TXT comparison, sync manifest and local test results remain **NOT VERIFIED**.
+- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit event replay and 24/7 soak remain **NOT VERIFIED**. Production certification remains withheld.
+
+
+## Fresh live-market validation — 16 December 2026
+
+- Run 49874298976: **FAIL (validation/reporting)**. Three scan cycles produced 30 reports; validator incorrectly flagged the same symbols appearing in different cycles and aggregate candidate totals did not reconcile with per-cycle counts.
+- Trading safety during this run: **PASS for suppression** — zero approved signals, zero Telegram notifications, zero exchange orders.
+- Source correction in commit `daca42f88514da8739438befd16dc626660d481d` fixes per-cycle counts and requires distinct closed 5m timestamps.
+- Revalidation run 49876774398 is queued. Live-market validation remains **NOT VERIFIED** until the new report is reviewed.
+
+
+## Latest MTF and validation status — 16 December 2026
+
+- Preliminary warning scope: **PASS in regression**. Preliminary timeframe-local WATCH/NO TRADE/DEVELOPING warnings are stored separately and cannot contradict a confirmed unified MTF decision; substantive volume/source/senior-context warnings remain.
+- MTF timeframe coverage labels: **PASS in regression**. Numeric configuration values are normalized to labels before coverage comparison.
+- PR #28, PR #29 and PR #30 are merged into main `4696fde34947c1a0f5838ebfab0247840b4f55b4`.
+- Latest main regression 49878242427 is in progress; fresh three-cycle validation 49878242401 is queued.
+- Run 49874298976: **FAIL (report validation)** due cross-cycle duplicate counting and inconsistent aggregate candidate totals. Zero signals were approved; no Telegram messages or exchange orders were sent.
+- Current Codespaces apply has not completed; run 49878650342 targets current main but remains queued. Live workspace verification remains **NOT VERIFIED**.
