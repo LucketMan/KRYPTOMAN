@@ -126,11 +126,11 @@ The first three-cycle public-Bybit dry run (49874298976) completed with a report
 
 ## Authoritative repository and Codespaces status — 16 December 2026
 
-- Documentation/workflow baseline: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; runtime source validated at `4696fde34947c1a0f5838ebfab0247840b4f55b4` (documentation/workflow-only difference).
-- Regression run `49878242427`: compile and undefined-name checks passed; 266 tests passed, 10 skipped.
-- Self-hosted Bybit validation run `49876774398` passed pipeline invariants across 3 cycles and 10 symbols (30 reports, 3 distinct closed 5m candles). Two final dry-run approvals were observed; 28 reports were rejected/NO TRADE. No Telegram messages or exchange orders were sent. This does not prove profitability.
+- Current main: `e936f153f28b784f3a2c2bcc18666c7188aa485c`. The latest source change preserves preliminary warning diagnostics; trading thresholds are unchanged.
+- Latest regression run `49882198197`: compile and undefined-name checks passed; 267 tests passed, 10 skipped. Current PR regression `49882704231` also completed all 267 tests (10 skipped).
+- Self-hosted Bybit validation `49876774398` passed pipeline invariants on runtime revision `4696fde`: 3 cycles, 10 symbols, 30 reports, 3 distinct closed 5m candles, 2 final dry-run approvals, 28 rejected/NO TRADE, zero violations. No Telegram messages or exchange orders were sent. This predates the diagnostics-only main change and does not prove profitability.
 - Hosted run `49878450737` failed before symbol analysis because Bybit returned HTTP 403 to the public dynamic-universe request; zero reports were produced. No fixed-list fallback is permitted.
-- Runtime source was synchronized to `4696fde` during the self-hosted validation. Latest documentation/Git HEAD apply run `49879202838` is queued; exact live hashes and full audit remain pending.
+- Current Codespaces apply run `49882198270` is queued. PR #43 makes the apply sync Git HEAD safely and adds a strict hash/document parity audit. A new live Bybit validation is configured to run after successful apply.
 - The 49-file snapshot from run `49876269607` records an older applied revision and is not authoritative. Do not merge the snapshot branch over main.
-- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Do not start MAIN until the latest apply, exact hash comparison, compile/tests and final Git status are verified.
+- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Do not start MAIN until latest apply, exact hash comparison, compile/tests and final Git status are verified.
 - Historical QQQUSDT replay, predictive performance, live event replay and 24/7 soak remain unverified. Not production-certified.
