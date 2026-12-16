@@ -129,3 +129,22 @@ Python; публичные рыночные данные Bybit; детермин
 - Post-sync Python compilation and regression suite: 246 passed, 10 skipped, 14 subtests. Main module import passed.
 - Telegram identity and Supabase connection/schema/read-permission preflights passed without sending a Telegram message or modifying database data.
 - These checks do not replace historical QQQUSDT replay, measured predictive performance, live event replay or a 24/7 soak. Production certification remains withheld.
+
+## 16 DECEMBER 2026 — PRIMARY IMPULSE DIAGNOSTICS AND FINAL-STATUS CONSISTENCY
+
+- Final 5m/15m impulse gates are evaluated only on MAIN_AGGREGATED symbol reports. Per-timeframe reports remain preliminary and are not treated as final unified evidence.
+- Missing 5m/15m frame data is reported separately from present-but-neutral or opposing family evidence. Missing/invalid fields remain fail-closed; no absent value is converted into confirmation.
+- A final approval consistency guard requires signal_approved, final_approved, validation status and scenario approval to agree. Any mismatch is rejected and cannot be queued as a trade signal.
+- The existing 4/5 family consensus, primary timeframe confirmations, two closed 5m observations, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No filter was loosened.
+- Regression tests cover preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
+
+
+## 16 December 2026 — participation diagnostics and current regression
+
+- Valid but non-directional volume/trade-flow evidence is recorded as `participation: NEUTRAL`; it adds no directional vote and cannot satisfy the mandatory 5m/15m participation confirmation.
+- Genuinely missing or invalid participation inputs remain missing and fail closed. Neutral evidence is never synthesized from absent data.
+- The final 5m/15m impulse gate is evaluated on unified `MAIN_AGGREGATED` reports; preliminary per-timeframe reports cannot substitute for unified evidence.
+- The final approval guard keeps signal approval, validation status and nested scenario approval consistent. A rejected quality gate cannot leave an approved scenario.
+- PR #23 merged to `main` at `7ed7c533970ca01ef604dea450faa18407215570`. GitHub regression run 49876190354 passed compilation, undefined-name checks and 263 tests (10 optional skips).
+- Codespaces application of this merge is pending run 49876324319. Do not claim workspace synchronization until its backup, manifest, compile and test results are inspected.
+- Historical QQQUSDT replay, predictive performance, live event replay and sustained 24/7 operation remain unverified. Production certification remains withheld.
