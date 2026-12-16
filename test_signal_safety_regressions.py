@@ -355,19 +355,26 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(timely["warning"])
         self.assertGreaterEqual(timely["current_net_pnl_pct"], 1.0)
 
-    def test_position_monitor_delivers_early_developing_and_cancelled_reversal_events(self):
+    def test_position_monitor_sends_reversal_only_after_full_mtf_confirmation(self):
         from main import _filter_position_telegram_events
         events = ["EARLY_REVERSAL_WARNING", "REVERSAL_WARNING", "EXIT_WARNING",
                   "PNL_UPDATE", "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"]
+        expected_non_reversal = ["TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"]
+        self.assertEqual(
+            _filter_position_telegram_events(events, "EARLY"),
+            expected_non_reversal,
+        )
         self.assertEqual(
             _filter_position_telegram_events(events, "DEVELOPING"),
-            ["EARLY_REVERSAL_WARNING", "REVERSAL_WARNING", "EXIT_WARNING",
-             "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
+            expected_non_reversal,
+        )
+        self.assertEqual(
+            _filter_position_telegram_events(events, "CANCELLED"),
+            expected_non_reversal,
         )
         self.assertEqual(
             _filter_position_telegram_events(events, "CONFIRMED"),
-            ["EARLY_REVERSAL_WARNING", "REVERSAL_WARNING", "EXIT_WARNING",
-             "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
+            ["REVERSAL_WARNING", "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
         )
 
     def test_strong_one_minute_momentum_turn_is_detected_without_structure_event(self):
