@@ -81,8 +81,9 @@ The 1m early-event detector previously required at least two aligned families pl
 
 ### Verification and deployment boundary
 - The previous active-branch CI run `49777061148` passed compilation and **242 tests, 10 skipped** before these additional changes.
-- GitHub Actions run `49778897183` on `fix/strong-opposite-1m-gate`: **PASS** — compilation passed; **244 tests passed, 10 skipped**. Both newly added regressions passed.
+- GitHub Actions run `49778897183` on the isolated patch branch: **PASS** — compilation passed; **244 tests passed, 10 skipped**. Both newly added regressions passed.
+- After merge, GitHub Actions run `49779237810` on `fix/position-risk-reversal`: **PASS** — compilation passed; **244 tests passed, 10 skipped**.
 - This GitHub audit does **not** prove the live Codespaces filesystem is synchronized. The running Codespace, already-running Python process, Telegram delivery order and the user's exact incident have not been directly inspected or replayed.
 - No historical/backtest evaluation can prove future signal accuracy. The bot must not be described as guaranteed accurate or production-ready based only on offline tests.
 
-**Current status: additional 1m reversal safeguards committed to the isolated branch and offline CI passed; merge into the active branch, Codespaces synchronization, process restart and live incident replay remain pending.**
+**Current status: additional 1m reversal safeguards are merged into `fix/position-risk-reversal` and offline CI passed; Codespaces synchronization, process restart and live incident replay remain pending.**
