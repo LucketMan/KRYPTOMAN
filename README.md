@@ -56,8 +56,8 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 ## Verification status — 16 December 2026
 
 - Current active source branch: `fix/position-risk-reversal`.
-- GitHub Actions regression [49779237810](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49779237810) on the active branch: **PASS** — 244 tests passed, 10 optional blockchain tests skipped; core Python compilation passed, including strong-1m detection and the final Telegram-enqueue veto.
-- Earlier Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460) and Supabase check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) verified a previous source revision only. The TP/reversal fixes have not yet been pulled into the active Codespace or live-tested through Telegram.
+- GitHub Actions regression [49780330423](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49780330423) after PR #8 merged into `fix/position-risk-reversal` at `f3d0f31702746b62dc29cf138b2ce62fc2f30878`: **PASS** — 247 tests passed, 10 optional blockchain tests skipped; compilation and post-entry TP-confirmation regressions passed.
+- Earlier Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460) and Supabase check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) verified a previous source revision only. The latest post-entry TP fix is not yet verified in the active Codespace or live-tested through Telegram. The uploaded Codespaces snapshot reports an applied manifest at commit `011f3a20`, which predates the latest merge commit `f3d0f317`; therefore the workspace must be synchronized and rechecked.
 - Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
 
 ## Install and run
