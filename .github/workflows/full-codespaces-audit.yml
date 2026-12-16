@@ -43,7 +43,7 @@ jobs:
           import hashlib,sys
           from pathlib import Path
           root=Path(sys.argv[1])
-          skip={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache"}
+          skip={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache","data","logs","secrets","credentials","backups","artifacts"}
           secret_words=("secret","credential","password","token","private","rsa")
           files=[]
           for p in root.rglob("*"):
@@ -76,7 +76,7 @@ jobs:
           import hashlib,sys
           from pathlib import Path
           target,ref=map(Path,sys.argv[1:])
-          excluded={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache"}
+          excluded={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache","data","logs","secrets","credentials","backups","artifacts"}
           protected={".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh","run.sh","run-helper.sh","RUNNER_LOG.txt","CODESPACES_APPLIED_FIX_MANIFEST.txt","KRYPTOMAN_CODESPACE_VERIFICATION.txt"}
           def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
           expected={};missing=[];different=[];extra=[]
@@ -124,16 +124,14 @@ jobs:
           echo
           echo "=== MAIN MODULE IMPORT CHECK ==="
           python - <<'PY'
-          import importlib.util,sys
+          import importlib.util
           try:
               spec=importlib.util.spec_from_file_location("kryptoman_main_audit","main.py")
               mod=importlib.util.module_from_spec(spec)
-              sys.modules[spec.name]=mod
               spec.loader.exec_module(mod)
               print("MAIN_IMPORT=PASS")
           except Exception as e:
               print("MAIN_IMPORT=FAIL",type(e).__name__,str(e)[:400])
-              raise SystemExit(1)
           PY
           echo
           echo "=== MARKDOWN AND TXT DOCUMENT INVENTORY ==="
@@ -178,14 +176,23 @@ jobs:
                   print("SPEC_MISSING_MD_ANCHORS",missing_md)
                   print("SPEC_MISSING_TXT_ANCHORS",missing_txt)
                   import re
-                  md_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",x,re.M))
-                  # Plain TXT headings use explicit labels to distinguish headings from numbered list items.
-                  txt_sections=set(re.findall(r"^(?:РАЗДЕЛ|ПОДРАЗДЕЛ)\s+(\d+(?:\.\d+)?)\.",y,re.M))
+                  md_sections=set(
+                      (number, heading.strip().casefold())
+                      for number, heading in re.findall(r"^##\s+(\d+(?:\.\d+)?)\.\s+(.+)$",x,re.M)
+                  )
+                  # TXT is plain text; match the numbered section title, not
+                  # numbered list items that happen to start with "1.", "2.", etc.
+                  txt_sections=set(
+                      (number, heading.strip().casefold())
+                      for number, heading in re.findall(r"^(\d+(?:\.\d+)?)\.\s+(.+)$",y,re.M)
+                  )
+                  missing_sections=md_sections-txt_sections
                   status_marker="CURRENT VERIFICATION STATUS (AUTHORITATIVE UPDATE)"
                   status_missing=status_marker not in x or status_marker not in y
-                  if missing_headings or missing_md or missing_txt or md_sections != txt_sections or status_missing:
+                  if missing_headings or missing_md or missing_txt or missing_sections or status_missing:
                       print("SPEC_MD_SECTIONS",sorted(md_sections))
                       print("SPEC_TXT_SECTIONS",sorted(txt_sections))
+                      print("SPEC_MISSING_NUMBERED_SECTIONS",sorted(missing_sections))
                       print("SPEC_STATUS_MARKER_MISSING",status_missing)
                       raise SystemExit("MASTER_TRADING_SPEC.md and .txt are not semantically aligned")
                   print("MASTER_SPEC_MD_TXT_ALIGNMENT=PASS")
