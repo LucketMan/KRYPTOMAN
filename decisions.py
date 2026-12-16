@@ -1389,7 +1389,8 @@ def analyze_decision(
     # correct reason instead of misreporting the entire 5m/15m data contract as
     # missing.
     volume_diagnostics_available = (
-        volume_ratio is not None and volume_dir in ("LONG", "SHORT", "NEUTRAL")
+        volume_ratio is not None and volume_ratio >= 0
+        and volume_dir in ("LONG", "SHORT", "NEUTRAL")
     )
     trade_flow_diagnostics_available = (
         trade_flow_dir in ("LONG", "SHORT", "NEUTRAL")
