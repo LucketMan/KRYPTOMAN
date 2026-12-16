@@ -388,7 +388,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "LONG-WAIT": {"symbol": "BTCUSDT", "direction": "LONG BIAS", "lifecycle_status": "ENTRY_ZONE_ACTIVE", "scenario": {"warnings": []}},
             "SHORT-OPEN": {"symbol": "BTCUSDT", "direction": "SHORT BIAS", "lifecycle_status": "ENTRY_CONFIRMED", "scenario": {"warnings": []}},
             "OTHER": {"symbol": "ETHUSDT", "direction": "SHORT BIAS", "lifecycle_status": "WAITING_FOR_ENTRY", "scenario": {"warnings": []}},
-        }}}
+        }}
         warning = {"direction": "LONG", "stage": "DEVELOPING REVERSAL"}
         invalidated = main._invalidate_conflicting_preentry_scenarios(state, "BTCUSDT", warning)
         self.assertEqual([x["scenario_id"] for x in invalidated], ["SHORT-WAIT"])
