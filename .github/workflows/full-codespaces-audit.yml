@@ -1,0 +1,122 @@
+name: Full Codespaces repository audit
+
+on:
+  push:
+    branches: ["fix/position-risk-reversal"]
+    paths:
+      - ".github/workflows/full-codespaces-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Checkout audited reference
+        uses: actions/checkout@v4
+        with:
+          ref: fix/position-risk-reversal
+          path: audit-reference
+          persist-credentials: false
+
+      - name: Inspect live Codespaces repository and run checks
+        shell: bash
+        run: |
+          set -uo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          REPORT="$RUNNER_TEMP/KRYPTOMAN_FULL_AUDIT.txt"
+          mkdir -p "$(dirname "$REPORT")"
+          {
+            echo "KRYPTOMAN FULL CODESPACES AUDIT"
+            echo "Date UTC: $(date -u +%FT%TZ)"
+            echo "Expected branch reference: fix/position-risk-reversal"
+            echo "Reference commit: $(git -C "$GITHUB_WORKSPACE/audit-reference" rev-parse HEAD)"
+            echo
+            echo "=== LIVE REPOSITORY ==="
+            if [ ! -d "$TARGET/.git" ]; then
+              echo "ERROR: live repository missing at $TARGET"
+              exit 2
+            fi
+            git -C "$TARGET" rev-parse --show-toplevel
+            git -C "$TARGET" status --short --branch
+            echo
+            echo "=== ALL FILES (sensitive contents never printed) ==="
+            find "$TARGET" -mindepth 1 -type f               ! -path "$TARGET/.git/*"               ! -path "$TARGET/_work/*"               ! -path "$TARGET/externals/*"               ! -path "$TARGET/actions-runner/*"               -printf '%P\t%s bytes\n' | sort
+            echo
+            echo "=== FILE COUNTS BY EXTENSION ==="
+            find "$TARGET" -type f ! -path "$TARGET/.git/*" ! -path "$TARGET/_work/*" ! -path "$TARGET/externals/*"               | awk -F. 'NF==1{e="[no extension]"} NF>1{e="."$NF} {c[e]++} END{for(e in c) print e,c[e]}' | sort
+            echo
+            echo "=== REFERENCE FILES MISSING OR DIFFERENT IN CODESPACES ==="
+            python3 - "$TARGET" "$GITHUB_WORKSPACE/audit-reference" <<'PY'
+          import hashlib, sys
+          from pathlib import Path
+          target, ref = map(Path, sys.argv[1:])
+          excluded_dirs={".git",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache","_work","externals","dist","build"}
+          excluded_names={".path",".runner",".runner_migrated",".credentials",".credentials_rsaparams","config.sh","env.sh","run.sh","run-helper.sh","svc.sh","RUNNER_LOG.txt"}
+          def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          missing=[]; different=[]; compared=0
+          for p in ref.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(ref)
+              if any(x in excluded_dirs for x in rel.parts) or p.name in excluded_names: continue
+              if p.name.startswith(".env") and p.name != ".env.example": continue
+              if any(x in p.name.lower() for x in ("secret","credential","password","token","private")): continue
+              q=target/rel
+              if not q.is_file(): missing.append(rel.as_posix())
+              else:
+                  compared+=1
+                  if digest(p)!=digest(q): different.append(rel.as_posix())
+          print(f"Reference files compared: {compared}")
+          print(f"Missing from Codespaces: {len(missing)}")
+          for x in missing: print("MISSING",x)
+          print(f"Different from reference: {len(different)}")
+          for x in different: print("DIFFERENT",x)
+          PY
+            echo
+            echo "=== PYTHON COMPILE CHECK ==="
+            cd "$TARGET"
+            python -m compileall -q . -x '(^|/)(\.git|_work|externals|actions-runner|\.venv|venv)/' 2>&1
+            echo "compileall exit: $?"
+            echo
+            echo "=== PYTEST FULL SUITE ==="
+            python -m pytest -q 2>&1
+            echo "pytest exit: $?"
+            echo
+            echo "=== DOCUMENTATION INVENTORY AND KEY POLICY TERMS ==="
+            python3 - <<'PY'
+          from pathlib import Path
+          root=Path("/workspaces/KRYPTOMAN")
+          docs=sorted([p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in {".md",".txt"} and not any(x in p.parts for x in {".git","_work","externals"})])
+          terms=["LONG","SHORT","NO TRADE","TP1","TP2","TP3","Last Price","1m","5m","15m","post-entry","after entry","reversal","разворот","пересеч","подтверж"]
+          print(f"Documentation files found: {len(docs)}")
+          for p in docs:
+              try: s=p.read_text(encoding="utf-8",errors="replace")
+              except Exception as e:
+                  print(f"READ_ERROR {p.relative_to(root)} {e}"); continue
+              lines=s.splitlines()
+              print(f"\n--- {p.relative_to(root)} | {len(lines)} lines | {len(s)} chars ---")
+              for term in terms:
+                  n=s.lower().count(term.lower())
+                  if n: print(f"{term}: {n}")
+              for line in lines:
+                  if line.lstrip().startswith("#"): print(line[:240])
+          PY
+            echo
+            echo "=== POTENTIAL SECRET FILE NAMES (NAMES ONLY) ==="
+            find "$TARGET" -maxdepth 3 -type f \( -iname '*secret*' -o -iname '*credential*' -o -iname '.env' -o -iname '*private*' \)               ! -path "$TARGET/.git/*" -printf '%P [contents withheld]\n' | sort
+          } >"$REPORT" 2>&1
+          rc=$?
+          echo "Audit report: $REPORT"
+          echo "Audit shell exit: $rc"
+          cat "$REPORT"
+          exit 0
+
+      - name: Upload full audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kryptoman-full-codespaces-audit
+          path: ${{ runner.temp }}/KRYPTOMAN_FULL_AUDIT.txt
+          if-no-files-found: warn
+          retention-days: 7
