@@ -134,14 +134,15 @@ Earlier run IDs and counts in this matrix are retained as historical records; th
 
 ## Current authoritative verification — 16 December 2026
 
-- Repository documentation/workflow baseline: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; runtime source in the latest live validation: `4696fde34947c1a0f5838ebfab0247840b4f55b4` (difference is documentation/workflow-only).
-- Offline regression: **PASS**, run `49878242427` — compile and undefined-name checks passed; 266 tests passed, 10 skipped.
-- Self-hosted fresh Bybit validation: **PASS for pipeline invariants**, run `49876774398` — 3 cycles × 10 symbols, 30 unified reports, 3 distinct closed 5m timestamps, 6 directional candidate observations, 2 final approvals (SOXLUSDT LONG and SOXSUSDT SHORT), 28 rejected/NO TRADE, zero violations. Telegram and orders disabled. This is not a profitability test.
+- Current main: `e936f153f28b784f3a2c2bcc18666c7188aa485c`. It adds preliminary-warning diagnostics only; trading thresholds and directional gates are unchanged.
+- Latest main regression `49882198197`: **PASS** — compile and undefined-name checks passed; 267 tests passed, 10 skipped. PR regression `49882704231` also completed all 267 tests successfully (10 skipped); workflow cleanup was still finishing at the time of this note.
+- Latest self-hosted fresh Bybit validation `49876774398`: **PASS for pipeline invariants** on runtime revision `4696fde` — 3 cycles × 10 symbols, 30 unified reports, 3 distinct closed 5m timestamps, 2 final approvals, 28 rejected/NO TRADE, zero violations. Telegram and orders disabled. This is not a profitability test and predates the diagnostics-only `e936f15` revision.
+- The fresh-market workflow now runs after a successful Codespaces apply and verifies the applied Git HEAD without resetting the workspace; a new live validation on current main is pending.
 - Hosted dry run `49878450737`: **FAIL / external access** — public Bybit dynamic-universe request returned HTTP 403 before symbol analysis; zero reports. Fixed-symbol fallback remains prohibited.
-- Codespaces apply `49879202838` is queued for documentation baseline `9f6d10e`. Runtime source was synced to `4696fde` during validation run `49876774398`; latest docs/Git HEAD sync and full hash audit remain pending.
-- Snapshot `49876269607` copied 49 safe files but its manifest recorded older applied revision `080d5565e9435614287e40bcd62e868d9417025e`; the snapshot branch is stale and is not to be merged into main.
-- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Master MD/TXT numbered sections and required trading concepts have been aligned; the full Codespaces audit will enforce parity and exact source hashes.
-- Historical QQQUSDT: supplied log confirms a SHORT was approved/sent and later SL_HIT was logged; the opposing long/short-ratio warning was non-blocking. Full replay is incomplete, so no threshold change is justified from this single trade.
+- Codespaces apply `49882198270` is queued for current main `e936f15`. PR #43 adds safe Git metadata synchronization, strict source-hash audit, and MD/TXT parity checks. Live docs/Git HEAD sync, manifest and final Git status remain pending.
+- Snapshot `49876269607` copied 49 safe files but its manifest records old applied revision `080d5565e9435614287e40bcd62e868d9417025e`; the snapshot branch is stale and must not be merged into main.
+- Main contains 55 tracked files, 9 Markdown documents and 1 master-spec TXT. Master MD/TXT numbered sections and required trading concepts are aligned; the full Codespaces audit will enforce parity and exact source hashes.
+- Historical QQQUSDT log confirms an approved/delivered SHORT later reached SL_HIT; the opposing long/short-ratio warning was non-blocking. Full replay remains incomplete; no threshold change is justified from one trade.
 - Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification withheld.
 
 Earlier status blocks are historical records; this is the current authoritative release state.
