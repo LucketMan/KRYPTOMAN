@@ -159,3 +159,21 @@ Python; публичные рыночные данные Bybit; детермин
 - Regression for PR #23 passed compilation, undefined-name checks and 263 tests (10 optional skips). PR #26 documentation regression passed.
 - Codespaces apply run 49876962362 is queued. Live workspace synchronization, MD/TXT comparison, full file inventory and final Codespace test results are not yet verified.
 - Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain unverified. Production certification remains withheld.
+
+## 16 December 2026 — live Codespaces audit and finalization
+
+- Full workspace audit: zero missing tracked source files; runtime logs, SQLite databases, news archive, runner diagnostics and the user's `1.txt` log were preserved.
+- Codespaces Git branch synchronized to the current main revision and tracked working tree clean after backup.
+- Post-sync Python compilation and regression suite: 246 passed, 10 skipped, 14 subtests. Main module import passed.
+- Telegram identity and Supabase connection/schema/read-permission preflights passed without sending a Telegram message or modifying database data.
+- These checks do not replace historical QQQUSDT replay, measured predictive performance, live event replay or a 24/7 soak. Production certification remains withheld.
+
+## 16 DECEMBER 2026 — PRIMARY IMPULSE DIAGNOSTICS AND FINAL-STATUS CONSISTENCY
+
+- Final 5m/15m impulse gates are evaluated only on MAIN_AGGREGATED symbol reports. Per-timeframe reports remain preliminary and are not treated as final unified evidence.
+- Missing 5m/15m frame data is reported separately from present-but-neutral or opposing family evidence. Missing/invalid fields remain fail-closed; no absent value is converted into confirmation.
+- A final approval consistency guard requires signal_approved, final_approved, validation status and scenario approval to agree. Any mismatch is rejected and cannot be queued as a trade signal.
+- The existing 4/5 family consensus, primary timeframe confirmations, two closed 5m observations, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No filter was loosened.
+- Regression tests cover preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
+
+
