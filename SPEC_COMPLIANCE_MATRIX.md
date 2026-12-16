@@ -130,3 +130,11 @@ Earlier run IDs and counts in this matrix are retained as historical records; th
 - Latest main regression 49878242427 is in progress; fresh three-cycle validation 49878242401 is queued.
 - Run 49874298976: **FAIL (report validation)** due cross-cycle duplicate counting and inconsistent aggregate candidate totals. Zero signals were approved; no Telegram messages or exchange orders were sent.
 - Current Codespaces apply has not completed; run 49878650342 targets current main but remains queued. Live workspace verification remains **NOT VERIFIED**.
+
+
+## Latest live validation and deployment — 16 December 2026
+
+- Offline regression: **PASS** — run 49878242427.
+- Hosted Bybit dry run: **NOT VERIFIED** — run 49878450737 received HTTP 403 on all three cycles before any symbol analysis; zero reports were produced. This is network access, not signal logic.
+- Earlier Codespaces three-cycle run 49874298976: 30 reports, no approved signals, no Telegram messages/orders; report validation failed on cross-cycle duplicate accounting. Corrective report logic and timeframe normalization are merged.
+- Codespaces apply run 49880504197 is queued. PR #34 adds automatic backup-first Git finalization and full live audit. Live workspace verification remains **NOT VERIFIED** until the chain completes.
