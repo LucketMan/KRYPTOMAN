@@ -705,7 +705,12 @@ def _find_open_confirmed_position(symbol: str, state: Optional[dict] = None) -> 
 
 
 def _post_entry_primary_confirmation_frames(collected: dict, opened_at: Any) -> list[str]:
-    """Return 5m/15m frames whose latest completed candle closed after the fill time."""
+    """Return only 5m/15m candles that began after the actual fill.
+
+    A candle that began before the fill can contain mostly pre-entry evidence,
+    even if it closes after the position was opened. It cannot confirm a
+    reversal of this position.
+    """
     opened_epoch = _candle_timestamp_seconds(opened_at)
     if opened_epoch is None or not isinstance(collected, dict):
         return []
@@ -715,7 +720,7 @@ def _post_entry_primary_confirmation_frames(collected: dict, opened_at: Any) -> 
         if not isinstance(frame, dict):
             continue
         candle_epoch = _candle_timestamp_seconds(frame.get("last_closed_candle_timestamp"))
-        if candle_epoch is not None and candle_epoch + int(timeframe) * 60 > opened_epoch:
+        if candle_epoch is not None and candle_epoch >= opened_epoch:
             ready.append(timeframe)
     return ready
 
@@ -1298,43 +1303,44 @@ def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> 
 
 def _position_target_level_events(direction: str, last_trade_price: Optional[float],
                               targets: dict[str, Any]) -> list[str]:
-    """Return only not-yet-hit targets that lie beyond the actual fill.
+    """Emit TP only after a fresh quote observed its unhit side, then a later cross.
 
-    TP checks use last traded price (not mark price). A target already passed
-    before user confirmation is historical and must never be announced as a
-    post-entry TP event.
+    The actual fill must be on the unhit side of the target. The first monitor
+    quote must also observe that side before the target is armed. This fails
+    closed when the first quote is stale, mismatched, or already beyond a
+    malformed target, rather than announcing a TP immediately on registration.
     """
     side = str(direction or "").upper()
-    if side not in ("LONG", "SHORT") or not valid_number(last_trade_price) or last_trade_price <= 0:
-        return []
     entry = safe_float(targets.get("entry_price"))
+    if (side not in ("LONG", "SHORT") or entry is None or entry <= 0
+            or not valid_number(last_trade_price) or last_trade_price <= 0):
+        return []
     events = []
     for index in (1, 2, 3):
         label = f"TP{index}"
-        if targets.get(f"tp{index}_hit") is True or targets.get(f"tp{index}_hit_at_confirmation") is True:
-            continue
+        hit_key = f"tp{index}_hit"
+        armed_key = f"tp{index}_armed"
         target = safe_float(targets.get(f"take_profit_{index}"))
-        if target is None:
+        if targets.get(hit_key) is True or targets.get(f"{hit_key}_at_confirmation") is True:
             continue
-        # Fail closed for legacy/malformed records whose target is on the
-        # wrong side of the actual user-reported fill.
-        if entry is not None and ((side == "LONG" and target <= entry)
-                                  or (side == "SHORT" and target >= entry)):
+        if target is None or target <= 0:
             continue
-        if ((side == "LONG" and last_trade_price >= target)
-                or (side == "SHORT" and last_trade_price <= target)):
+        # Fail closed for targets on the wrong side of the user-reported fill.
+        if (side == "LONG" and target <= entry) or (side == "SHORT" and target >= entry):
+            continue
+        reached = last_trade_price >= target if side == "LONG" else last_trade_price <= target
+        if targets.get(armed_key) is not True:
+            observed_unhit_side = last_trade_price < target if side == "LONG" else last_trade_price > target
+            if observed_unhit_side:
+                targets[armed_key] = True
+            # A first quote already beyond the target is not proof that the
+            # monitor observed a post-registration crossing.
+            continue
+        if reached:
             events.append(f"{label}_LEVEL_REACHED")
+            targets[hit_key] = True
+            targets[armed_key] = False
     return events
-
-
-def _mark_position_target_levels_hit(position: dict, events: list[str]) -> None:
-    """Persist one-way TP hit flags so a target can be announced only once."""
-    if not isinstance(position, dict):
-        return
-    for event in events or []:
-        match = re.fullmatch(r"TP([123])_LEVEL_REACHED", str(event))
-        if match:
-            position[f"tp{match.group(1)}_hit"] = True
 
 
 def _position_monitor_once() -> None:
@@ -1470,9 +1476,7 @@ def _position_monitor_once() -> None:
                 else:
                     # TP alerts use last price, skip targets already passed at fill,
                     # and persist a one-way hit flag for every newly reached level.
-                    target_events = _position_target_level_events(direction, last_trade, live)
-                    _mark_position_target_levels_hit(live, target_events)
-                    events.extend(target_events)
+                    events.extend(_position_target_level_events(direction, last_trade, live))
                 for event in events:
                     alert_key = _position_alert_dedupe_key(
                         identity, event, technical_assessment, reversal,
