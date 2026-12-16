@@ -382,6 +382,37 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(event["direction"], "LONG")
         self.assertIn("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE", event["evidence"])
 
+    def test_preentry_opposite_1m_warning_rejects_short_before_final_validation(self):
+        report = {
+            "symbol": "BTCUSDT", "direction": "SHORT BIAS",
+            "signal_approved": True, "signal_status": "CANDIDATE",
+            "signal_reasons": [], "signal_warnings": [],
+            "early_market_warning": {"direction": "LONG", "stage": "DEVELOPING REVERSAL",
+                                     "signature": "LONG|THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE"},
+            "decisions_report": {"approved": True, "status": "PRELIMINARY_SIGNAL"},
+            "profitability_scenario": {"scenario_created": True, "approved": True,
+                "signal_approved": True, "scenario_status": "APPROVED", "reasons": []},
+        }
+        self.assertTrue(main.apply_preentry_early_market_veto(report))
+        self.assertFalse(report["signal_approved"])
+        self.assertEqual(report["signal_status"], "REJECTED")
+        self.assertFalse(report["profitability_scenario"]["approved"])
+        self.assertEqual(report["profitability_scenario"]["scenario_status"], "REJECTED")
+        self.assertEqual(report["decisions_report"]["status"], "PRE_ENTRY_OPPOSITE_WARNING_VETO")
+        self.assertTrue(report["pre_entry_reversal_veto"]["blocked"])
+        self.assertTrue(any("NO TRADE" in x for x in report["signal_reasons"]))
+
+    def test_preentry_same_direction_1m_warning_does_not_veto_candidate(self):
+        report = {
+            "direction": "LONG BIAS", "signal_approved": True,
+            "signal_status": "CANDIDATE", "signal_reasons": [],
+            "early_market_warning": {"direction": "LONG", "stage": "DEVELOPING REVERSAL"},
+            "profitability_scenario": {"scenario_created": True, "approved": True,
+                "signal_approved": True, "scenario_status": "APPROVED", "reasons": []},
+        }
+        self.assertFalse(main.apply_preentry_early_market_veto(report))
+        self.assertTrue(report["signal_approved"])
+        self.assertTrue(report["profitability_scenario"]["approved"])
     def test_active_opposite_early_warning_is_a_final_signal_dispatch_veto(self):
         state = {
             "decision_history": {

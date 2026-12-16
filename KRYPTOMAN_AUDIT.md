@@ -86,3 +86,9 @@ The 1m early-event detector previously required at least two aligned families pl
 - No historical/backtest evaluation can prove future signal accuracy. The bot must not be described as guaranteed accurate or production-ready based only on offline tests.
 
 **Current status: additional 1m reversal safeguards committed to the isolated branch and offline CI passed; merge into the active branch, Codespaces synchronization, process restart and live incident replay remain pending.**
+
+### 16 December 2026 — pre-validation opposite-1m veto
+- Added a fail-closed gate after the unified MTF report is built and before final validation/Telegram eligibility is calculated.
+- If the active, persisted 1m early-market warning points opposite the unified LONG/SHORT candidate, the report and financial scenario are marked REJECTED / NO TRADE before Telegram queue processing. The 1m event remains veto-only; it cannot create a trade direction.
+- Added deterministic regressions for an opposite LONG warning blocking a SHORT candidate and a same-direction warning not blocking the candidate.
+- This change is on `fix/strong-opposite-1m-gate`; CI and Codespaces synchronization are pending. It is not a claim of live predictive accuracy.
