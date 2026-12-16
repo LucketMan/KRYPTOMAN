@@ -1,0 +1,115 @@
+name: Apply verified KRYPTOMAN source to Codespaces
+
+on:
+  push:
+    branches:
+      - fix/position-risk-reversal
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Check out the verified source branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/position-risk-reversal
+          path: _kryptoman_apply_source
+          persist-credentials: false
+
+      - name: Back up and synchronize safe project files
+        shell: bash
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          SOURCE="$GITHUB_WORKSPACE/_kryptoman_apply_source"
+          TARGET="/workspaces/KRYPTOMAN"
+          BACKUP="/workspaces/KRYPTOMAN_BACKUP_before_sync_${RUN_ID}"
+
+          test -d "$SOURCE"
+          test -d "$TARGET"
+          test -f "$TARGET/.git/HEAD"
+
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import shutil
+          from pathlib import Path
+
+          source = Path(os.environ["GITHUB_WORKSPACE"]) / "_kryptoman_apply_source"
+          target = Path("/workspaces/KRYPTOMAN")
+          backup = Path("/workspaces") / f"KRYPTOMAN_BACKUP_before_sync_{os.environ['RUN_ID']}"
+
+          protected_dirs = {
+              ".git", "_work", "externals", ".venv", "venv", "env",
+              "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache",
+              ".ruff_cache", "data", "logs", "secrets", "credentials"
+          }
+          protected_names = {
+              ".env", ".credentials", ".credentials_rsaparams", ".runner",
+              ".runner_migrated", ".path", "config.sh", "env.sh", "run.sh",
+              "run-helper.sh", "run-helper.cmd.template", "safe_sleep.sh",
+              "svc.sh", "RUNNER_LOG.txt"
+          }
+
+          def ignored(_directory, names):
+              return {
+                  name for name in names
+                  if name in protected_dirs or name in protected_names
+                  or name.startswith("actions-runner")
+              }
+
+          if backup.exists():
+              raise SystemExit(f"Refusing to overwrite existing backup: {backup}")
+          shutil.copytree(target, backup, ignore=ignored, symlinks=True)
+
+          copied = []
+          for root, dirs, files in os.walk(source):
+              root_path = Path(root)
+              rel_dir = root_path.relative_to(source)
+              dirs[:] = [
+                  d for d in dirs
+                  if d not in protected_dirs
+                  and not d.startswith("actions-runner")
+              ]
+              for name in files:
+                  if name in protected_names:
+                      continue
+                  src = root_path / name
+                  rel = rel_dir / name
+                  if any(part in protected_dirs for part in rel.parts):
+                      continue
+                  dst = target / rel
+                  dst.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(src, dst)
+                  digest = hashlib.sha256(dst.read_bytes()).hexdigest()
+                  copied.append((rel.as_posix(), digest))
+
+          manifest = [
+              "KRYPTOMAN verified source applied to Codespaces",
+              f"Branch: fix/position-risk-reversal",
+              f"Commit: {os.environ['SOURCE_COMMIT']}",
+              f"Backup: {backup}",
+              f"Files copied: {len(copied)}",
+              "",
+          ]
+          manifest.extend(f"{digest}  {name}" for name, digest in sorted(copied))
+          (target / "CODESPACES_APPLIED_FIX_MANIFEST.txt").write_text(
+              "\\n".join(manifest) + "\\n", encoding="utf-8"
+          )
+          print(f"Applied {len(copied)} files from {os.environ['SOURCE_COMMIT']}")
+          print(f"Backup created at {backup}")
+          print("No files were deleted; secrets, databases, logs and Runner internals were preserved.")
+          PY
+
+      - name: Compile core Python modules without starting the bot
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py supabase_connection.py tools
