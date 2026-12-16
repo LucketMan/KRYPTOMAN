@@ -1532,7 +1532,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(result["tp2_hit_at_confirmation"])
         self.assertEqual(result["status"], "OPEN")
         self.assertEqual(snapshot["lifecycle_status"], "ENTRY_CONFIRMED")
-        self.assertTrue(any(call.args[1] == "EXIT_WARNING" for call in queue_event.call_args_list))
+        self.assertTrue(any(call.args[1] == "ENTRY_QUALITY_WARNING" for call in queue_event.call_args_list))
 
     def test_invalid_manual_position_geometry_is_rejected_but_scenario_fill_remains_monitorable(self):
         invalid = {"symbol": "BTCUSDT", "side": "LONG", "entry_price": 100.0,
