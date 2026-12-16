@@ -123,4 +123,6 @@ The 1m early-event detector previously required at least two aligned families pl
 - Compared the 49-file snapshot tree with the reviewed repair tree. The changed set is limited to 16 files: runtime/Telegram code, related regression tests, the master specs/compliance docs, README/audit/setup/migration docs and the regression workflow. Other snapshot files were unchanged.
 - The snapshot's `main.py` had a simple one-quote TP threshold check with no first-quote arming; `_emit_early_market_warnings()` explicitly kept 1m events local-only. The repair branch adds TP arming, delivered early warnings, pre-validation opposite-side veto and cancellation of stale unentered cards.
 - GitHub Actions run `49782939983` on `fix/codespace-snapshot-repair`: **PASS — 252 tests passed, 10 skipped; Python compilation passed**.
-- This branch is ready for review/merge into `port/kryptoman-full-source`; the running Codespace still must pull the merged revision and restart MAIN. Live Telegram/Bybit incident replay remains pending.
+- PR #11 merged these fixes into `port/kryptoman-full-source` at commit `2a5d1560363d012d610ea934efb6608fe3e99152`. The running Codespace still must pull this commit and restart MAIN. Live Telegram/Bybit incident replay remains pending.
+
+**Current source status:** PR #11 merged into `port/kryptoman-full-source` (`2a5d1560`); CI run `49782939983` passed (252 tests, 10 skipped). The active Codespace filesystem and running Python process are not yet confirmed updated.
