@@ -1313,7 +1313,8 @@ def _position_alert_dedupe_key(position_id: str, event: str, assessment: dict,
 def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> list[str]:
     """Deliver staged reversal information; only routine PnL telemetry is suppressed."""
     stage = str(reversal_stage or "").upper()
-    suppressed = {"PNL_UPDATE"}
+    # R-milestones are internal telemetry, not achieved TP targets; never notify them.
+    suppressed = {"PNL_UPDATE", "PROFIT_MILESTONE"}
     # EARLY and DEVELOPING are useful user warnings, not entry/exit commands.
     # Keep REVERSAL_WARNING at DEVELOPING and CONFIRMED; keep EXIT_WARNING when
     # a previously observed reversal has been cancelled so the user gets closure.
