@@ -229,3 +229,14 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - MAIN now emits this case as `ENTRY_QUALITY_WARNING`, not as a reversal-related `EXIT_WARNING`.
 - Telegram has a dedicated event priority/title for `ENTRY_QUALITY_WARNING`; the fail-closed reversal gate continues to reject `EARLY_REVERSAL_WARNING` and `EXIT_WARNING`, and accepts `REVERSAL_WARNING` only with CONFIRMED + OPPOSITE_CONFIRMED post-entry MTF evidence.
 - Added a gateway regression ensuring entry-quality warnings remain deliverable.
+
+
+## 16 December 2026 — final PR #17 verification and Codespaces sync
+
+- PR #17 merged as `e7251c1293091da4a773a002512b254c1dc9d59a`.
+- GitHub Actions run [49847102569](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847102569): **PASS** — compile and undefined-name checks passed; 254 tests passed, 10 optional tests skipped.
+- Codespaces apply run [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591): **PASS** — 52 tracked files copied from the exact merged `main` commit; core modules compiled; 244 passed, 10 skipped, 14 subtests passed. Backup created at `/workspaces/KRYPTOMAN_BACKUP_before_sync_49847270591`.
+- The bot process/service inspection returned no running KRYPTOMAN process or service. The workflow did not start or stop a bot.
+- The confirmation-button recovery diagnostic now distinguishes already-attached keyboards, legacy sent cards without markup, and cards not marked SENT. It never sends a detached legacy keyboard.
+- No tracked project files were deleted. The workspace's runner internals, databases, logs, secrets and unknown files remain preserved.
+- Remaining unverified: historical signal replay/backtest quality, live Telegram event delivery and sustained 24/7 operation. Offline tests do not guarantee TP1 or profitability.

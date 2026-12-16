@@ -33,8 +33,8 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** — GitHub Actions run `49844252739`: 251 passed, 10 optional blockchain tests skipped. Codespaces apply run `49844252551`: 241 passed, 10 skipped, 14 subtests; compilation passed. |
-| Codespaces source apply | **PASS** in run `49844252551`: 52 project files copied to `/workspaces/KRYPTOMAN` from `main` merge commit `08815a0c6865e6c78ad5600514b91ad047abbc76`; compile and 241 tests passed, 10 skipped, 14 subtests. No KRYPTOMAN process was running; the workflow did not start it. |
+| Offline regression suite | **PASS** — GitHub Actions run `49847102569`: 254 passed, 10 optional tests skipped. Codespaces apply run `49847270591`: 244 passed, 10 skipped, 14 subtests; compilation passed. |
+| Codespaces source apply | **PASS** in run `49847270591`: 52 tracked files copied from `main` commit `e7251c1293091da4a773a002512b254c1dc9d59a`; compile passed; 244 tests passed, 10 skipped, 14 subtests. A pre-sync backup was created. No KRYPTOMAN process was running; the workflow did not start it. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
@@ -67,6 +67,6 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Telegram trade cards: qualified LONG/SHORT only; NO TRADE is internal.
 - Position reversal Telegram warning: CONFIRMED + OPPOSITE_CONFIRMED only, with new post-entry 5m/15m confirmation; early/developing/unclear/cancelled states are suppressed in MAIN and the Telegram gateway.
 - Telegram low-priced contract prices: up to 10 decimal places; regression covers 1000PEPEUSDT Entry Zone and SL/TP formatting.
-- Latest GitHub Actions: 252 passed, 10 optional skipped.
-- Latest Codespaces apply: 52 files copied, compilation passed, 242 passed, 10 skipped, 14 subtests.
+- Latest GitHub Actions: 254 passed, 10 optional skipped.
+- Latest Codespaces apply: 52 files copied, compilation passed, 244 passed, 10 skipped, 14 subtests.
 - Still unverified: historical/backtest signal quality, live Telegram delivery and sustained 24/7 operation. The agent is not production-certified.

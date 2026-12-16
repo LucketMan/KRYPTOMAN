@@ -74,9 +74,8 @@ Telegram Entry Zone, Stop Loss and TP1-TP3 now preserve up to 10 decimal places 
 
 GitHub Actions:
 - Run [49843993539](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49843993539): 251 tests passed, 10 optional tests skipped.
-- Run [49844882448](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49844882448): 252 tests passed, 10 optional tests skipped.
-
-Codespaces apply run [49845015154](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49845015154) copied all 52 tracked source files from main commit `11ee2d594cd2c91e42616b903d66f38e213b92fa`, compiled the core modules, and passed 242 tests, 10 skipped, 14 subtests. A backup was created before copying. The process inspection found no running KRYPTOMAN bot process or service; no process was stopped or started.
+- Run [49847102569](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847102569): 254 tests passed, 10 optional tests skipped.
+- Codespaces apply run [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591) copied all 52 tracked source files from main commit `e7251c1293091da4a773a002512b254c1dc9d59a`, compiled the core modules, and passed 244 tests, 10 skipped, 14 subtests. A backup was created before copying. The process inspection found no running KRYPTOMAN bot process or service; no process was stopped or started.
 
 Historical signal replay, live Telegram delivery and sustained 24/7 quality remain unverified. Offline tests do not guarantee TP1 or certify production readiness.
 

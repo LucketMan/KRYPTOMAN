@@ -35,7 +35,7 @@ The signal workflow is two-step:
 
 A signal, price touch or entry-condition alert is not proof of an open position. Only one user-confirmed OPEN position per symbol is allowed. After actual fill confirmation, the symbol is excluded from new LONG/SHORT entry signals until the position is confirmed closed. Position-risk alerts continue; stopping monitoring does not close the exchange position and does not unlock new entry signals.
 
-Latest Codespaces apply run [49844252551](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49844252551) copied 52 project files from `main` merge commit `08815a0c6865e6c78ad5600514b91ad047abbc76`, compiled core modules and passed 241 tests (10 skipped; 14 subtests). No KRYPTOMAN process was running or started by the workflow. Before starting MAIN, perform the read-only Telegram configuration check below and a controlled delivery test. Telegram identity and private destination were verified in an earlier revision; recheck after any credential change.
+Latest Codespaces apply run [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591) copied 52 tracked files from `main` commit `e7251c1293091da4a773a002512b254c1dc9d59a`, compiled core modules and passed 244 tests (10 skipped; 14 subtests). A backup was created before copying. No KRYPTOMAN process was running or started by the workflow. Before starting MAIN, perform the read-only Telegram configuration check below and a controlled delivery test. Telegram identity and private destination were verified in an earlier revision; recheck after any credential change.
 
 ## Supabase — dedicated KRYPTOMAN project
 
@@ -68,4 +68,4 @@ Never paste bot tokens, database passwords, service-role keys or full connection
 
 ## Latest source synchronization
 
-On 16 December 2026, Codespaces apply run [49845015154](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49845015154) copied 52 tracked files from the merged `main` commit `11ee2d594cd2c91e42616b903d66f38e213b92fa`, compiled the core modules and passed 242 tests (10 skipped; 14 subtests). A backup was created before the copy. The run did not start or stop the bot. Recheck Telegram and Supabase credentials using the read-only commands above before starting MAIN.
+On 16 December 2026, Codespaces apply run [49847270591](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49847270591) copied 52 tracked files from the merged `main` commit `e7251c1293091da4a773a002512b254c1dc9d59a`, compiled the core modules and passed 244 tests (10 skipped; 14 subtests). A backup was created before the copy. The run did not start or stop the bot. Recheck Telegram and Supabase credentials using the read-only commands above before starting MAIN.
