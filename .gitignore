@@ -59,3 +59,8 @@ run-helper.sh
 run-helper.cmd.template
 run-helper.sh.template
 safe_sleep.sh
+
+# Local Codespaces logs and generated audit artifacts (keep out of Git)
+1.txt
+CODESPACES_APPLIED_FIX_MANIFEST.txt
+KRYPTOMAN_CODESPACE_VERIFICATION.txt

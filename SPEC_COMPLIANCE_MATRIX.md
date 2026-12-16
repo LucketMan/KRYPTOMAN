@@ -70,3 +70,23 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Latest GitHub Actions: 254 passed, 10 optional skipped.
 - Latest Codespaces apply: 52 files copied, compilation passed, 244 passed, 10 skipped, 14 subtests.
 - Still unverified: historical/backtest signal quality, live Telegram delivery and sustained 24/7 operation. The agent is not production-certified.
+
+## Current verification — 16 December 2026 (latest)
+
+- PR #18 merged the symmetric closed-5m/15m opposite-impulse veto into `main`.
+- PR #19 merged the unified final decision gate: a rejected signal-quality decision also forces its nested profitability scenario to REJECTED. Regression assertions cover both LONG and SHORT cases.
+- GitHub Actions run [49856224651](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49856224651): compile and undefined-name checks passed; 256 tests ran, 10 optional tests skipped.
+- Codespaces apply run [49856324795](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49856324795): 52 source files copied from `f3c8e9954bb27f29cb684ebe202065e5ed3fc058`; core compilation passed; 246 tests passed, 10 skipped, 14 subtests passed. A backup was created. No bot process was running, and none was started.
+- Runtime timeframe configuration is 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The separate 3m/6h description in the latest task has not been applied because the task also requires preserving the existing configured set.
+- Still NOT VERIFIED: historical QQQUSDT replay, historical predictive performance/TP-SL statistics, live Telegram/Bybit incident replay, and sustained 24/7 soak. Offline regression is not production certification.
+
+**Release status: NOT PRODUCTION-CERTIFIED. Real-money execution remains disabled.**
+
+
+## Live Codespaces audit — 16 December 2026
+
+- Audit run [49857326805](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857326805): zero missing tracked files; the sole content difference was the audit workflow just edited to trigger the run. Runtime/runner extras were classified separately and preserved.
+- Codespaces Git finalization [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889): branch `main` synchronized to the then-current GitHub commit; tracked working tree clean; local logs, databases and three local reports preserved.
+- Post-sync compile and tests: **246 passed, 10 skipped, 14 subtests**. Main import: PASS.
+- Telegram live identity and Supabase connectivity/schema/read permissions: PASS (read-only; no DB writes).
+- Historical QQQUSDT replay, historical performance statistics and 24/7 soak remain NOT VERIFIED. Release remains NOT PRODUCTION-CERTIFIED.

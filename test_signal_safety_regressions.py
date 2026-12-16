@@ -109,6 +109,9 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
+        self.assertFalse(result["profitability_scenario"]["approved"])
+        self.assertFalse(result["profitability_scenario"]["signal_approved"])
+        self.assertEqual(result["profitability_scenario"]["scenario_status"], "REJECTED")
         self.assertTrue(any("synchronized opposing primary impulse" in reason
                             for reason in result["signal_reasons"]))
 
@@ -128,6 +131,9 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
+        self.assertFalse(result["profitability_scenario"]["approved"])
+        self.assertFalse(result["profitability_scenario"]["signal_approved"])
+        self.assertEqual(result["profitability_scenario"]["scenario_status"], "REJECTED")
         self.assertTrue(any("synchronized opposing primary impulse" in reason
                             for reason in result["signal_reasons"]))
 
