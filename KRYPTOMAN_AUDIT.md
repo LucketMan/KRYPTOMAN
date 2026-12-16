@@ -51,12 +51,19 @@ Historical/backtest signal-quality evaluation and sustained 24/7 soak testing re
 The uploaded runtime snapshot `1 (2).txt` does not contain a matching `TP1_HIT`, `TP2_HIT`, `TP3_HIT` or `TP*_LEVEL_REACHED` event. It therefore cannot identify the exact ticker values that caused the user's reported false TP message. The source defects above are confirmed independently; the precise live incident still requires the Telegram event payload/runtime log containing position ID, entry, all TP levels, Last Price, Mark Price and event timestamp.
 
 ### Verification status
-Regression tests and compilation have **not yet been executed on this branch** at the time of this update. The new CI workflow is configured to run the full offline unittest suite on pushes to this branch. No live-trading performance claim is made. Historical signal-quality/backtest review and 24/7 soak testing remain release gates.
+- GitHub Actions run `49776379506` on commit `3beeac1424f80aa66c9dc6c0c29b2af323121408`: **PASS**. Python compilation passed; full offline suite: **229 passed, 10 skipped**.
+- Regression coverage includes TP target arming/recrossing, invalid target geometry, pre-entry opposite 1m warning delivery and scenario veto, post-entry candle-open timing, and primary-timeframe-only reversal state transitions.
+- This is offline verification only. The fixes remain on branch `fix/tp-false-alerts-and-preentry-reversal`; they have not been merged into `fix/position-risk-reversal` or synchronized into the user's Codespace. No live Telegram/Bybit run has verified the incident end-to-end.
+- Historical signal-quality/backtest review and 24/7 soak testing remain release gates. No claim is made that signals are guaranteed accurate or profitable.
 
-**Release status: NOT PRODUCTION-READY pending CI and live verification.**
+**Release status: NOT PRODUCTION-READY pending branch integration, live event verification, historical quality review and 24/7 soak testing.**
 
 
 ### Additional fail-closed safeguards — 16 December 2026
 - **TP arming:** a position's first fresh Last Price observation cannot itself trigger TP, even if it is already beyond the target. Each target is armed only after the monitor observes a price on the unhit side; a later fresh quote must cross the target. This prevents a false immediate TP caused by a stale/invalid target or a first quote already beyond it. It deliberately prefers a missed first crossing over a false claim of a TP hit.
 - **Post-entry reversal timing:** the 5m and 15m evidence candles must have opened at or after the actual fill timestamp. A candle that began before the user opened the position is excluded even if it closes after the fill. This avoids treating mostly pre-entry movement as an immediate reversal of a newly opened position.
 - Added regression coverage for first-quote-beyond-TP, target arming/recrossing, and candles that straddle the fill time.
+
+
+### Final reversal-state timing rule
+The state machine now advances, confirms, or clears position reversal only when a new completed 5m/15m primary snapshot arrives. A changing 1m candle alone cannot advance, clear, or confirm the position reversal state. The independent 1m early-market warning remains pre-entry context and a veto against a conflicting fresh entry.
