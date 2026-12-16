@@ -87,3 +87,23 @@ The 1m early-event detector previously required at least two aligned families pl
 - No historical/backtest evaluation can prove future signal accuracy. The bot must not be described as guaranteed accurate or production-ready based only on offline tests.
 
 **Current status: additional 1m reversal safeguards are merged into `fix/position-risk-reversal` and offline CI passed; Codespaces synchronization, process restart and live incident replay remain pending.**
+
+
+## 2026-12-16 — Post-entry Take-Profit confirmation fix
+
+### Defect found
+- Scenario-linked position confirmation classified TP levels already crossed by the user's actual fill as `tp*_hit_at_confirmation=True`.
+- The position record copied those flags into `tp*_hit`, so a target reached before the position existed could be treated as an earned TP.
+- This contradicted the controlling rule that TP success requires a fresh post-entry LAST_PRICE observation on the unhit side followed by a later crossing.
+
+### Fix merged
+- Pre-entry target crossings are now stored only as `tp*_preentry_crossed` diagnostics.
+- New confirmed positions always start with TP1/TP2/TP3 unhit.
+- Legacy runtime records with `tp*_hit_at_confirmation` are migrated back to unhit state and must re-arm from the unhit side before a later crossing can generate TP_HIT.
+- Added three focused regressions and updated the late-manual-fill compliance test.
+- PR #8 merged into `fix/position-risk-reversal` at merge commit `f3d0f31702746b62dc29cf138b2ce62fc2f30878`.
+- GitHub Actions run `49780330423`: **PASS** — compilation and full regression suite; 247 tests ran, 10 optional blockchain tests skipped.
+
+### Deployment boundary
+- The repository branch contains the fix. The user's live Codespace has not yet been confirmed synchronized, and its running process has not been restarted.
+- TP success still means the market's public LAST_PRICE reached/crossed the target after a fresh unhit-side observation; it does not prove the user's exchange order was filled or closed.
