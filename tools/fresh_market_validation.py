@@ -12,6 +12,7 @@ import json
 import math
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,6 +22,15 @@ sys.path.insert(0, str(ROOT))
 
 def finite_positive(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
+
+
+def wait_for_next_5m_close():
+    """Wait until the next completed 5m candle is available, with a small API-settlement buffer."""
+    now = time.time()
+    next_close = (math.floor(now / 300.0) + 1) * 300.0 + 3.0
+    delay = max(0.0, next_close - now)
+    print(f"WAITING_FOR_NEXT_5M_CLOSE_SECONDS={delay:.1f}", flush=True)
+    time.sleep(delay)
 
 
 def main() -> int:
@@ -88,12 +98,35 @@ def main() -> int:
     print("TELEGRAM_DELIVERY=DISABLED")
     print("ORDER_EXECUTION=DISABLED")
     print("RUNTIME_STATE=PERSISTENCE_ISOLATED_TO_TEMP_DIRECTORY")
+    print("SCAN_CYCLES=3 | TEMPORAL_STATE=PRESERVED_BETWEEN_CYCLES")
 
-    try:
-        app._run_market_scan_impl()
-    except Exception as exc:
-        print(f"FATAL_SCAN_ERROR={type(exc).__name__}: {exc}")
-        return 2
+    cycle_counts = []
+    for cycle in range(1, 4):
+        if cycle > 1:
+            wait_for_next_5m_close()
+        before = len(captured)
+        print(f"SCAN_CYCLE_START={cycle} UTC={datetime.now(timezone.utc).isoformat()}", flush=True)
+        try:
+            app._run_market_scan_impl()
+        except Exception as exc:
+            print(f"FATAL_SCAN_ERROR cycle={cycle}: {type(exc).__name__}: {exc}")
+            return 2
+        cycle_rows = captured[before:]
+        cycle_counts.append({
+            "cycle": cycle,
+            "reports": len(cycle_rows),
+            "candidate_directions": sum(r.get("direction") in ("LONG BIAS", "SHORT BIAS") for r in cycle_rows),
+            "signal_approved": sum(r.get("signal_approved") is True for r in cycle_rows),
+            "final_approved": sum(r.get("final_approved") is True for r in cycle_rows),
+            "temporal_states": {
+                str(r.get("profitability_scenario", {}).get("symbol") or r.get("symbol")): {
+                    "status": (r.get("multi_timeframe_alignment") or {}).get("temporal_confirmation"),
+                    "observations": (r.get("multi_timeframe_alignment") or {}).get("temporal_observations"),
+                    "required": (r.get("multi_timeframe_alignment") or {}).get("temporal_required"),
+                } for r in cycle_rows
+            },
+        })
+        print("SCAN_CYCLE_SUMMARY=" + json.dumps(cycle_counts[-1], ensure_ascii=False, default=str), flush=True)
 
     if not captured:
         print("RESULT=FAIL_NO_UNIFIED_SYMBOL_REPORTS")
@@ -101,10 +134,19 @@ def main() -> int:
 
     rows = []
     violations = []
-    for report in captured:
+    cycle_by_index = {}
+    cursor = 0
+    for item in cycle_counts:
+        for index in range(cursor, cursor + item["reports"]):
+            cycle_by_index[index] = item["cycle"]
+        cursor += item["reports"]
+    for report_index, report in enumerate(captured):
         scenario = report.get("profitability_scenario") if isinstance(report.get("profitability_scenario"), dict) else {}
         side = report.get("direction")
+        alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
+        alignment_frames = alignment.get("timeframes") if isinstance(alignment.get("timeframes"), dict) else {}
         row = {
+            "cycle": cycle_by_index.get(report_index),
             "symbol": report.get("symbol"),
             "direction": side,
             "signal_status": report.get("signal_status"),
@@ -123,7 +165,20 @@ def main() -> int:
             "live_price_status": report.get("live_price_status"),
             "ticker_timestamp": report.get("ticker_timestamp"),
             "last_closed_candle_timestamp": report.get("last_closed_candle_timestamp"),
-            "timeframe_coverage": report.get("timeframe_coverage"),
+            "timeframe_coverage": {
+                "available": sorted(str(k) for k in alignment_frames),
+                "count": len(alignment_frames),
+                "expected": len(app.ANALYSIS_TIMEFRAMES),
+                "missing": sorted(set(str(k) for k in app.ANALYSIS_TIMEFRAMES) - set(str(k) for k in alignment_frames)),
+            },
+            "temporal_confirmation": alignment.get("temporal_confirmation"),
+            "temporal_observations": alignment.get("temporal_observations"),
+            "temporal_required": alignment.get("temporal_required"),
+            "primary_family_directions": {
+                tf: (alignment_frames.get(tf, {}).get("family_directions")
+                     if isinstance(alignment_frames.get(tf), dict) else None)
+                for tf in ("5m", "15m")
+            },
             "signal_reasons": report.get("signal_reasons", []),
             "critic_errors": report.get("critic_errors", []),
         }
@@ -162,6 +217,8 @@ def main() -> int:
 
     summary = {
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
+        "scan_cycles": cycle_counts,
+        "cycle_count": len(cycle_counts),
         "mode": "PUBLIC_BYBIT_DATA_DRY_RUN",
         "symbols_analyzed": len(rows),
         "symbols": symbols,
@@ -186,7 +243,8 @@ def main() -> int:
             print("SAFETY_VIOLATION=" + item)
         return 4
     print("RESULT=PASS_PIPELINE_INVARIANTS")
-    print("NOTE=Market outcomes are a point-in-time snapshot, not evidence of predictive profitability.")
+    print("NOTE=Market outcomes are point-in-time observations, not evidence of predictive profitability.")
+    print("NOTE=Repeated scans preserve isolated decision_history state and wait for distinct 5m closes.")
     return 0
 
 
