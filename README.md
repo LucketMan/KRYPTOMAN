@@ -1,22 +1,80 @@
-# KRYPTOMAN
+# KRYPTOMAN AI
 
-KRYPTOMAN is the new home for the adapted crypto-analysis agent and its dedicated Telegram bot.
+KRYPTOMAN is a deterministic Python analytical agent for Bybit USDT linear perpetual markets. Its controlling trading policy is the 14 December 2026 master specification: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md) (plain-text copy: [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt)).
 
-## Project goals
+It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms one unified LONG/SHORT/NO TRADE scenario per symbol, and monitors only positions explicitly confirmed by the user.
 
-- Port and adapt the existing trading-analysis engine after reviewing the complete source archive.
-- Create a separate Telegram bot with its own token, configuration, access control, and state.
-- Preserve useful signal analysis and position-monitoring workflows.
-- Implement real Telegram inline-keyboard actions (not decorative buttons).
-- Keep exchange execution disabled by default; signals and position tracking must not silently place orders.
-- Keep secrets out of source control.
+## Controlling trading rules
 
-## Configuration
+- Dynamic universe: up to 10 Bybit USDT perpetuals ranked by turnover, spread, executable depth, open-interest notional, activity and intraday suitability; no fixed-list fallback.
+- Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. 1m is timing-only; strong opposite events (2+ families plus structural/participation/volatility evidence, or 3+ families plus candle/RSI/MACD confluence) block conflicting fresh entries and are rechecked before Telegram enqueue. 1d is context-only.
+- Five independent technical families, capped at TREND 2.5, MOMENTUM 2.0, VOLATILITY/LOCATION 2.0, STRUCTURE 2.5 and PARTICIPATION 1.0.
+- Require 4/5 same-side families, each supported by at least two intraday frames; 5m/15m/30m agreement; 1h or 4h support; and two distinct contiguous completed 5m closes.
+- Opposing CHoCH on 30m/1h/2h/4h individually vetoes; opposing CHoCH on both 5m and 15m also vetoes. Missing/stale required data means NO TRADE.
+- Entry, SL and all three TPs must be structurally justified. Minimum price travel: TP1 0.30%, TP2 0.50%, TP3 1.00%. Include fees, slippage and funding; TP2 Net R/R >=1.50 after costs and tick rounding. No synthetic targets.
+- Profit protection evaluates after roughly +2% favorable price movement and warns only on material net giveback plus a fresh technical threat. It never closes positions or changes SL automatically.
+- Only one user-confirmed OPEN position per symbol is allowed. Once confirmed, that symbol is excluded from all new LONG/SHORT entry signals until the position is confirmed closed; its existing position monitor and risk/reversal alerts continue.
+- TP alerts are fail-closed: each target must first be armed by a fresh Last Price on the unhit side, then crossed on a later quote. A first quote already beyond TP is baseline only and cannot trigger an immediate TP alert.
+- Position reversal requires completed 5m/15m candles that started after the actual fill. Reversal state advances/clears only on a new 5m/15m snapshot; 1m-only updates cannot advance it.
+- A position TP_HIT notification requires an observed fresh Last Price on the unhit side of the valid target, followed by a later crossing. A first quote already beyond the target cannot trigger an immediate TP alert.
+- Qualified 1m early-market observations are delivered once per event episode. A persisted opposite-side warning is a final fail-closed veto before a normal scenario is queued to Telegram. 1m remains veto-only: it never authorizes an entry or independently advances an open-position reversal.
 
-Runtime secrets belong in environment variables or deployment secrets, never in committed files. See `.env.example` once the source integration is prepared.
+## Runtime modules
 
-## Migration status
+- `main.py` — dynamic universe, market scanner, unified MTF decision, structural scenario geometry, position and emergency monitoring.
+- `telegram.py` — private-owner Telegram delivery, two-step signal tracking/entry confirmation, per-position monitoring controls.
+- `decisions.py` — five capped independent technical families and deterministic preliminary scoring.
+- `risk.py`, `emergency_risk.py` — public-market risk assessment and emergency monitoring.
+- `orderbook.py` — optional WebSocket depth collector; fresh synchronized depth is bounded RISK context only, never a directional vote. Legacy-score equivalence awaits the user's reference implementation.
+- `memory.py` — local-first SQLite memory with durable synchronization to the dedicated Supabase PostgreSQL database.
+- `news.py`, `blockchain.py`, `whales.py` — optional public context sources; no standalone trade triggers.
+- `data_validator.py`, `adapter.py`, `models.py`, `fibonacci.py`, `microstructure.py` — validated data contracts, structure, Fibonacci and public trade-flow analysis.
 
-The repository was empty at bootstrap. The source project must be re-uploaded in this chat before code can be ported and its existing interfaces/tests can be verified.
+## Telegram workflow
 
-See [docs/MIGRATION_PLAN.md](docs/MIGRATION_PLAN.md).
+1. Receive a concise confirmed setup card.
+2. Press **ОТСЛЕЖИВАТЬ СИГНАЛ**.
+3. After manually opening the exchange position, press **ОТКРЫЛ СДЕЛКУ** and enter the actual fill price.
+4. MAIN creates a unique position ID and monitors that position. The symbol is removed from new-entry scanning until confirmed closure. Stopping monitoring does not close the exchange position.
+
+## Dedicated Telegram configuration
+
+- `KRYPTOMAN_TELEGRAM_BOT_TOKEN`
+- `KRYPTOMAN_TELEGRAM_CHAT_ID`
+- `KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS` (optional)
+- `KRYPTOMAN_TELEGRAM_POLLING=true`
+- `KRYPTOMAN_TELEGRAM_STATE_DB=data/kryptoman_telegram.sqlite3`
+
+Never paste tokens into chat or commit them to Git.
+
+## Dedicated Supabase configuration
+
+Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYPTOMAN Supabase project. Apply `supabase/migrations/0001_kryptoman_memory.sql` in its SQL Editor, then run `python tools/check_supabase.py`. Local SQLite remains the durable source while remote sync is queued/retried.
+
+**Latest credential verification:** after the database password and GitHub Actions secret were updated, latest-branch Supabase check [49493394370](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49493394370) passed. PostgreSQL connected, required columns in `public.knowledge_memory` and `public.market_observations` were verified, and read permissions passed without modifying data.
+
+## Verification status — 16 December 2026
+
+- Current active source branch: `fix/position-risk-reversal`.
+- GitHub Actions regression [49780330423](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49780330423) after PR #8 merged into `fix/position-risk-reversal` at `f3d0f31702746b62dc29cf138b2ce62fc2f30878`: **PASS** — 247 tests passed, 10 optional blockchain tests skipped; compilation and post-entry TP-confirmation regressions passed.
+- Earlier Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460) and Supabase check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) verified a previous source revision only. The latest post-entry TP fix is not yet verified in the active Codespace or live-tested through Telegram. The uploaded Codespaces snapshot reports an applied manifest at commit `011f3a20`, which predates the latest merge commit `f3d0f317`; therefore the workspace must be synchronized and rechecked.
+- Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
+
+## Install and run
+
+```bash
+python -m pip install -r requirements.txt
+python -m compileall -q .
+python -m pytest -q
+python main.py
+```
+
+A passing offline suite does not prove live Telegram, Supabase, historical signal quality or 24/7 stability. Do not treat the bot as production-ready until all live verification gates in [SPEC_COMPLIANCE_MATRIX.md](SPEC_COMPLIANCE_MATRIX.md) pass.
+
+## Safety and project separation
+
+- Public Bybit market data only. No private exchange account or wallet access.
+- No automatic exchange execution, order modification/closure, position sizing or leverage recommendations.
+- No LLM/Ollama/ChatGPT API in trading decisions.
+- No real credentials, local SQLite databases, runner credentials or runtime logs in Git.
+- Keep the original KRYPTONITE agent and its repository unchanged.

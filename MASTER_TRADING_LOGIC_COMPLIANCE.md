@@ -1,0 +1,64 @@
+# KRYPTOMAN — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
+
+**Controlling specification:** 14 December 2026  
+**Market:** Bybit USDT Perpetual · **Mode:** 24/7  
+**Decision output:** LONG / SHORT / NO TRADE
+
+## 1. Dynamic universe
+Select up to 10 suitable linear USDT perpetuals dynamically from the active exchange universe. Rank by 24h turnover, spread, executable top-of-book depth, open-interest notional, activity and volatility. Reject stale ticker data, missing executable depth, insufficient liquidity, or unusable mandatory candle history. Do not silently fall back to a fixed symbol list.
+
+## 2. Timeframes
+Use 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 5m/15m/30m frames form the mandatory intraday directional agreement. 1h or 4h must support the candidate. 2h adds context and can carry a structure veto. 1m is timing/early-warning only. A qualified opposite-side event blocks a conflicting candidate: either at least two independent families with score margin >=0.5 plus structural/participation/volatility evidence, or at least three families with margin >=1.0, a same-direction closed candle, RSI (>=55 LONG / <=45 SHORT) and confirming MACD histogram. Active warning state is checked again immediately before Telegram scenario enqueue and remains active until two clear 1m closes. It never creates an entry signal. 1d is global context only and never votes or vetoes an otherwise qualified intraday setup.
+
+## 3. Five independent technical families
+Every indicator belongs to one family only; correlated indicators cannot create extra votes.
+
+| Family | Maximum |
+|---|---:|
+| TREND — EMA20/50/200, Supertrend, ADX, DI | 2.5 |
+| MOMENTUM — RSI, MACD, Stochastic | 2.0 |
+| VOLATILITY / LOCATION — Bollinger, VWAP, ATR context | 2.0 |
+| STRUCTURE — HH/HL/LH/LL, BOS, CHoCH, MSS, S/R | 2.5 |
+| PARTICIPATION — volume, relative volume, buyer/seller activity | 1.0 |
+| **Total** | **10.0** |
+
+A signal requires at least 4 of 5 families aligned to the same side. Each qualifying family must have directional support on at least two intraday frames.
+
+## 4. Mandatory signal gates
+All conditions must pass; otherwise return NO TRADE:
+- Valid, fresh, non-stale required market data. Missing/stale values are excluded, never converted into neutral evidence.
+- At least 4/5 independent families align to the same direction.
+- Each counted family confirms on at least two intraday timeframes.
+- 5m, 15m and 30m agree directionally.
+- At least 1h or 4h supports the candidate.
+- Two consecutive, distinct, contiguous, completed 5m candles confirm the same direction.
+- No critical structural contradiction.
+- A justified entry zone and explicit entry confirmation exist.
+- Structural SL and three ordered structural targets exist.
+- Net R/R to TP2 is at least 1.50 after costs.
+
+Opposing CHoCH on any of 30m, 1h, 2h or 4h blocks a new scenario. Opposing CHoCH on both 5m and 15m also blocks it. A 1m or 1d CHoCH is context only.
+
+## 5. Entry, stop and targets
+Entry must be justified by confirmed Support/Resistance or Fibonacci structure; no price-only/ATR placeholder entry. SL uses structural invalidation, swing structure, ATR/noise buffer and liquidity context. If no confirmed structural invalidation pivot exists, reject the setup; ATR may only add a buffer, never act as a standalone stop. TP1/TP2/TP3 must be real opposing structural objectives (S/R, swing pivots or Fibonacci extensions), not synthetic ATR/R-multiple targets.
+
+Minimum underlying-price travel after conservative tick rounding: TP1 0.30%, TP2 0.50%, TP3 1.00%. These are floors, not fabricated target prices. Include taker fees, slippage and the current funding rate. If funding is unavailable/invalid, structural entry is missing, any target is missing, or net TP2 R/R is below 1.50, reject the setup. A position TP_HIT alert requires the monitor to observe a fresh Last Price on the unhit side of that target, followed by a later quote crossing it. If the first quote is already beyond the target, suppress the immediate alert until price returns to the unhit side and crosses again. Mark Price alone never confirms a TP. Position TP monitoring must validate target geometry against the actual user-reported fill and require a first fresh Last Price observation on the entry side before a later TP crossing can fire.
+
+## 6. Profit protection
+Track actual entry, gross/net price movement, current and peak PnL, R multiple and maximum favorable price. Begin profit-protection evaluation after approximately +2% favorable underlying-price movement. A giveback alert requires a material net retracement plus a fresh technical threat, such as opposing 5m aggressor flow, an opposite CHoCH, or developing reversal evidence. Aim to warn while approximately 1–1.5% of the move may remain; this is a target, not a guarantee. Price giveback without a technical threat must not create noise. Alert only: never close a position or modify SL automatically. Deduplicate warnings.
+
+## 7. Position lifecycle
+A signal is not a position. Telegram first offers **ОТСЛЕЖИВАТЬ СИГНАЛ**; the user then receives **ОТКРЫЛ СДЕЛКУ**. Only after an explicit user confirmation and the actual fill price does MAIN create a unique position ID and start monitoring. Support multiple simultaneous positions on different symbols, but only one user-confirmed OPEN position per symbol. After actual fill confirmation, exclude that symbol from all new LONG/SHORT entry signals until user-confirmed closure. Continue the existing position monitor and risk/reversal alerts; do not convert reversal evidence into a new entry signal. Stopping monitoring does not close the exchange position and does not unlock the symbol for new entry signals.
+
+Separate market-activity emergencies from directional reversal warnings. Emergency risk alerts cover repeated stop breaches, severe or repeated adverse price impulses, persistent spread blowouts, and persistent top-of-book depth collapse. Reversal warnings must not be generated from pre-entry candles, a lone 1m direction, or one isolated indicator. Before entry, a strong opposite-side 1m early event is sent to Telegram and blocks a conflicting scenario; it is not an entry signal. Require fully formed 5m and 15m candles whose open timestamps are after the actual fill (a candle that started before the fill is not post-entry evidence); early warnings need opposing primary-timeframe evidence plus an independent confirming family, and DEVELOPING requires stronger multi-family confirmation. Reversal state may advance, confirm, or clear only on a new closed 5m/15m primary snapshot; a new 1m candle alone cannot advance or clear it. Separately, a qualified market-wide 1m observation may be delivered to Telegram once per episode when at least two technical families align with a structural, participation, or volatility event. It must be labelled as early market context, never as a confirmed position reversal or entry authorization.
+
+A single position-linked reversal-only scan is the sole exception to the open-symbol scanner block. It is queued only after the full MTF consensus confirms the opposite direction using post-entry 5m/15m confirmation. The scan is tied to the source position ID and may produce only the opposite direction. It does not permit a second simultaneous position: the user must manually close the original exchange position before considering the new scenario. No automatic close, order modification, or position flip is allowed.
+
+## 8. Supplemental sources
+Order Book, open interest, funding, blockchain, whales, news and other feeds are context only. They cannot independently create direction or replace the five technical families. The Order Book WebSocket collector is enabled as optional context; only fresh, synchronized, symbol-matched depth imbalance may feed bounded RISK assessment, never directional voting. Exact legacy-score equivalence remains pending comparison with the user's reference implementation. Optional source outages must not stop technical scanning; invalid core market data must block new entries.
+
+## 9. Execution and runtime boundaries
+Python-only deterministic decision logic. Public Bybit market data only. No LLM/Ollama/ChatGPT API in trade decisions. No private Bybit API keys, wallet access, automated execution, order modification, order closure, position sizing or leverage recommendation. User performs every real trading action.
+
+## 10. Verification
+Verify the full source tree, documentation and tests together. Run compile, offline regression/self-tests, scenario geometry tests, multi-position persistence tests, Telegram callback tests and historical/backtest quality checks. Do not call the system production-ready until live Telegram, Supabase and 24/7 runtime checks pass.
