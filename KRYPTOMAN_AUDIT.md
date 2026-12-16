@@ -144,7 +144,7 @@ The uploaded snapshot was created at **2026-12-16 13:36:37 UTC**.
 - Remaining limitation: a previously claimed Telegram message cannot be recalled. The running bot must be restarted to load the synchronized code; historical signal quality and live 24/7 behaviour are not certified by offline tests.
 
 
-## 16-Dec-2026 — Strong impulse signal-quality hardening (branch validation pending)
+## 16-Dec-2026 — Strong impulse signal-quality hardening (offline regression PASS)
 
 The repeated user-reported failure mode is a short counter-move being promoted to SHORT shortly before a materially larger move in the opposite direction. This is a signal-quality defect, not a Telegram wording issue. The following fail-closed gates were added on branch `fix/strong-impulse-signal-quality`:
 
@@ -154,4 +154,4 @@ The repeated user-reported failure mode is a short counter-move being promoted t
 - Existing 5m/15m/30m agreement, four-of-five family consensus, two closed 5m temporal confirmations, CHoCH vetoes, structural Entry/SL/TP and cost checks remain in force.
 - Regression tests were updated for the stricter senior-frame and synchronized-impulse requirements.
 
-This is a quality filter, not a forecast guarantee. It deliberately reduces signal frequency and may miss some fast reversals. The branch has not yet been run through the full test suite or applied to the active Codespace. Historical replay of the XAUUSDT and BARDUSDT incidents is still required before production use.
+This is a quality filter, not a forecast guarantee. It deliberately reduces signal frequency and may miss some fast reversals. GitHub Actions run `49823612461` passed Python compilation, undefined-name checks and 249 offline regression tests (10 optional skipped). The branch is not merged to main or applied to the active Codespace. Historical replay of the XAUUSDT and BARDUSDT incidents is still required before production use.
