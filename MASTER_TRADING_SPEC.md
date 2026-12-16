@@ -148,3 +148,13 @@ Python; публичные рыночные данные Bybit; детермин
 - PR #23 merged to `main` at `7ed7c533970ca01ef604dea450faa18407215570`. GitHub regression run 49876190354 passed compilation, undefined-name checks and 263 tests (10 optional skips).
 - Codespaces application of this merge is pending run 49876324319. Do not claim workspace synchronization until its backup, manifest, compile and test results are inspected.
 - Historical QQQUSDT replay, predictive performance, live event replay and sustained 24/7 operation remain unverified. Production certification remains withheld.
+
+
+## 16 December 2026 — current repository and validation status
+
+- Canonical `main`: `cf5253a8160d206fbd8e3a2ce6024116af879e88` (PR #23 logic fix and PR #26 documentation alignment merged).
+- Participation diagnostics: valid weak/non-directional evidence is NEUTRAL and adds no vote; missing/invalid inputs remain missing and fail closed. NEUTRAL cannot satisfy the mandatory 5m/15m same-side confirmation.
+- The latest source commit `daca42f88514da8739438befd16dc626660d481d` improves three-cycle validation reporting and requires three distinct closed 5m candle timestamps; it does not loosen trading gates.
+- Regression for the PR #23 source passed compilation, undefined-name checks and 263 tests (10 optional skips). PR #26 documentation regression passed.
+- Codespaces apply run 49876962362 is queued. Live workspace synchronization, MD/TXT comparison, full file inventory and final Codespace test results are not yet verified.
+- Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain unverified. Production certification remains withheld.
