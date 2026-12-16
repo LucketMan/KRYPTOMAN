@@ -166,3 +166,12 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - Audit identified 591 additional workspace files, predominantly self-hosted Runner binaries/diagnostics, local SQLite databases, append-only logs, runtime state and generated manifests. These were not deleted because they are runner infrastructure or user/runtime data. Only generated Python/test caches were cleaned. The two explicitly identified obsolete bootstrap artifacts were removed only after exact marker/path verification.
 - Automatic hard-reset finalizer was disabled; its workflow remains manual-only. This avoids races where a stale expected commit could abort a concurrent Codespaces synchronization.
 - The active Codespace was synchronized from `main`; the bot was not started. Historical replay for XAUUSDT/BARDUSDT, Telegram live delivery, live price-path quality and sustained 24/7 stability remain unverified. Passing offline tests do not certify profitability or production readiness.
+
+
+## 2026-12-16 — TP1 achievement notification correction
+
+- Intermediate `PROFIT_MILESTONE` events are suppressed by the position Telegram event filter; an R-multiple milestone is not reported as an achieved trading target.
+- The Telegram fallback label explicitly states that a profit milestone is not TP1.
+- The specification defines TP1 achievement only as a fresh post-entry Last Price crossing of the TP1 level in the trade direction. A first monitoring quote already beyond TP1 does not prove a new crossing.
+- This confirms market-price level crossing only; it does not claim that an exchange order filled or that profit was realized.
+- Regression workflow passed after the filter and self-test expectation update. Codespaces synchronization of this correction is pending its apply workflow.
