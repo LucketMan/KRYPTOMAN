@@ -80,6 +80,47 @@ jobs:
           print("No other files or directories were deleted.")
           PY
 
+      - name: Remove confirmed legacy KRYPTONITE artifact and inventory backups
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          root = Path("/workspaces/KRYPTOMAN")
+          legacy = root / "o"
+          if legacy.is_file():
+              header = legacy.read_text(encoding="utf-8", errors="replace")[:180]
+              if "KRYPTONITE AI" in header and "BLOCKCHAIN.PY v26.12.9" in header:
+                  pattern = re.compile(r"(?:from|import)\\s+o\\b|(?:Path|open)\\(\\s*['\\\"]\\.?/?o['\\\"]|['\\\"]\\./o['\\\"]")
+                  refs = []
+                  for p in root.rglob("*"):
+                      if not p.is_file() or p == legacy:
+                          continue
+                      rel = p.relative_to(root)
+                      if any(x in {".git", "_work", "externals", "__pycache__", ".pytest_cache"} for x in rel.parts):
+                          continue
+                      if p.stat().st_size > 2_000_000:
+                          continue
+                      try:
+                          text = p.read_text(encoding="utf-8")
+                      except (UnicodeDecodeError, OSError):
+                          continue
+                      if pattern.search(text):
+                          refs.append(rel.as_posix())
+                  if not refs:
+                      legacy.unlink()
+                      print("REMOVED confirmed unused legacy KRYPTONITE file o")
+                  else:
+                      print("PRESERVED o; possible references:", refs)
+              else:
+                  print("PRESERVED o; legacy header did not match")
+          else:
+              print("LEGACY_FILE_o_ALREADY_ABSENT")
+          PY
+          echo "BACKUP INVENTORY:"
+          find /workspaces -maxdepth 1 -type d -name 'KRYPTOMAN_BACKUP_*' -print0 | while IFS= read -r -d '' p; do du -sh "$p"; done
+
       - name: Recompile and rerun offline regression suite after Git sync
         shell: bash
         run: |
