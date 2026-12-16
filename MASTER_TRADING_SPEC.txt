@@ -120,7 +120,6 @@ Python; публичные рыночные данные Bybit; детермин
 - Latest verification: GitHub run 49856224651 (256 tests, 10 optional skips); Codespaces apply run 49856324795 (52 files copied, compilation passed, 246 tests passed, 10 skipped, 14 subtests). Historical QQQUSDT replay and live/24-7 quality remain release gates.
 
 
-
 16 December 2026 — live Codespaces audit and finalization
 
 - Full workspace audit: zero missing tracked source files; runtime logs, SQLite databases, news archive, runner diagnostics and the user's `1.txt` log were preserved.
