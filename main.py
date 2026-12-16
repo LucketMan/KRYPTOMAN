@@ -6980,6 +6980,8 @@ def _enforce_final_decision_consistency(report: dict) -> bool:
     """
     if not isinstance(report, dict):
         return False
+    # Preserve the pre-final quality result for accurate scan summary counts.
+    report.setdefault("quality_gate_approved", report.get("signal_approved") is True)
     scenario = report.get("profitability_scenario")
     scenario = scenario if isinstance(scenario, dict) else None
     approved_statuses = {"APPROVED", "APPROVED_WITH_WARNINGS"}
@@ -7004,6 +7006,8 @@ def _enforce_final_decision_consistency(report: dict) -> bool:
         reasons.append("signal_approved is not true")
     if report.get("final_approved") is not True:
         reasons.append(f"final gate status={report.get('final_status', 'UNKNOWN')}")
+    if report.get("final_status") not in approved_statuses:
+        reasons.append(f"final_status is {report.get('final_status', 'UNKNOWN')}")
     if report.get("critic_available") is not True:
         reasons.append("final validation is unavailable")
     if report.get("financial_scenario_valid") is not True:
@@ -7510,7 +7514,7 @@ def _run_market_scan_impl() -> None:
             telegram_queue_attempts += 1
         elif delivery_outcome in ("QUEUE_REJECTED", "ENQUEUE_ERROR"):
             telegram_queue_rejections += 1
-    initial = sum(r.get("signal_approved") is True for r in market_reports)
+    initial = sum(r.get("quality_gate_approved", r.get("signal_approved")) is True for r in market_reports)
     final = sum(r.get("final_approved") is True for r in market_reports)
     rejected = sum(r.get("signal_approved") is not True for r in market_reports)
     val_errors = sum(r.get("critic_available") is False or bool(r.get("critic_errors")) for r in market_reports)

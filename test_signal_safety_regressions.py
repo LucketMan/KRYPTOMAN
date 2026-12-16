@@ -584,6 +584,7 @@ class FinalDecisionConsistencyRegressionTests(unittest.TestCase):
         report = self._approved_report()
         self.assertTrue(main._enforce_final_decision_consistency(report))
         self.assertTrue(report["final_approved"])
+        self.assertTrue(report["quality_gate_approved"])
 
     def test_final_rejection_cannot_leave_approved_scenario(self):
         report = self._approved_report()
@@ -593,6 +594,7 @@ class FinalDecisionConsistencyRegressionTests(unittest.TestCase):
         self.assertFalse(report["signal_approved"])
         self.assertEqual(report["signal_status"], "REJECTED")
         self.assertFalse(report["final_approved"])
+        self.assertTrue(report["quality_gate_approved"])
         self.assertFalse(report["profitability_scenario"]["approved"])
         self.assertFalse(report["profitability_scenario"]["signal_approved"])
         self.assertEqual(report["profitability_scenario"]["scenario_status"], "REJECTED")
