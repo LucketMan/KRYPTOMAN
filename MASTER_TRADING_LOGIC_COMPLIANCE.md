@@ -2,7 +2,7 @@
 
 **Controlling specification:** 14 December 2026  
 **Market:** Bybit USDT Perpetual · **Mode:** 24/7  
-**Decision output:** LONG / SHORT / NO TRADE
+**Internal decision output:** LONG / SHORT / NO TRADE. **Telegram trade cards:** LONG / SHORT only; NO TRADE and unqualified candidates remain internal and are never sent.
 
 ## 1. Dynamic universe
 Select up to 10 suitable linear USDT perpetuals dynamically from the active exchange universe. Rank by 24h turnover, spread, executable top-of-book depth, open-interest notional, activity and volatility. Reject stale ticker data, missing executable depth, insufficient liquidity, or unusable mandatory candle history. Do not silently fall back to a fixed symbol list.
