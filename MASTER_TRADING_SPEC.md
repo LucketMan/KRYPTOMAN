@@ -41,7 +41,7 @@
 
 **Состояние participation diagnostics:** если данные объёма/направления свечи или агрессивного trade-flow доступны и корректны, но не подтверждают сторону, в MTF-диагностике кадра семейство фиксируется как `NEUTRAL`. Это не голос и не подтверждение LONG/SHORT; обязательная проверка 5m/15m по-прежнему отклоняет сценарий, если участие не подтверждает одну сторону на обоих таймфреймах. Если оба источника participation отсутствуют или некорректны, семейство остаётся отсутствующим, а кандидат отклоняется как имеющий неполные/некорректные данные. Отсутствующие данные никогда не считаются нейтральным подтверждением или направленным голосом.
 
-**Согласованность предупреждений:** сообщения, относящиеся к предварительному анализу отдельного таймфрейма (например, WATCH/NO TRADE или DEVELOPING 1/2), сохраняются отдельно в `preliminary_warnings`. В итоговом `warnings` они не должны противоречить подтверждённому объединённому MTF-решению. Фактические предупреждения о слабом объёме, источниках данных и старшем контексте сохраняются.
+**Согласованность предупреждений:** сообщения предварительного анализа отдельного таймфрейма (WATCH/NO TRADE, DEVELOPING 1/2) сохраняются в `preliminary_warnings` и не должны противоречить подтверждённому объединённому MTF-решению в итоговом `warnings`. Фактические предупреждения о слабом объёме, источниках данных и старшем контексте сохраняются.
 
 ## 5. Обязательные условия сигнала
 Все условия обязательны; иначе NO TRADE:
@@ -150,3 +150,27 @@ Python; публичные рыночные данные Bybit; детермин
 - PR #23 merged to `main` at `7ed7c533970ca01ef604dea450faa18407215570`. GitHub regression run 49876190354 passed compilation, undefined-name checks and 263 tests (10 optional skips).
 - Codespaces application of this merge is pending run 49876324319. Do not claim workspace synchronization until its backup, manifest, compile and test results are inspected.
 - Historical QQQUSDT replay, predictive performance, live event replay and sustained 24/7 operation remain unverified. Production certification remains withheld.
+
+
+## 16 December 2026 — current repository and validation status
+
+- Canonical `main`: `cf5253a8160d206fbd8e3a2ce6024116af879e88` (PR #23 logic fix and PR #26 documentation alignment merged).
+- Participation diagnostics: valid weak/non-directional evidence is NEUTRAL and adds no vote; missing/invalid inputs remain missing and fail closed. NEUTRAL cannot satisfy the mandatory 5m/15m same-side confirmation.
+- The latest source commit `daca42f88514da8739438befd16dc626660d481d` improves three-cycle validation reporting and requires three distinct closed 5m candle timestamps; it does not loosen trading gates.
+- Regression for the PR #23 source passed compilation, undefined-name checks and 263 tests (10 optional skips). PR #26 documentation regression passed.
+- Codespaces apply run 49876962362 is queued. Live workspace synchronization, MD/TXT comparison, full file inventory and final Codespace test results are not yet verified.
+- Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain unverified. Production certification remains withheld.
+
+
+## Fresh Bybit dry-run validation — 16 December 2026
+
+Run 49874298976 completed with a validation failure in the report checker: it flagged repeated symbols across separate scan cycles as duplicate unified reports, and the overall candidate summary did not reconcile with per-cycle counts. It captured 30 reports across three cycles; zero signals were approved, and no Telegram notification or exchange order was sent. The source correction in commit `daca42f88514da8739438befd16dc626660d481d` fixes per-cycle accounting and requires distinct closed 5m candle timestamps. Revalidation run 49876774398 is queued; do not mark the three-cycle live validation PASS until its artifact and result are reviewed.
+
+
+## 16 December 2026 — current MTF warning and validation reporting policy
+
+- Timeframe-local preliminary warnings are preserved in `preliminary_warnings`; they must not contradict a confirmed unified MTF decision in the final `warnings` field. Genuine warnings about weak volume, source quality and senior timeframe context remain.
+- Numeric configured timeframe values are normalized to the report labels before coverage validation. This prevents a false missing-timeframe report when values such as 5 and 60 are represented as 5m and 1h.
+- Current canonical main is `25de99f7fd0071e38d25d13817c21be72c38dfe1`. PR #28 (warning scope) and PR #29 (timeframe coverage normalization) are merged.
+- Latest main regression 49878242427 is in progress; fresh three-cycle validation 49878242401 is queued. The earlier run 49874298976 failed its report checker due cross-cycle duplicate counting and inconsistent aggregate candidate totals; zero signals were approved and no Telegram messages or orders were sent.
+- Codespaces apply is still queued for prior commit 7da1d38. The active workspace must be verified against current main before synchronization can be claimed.
