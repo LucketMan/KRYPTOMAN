@@ -1389,16 +1389,19 @@ def analyze_decision(
     # correct reason instead of misreporting the entire 5m/15m data contract as
     # missing.
     volume_diagnostics_available = (
-        volume_ratio is not None and volume_ratio >= 0
+        volume_ratio is not None and math.isfinite(volume_ratio) and volume_ratio >= 0
         and volume_dir in ("LONG", "SHORT", "NEUTRAL")
     )
-    trade_flow_diagnostics_available = (
-        trade_flow_dir in ("LONG", "SHORT", "NEUTRAL")
-        and trade_flow_delta_pct is not None
+    participation_conflict = (
+        flow_confirmed
+        and volume_dir in ("LONG", "SHORT")
+        and volume_dir != trade_flow_dir
     )
     if (
         "participation" not in result.family_directions
-        and (volume_diagnostics_available or trade_flow_diagnostics_available)
+        and volume_diagnostics_available
+        and not participation_conflict
+        and volume_ratio < 1.2
     ):
         result.family_directions["participation"] = "NEUTRAL"
 
