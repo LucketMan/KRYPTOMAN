@@ -176,24 +176,17 @@ Run 49874298976 completed with a validation failure in the report checker: it fl
 - Codespaces apply is still queued for prior commit 7da1d38. The active workspace must be verified against current main before synchronization can be claimed.
 
 
-## 16 December 2026 — live validation and Codespaces deployment boundary
+## 16 DECEMBER 2026 — CURRENT VERIFICATION STATUS (AUTHORITATIVE UPDATE)
 
-- Hosted public-Bybit validation run 49878450737 failed before analysis: HTTP 403 was returned on all three scan cycles, producing zero symbols and zero reports. This is a hosted-network access failure, not a trading decision. No fixed-list fallback was used.
-- The earlier Codespaces run 49874298976 produced 30 reports across three cycles but failed its report checker because symbols repeated across separate cycles and aggregate candidate totals did not reconcile. No signals were approved, and no Telegram notification or exchange order was sent.
-- Per-cycle report accounting and numeric timeframe-label normalization are now merged. A new fresh validation from a Bybit-accessible Codespaces environment is still required.
-- PR #34 merged the automatic apply → backup-first Git finalization → full Codespaces audit chain. Current apply run 49880504197 is queued; do not claim workspace synchronization until its apply manifest, finalizer, compile/tests and full audit complete.
+Repository documentation/workflow baseline: 9f6d10eac82438ab53cb99332ac76fd8c07c029e. Runtime source used in the latest live Codespaces validation: 4696fde34947c1a0f5838ebfab0247840b4f55b4. The difference is documentation/workflow-only; no runtime trading code changed between these revisions.
 
+- Main regression run 49878242427: compilation and undefined-name checks passed; 266 tests passed, 10 skipped.
+- Self-hosted fresh Bybit validation run 49876774398: PASS for pipeline invariants. Codespaces synchronized to runtime commit 4696fde; 3 cycles × 10 symbols = 30 unified reports; 3 distinct closed 5m candle timestamps; 6 directional candidate observations; 2 final approvals (SOXLUSDT LONG and SOXSUSDT SHORT); 28 rejected/NO TRADE; zero reported violations. Telegram delivery and exchange orders were disabled. This validates pipeline operation on that sample, not profitability or future signal accuracy.
+- Hosted dry run 49878450737 failed before symbol analysis because the public Bybit dynamic-universe request returned HTTP 403. It produced zero unified reports. This is an external-access failure, not a trading-logic pass/fail. A fixed-symbol fallback remains prohibited.
+- Codespaces apply run 49879202838 is queued for documentation/workflow baseline 9f6d10e. The earlier snapshot run 49876269607 copied 49 safe files, but its manifest records old applied source 080d5565e9435614287e40bcd62e868d9417025e. The snapshot branch is not authoritative and must not be merged over main.
+- Runtime source was synchronized to 4696fde during run 49876774398. Latest documentation/Git HEAD synchronization, live file-hash comparison, full MD/TXT audit, apply manifest and final Git status remain pending the current apply and full-audit workflows.
+- Repository inventory: 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. The master Markdown and TXT copies have matching numbered sections and required trading concepts; the full Codespaces audit will enforce this parity.
+- Preserve runtime databases, logs, ignored files, credentials, Runner internals, user-created files and backups. Remove only generated caches or individually confirmed obsolete artifacts; do not delete unknown files.
+- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain NOT VERIFIED. Production certification remains withheld.
 
-## Authoritative audit and deployment status — 16 December 2026
-
-Repository baseline reviewed: `92de6e3e82405960f829fd25910740a9b2a19cb3`. This status block supersedes earlier dated sections labelled current/latest; those entries remain as historical audit records.
-
-- Main offline regression run `49878242427`: PASS — compilation and undefined-name checks passed; 266 tests passed, 10 skipped.
-- Active Codespaces three-cycle public-Bybit dry run `49876774398`: PASS for pipeline invariants on source revision `daca42f88514da8739438befd16dc626660d481d`. The workflow synchronized the active workspace to that exact revision before scanning. It produced 30 reports (10 instruments × 3 cycles), 6 directional candidates, 2 final-approved scenarios and 28 rejected/NO TRADE reports; there were 0 reported invariant violations. Distinct closed 5m candle timestamps were recorded for all three cycles. The dry-run explicitly disabled Telegram delivery, background workers, persistence and exchange order execution; no message or order was sent.
-- The two point-in-time approved dry-run examples were SOXLUSDT LONG (cycle 2; Entry 35.46, SL 35.32, TP1 35.62, TP2 35.87, TP3 36.02, Net R/R 1.564) and SOXSUSDT SHORT (cycle 3; Entry 44.73, SL 45.10, TP1 43.81, TP2 43.32, TP3 43.23, Net R/R 2.838). These are historical market observations, not current recommendations or evidence of predictive profitability.
-- Important deployment boundary: the successful live Codespaces market run tested revision `daca42f...`, not the current repository baseline. PR #34 added the apply → backup-first finalization → full workspace audit chain; PR #37 pinned the apply checkout to the exact triggering commit to prevent source/finalizer SHA races; PR #38 filtered preliminary-only warnings from both MTF evidence sources and added regression coverage. PR #37 (exact-SHA Codespaces apply pin) and PR #38 (filter preliminary-only warnings from approved unified signals) are merged; current main is `92de6e3...`.
-- Latest Codespaces apply run `49881681573` targets current main `92de6e3...` and is queued. Current-main regression run `49881682022` passed. A new live Codespaces market validation `49881683436` is queued; hosted validation `49881681617` is in progress. The finalization/audit chain has not yet completed for this exact revision. Therefore current live Codespaces synchronization, its final Git status, full file/hash comparison and post-sync tests remain NOT VERIFIED.
-- Hosted Bybit run `49878450737` failed before symbol analysis with HTTP 403. This is a hosted-network access failure; no fixed-symbol fallback was used.
-- Historical QQQUSDT wrong-signal replay, out-of-sample predictive performance, live Telegram delivery test and 24/7 soak remain NOT VERIFIED. Production certification is withheld.
-- Preserve user logs, 1.txt, databases, news archive, credentials, Runner internals, untracked user files and backups. Delete only generated caches or individually confirmed obsolete artifacts after identity checks and backup. Do not remove unknown files.
-
+Older dated deployment and validation notes above are historical records. This is the latest authoritative status block until superseded by a newer dated update.
