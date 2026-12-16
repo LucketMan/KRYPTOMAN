@@ -99,3 +99,26 @@ A passing offline suite does not prove live Telegram, Supabase, historical signa
 - GitHub Actions run [49876190354](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876190354) passed compilation, undefined-name checks and 263 tests (10 optional skipped).
 - Codespaces apply run [49876324319](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876324319) is pending. The workspace must not be described as synchronized until its manifest, backup, compile, tests and Git status are verified.
 - Historical QQQUSDT replay, measured predictive performance, live Telegram/Bybit event replay and sustained 24/7 stability remain unverified. **Not production-certified.**
+
+
+## Current repository and workspace status — 16 December 2026
+
+- Canonical main is `cf5253a8160d206fbd8e3a2ce6024116af879e88`; PR #23 and PR #26 are merged.
+- PR #23 regression passed compilation, undefined-name checks and 263 tests (10 optional skipped); PR #26 documentation regression passed.
+- The latest source commit improves three-cycle live-validation reporting and checks distinct closed 5m candles without loosening trading gates.
+- Codespaces apply run [49876962362](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876962362) is queued. The active Codespace has not yet been verified against current main.
+- Do not use for live trading until the Codespace audit, historical signal replay, predictive-performance review, Telegram/Bybit event replay and 24/7 soak are complete.
+
+
+## Fresh market validation boundary — 16 December 2026
+
+The first three-cycle public-Bybit dry run (49874298976) completed with a report-validation failure: repeated symbols across different cycles were incorrectly treated as duplicates, and aggregate candidate counts did not reconcile with cycle summaries. Zero signals were approved; no Telegram messages or exchange orders were sent. Source commit `daca42f88514da8739438befd16dc626660d481d` corrected the reporting logic. Revalidation run 49876774398 is queued. Do not treat live validation as passed until that run completes and its artifact is reviewed.
+
+
+## Latest MTF and validation status — 16 December 2026
+
+- Current main: `25de99f7fd0071e38d25d13817c21be72c38dfe1`; PR #28 and PR #29 are merged.
+- Preliminary timeframe warnings are preserved separately and cannot contradict a confirmed unified MTF decision. Timeframe coverage reporting now normalizes numeric configuration values to display labels.
+- Latest main regression run 49878242427 is in progress; fresh three-cycle Bybit validation run 49878242401 is queued.
+- The previous three-cycle run 49874298976 failed report validation due cross-cycle duplicate counting and aggregate-count mismatch. No signals were approved, no Telegram messages were sent and no orders were placed.
+- Current Codespaces apply has not completed; the queued apply run 49877895701 targets the prior main commit 7da1d38, so a new apply to current main is required.
