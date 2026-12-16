@@ -102,3 +102,13 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification remains withheld.
 
 Earlier run IDs and counts in this matrix are retained as historical records; this block is the latest regression status.
+
+
+## Current verification and workspace status — 16 December 2026
+
+- Neutral-vs-missing participation handling: **PASS in regression**. Neutral adds no vote and cannot satisfy the 5m/15m same-side gate; missing/invalid inputs remain absent and fail closed.
+- Canonical main: `cf5253a8160d206fbd8e3a2ce6024116af879e88`; PR #23 and PR #26 merged.
+- Regression evidence: compilation passed, undefined-name check passed, 263 tests passed, 10 optional blockchain tests skipped; documentation PR regression passed.
+- Three-cycle validation reporting was improved in commit `daca42f88514da8739438befd16dc626660d481d`, including distinct closed 5m candle verification, without changing trading gates.
+- Codespaces apply run 49876962362 is queued. Live workspace file inventory, MD/TXT comparison, sync manifest and local test results remain **NOT VERIFIED**.
+- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit event replay and 24/7 soak remain **NOT VERIFIED**. Production certification remains withheld.
