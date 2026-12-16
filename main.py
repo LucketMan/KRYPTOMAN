@@ -528,12 +528,17 @@ def _build_confirmed_position_record(position: dict) -> dict:
             "scenario_preflight_warnings": unique_messages(position.get("scenario_preflight_warnings") or []),
             "planned_entry_price": safe_float(position.get("planned_entry_price")),
             "actual_net_rr_to_tp2": safe_float(position.get("actual_net_rr_to_tp2")),
-            "tp1_hit": bool(position.get("tp1_hit_at_confirmation")),
-            "tp2_hit": bool(position.get("tp2_hit_at_confirmation")),
-            "tp3_hit": bool(position.get("tp3_hit_at_confirmation")),
-            "tp1_hit_at_confirmation": bool(position.get("tp1_hit_at_confirmation")),
-            "tp2_hit_at_confirmation": bool(position.get("tp2_hit_at_confirmation")),
-            "tp3_hit_at_confirmation": bool(position.get("tp3_hit_at_confirmation")),
+            # A target crossed before the actual user-reported fill is NOT a
+            # successful TP for this position. It is recorded only as a
+            # pre-entry observation; every TP starts unhit and must be crossed
+            # again by a fresh post-entry LAST_PRICE quote.
+            "tp1_hit": False, "tp2_hit": False, "tp3_hit": False,
+            "tp1_hit_at_confirmation": False,
+            "tp2_hit_at_confirmation": False,
+            "tp3_hit_at_confirmation": False,
+            "tp1_preentry_crossed": bool(position.get("tp1_preentry_crossed") or position.get("tp1_hit_at_confirmation")),
+            "tp2_preentry_crossed": bool(position.get("tp2_preentry_crossed") or position.get("tp2_hit_at_confirmation")),
+            "tp3_preentry_crossed": bool(position.get("tp3_preentry_crossed") or position.get("tp3_hit_at_confirmation")),
             "initial_stop_loss": stop, "initial_risk_pct": (abs(entry - stop) / entry * 100.0) if stop is not None else None,
             "peak_r_multiple": None, "peak_net_pnl_pct": None,
             "peak_favorable_price": entry, "peak_price_move_pct": 0.0,
@@ -1321,7 +1326,15 @@ def _position_target_level_events(direction: str, last_trade_price: Optional[flo
         hit_key = f"tp{index}_hit"
         armed_key = f"tp{index}_armed"
         target = safe_float(targets.get(f"take_profit_{index}"))
-        if targets.get(hit_key) is True or targets.get(f"{hit_key}_at_confirmation") is True:
+        if targets.get(f"{hit_key}_at_confirmation") is True:
+            # Legacy records incorrectly treated a target crossed before the
+            # user's actual fill as an already-earned TP. Migrate that state
+            # back to an unhit target and require a fresh post-entry crossing.
+            targets[hit_key] = False
+            targets[f"{label.lower()}_preentry_crossed"] = True
+            targets[f"{hit_key}_at_confirmation"] = False
+            targets[armed_key] = False
+        if targets.get(hit_key) is True:
             continue
         if target is None or target <= 0:
             continue
@@ -3013,9 +3026,12 @@ def confirm_scenario_entry(scenario_id: str, *, confirmed_by_user: bool,
                "scenario_lifecycle_at_confirmation": lifecycle_at_confirmation,
                "scenario_preflight_warnings": latest_preflight.get("warnings", []),
                "planned_entry_price": scenario.get("entry_price"),
-               "tp1_hit_at_confirmation": "TP1" in passed_before_confirmation,
-               "tp2_hit_at_confirmation": "TP2" in passed_before_confirmation,
-               "tp3_hit_at_confirmation": "TP3" in passed_before_confirmation,
+               # Targets already passed before this actual fill are NOT
+               # successful position exits. Preserve the observation for
+               # diagnostics, but never initialize TP hit flags from it.
+               "tp1_preentry_crossed": "TP1" in passed_before_confirmation,
+               "tp2_preentry_crossed": "TP2" in passed_before_confirmation,
+               "tp3_preentry_crossed": "TP3" in passed_before_confirmation,
                "notes": "User confirmed the manually opened position and supplied its actual entry price. Any late/outside-scenario fill is flagged; monitoring continues. No order was placed."}
         record = _build_confirmed_position_record(pos)
         if record["position_id"] in state["positions"]:
