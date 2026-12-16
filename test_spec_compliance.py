@@ -1,4 +1,4 @@
-"""Offline regression tests for the kryptomanITE AI 3.2.29 requirements rebuild."""
+"""Offline regression tests for KRYPTOMAN AI specification compliance."""
 import math
 import time
 import unittest
