@@ -828,13 +828,17 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
     # Require two senior frames (1h/2h/4h) to support the candidate, including
     # 1h or 4h. A majority of senior frames against the candidate is a hard veto.
-    support_frames = [tf for tf in (60, 120, 240) if tf in usable and usable[tf]["direction"] == candidate]
+    # Keep the published 1h/4h support diagnostics stable; 2h may add a
+    # confirming senior vote but cannot replace 1h or 4h as the anchor.
+    support_frames = [tf for tf in (60, 240) if tf in usable and usable[tf]["direction"] == candidate]
+    senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable
+                             and usable[tf]["direction"] == candidate]
     higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable
                               and candidate != "NEUTRAL"
                               and usable[tf]["direction"] == ("SHORT" if candidate == "LONG" else "LONG")]
     senior_coverage = len(higher) >= 2
-    higher_support = (candidate != "NEUTRAL" and senior_coverage and len(support_frames) >= 2
-                      and any(tf in (60, 240) for tf in support_frames))
+    higher_support = (candidate != "NEUTRAL" and senior_coverage and len(senior_support_frames) >= 2
+                      and bool(support_frames))
     higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
     primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
     execution_conflict = candidate != "NEUTRAL" and any(value != candidate for value in primary_directions.values())
@@ -871,7 +875,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
             "dominance": round(dominance, 8), "higher_context": higher,
             "higher_context_side": higher_side, "higher_context_counts": higher_counts,
-            "senior_coverage": senior_coverage, "higher_majority_opposition": higher_majority_opposition,
+            "senior_coverage": senior_coverage, "senior_support_frames": senior_support_frames,
+            "higher_majority_opposition": higher_majority_opposition,
             "higher_opposing_frames": higher_opposing_frames,
             "hard_higher_conflict": hard_higher_conflict, "higher_support": higher_support,
             "higher_support_frames": support_frames, "opposite_choch_block": opposite_choch_block,
