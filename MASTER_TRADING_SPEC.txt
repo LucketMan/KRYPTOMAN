@@ -110,3 +110,11 @@ Python; публичные рыночные данные Bybit; детермин
 - Промежуточные R-мультипликаторы, расчётный PnL и уровни защиты прибыли не являются достижением торговой цели и не должны отправляться как «цель достигнута».
 - Достижение TP1 означает только то, что публичная рыночная Last Price пересекла уровень; это не подтверждает исполнение ордера или фиксацию прибыли на бирже.
 - Ни один сигнал не может гарантировать достижение TP1: фильтры должны отбирать сценарии с аргументированным потенциалом, а не обещать результат.
+
+## 16 December 2026 — final decision and reversal-veto implementation
+
+- A symmetric fail-closed veto blocks a LONG/SHORT candidate when both closed 5m and 15m primary frames confirm a strong opposite impulse. It returns NO TRADE; it does not automatically reverse the direction.
+- The signal-quality decision is authoritative for the nested profitability scenario. If a mandatory gate rejects the candidate, the scenario must also be REJECTED and preserve the rejection reasons.
+- Regression coverage verifies both bullish and bearish opposite-impulse cases and prevents a rejected signal from retaining an approved scenario.
+- The configured timeframe set remains 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The task's 3m/6h description is not applied unless the controlling timeframe requirement is explicitly changed; the runtime set is preserved.
+- Latest verification: GitHub run 49856224651 (256 tests, 10 optional skips); Codespaces apply run 49856324795 (52 files copied, compilation passed, 246 tests passed, 10 skipped, 14 subtests). Historical QQQUSDT replay and live/24-7 quality remain release gates.
