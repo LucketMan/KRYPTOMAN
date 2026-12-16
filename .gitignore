@@ -39,3 +39,23 @@ news_archive.jsonl*
 *.tmp
 *-wal
 *-shm
+
+# GitHub Codespaces self-hosted Runner internals (never commit or delete)
+.path
+.runner
+.runner_migrated
+.credentials
+.credentials_rsaparams
+RUNNER_LOG.txt
+_diag/
+_work/
+externals/
+bin/
+config.sh
+env.sh
+svc.sh
+run.sh
+run-helper.sh
+run-helper.cmd.template
+run-helper.sh.template
+safe_sleep.sh
