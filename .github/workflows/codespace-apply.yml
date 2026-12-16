@@ -23,7 +23,6 @@ jobs:
       - name: Back up and synchronize safe project files
         shell: bash
         env:
-          SOURCE_COMMIT: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -34,6 +33,7 @@ jobs:
           test -d "$SOURCE"
           test -d "$TARGET"
           test -f "$TARGET/.git/HEAD"
+          export SOURCE_COMMIT="$(git -C "$SOURCE" rev-parse HEAD)"
 
           python3 - <<'PY'
           import hashlib
