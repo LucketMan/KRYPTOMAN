@@ -2040,3 +2040,30 @@ class EntryTimingPersistenceAndMissingLastPriceTests(unittest.TestCase):
             main._update_existing_scenarios(report)
         self.assertEqual(snapshot["entry_last_processed_candle_timestamps"]["1m"], 1060)
         save.assert_called_once()
+
+
+class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
+    def test_recovery_distinguishes_attached_legacy_and_not_sent_cards(self):
+        scenarios = {
+            "SC-ATTACHED": {"lifecycle_status": "WAITING_FOR_ENTRY",
+                            "signal_approved": True, "final_approved": True},
+            "SC-LEGACY": {"lifecycle_status": "ENTRY_ZONE_ACTIVE",
+                          "signal_approved": True, "final_approved": True},
+            "SC-NOT-SENT": {"lifecycle_status": "WAITING_FOR_ENTRY",
+                            "signal_approved": True, "final_approved": True},
+        }
+        statuses = [
+            {"status": "SENT", "has_reply_markup": True},
+            {"status": "SENT", "has_reply_markup": False},
+            {"status": "PENDING", "has_reply_markup": True},
+        ]
+        with patch.object(main, "_load_runtime_state", return_value={"scenarios": scenarios}), \
+             patch.object(main.telegram_component, "get_notification_delivery_status",
+                          side_effect=statuses):
+            result = main.replay_pending_position_confirmation_buttons()
+        self.assertEqual(result["checked"], 3)
+        self.assertEqual(result["queued"], 0)
+        self.assertEqual(result["skipped"], 2)
+        self.assertEqual(result["already_attached"], 1)
+        self.assertEqual(result["legacy_missing_markup"], 1)
+        self.assertEqual(result["not_sent"], 1)
