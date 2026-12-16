@@ -9,6 +9,7 @@ on:
       - '.github/workflows/codespace-apply.yml'
       - '.github/workflows/codespace-finalize.yml'
       - 'README.md'
+      - '.gitignore'
       - 'MASTER_TRADING_LOGIC_COMPLIANCE.md'
       - 'MASTER_TRADING_SPEC.md'
       - 'MASTER_TRADING_SPEC.txt'
