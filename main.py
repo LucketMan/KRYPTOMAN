@@ -705,7 +705,12 @@ def _find_open_confirmed_position(symbol: str, state: Optional[dict] = None) -> 
 
 
 def _post_entry_primary_confirmation_frames(collected: dict, opened_at: Any) -> list[str]:
-    """Return 5m/15m frames whose latest completed candle closed after the fill time."""
+    """Return only 5m/15m candles that began after the actual fill.
+
+    A candle that began before the fill can contain mostly pre-entry evidence,
+    even if it closes after the position was opened. It cannot confirm a
+    reversal of this position.
+    """
     opened_epoch = _candle_timestamp_seconds(opened_at)
     if opened_epoch is None or not isinstance(collected, dict):
         return []
@@ -715,7 +720,7 @@ def _post_entry_primary_confirmation_frames(collected: dict, opened_at: Any) -> 
         if not isinstance(frame, dict):
             continue
         candle_epoch = _candle_timestamp_seconds(frame.get("last_closed_candle_timestamp"))
-        if candle_epoch is not None and candle_epoch + int(timeframe) * 60 > opened_epoch:
+        if candle_epoch is not None and candle_epoch >= opened_epoch:
             ready.append(timeframe)
     return ready
 
