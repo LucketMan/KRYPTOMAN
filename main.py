@@ -1311,14 +1311,15 @@ def _position_alert_dedupe_key(position_id: str, event: str, assessment: dict,
     return f"position:{position_id}:{event}"
 
 def _filter_position_telegram_events(events: list[str], reversal_stage: str) -> list[str]:
-    """Deliver staged reversals; suppress routine PnL and non-TP profit milestones."""
+    """Only a full, confirmed opposite MTF thesis may generate a reversal alert."""
     stage = str(reversal_stage or "").upper()
-    # R-milestones are internal telemetry, not achieved TP targets; never notify them.
-    suppressed = {"PNL_UPDATE", "PROFIT_MILESTONE"}
-    # EARLY and DEVELOPING are useful user warnings, not entry/exit commands.
-    # Keep REVERSAL_WARNING at DEVELOPING and CONFIRMED; keep EXIT_WARNING when
-    # a previously observed reversal has been cancelled so the user gets closure.
-    if stage not in {"DEVELOPING", "CONFIRMED"}:
+    # Early/developing evidence, unclear markets and cancelled warnings are
+    # internal state only. They must never tell the user to exit a live trade.
+    suppressed = {
+        "PNL_UPDATE", "PROFIT_MILESTONE",
+        "EARLY_REVERSAL_WARNING", "EXIT_WARNING",
+    }
+    if stage != "CONFIRMED":
         suppressed.add("REVERSAL_WARNING")
     return [event for event in events if event not in suppressed]
 
@@ -1485,10 +1486,9 @@ def _position_monitor_once() -> None:
                     events.append("PROFIT_GIVEBACK_WARNING")
                 if isinstance(live.get("profit_milestone"), dict) and live["profit_milestone"].get("warning") is True:
                     events.append("PROFIT_MILESTONE")
-                if (not reversal_events
-                        and technical_assessment.get("state") in ("OPPOSITE_CONFIRMED", "MARKET_UNCLEAR")
-                        and previous_thesis_state != technical_assessment.get("state")):
-                    events.append("THESIS_OPPOSITE_CONFIRMED" if technical_assessment.get("state") == "OPPOSITE_CONFIRMED" else "THESIS_MARKET_UNCLEAR")
+                # A position reversal alert is emitted only by the staged
+                # state machine on a fresh 5m/15m snapshot. A state flip caused
+                # by incomplete/ambiguous data is never an exit notification.
                 if (not reversal_events and technical_assessment.get("state") == "DATA_UNAVAILABLE"
                         and previous_thesis_state != "DATA_UNAVAILABLE"):
                     events.append("THESIS_DATA_UNAVAILABLE")
@@ -1574,6 +1574,7 @@ def _position_monitor_once() -> None:
                             "position_atr_pct_5m": technical_assessment.get("atr_pct_5m"),
                             "profit_milestone_r": (live.get("profit_milestone") or {}).get("milestone_r") if isinstance(live.get("profit_milestone"), dict) else None,
                             "technical_assessment": technical_assessment,
+                            "reversal_stage": next_stage,
                             "title": (f"РАННИЕ ПРИЗНАКИ РАЗВОРОТА — {next_stage}" if event == "EARLY_REVERSAL_WARNING" else
                                       f"ДОСТИГНУТ УРОВЕНЬ ПРИБЫЛИ {profit_milestone.get('milestone_r')}R" if event == "PROFIT_MILESTONE" else
                                       f"РАЗВОРОТ РАЗВИВАЕТСЯ — {next_stage}" if event == "REVERSAL_WARNING" and next_stage == "DEVELOPING" else
@@ -6334,21 +6335,21 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
         "early_reversal_warning": True, "early_reversal_developing": False,
         "state": "THESIS_INTACT",
         "early_reversal_evidence": ["RSI/MACD против позиции"]})
-    checks["first early reversal stage emits warning"] = reversal_a.get("stage") == "EARLY" and reversal_events_a == ["EARLY_REVERSAL_WARNING"]
+    checks["early reversal evidence remains internal at the first stage"] = reversal_a.get("stage") == "EARLY" and reversal_events_a == ["EARLY_REVERSAL_WARNING"]
     reversal_b, reversal_events_b = _advance_position_reversal_state(reversal_a, {
         "candle_snapshot_key": "5:600|15:900", "post_entry_confirmation_ready": True,
         "early_opposite_lower_timeframes": 2, "early_evidence_families": 2,
         "early_reversal_warning": True, "early_reversal_developing": True,
         "state": "MARKET_UNCLEAR",
         "early_reversal_evidence": ["RSI/MACD против позиции", "Supertrend против позиции"]})
-    checks["developing reversal stage emits a distinct escalation"] = reversal_b.get("stage") == "DEVELOPING" and reversal_events_b == ["REVERSAL_WARNING"]
+    checks["developing reversal evidence remains internal until full MTF confirmation"] = reversal_b.get("stage") == "DEVELOPING" and reversal_events_b == ["REVERSAL_WARNING"]
     reversal_c, reversal_events_c = _advance_position_reversal_state(reversal_b, {
         "candle_snapshot_key": "5:900|15:1800", "post_entry_confirmation_ready": True,
         "early_opposite_lower_timeframes": 2, "early_evidence_families": 2,
         "early_reversal_warning": True, "early_reversal_developing": True,
         "state": "OPPOSITE_CONFIRMED",
         "early_reversal_evidence": ["opposite MTF confirmed"]})
-    checks["confirmed reversal stage emits a further escalation"] = reversal_c.get("stage") == "CONFIRMED" and reversal_events_c == ["REVERSAL_WARNING"]
+    checks["confirmed opposite MTF state is the only actionable reversal stage"] = reversal_c.get("stage") == "CONFIRMED" and reversal_events_c == ["REVERSAL_WARNING"]
     k_early = _position_alert_dedupe_key("POS-test", "EARLY_REVERSAL_WARNING", {}, reversal_a, {}, {}, 0)
     k_developing = _position_alert_dedupe_key("POS-test", "REVERSAL_WARNING", {}, reversal_b, {}, {}, 0)
     k_confirmed = _position_alert_dedupe_key("POS-test", "REVERSAL_WARNING", {}, reversal_c, {}, {}, 0)
