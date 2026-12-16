@@ -1091,6 +1091,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
         "failures": failures, "updated_at": utc_now(),
         "interpretation": {
             "THESIS_INTACT": "Исходная техническая гипотеза сохраняется.",
+            "POST_ENTRY_CONFIRMATION_PENDING": "После фактического входа ещё не закрылись новые основные 5m/15m свечи; разворот пока не подтверждается и старые свечи не учитываются.",
             "OPPOSITE_CONFIRMED": "Подтверждён противоположный технический сценарий на нескольких таймфреймах.",
             "MARKET_UNCLEAR": "Рынок противоречивый: подтверждения исходной гипотезы ослабли.",
             "DATA_UNAVAILABLE": "Недостаточно свежих таймфреймов для надёжной оценки позиции.",
