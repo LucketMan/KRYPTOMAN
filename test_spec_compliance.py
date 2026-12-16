@@ -1116,7 +1116,7 @@ class SpecComplianceTests(unittest.TestCase):
              patch.object(main.microstructure_component, "analyze_microstructure", return_value={\
                  "trade_flow": {"status": "READY", "direction": "SHORT", "volume_delta_pct": -0.20}}), \
              patch.object(main, "_apply_decisions_preliminary", side_effect=lambda report, **kwargs: report):
-            assessment = main._assess_position_technical_state("BTCUSDT", "LONG")
+            assessment = main._assess_position_technical_state("BTCUSDT", "LONG", 1764999999)
         self.assertAlmostEqual(assessment["atr_pct_5m"], 0.7)
         self.assertEqual(assessment["market_structure_5m_event"], "CHOCH_BEARISH")
         self.assertEqual(assessment["volume_ratio_5m"], 3.4)
@@ -1144,7 +1144,7 @@ class SpecComplianceTests(unittest.TestCase):
             return {"triggered": False, "next_state": {"price": live_quote["price"]}}
         with patch.object(main, "get_confirmed_positions", return_value=[position]), \
              patch.object(main, "get_fresh_position_mark", return_value=quote), \
-             patch.object(main, "_POSITION_TECHNICAL_CACHE", {"BTCUSDT:LONG": cached}), \
+             patch.object(main, "_POSITION_TECHNICAL_CACHE", {"BTCUSDT:LONG:": cached}), \
              patch.object(main, "_EMERGENCY_RISK_STATE", {}), \
              patch.object(main.emergency_risk_component, "evaluate_emergency_sample", side_effect=evaluate):
             main._emergency_risk_monitor_once()
@@ -1437,13 +1437,22 @@ class SpecComplianceTests(unittest.TestCase):
         }}}
         self.assertEqual(main._open_confirmed_position_symbols(state), set())
 
-    def test_reversal_warning_stays_position_only_and_never_queues_entry_scan(self):
-        result = main._queue_reversal_scan_for_position({
+    def test_confirmed_reversal_queues_only_a_position_linked_opposite_scan(self):
+        position = {
             "symbol": "BTCUSDT", "side": "LONG", "position_id": "POS-OLD",
-            "confirmed_by_user": True, "status": "OPEN",
-        })
-        self.assertFalse(result["queued"])
-        self.assertEqual(result["reason"], "POSITION_MONITOR_ONLY_POLICY")
+            "confirmed_by_user": True, "status": "OPEN", "monitoring_enabled": True,
+        }
+        state = {
+            "positions": {"POS-OLD": dict(position)},
+            "pending_reversal_scans": {},
+        }
+        with patch.object(main, "_load_runtime_state", return_value=state), \
+             patch.object(main, "_save_runtime_state") as save:
+            result = main._queue_reversal_scan_for_position(position)
+        self.assertTrue(result["queued"])
+        self.assertEqual(result["expected_direction"], "SHORT")
+        self.assertEqual(state["pending_reversal_scans"]["POS-OLD"]["expected_direction"], "SHORT")
+        save.assert_called_once()
 
     def test_only_one_user_confirmed_open_position_per_symbol_is_allowed(self):
         state = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},

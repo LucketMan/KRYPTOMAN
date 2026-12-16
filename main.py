@@ -1066,7 +1066,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
         "trade_flow_delta_pct_5m": flow_delta,
         "opposite_flow_5m": flow_opposite,
         "opposite_choch_frames": opposite_choch_frames,
-        "profit_protection_threat": bool(early_warning or developing_warning or structure_opposite or flow_opposite),
+        "profit_protection_threat": bool(early_warning or developing_warning),
         "required_coverage": sum(1 for tf in collected if tf in {"5", "15", "30"}),
         "expected_timeframes": len(_MTF_REQUIRED_TIMEFRAMES),
         "configured_timeframes": len(ANALYSIS_TIMEFRAMES),
@@ -1092,6 +1092,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
             "OPPOSITE_CONFIRMED": "Подтверждён противоположный технический сценарий на нескольких таймфреймах.",
             "MARKET_UNCLEAR": "Рынок противоречивый: подтверждения исходной гипотезы ослабли.",
             "DATA_UNAVAILABLE": "Недостаточно свежих таймфреймов для надёжной оценки позиции.",
+            "POST_ENTRY_CONFIRMATION_PENDING": "Ожидание закрытия новых 5m и 15m свечей после фактического входа; старые признаки не считаются разворотом.",
         }[state],
     }
     with _POSITION_TECHNICAL_CACHE_LOCK:
