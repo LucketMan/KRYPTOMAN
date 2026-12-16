@@ -6496,6 +6496,44 @@ _MTF_WEIGHTS = {1: 0.10, 5: 1.00, 15: 1.00, 30: 0.80, 60: 0.90, 120: 0.80, 240: 
 _MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30})
 
 
+_PRELIMINARY_ONLY_WARNING_MARKERS = (
+    "preliminary technical signal only; final decision belongs to main.py",
+    "snapshot remains watch/no trade",
+    "insufficient directional technical evidence:",
+    "only 3/5 independent technical families align",
+    "shared mtf evaluator withheld candidate:",
+    "mtf: критическое противоречие между 5m и старшими таймфреймами",
+    "mtf: единого направленного преимущества недостаточно",
+    "main did not retain an approved unified technical direction after mtf/temporal gates",
+    "higher-timeframe direction conflicts with this timeframe;",
+    "early/developing:",
+)
+
+
+def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings,
+                                   direction, mtf_status, temporal_status):
+    """Separate timeframe-local preliminary warnings from the unified final warning set."""
+    preliminary = unique_messages([
+        str(item) for item in (preliminary_warnings or [])
+        if isinstance(item, str) and item.strip()
+    ])
+    final = list(preliminary)
+    if (
+        direction in ("LONG BIAS", "SHORT BIAS")
+        and mtf_status == "ALIGNED"
+        and temporal_status == "CONFIRMED"
+    ):
+        final = [
+            item for item in final
+            if not any(marker in item.casefold() for marker in _PRELIMINARY_ONLY_WARNING_MARKERS)
+        ]
+    final = unique_messages(final + [
+        str(item) for item in (final_decision_warnings or [])
+        if isinstance(item, str) and item.strip()
+    ])
+    return preliminary, final
+
+
 def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
     """Collapse timeframe-level analyses into exactly one scenario candidate per symbol.
 
@@ -6877,7 +6915,13 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         base["mtf_required_coverage"] = len(available_timeframes & required_timeframes)
         base["mtf_required_timeframes"] = sorted(required_timeframes)
         base["mtf_daily_context_available"] = 1440 in available_timeframes
-        base["warnings"] = unique_messages(list(base.get("warnings", [])) + (
+        preliminary_warnings, unified_warnings = _finalize_unified_warning_sets(
+            base.get("warnings", []), decision.get("warnings", []),
+            direction, mtf_status, temporal_status,
+        )
+        base["preliminary_warnings"] = preliminary_warnings
+        base["warning_scope"] = "UNIFIED_MTF_DECISION"
+        base["warnings"] = unique_messages(unified_warnings + (
             [f"MTF: обязательные intraday таймфреймы {len(available_timeframes & required_timeframes)}/{len(required_timeframes)}; 1d — необязательный контекст."]
             if not enough_coverage else
             ([f"MTF: дневной контекст 1d недоступен; решение принято по {len(required_timeframes)} обязательным intraday таймфреймам."]
