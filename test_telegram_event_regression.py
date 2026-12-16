@@ -39,3 +39,32 @@ class TelegramEventRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ConfirmedPositionReversalGatewayTests(unittest.TestCase):
+    def test_early_developing_and_unclear_reversal_events_are_suppressed(self):
+        base = {
+            "position_id": "POS-reversal-test", "symbol": "BTCUSDT",
+            "direction": "SHORT", "user_confirmed_open": True,
+        }
+        for kind in ("EARLY_REVERSAL_WARNING", "EXIT_WARNING"):
+            result = telegram.send_position_event(kind, base, asynchronous=True)
+            self.assertFalse(result.get("sent", False))
+            self.assertEqual(result.get("status"), "SUPPRESSED_UNCONFIRMED_POSITION_REVERSAL")
+        developing = dict(base, reversal_stage="DEVELOPING",
+                          technical_assessment={"state": "MARKET_UNCLEAR",
+                                                "post_entry_confirmation_ready": True})
+        result = telegram.send_position_event("REVERSAL_WARNING", developing, asynchronous=True)
+        self.assertFalse(result.get("sent", False))
+        self.assertEqual(result.get("status"), "SUPPRESSED_UNCONFIRMED_POSITION_REVERSAL")
+
+    def test_confirmed_post_entry_mtf_reversal_is_allowed_to_gateway(self):
+        base = {
+            "position_id": "POS-reversal-test", "symbol": "BTCUSDT",
+            "direction": "SHORT", "user_confirmed_open": True,
+            "reversal_stage": "CONFIRMED",
+            "technical_assessment": {"state": "OPPOSITE_CONFIRMED",
+                                     "post_entry_confirmation_ready": True},
+        }
+        with patch.object(telegram, "send_message_async") as send:
+            result = telegram.send_position_event("REVERSAL_WARNING", base, asynchronous=True)
+        send.assert_called_once()
