@@ -2232,6 +2232,9 @@ def send_system_event(event_type: str, payload: dict, *, dedupe_key: Optional[st
                       asynchronous: bool = True) -> dict | Future:
     """Publish service-health/important operational warnings with durable dedupe."""
     kind = str(event_type or "SYSTEM_WARNING").upper().strip()
+    if kind == "MARKET_EARLY_WARNING":
+        return {"sent": False, "status": "SUPPRESSED_NON_ACTIONABLE_EARLY_OBSERVATION",
+                "event_type": kind}
     if kind not in {"SYSTEM_WARNING", "SYSTEM_ERROR", "DATA_SOURCE_WARNING",
                     "RECOVERY_NOTICE", "MARKET_EARLY_WARNING"}:
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
