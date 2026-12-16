@@ -122,3 +122,14 @@ The first three-cycle public-Bybit dry run (49874298976) completed with a report
 - Latest main regression run 49878242427 passed; fresh three-cycle Bybit validation run 49878450737 is in progress (hosted dry run).
 - The previous three-cycle run 49874298976 failed report validation due cross-cycle duplicate counting and aggregate-count mismatch. No signals were approved, no Telegram messages were sent and no orders were placed.
 - Current Codespaces apply has not completed; the queued apply run 49878650342 targets current main but has not yet completed.
+
+
+## Authoritative repository and Codespaces status — 16 December 2026
+
+- Source baseline reviewed: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`. The current documentation/workflow audit does not change runtime trading logic.
+- Regression run `49878242427`: compile and undefined-name checks passed; 266 tests passed, 10 skipped.
+- Self-hosted Bybit validation run `49876774398` is still in progress. Do not treat live validation as passed until its report is reviewed.
+- Hosted Bybit run `49878450737` failed before symbol analysis because Bybit returned HTTP 403 to the public dynamic-universe request; zero unified reports were produced. This is not a trading-logic pass. No fixed-list fallback is permitted.
+- Current Codespaces apply run `49879202838` is queued. Snapshot run `49876269607` captured 49 safe files but its manifest points to an older applied source revision; the snapshot branch is not authoritative and must not be merged into main.
+- Main contains 55 tracked files, including 9 Markdown documents and 1 master-spec TXT. Exact live workspace synchronization and the full Codespaces audit remain pending.
+- Do not start MAIN until apply, hash comparison, compile/tests and final Git status are verified. Historical QQQUSDT replay, predictive performance, live event replay and 24/7 soak remain unverified. Not production-certified.
