@@ -1447,8 +1447,10 @@ class SpecComplianceTests(unittest.TestCase):
             "scenarios": {},
         }
         position = dict(state["positions"]["POS-OLD"])
-        with patch.object(main, "_load_runtime_state", return_value=state), \\
-             patch.object(main, "_save_runtime_state"):
+        with (
+            patch.object(main, "_load_runtime_state", return_value=state),
+            patch.object(main, "_save_runtime_state"),
+        ):
             result = main._queue_reversal_scan_for_position(position)
         self.assertTrue(result["queued"])
         self.assertEqual(result["expected_direction"], "SHORT")
