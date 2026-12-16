@@ -177,3 +177,6 @@ Python; публичные рыночные данные Bybit; детермин
 - Regression tests cover preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
 
 
+FRESH BYBIT DRY-RUN VALIDATION — 16 DECEMBER 2026
+
+Run 49874298976 completed with a validation failure in the report checker: it flagged repeated symbols across separate scan cycles as duplicate unified reports, and the overall candidate summary did not reconcile with per-cycle counts. It captured 30 reports across three cycles; zero signals were approved, and no Telegram notification or exchange order was sent. The source correction in commit daca42f88514da8739438befd16dc626660d481d fixes per-cycle accounting and requires distinct closed 5m candle timestamps. Revalidation run 49876774398 is queued; do not mark the three-cycle live validation PASS until its artifact and result are reviewed.
