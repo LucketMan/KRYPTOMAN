@@ -6,7 +6,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 |---|---|
 | Dynamic top-10 Bybit USDT perpetual universe | Implemented: turnover, spread, executable depth, OI notional and activity ranking; no fixed-list fallback. |
 | Eight configured timeframes | Implemented: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. |
-| 1m timing / 1d context only | Implemented; neither is an independent directional family vote. Strong opposite-side 1m early events are sent to Telegram and block conflicting fresh entries; they are not entry signals. |
+| 1m timing / 1d context only | Implemented; neither is an independent directional family vote. Opposite 1m events are detected by independent-family + score + candle/RSI/MACD or structural/participation/volatility confluence, then block conflicting entries at quality and final Telegram-enqueue gates. |
 | TP monitor anti-false-hit arming | Implemented: each target must be armed by a fresh Last Price on its unhit side and crossed on a later quote; a first quote already beyond TP cannot emit a hit. |
 | Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
 | Reversal state snapshot gating | Implemented: EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot; 1m-only updates cannot advance or clear state. |
@@ -29,10 +29,10 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** on `fix/position-risk-reversal`: 242 passed, 10 skipped; Python compilation passed. |
+| Offline regression suite | **PASS** on `fix/strong-opposite-1m-gate`: 244 passed, 10 skipped; Python compilation passed (run `49778897183`). |
 | Codespaces source apply | Last apply: **PASS** in run `49541564460` on an earlier revision; the new TP/reversal changes have not yet been synchronized to Codespaces. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
 
-Current branch offline regression and compilation pass. Earlier Codespaces and Supabase checks refer to a previous revision; this branch has not yet been synchronized. Historical/backtest quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
+The isolated fix branch passes compilation and 244 offline tests. It has not yet been merged into `fix/position-risk-reversal` or synchronized into the active Codespace. Earlier Codespaces and Supabase checks refer to a previous revision. Historical/backtest quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.

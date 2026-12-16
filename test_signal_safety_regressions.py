@@ -358,6 +358,46 @@ class SignalSafetyRegressionTests(unittest.TestCase):
              "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
         )
 
+    def test_strong_one_minute_momentum_turn_is_detected_without_structure_event(self):
+        report = {
+            "timeframe_minutes": 1,
+            "symbol": "BTCUSDT",
+            "price": 101.0,
+            "volume_ratio": 1.0,
+            "rsi14": 62.0,
+            "macd_histogram": 0.25,
+            "last_closed_candle": {"open": 100.0, "close": 101.0},
+            "decisions_report": {
+                "family_directions": {
+                    "trend": "LONG", "momentum": "LONG", "volatility_location": "LONG",
+                    "market_structure": "NEUTRAL", "participation": "NEUTRAL",
+                },
+                "score_long": 3.5, "score_short": 1.0,
+            },
+            "market_structure": {"event": "NONE"},
+            "microstructure": {},
+        }
+        event = main._build_early_market_warning(report)
+        self.assertIsNotNone(event)
+        self.assertEqual(event["direction"], "LONG")
+        self.assertIn("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE", event["evidence"])
+
+    def test_active_opposite_early_warning_is_a_final_signal_dispatch_veto(self):
+        state = {
+            "decision_history": {
+                "BTCUSDT": {
+                    "early_market_warning_state": {
+                        "stage": "DEVELOPING REVERSAL", "direction": "LONG",
+                        "clear_count": 0,
+                    }
+                }
+            }
+        }
+        self.assertTrue(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
+        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "LONG"))
+        state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["clear_count"] = 2
+        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
+
 if __name__ == "__main__":
     unittest.main()
 

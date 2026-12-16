@@ -61,3 +61,28 @@ The active branch `fix/position-risk-reversal` now requires:
 GitHub Actions run `49777061148` on the active branch: **PASS** — Python compilation passed; **242 tests passed, 10 optional blockchain tests skipped**. This is offline verification only. The active Codespace has not yet been confirmed synchronized or restarted; no live Telegram/Bybit incident replay has been performed. Historical signal-quality review and a 24/7 soak test remain release gates.
 
 **Runtime status: not yet verified in the active Codespace. Keep real entries disabled until synchronization and live checks are completed.**
+
+## 16 December 2026 — full tracked-file audit and stronger pre-entry reversal veto
+
+### Repository inventory
+- Audited branch: `fix/position-risk-reversal`, then created isolated fix branch `fix/strong-opposite-1m-gate`.
+- Tracked repository inventory at audit start: **50 files** — 32 Python files, 11 Markdown/TXT/requirements documents, 4 GitHub Actions workflows, 1 SQL migration, and 2 configuration/ignore files.
+- All 11 Markdown/TXT/requirements documents were fetched and reviewed, including both master-spec copies, compliance matrix, README, migration/setup notes and prior audit.
+- The master Markdown and TXT specifications had a wording mismatch in section 13; the plain-text copy was aligned. Table/heading presentation remains intentionally plain text.
+
+### Additional signal-quality defect
+The 1m early-event detector previously required at least two aligned families plus a separate structure/liquidity/Keltner/volume event. A strong three-family momentum turn could therefore be missed when the candle, RSI and MACD had already aligned but no separate structure/participation/volatility event had printed.
+
+### Changes on `fix/strong-opposite-1m-gate`
+- Added a second fail-closed 1m event path: at least three independent families, score margin >=1.0, a closed candle in the event direction, RSI >=55 for LONG / <=45 for SHORT, and MACD histogram confirming the same direction.
+- Added a final Telegram-enqueue guard: a persisted active opposite-side 1m warning blocks a normal conflicting LONG/SHORT scenario even if an earlier quality gate did not carry the warning through. The position-linked reversal-only scan remains a separate permitted path.
+- Added regression tests for strong 1m momentum detection without a structure event and for the final dispatch veto.
+- Updated the controlling master Markdown/TXT specifications, logic-compliance document, README and compliance matrix to describe the actual thresholds and final veto.
+
+### Verification and deployment boundary
+- The previous active-branch CI run `49777061148` passed compilation and **242 tests, 10 skipped** before these additional changes.
+- GitHub Actions run `49778897183` on `fix/strong-opposite-1m-gate`: **PASS** — compilation passed; **244 tests passed, 10 skipped**. Both newly added regressions passed.
+- This GitHub audit does **not** prove the live Codespaces filesystem is synchronized. The running Codespace, already-running Python process, Telegram delivery order and the user's exact incident have not been directly inspected or replayed.
+- No historical/backtest evaluation can prove future signal accuracy. The bot must not be described as guaranteed accurate or production-ready based only on offline tests.
+
+**Current status: additional 1m reversal safeguards committed to the isolated branch and offline CI passed; merge into the active branch, Codespaces synchronization, process restart and live incident replay remain pending.**

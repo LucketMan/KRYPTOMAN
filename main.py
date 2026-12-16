@@ -2243,6 +2243,29 @@ def _supersede_active_preentry_scenarios(state: dict, symbol: str, timeframe: st
     return superseded
 
 
+def _active_early_market_warning_opposes(state: dict, symbol: str, direction: str) -> bool:
+    """Fail closed when a persisted 1m opposite-side warning is still active."""
+    if not isinstance(state, dict):
+        return False
+    history_map = state.get("decision_history")
+    history = history_map.get(str(symbol or "").upper()) if isinstance(history_map, dict) else None
+    warning = history.get("early_market_warning_state") if isinstance(history, dict) else None
+    if not isinstance(warning, dict):
+        return False
+    stage = str(warning.get("stage") or "IDLE").upper()
+    try:
+        clear_count = int(warning.get("clear_count", 0) or 0)
+    except (TypeError, ValueError, OverflowError):
+        clear_count = 0
+    warning_direction = str(warning.get("direction") or "").upper()
+    return (
+        stage not in ("IDLE", "CANCELLED")
+        and clear_count < 2
+        and warning_direction in ("LONG", "SHORT")
+        and warning_direction != str(direction or "").upper()
+    )
+
+
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -2278,6 +2301,23 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
+    # Last fail-safe before Telegram delivery: do not send a normal entry if
+    # the latest persisted 1m warning still points strongly the other way.
+    # Position-linked reversal scans are handled separately and remain eligible.
+    if not reversal_position_id and _active_early_market_warning_opposes(
+        state, symbol, report_direction
+    ):
+        with RUNTIME_STATE_LOCK:
+            warning_state = copy.deepcopy(
+                (state.get("decision_history", {}).get(symbol, {}) or {}).get("early_market_warning_state", {})
+            )
+        print(
+            f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | "
+            f"reason=ACTIVE_OPPOSITE_1M_EARLY_WARNING | "
+            f"candidate={report_direction} | warning={warning_state.get('direction')} "
+            f"stage={warning_state.get('stage')} clear_count={warning_state.get('clear_count')}"
+        )
+        return "ACTIVE_OPPOSITE_EARLY_MARKET_WARNING"
     # A matched reversal scenario is explicitly tied to the still-open source
     # position. Ordinary entry scenarios remain blocked for every open symbol.
     if reversal_position_id:
@@ -5963,6 +6003,26 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     if volume_ratio is not None and volume_ratio >= 1.5 and candle_side == side:
         evidence.append(f"DIRECTIONAL_VOLUME_SPIKE_{volume_ratio:.2f}X")
         event_families.add("participation")
+
+    # Catch a strong independent-family momentum turn even when a fresh
+    # structure/liquidity/Keltner event has not printed yet. 1m remains a
+    # veto-only timing input: it can block the opposite entry, never create one.
+    rsi = safe_float(report.get("rsi14"))
+    macd_hist = safe_float(report.get("macd_histogram"))
+    momentum_agrees = (
+        rsi is not None and macd_hist is not None
+        and ((side == "LONG" and rsi >= 55.0 and macd_hist > 0)
+             or (side == "SHORT" and rsi <= 45.0 and macd_hist < 0))
+    )
+    strong_family_confluence = (
+        len(aligned_families) >= 3
+        and abs(long_score - short_score) >= 1.0
+        and candle_side == side
+        and momentum_agrees
+    )
+    if strong_family_confluence and not evidence:
+        evidence.append("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE")
+        event_families.add("momentum")
     if not evidence:
         return None
     stage = "DEVELOPING REVERSAL" if len(aligned_families) >= 3 and len(event_families) >= 2 else "EARLY WARNING"
