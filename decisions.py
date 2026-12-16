@@ -1597,6 +1597,8 @@ def run_unified_self_tests() -> dict[str, Any]:
         check("two families alone cannot approve a snapshot",
               report["approved"] is False and report["directional_votes"] == 2
               and report["direction"] == "NEUTRAL")
+        check("genuinely missing participation inputs remain absent",
+              "participation" not in report.get("family_directions", {}))
 
         no_structure = dict(full, fibonacci_direction="NEUTRAL", fibonacci_score=0.0,
                             structure_direction="NEUTRAL", structure_score=0.0,
