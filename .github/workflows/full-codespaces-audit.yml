@@ -1,10 +1,6 @@
 name: Full Codespaces repository audit
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/full-codespaces-audit.yml"
   workflow_dispatch:
 
 permissions:
