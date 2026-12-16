@@ -17,7 +17,7 @@ It dynamically ranks up to 10 suitable contracts, scans eight timeframes, forms 
 - TP alerts are fail-closed: each target must first be armed by a fresh Last Price on the unhit side, then crossed on a later quote. A first quote already beyond TP is baseline only and cannot trigger an immediate TP alert.
 - Position reversal requires completed 5m/15m candles that started after the actual fill. Reversal state advances/clears only on a new 5m/15m snapshot; 1m-only updates cannot advance it.
 - A position TP_HIT notification requires an observed fresh Last Price on the unhit side of the valid target, followed by a later crossing. A first quote already beyond the target cannot trigger an immediate TP alert.
-- Qualified 1m early-market observations are delivered once per event episode. A persisted opposite-side warning is a final fail-closed veto before a normal scenario is queued to Telegram. 1m remains veto-only: it never authorizes an entry or independently advances an open-position reversal.
+- Qualified 1m early-market observations are delivered once per event episode. An active opposite-side warning rejects the unified candidate as NO TRADE before final validation, and is checked again before a normal scenario is queued to Telegram. 1m remains veto-only: it never authorizes an entry or independently advances an open-position reversal.
 
 ## Runtime modules
 
@@ -55,8 +55,8 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 ## Verification status — 16 December 2026
 
-- Current active source branch: `fix/position-risk-reversal`.
-- GitHub Actions regression [49779237810](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49779237810) on the active branch: **PASS** — 244 tests passed, 10 optional blockchain tests skipped; core Python compilation passed, including strong-1m detection and the final Telegram-enqueue veto.
+- Current isolated verification branch: `fix/strong-opposite-1m-gate` (not yet merged into the Codespace source branch).
+- GitHub Actions regression [49779264825](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49779264825): **PASS** — core Python compilation and the configured regression workflow passed. This includes the strong-1m detector, pre-validation NO TRADE veto and final Telegram-enqueue veto tests.
 - Earlier Codespaces apply [49541564460](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564460) and Supabase check [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) verified a previous source revision only. The TP/reversal fixes have not yet been pulled into the active Codespace or live-tested through Telegram.
 - Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
 

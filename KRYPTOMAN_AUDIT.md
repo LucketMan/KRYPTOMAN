@@ -1,7 +1,7 @@
 # KRYPTOMAN source audit — 16 December 2026
 
 ## Scope
-Reviewed the live working source branch `fix/position-risk-reversal` in `LucketMan/KRYPTOMAN`. The audit covered actual-fill confirmation, TP target geometry and event generation, position-monitor persistence, post-entry technical assessment, reversal-state progression, Telegram system-event routing, the unified MTF decision gate, controlling specifications, regression tests and the CI workflow.
+Reviewed the GitHub source branch `fix/position-risk-reversal` in `LucketMan/KRYPTOMAN`; the active Codespace runtime was not directly accessible during this audit. The audit covered actual-fill confirmation, TP target geometry and event generation, position-monitor persistence, post-entry technical assessment, reversal-state progression, Telegram system-event routing, the unified MTF decision gate, controlling specifications, regression tests and the CI workflow.
 
 ## Confirmed defects and corrections
 
@@ -81,9 +81,19 @@ The 1m early-event detector previously required at least two aligned families pl
 
 ### Verification and deployment boundary
 - The previous active-branch CI run `49777061148` passed compilation and **242 tests, 10 skipped** before these additional changes.
-- GitHub Actions run `49778897183` on the isolated patch branch: **PASS** — compilation passed; **244 tests passed, 10 skipped**. Both newly added regressions passed.
-- After merge, GitHub Actions run `49779237810` on `fix/position-risk-reversal`: **PASS** — compilation passed; **244 tests passed, 10 skipped**.
+- GitHub Actions run `49778897183` on `fix/strong-opposite-1m-gate`: **PASS** — compilation passed; **244 tests passed, 10 skipped**. Both newly added regressions passed.
 - This GitHub audit does **not** prove the live Codespaces filesystem is synchronized. The running Codespace, already-running Python process, Telegram delivery order and the user's exact incident have not been directly inspected or replayed.
 - No historical/backtest evaluation can prove future signal accuracy. The bot must not be described as guaranteed accurate or production-ready based only on offline tests.
 
-**Current status: additional 1m reversal safeguards are merged into `fix/position-risk-reversal` and offline CI passed; Codespaces synchronization, process restart and live incident replay remain pending.**
+**Current status: additional 1m reversal safeguards committed to the isolated branch and offline CI passed; merge into the active branch, Codespaces synchronization, process restart and live incident replay remain pending.**
+
+### 16 December 2026 — pre-validation opposite-1m veto
+- Added a fail-closed gate after the unified MTF report is built and before final validation/Telegram eligibility is calculated.
+- If the active, persisted 1m early-market warning points opposite the unified LONG/SHORT candidate, the report and financial scenario are marked REJECTED / NO TRADE before Telegram queue processing. The 1m event remains veto-only; it cannot create a trade direction.
+- Added deterministic regressions for an opposite LONG warning blocking a SHORT candidate and a same-direction warning not blocking the candidate.
+- This change is on `fix/strong-opposite-1m-gate`; CI and Codespaces synchronization are pending. It is not a claim of live predictive accuracy.
+### 16 December 2026 — pre-validation opposite-1m veto
+- Added a fail-closed gate after the unified MTF report is built and before final validation/Telegram eligibility is calculated.
+- If the active, persisted 1m early-market warning points opposite the unified LONG/SHORT candidate, the report and financial scenario are marked REJECTED / NO TRADE before Telegram queue processing. The 1m event remains veto-only; it cannot create a trade direction.
+- Added deterministic regressions for an opposite LONG warning blocking a SHORT candidate and a same-direction warning not blocking the candidate.
+- CI passed for this change in run `49779264825`. The branch is still isolated; Codespaces synchronization and live incident replay remain pending.

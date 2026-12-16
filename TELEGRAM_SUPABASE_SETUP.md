@@ -64,3 +64,7 @@ MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queu
 ## Secret handling
 
 Never paste bot tokens, database passwords, service-role keys or full connection strings into chat or Git. Do not reuse the old agent's generic `SUPABASE_DB_URL`. Keep `.env`, local SQLite files and runtime logs out of Git.
+
+## Source revision and Codespaces synchronization
+
+The isolated source branch `fix/strong-opposite-1m-gate` contains additional pre-validation opposite-1m rejection logic and passed its regression workflow (`49779264825`). A GitHub branch update does not modify an already-running Codespace. Confirm the branch/commit in `/workspaces/KRYPTOMAN`, pull the reviewed revision, restart the bot, and verify Telegram events before treating the fix as active.

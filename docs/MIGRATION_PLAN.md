@@ -31,3 +31,7 @@ Python-only deterministic runtime: public Bybit USDT linear perpetual market dat
 7. Historical/backtest signal-quality evaluation and 24/7 soak test.
 
 A repository branch update does not automatically modify an already-open Codespace working tree. Synchronize the verified adaptation branch into `/workspaces/KRYPTOMAN` using Git in Codespaces. Preserve Runner credentials, local databases, ignored environment files and private user data.
+
+## 16 December 2026 — reversal safeguard follow-up
+
+The isolated branch `fix/strong-opposite-1m-gate` adds a pre-validation NO TRADE veto for an active opposite 1m event, in addition to the final Telegram enqueue guard. Regression workflow `49779264825` passed. This branch is not yet merged or applied to an already-running Codespace; synchronize and restart only after the reviewed revision is selected. Keep live entries disabled until TP and reversal alerts are manually verified.
