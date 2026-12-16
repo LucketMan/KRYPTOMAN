@@ -932,6 +932,38 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(late_fill["targets_passed_before_confirmation"], ["TP1"])
         self.assertTrue(any("не новый вход" in warning for warning in late_fill["entry_quality_warnings"]))
 
+    def test_manual_fill_before_entry_confirmation_is_flagged_but_remains_trackable(self):
+        snapshot = {
+            "direction": "SHORT BIAS",
+            "entry_confirmation_state": "WAITING_FOR_RETEST",
+            "scenario": {
+                "stop_loss": 631.90,
+                "take_profit_1": 628.82,
+                "take_profit_2": 626.97,
+                "take_profit_3": 624.57,
+                "funding_rate": 0.0,
+            },
+        }
+        result = main._classify_scenario_actual_entry(snapshot, 631.33)
+        self.assertEqual(result["entry_quality_status"], "ENTRY_BEFORE_CONFIRMATION")
+        self.assertTrue(any("ретест Entry Zone" in warning for warning in result["entry_quality_warnings"]))
+
+    def test_manual_fill_after_confirmed_entry_trigger_keeps_valid_status(self):
+        snapshot = {
+            "direction": "SHORT BIAS",
+            "entry_confirmation_state": "CONFIRMED",
+            "scenario": {
+                "stop_loss": 631.90,
+                "take_profit_1": 628.82,
+                "take_profit_2": 626.97,
+                "take_profit_3": 624.57,
+                "funding_rate": 0.0,
+            },
+        }
+        result = main._classify_scenario_actual_entry(snapshot, 631.33)
+        self.assertEqual(result["entry_quality_status"], "VALID")
+        self.assertEqual(result["entry_quality_warnings"], [])
+
     def test_missing_three_structural_targets_fails_closed(self):
         report = {
             "price": 100.0, "atr14": 1.0, "direction": "LONG BIAS",
