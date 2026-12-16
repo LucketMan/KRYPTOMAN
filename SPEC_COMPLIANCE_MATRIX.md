@@ -6,7 +6,10 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 |---|---|
 | Dynamic top-10 Bybit USDT perpetual universe | Implemented: turnover, spread, executable depth, OI notional and activity ranking; no fixed-list fallback. |
 | Eight configured timeframes | Implemented: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. |
-| 1m timing / 1d context only | Implemented; neither is an independent directional family vote. |
+| 1m timing / 1d context only | Implemented; neither is an independent directional family vote. Strong opposite-side 1m early events are sent to Telegram and block conflicting fresh entries; they are not entry signals. |
+| TP monitor anti-false-hit arming | Implemented: each target must be armed by a fresh Last Price on its unhit side and crossed on a later quote; a first quote already beyond TP cannot emit a hit. |
+| Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
+| Reversal state snapshot gating | Implemented: EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot; 1m-only updates cannot advance or clear state. |
 | Five independent technical families | Implemented in `decisions.py`; caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; total 10. |
 | Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
 | 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
@@ -25,11 +28,11 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Legacy Order Book score equivalence remains pending the user's reference implementation. |
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
-| Supabase live connection/schema | **PASS** in run `49541564427` on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`: 218 passed, 10 skipped, 14 subtests passed; compile and Ruff undefined-name checks passed. |
-| Codespaces source apply | Latest apply: **PASS** in run `49541564460` on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`; latest source synchronized and verified in Codespaces. |
+| Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
+| Offline regression suite | **PASS** on `fix/position-risk-reversal`: 242 passed, 10 skipped; Python compilation passed. |
+| Codespaces source apply | Last apply: **PASS** in run `49541564460` on an earlier revision; the new TP/reversal changes have not yet been synchronized to Codespaces. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
 
-Core source regression tests, static undefined-name checks, latest Codespaces apply/snapshot and Supabase connection/read-permission checks pass. Historical/backtest quality and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
+Current branch offline regression and compilation pass. Earlier Codespaces and Supabase checks refer to a previous revision; this branch has not yet been synchronized. Historical/backtest quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
