@@ -1114,12 +1114,15 @@ def _advance_position_reversal_state(previous: dict, assessment: dict) -> tuple[
     # A position-level warning requires fresh post-entry primary 5m/15m
     # evidence. A lone 1m timing signal is context only and cannot trigger it.
     warning_now = (
-        assessment.get("early_reversal_warning") is True
+        new_snapshot
+        and assessment.get("early_reversal_warning") is True
         and assessment.get("post_entry_confirmation_ready") is True
         and (safe_float(assessment.get("early_opposite_lower_timeframes")) or 0.0) >= 1
+        and (safe_float(assessment.get("early_evidence_families")) or 0.0) >= 1
     )
     confirmed_now = (
-        assessment.get("state") == "OPPOSITE_CONFIRMED"
+        new_snapshot
+        and assessment.get("state") == "OPPOSITE_CONFIRMED"
         and assessment.get("post_entry_confirmation_ready") is True
     )
     prior_stage = str(reversal.get("stage") or "IDLE")
