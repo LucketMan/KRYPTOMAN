@@ -64,3 +64,8 @@ MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queu
 ## Secret handling
 
 Never paste bot tokens, database passwords, service-role keys or full connection strings into chat or Git. Do not reuse the old agent's generic `SUPABASE_DB_URL`. Keep `.env`, local SQLite files and runtime logs out of Git.
+
+
+## Latest source synchronization
+
+On 16 December 2026, Codespaces apply run [49845015154](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49845015154) copied 52 tracked files from the merged `main` commit `11ee2d594cd2c91e42616b903d66f38e213b92fa`, compiled the core modules and passed 242 tests (10 skipped; 14 subtests). A backup was created before the copy. The run did not start or stop the bot. Recheck Telegram and Supabase credentials using the read-only commands above before starting MAIN.
