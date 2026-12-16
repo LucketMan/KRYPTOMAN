@@ -55,6 +55,7 @@ Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYP
 
 - Targeted TP/reversal fixes are on branch `fix/tp-false-alerts-and-preentry-reversal`; they have **not** been merged into `fix/position-risk-reversal` or synchronized into the active Codespace.
 - GitHub Actions regression [49776520738](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49776520738): **PASS** — 229 tests passed, 10 optional blockchain tests skipped; core Python compilation passed.
+- Latest additional TP-crossing / 1m reversal-gate regression [49777920778](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49777920778): **PASS** on commit `8c5b9e1`; core compilation and the complete offline unittest suite passed.
 - The previous Codespaces apply and Supabase checks listed below refer to the earlier source revision, not this targeted fix branch.
 - Historical/backtest signal quality, live TP/reversal event verification and a sustained 24/7 run remain unverified. The system is not production-ready.
 

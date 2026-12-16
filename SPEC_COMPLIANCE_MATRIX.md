@@ -29,10 +29,10 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
 | Supabase live connection/schema | **PASS** in run `49541564427` on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** on targeted fix branch `fix/tp-false-alerts-and-preentry-reversal`: 229 passed, 10 skipped; Python compilation passed. The patch branch has not yet been merged or applied to Codespaces. |
+| Offline regression suite | **PASS** on commit `8c5b9e125f53c2c906b48391723f5b69ca583599` (workflow `49777920778`): Python core compilation and complete offline unittest suite passed. The branch has not yet been applied to the active Codespace. |
 | Codespaces source apply | Latest apply: **PASS** in run `49541564460` on revision `965b63b2b5fd6be2888b3942c30d12acc01bb1ad`; latest source synchronized and verified in Codespaces. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 
 ## Release decision
 
-Targeted offline regression and compilation pass on the isolated TP/reversal fix branch. Earlier Codespaces and Supabase checks refer to a previous revision; this branch has not yet been merged or deployed. Historical/backtest quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.
+Targeted offline regression and compilation pass on isolated commit `8c5b9e125f53c2c906b48391723f5b69ca583599`. Earlier Codespaces and Supabase checks refer to a previous revision; this branch has not yet been applied to the active Codespace. Historical/backtest quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. KRYPTOMAN is **not production-certified**.

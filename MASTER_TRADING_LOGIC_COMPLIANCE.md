@@ -62,3 +62,8 @@ Python-only deterministic decision logic. Public Bybit market data only. No LLM/
 
 ## 10. Verification
 Verify the full source tree, documentation and tests together. Run compile, offline regression/self-tests, scenario geometry tests, multi-position persistence tests, Telegram callback tests and historical/backtest quality checks. Do not call the system production-ready until live Telegram, Supabase and 24/7 runtime checks pass.
+
+
+## 16 December 2026 — targeted TP/reversal regression
+
+The isolated fix branch `fix/tp-false-alerts-and-preentry-reversal` passed Python core compilation and the complete offline regression suite in workflow [49777920778](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49777920778), commit `8c5b9e1`. This confirms offline regression only; the branch has not yet been synchronized to the active Codespace, and live TP/reversal behavior, historical signal quality and 24/7 soak remain unverified.
