@@ -40,3 +40,14 @@ PR #23 is merged into canonical `main` at `7ed7c533970ca01ef604dea450faa18407215
 GitHub run 49876190354 passed compilation, undefined-name checks and 263 tests (10 optional skips). Codespaces apply run 49876324319 is pending; confirm the generated backup, applied-source manifest, compile/test results and Git status before considering the workspace synchronized. No bot process should be started as part of source synchronization.
 
 Historical signal replay, predictive performance, live Telegram/Bybit event replay and 24/7 soak remain unverified; do not mark the agent production-ready.
+
+
+## Current repository and Codespaces status — 16 December 2026
+
+Canonical `main` is at `cf5253a8160d206fbd8e3a2ce6024116af879e88`, after PR #23 (participation diagnostics) and PR #26 (documentation alignment) were merged. Regression evidence includes successful compilation, undefined-name checks and 263 tests (10 optional skips); the documentation PR regression passed.
+
+The latest source commit `daca42f88514da8739438befd16dc626660d481d` improves three-cycle market-validation reporting and checks three distinct closed 5m candle timestamps without changing signal thresholds.
+
+Codespaces apply run 49876962362 is queued. The live workspace has not yet been inventoried against main; MD/TXT comparison, backup/manifest verification, compile/tests and final Git status remain outstanding. Preserve runtime state, credentials, logs, databases, Runner internals and backups. Delete only confirmed generated caches or obsolete artifacts after exact identification.
+
+Historical QQQUSDT replay, predictive performance, live Telegram/Bybit event replay and 24/7 soak remain unverified; do not mark the agent production-ready.
