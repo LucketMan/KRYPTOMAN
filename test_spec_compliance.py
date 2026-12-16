@@ -1443,7 +1443,7 @@ class SpecComplianceTests(unittest.TestCase):
             "confirmed_by_user": True, "status": "OPEN",
         })
         self.assertFalse(result["queued"])
-        self.assertEqual(result["reason"], "POSITION_MONITOR_ONLY_POLICY")
+        self.assertEqual(result["reason"], "POSITION_NO_LONGER_OPEN")
 
     def test_only_one_user_confirmed_open_position_per_symbol_is_allowed(self):
         state = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
@@ -1802,38 +1802,40 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
             "price": 99.0,
         }
 
-    def test_early_warning_is_logged_but_never_queued_to_telegram(self):
+    def test_early_warning_is_logged_and_delivered_to_telegram(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
-        def capture(domain, event_type, payload, dedupe_key):
-            queued.append((domain, event_type, payload, dedupe_key))
-            return True
+        def capture(event_type, payload, dedupe_key=None, asynchronous=True):
+            queued.append((event_type, payload, dedupe_key, asynchronous))
+            return {"sent": True, "status": "QUEUED"}
         with patch.object(main, "_load_runtime_state", return_value=state), \
              patch.object(main, "_save_runtime_state", return_value=None), \
-             patch.object(main, "_queue_telegram_operational_event", side_effect=capture):
+             patch.object(main.telegram_component, "send_system_event", side_effect=capture):
             result = main._emit_early_market_warnings([self._report()])
-        self.assertEqual(result["warnings_queued"], 0)
+        self.assertEqual(result["warnings_queued"], 1)
         self.assertEqual(result["warnings_logged"], 1)
-        self.assertTrue(result["telegram_suppressed"])
-        self.assertEqual(queued, [])
+        self.assertFalse(result["telegram_suppressed"])
+        self.assertEqual(len(queued), 1)
+        self.assertEqual(queued[0][0], "MARKET_EARLY_WARNING")
+        self.assertEqual(queued[0][1]["direction"], "SHORT")
 
-    def test_repeated_early_warning_candles_are_logged_without_telegram_queue(self):
+    def test_repeated_early_warning_candles_are_deduplicated_in_telegram(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
-        def capture(*args):
-            queued.append(args)
-            return True
+        def capture(*args, **kwargs):
+            queued.append((args, kwargs))
+            return {"sent": True, "status": "QUEUED"}
         report = self._report()
         with patch.object(main, "_load_runtime_state", return_value=state), \
              patch.object(main, "_save_runtime_state", return_value=None), \
-             patch.object(main, "_queue_telegram_operational_event", side_effect=capture):
+             patch.object(main.telegram_component, "send_system_event", side_effect=capture):
             first = main._emit_early_market_warnings([report])
             second = main._emit_early_market_warnings([report])
-        self.assertEqual(first["warnings_queued"], 0)
+        self.assertEqual(first["warnings_queued"], 1)
         self.assertEqual(second["warnings_queued"], 0)
-        self.assertTrue(first["telegram_suppressed"])
-        self.assertTrue(second["telegram_suppressed"])
-        self.assertEqual(queued, [])
+        self.assertFalse(first["telegram_suppressed"])
+        self.assertFalse(second["telegram_suppressed"])
+        self.assertEqual(len(queued), 1)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
@@ -1907,11 +1909,14 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
             "volume_ratio": 1.3}
         self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, same_close))
 
-    def test_tp_alerts_use_last_price_not_mark_only_cross(self):
-        targets = {"take_profit_1": 101.0, "take_profit_2": 102.0, "take_profit_3": 103.0}
-        self.assertEqual(main._position_target_level_events("LONG", 100.8, targets), [])
-        self.assertEqual(main._position_target_level_events("LONG", 101.0, targets), ["TP1_LEVEL_REACHED"])
-        self.assertEqual(main._position_target_level_events("SHORT", 98.9, targets),
+    def test_tp_alerts_use_last_price_and_actual_entry_geometry(self):
+        long_targets = {"entry_price": 100.0, "take_profit_1": 101.0,
+                        "take_profit_2": 102.0, "take_profit_3": 103.0}
+        self.assertEqual(main._position_target_level_events("LONG", 100.8, long_targets), [])
+        self.assertEqual(main._position_target_level_events("LONG", 101.0, long_targets), ["TP1_LEVEL_REACHED"])
+        short_targets = {"entry_price": 100.0, "take_profit_1": 99.0,
+                         "take_profit_2": 98.0, "take_profit_3": 97.0}
+        self.assertEqual(main._position_target_level_events("SHORT", 98.9, short_targets),
                          ["TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED"])
 
     def test_one_minute_retest_does_not_supersede_five_minute_scenario(self):
