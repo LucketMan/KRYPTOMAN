@@ -19,7 +19,9 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | TP minimum movement | 0.30% / 0.50% / 1.00%, rechecked after conservative tick rounding. |
 | Costs and TP2 Net R/R | Taker fees, two-sided slippage and funding estimate included; TP2 Net R/R >= 1.50. Funding absence/invalidity blocks a new scenario. |
 | Profit protection | Activates after approx. +2% favorable underlying move; records favorable price and peak net PnL; material giveback plus fresh technical threat required; alert-only. |
-| One open position per symbol | **PASS** — confirmed OPEN position symbols are excluded from the entry scanner; same-symbol LONG and SHORT alerts and second registrations are suppressed until user-confirmed close. Position monitoring and reversal-risk alerts continue. |
+| Emergency market-activity alerts | Separate from reversal alerts; covers repeated SL breaches, severe/repeated adverse impulses, persistent spread blowouts and persistent top-of-book depth collapse. |
+| Post-entry reversal gating | Pre-entry candles, a lone 1m signal or one isolated factor cannot trigger a position reversal alert; wait for fresh 5m and 15m candles closed after actual fill, then require independent evidence families. |
+| One open position per symbol | **PASS with controlled exception** — ordinary same-symbol entry alerts remain blocked. Only a position-linked opposite-direction recheck is allowed after full MTF opposite confirmation and fresh post-entry 5m/15m candles; it cannot register a second open position. |
 | Telegram lifecycle | `ОТСЛЕЖИВАТЬ СИГНАЛ` -> manual fill -> `ОТКРЫЛ СДЕЛКУ` -> actual fill price -> position monitoring. |
 | Concise Telegram signal | Shows symbol, side, Entry, SL, TP1-3, family count, directional confluence and 5m/15m/30m confirmation. |
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Legacy Order Book score equivalence remains pending the user's reference implementation. |
