@@ -2052,7 +2052,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             "EARLY_REVERSAL_WARNING": "⚠️ РАННИЕ ПРИЗНАКИ РАЗВОРОТА",
             "REVERSAL_WARNING": "🔴 РАЗВОРОТ УСИЛИВАЕТСЯ / ПОДТВЕРЖДЁН",
             "EXIT_WARNING": "⚠️ РЕКОМЕНДАЦИЯ ПЕРЕОЦЕНКИ ВЫХОДА",
-            "PROFIT_MILESTONE": "💰 ДОСТИГНУТ УРОВЕНЬ ПРИБЫЛИ",
+            "PROFIT_MILESTONE": "ℹ️ ПРОМЕЖУТОЧНЫЙ УРОВЕНЬ PNL — ЭТО НЕ TP1",
             "PROFIT_GIVEBACK_WARNING": "🟠 ОТДАЧА НАКОПЛЕННОЙ ПРИБЫЛИ",
             "MONITORING_UNAVAILABLE": "⚠️ МОНИТОРИНГ ВРЕМЕННО НЕДОСТУПЕН",
         }
@@ -3981,7 +3981,7 @@ def self_test() -> dict:
             "position_id":"POS-profit","symbol":"NEARUSDT","direction":"SHORT",
             "entry_price":2.485,"current_price":2.470,"stop_loss":2.502,
             "r_multiple":0.5,"details":"consider partial profit"})
-        if ("РАННИЕ ПРИЗНАКИ РАЗВОРОТА" in early_card and "ДОСТИГНУТ УРОВЕНЬ ПРИБЫЛИ" in profit_card
+        if ("РАННИЕ ПРИЗНАКИ РАЗВОРОТА" in early_card and "ЭТО НЕ TP1" in profit_card
                 and _POSITION_EVENT_PRIORITY.get("REVERSAL_WARNING", 0) > _POSITION_EVENT_PRIORITY.get("POSITION_UPDATE", 0)):
             passed.append("early reversal and partial-profit alerts have dedicated high-priority cards")
         else:
