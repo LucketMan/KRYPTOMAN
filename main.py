@@ -704,16 +704,57 @@ def _find_open_confirmed_position(symbol: str, state: Optional[dict] = None) -> 
     return None
 
 
+def _post_entry_primary_confirmation_frames(collected: dict, opened_at: Any) -> list[str]:
+    """Return 5m/15m frames whose latest completed candle closed after the fill time."""
+    opened_epoch = _candle_timestamp_seconds(opened_at)
+    if opened_epoch is None or not isinstance(collected, dict):
+        return []
+    ready = []
+    for timeframe in ("5", "15"):
+        frame = collected.get(timeframe)
+        if not isinstance(frame, dict):
+            continue
+        candle_epoch = _candle_timestamp_seconds(frame.get("last_closed_candle_timestamp"))
+        if candle_epoch is not None and candle_epoch + int(timeframe) * 60 > opened_epoch:
+            ready.append(timeframe)
+    return ready
+
+
 def _queue_reversal_scan_for_position(position: dict) -> dict:
-    """Keep reversal assessment as a position alert, never as a second entry signal."""
+    """Queue one opposite-direction scan, tied to a confirmed open position."""
     if not isinstance(position, dict) or position.get("confirmed_by_user") is not True:
         return {"queued": False, "reason": "POSITION_NOT_USER_CONFIRMED"}
-    return {
-        "queued": False,
-        "reason": "POSITION_MONITOR_ONLY_POLICY",
-        "symbol": str(position.get("symbol") or "").strip().upper(),
-        "position_id": str(position.get("position_id") or ""),
-    }
+    if position.get("status") != "OPEN" or position.get("monitoring_enabled", True) is False:
+        return {"queued": False, "reason": "POSITION_NOT_ACTIVE"}
+    position_id = str(position.get("position_id") or "").strip()
+    symbol = str(position.get("symbol") or "").strip().upper()
+    side = str(position.get("side") or "").strip().upper()
+    if not position_id or not symbol or side not in ("LONG", "SHORT"):
+        return {"queued": False, "reason": "INVALID_POSITION_IDENTITY"}
+    expected = "SHORT" if side == "LONG" else "LONG"
+    state = _load_runtime_state()
+    with RUNTIME_STATE_LOCK:
+        live = state.get("positions", {}).get(position_id)
+        if (not isinstance(live, dict) or live.get("status") != "OPEN"
+                or live.get("confirmed_by_user") is not True):
+            return {"queued": False, "reason": "POSITION_NO_LONGER_OPEN"}
+        if live.get("reversal_scenario_id"):
+            return {"queued": False, "reason": "REVERSAL_SCENARIO_ALREADY_ISSUED"}
+        pending = state.setdefault("pending_reversal_scans", {})
+        existing = pending.get(position_id)
+        if isinstance(existing, dict) and existing.get("expected_direction") == expected:
+            return {"queued": True, "reason": "ALREADY_PENDING",
+                    "symbol": symbol, "position_id": position_id,
+                    "expected_direction": expected}
+        pending[position_id] = {
+            "position_id": position_id, "symbol": symbol,
+            "expected_direction": expected, "created_at": utc_now(),
+            "reason": "CONFIRMED_OPPOSITE_POSITION_THESIS",
+        }
+        _save_runtime_state()
+    return {"queued": True, "reason": "CONFIRMED_OPPOSITE_THESIS",
+            "symbol": symbol, "position_id": position_id,
+            "expected_direction": expected}
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
@@ -847,14 +888,14 @@ def _decision_frame_evidence(decision: dict) -> tuple[float, float, str]:
     return long_score, short_score, direction
 
 
-def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
+def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = None) -> dict[str, Any]:
     """Refresh the confirmed position thesis from every configured timeframe.
 
     This is a read-only public-market assessment. It does not submit orders,
     reverse positions, or infer user-selected size/leverage.
     """
     now_mono = time.monotonic()
-    cache_key = f"{symbol}:{side}"
+    cache_key = f"{symbol}:{side}:{str(opened_at or '').strip()}"
     with _POSITION_TECHNICAL_CACHE_LOCK:
         cached = _POSITION_TECHNICAL_CACHE.get(cache_key)
         if isinstance(cached, dict) and now_mono - cached.get("cached_at", 0.0) < _POSITION_TECHNICAL_REFRESH_SECONDS:
@@ -911,6 +952,8 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
                 failures[timeframe_label(tf)] = f"{type(exc).__name__}: {exc}"[:180]
 
     shared_mtf = _evaluate_mtf_family_consensus(collected)
+    post_entry_primary_frames = _post_entry_primary_confirmation_frames(collected, opened_at)
+    post_entry_primary_ready = len(post_entry_primary_frames) == 2
     expected_side = side
     aligned = sum(1 for value in shared_mtf.get("frame_directions", {}).values() if value == expected_side)
     opposite = sum(1 for value in shared_mtf.get("frame_directions", {}).values() if value == ("SHORT" if side == "LONG" else "LONG"))
@@ -964,16 +1007,25 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
     evidence_families = sum((momentum_opposite, supertrend_opposite, ema_opposite,
                              flow_opposite, structure_opposite))
     primary_coverage = len(primary_lower)
-    early_warning = ((primary_coverage == 2 and opposite_lower >= 1 and evidence_families >= 1)
-                     or timing_opposite or flow_opposite or structure_opposite)
+    # Never warn immediately from pre-entry candles or a lone 1m/flow/CHoCH event.
+    # Both primary frames must contain candles that closed after the user's actual fill.
+    early_warning = (
+        post_entry_primary_ready
+        and opposite_lower >= 1
+        and evidence_families >= 1
+    )
     developing_warning = (
-        (primary_coverage == 2 and opposite_lower >= 1 and evidence_families >= 1
-         and (opposite_lower >= 2 or evidence_families >= 2))
-        or (flow_opposite and structure_opposite)
+        post_entry_primary_ready
+        and (
+            (opposite_lower == 2 and evidence_families >= 2)
+            or (opposite_lower >= 1 and flow_opposite and structure_opposite)
+        )
     )
     candle_snapshot = {tf: (collected.get(tf, {}).get("last_closed_candle_timestamp")) for tf in ("1", "5", "15")}
     snapshot_key = "|".join(f"{tf}:{candle_snapshot.get(tf) or 'NA'}" for tf in ("1", "5", "15"))
     early_evidence = []
+    if not post_entry_primary_ready:
+        early_evidence.append("ожидание закрытия новых 5m и 15m свечей после фактического входа; старые признаки не считаются разворотом позиции")
     if shared_mtf.get("opposite_choch_block"):
         early_evidence.append("противоположный CHoCH блокирует новый сценарий на обязательном intraday/старшем таймфрейме")
     if shared_mtf.get("opposite_choch_frames"):
@@ -989,7 +1041,9 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
     if structure_opposite:
         structure_frames_text = ", ".join(timeframe_label(tf) for tf in opposite_choch_frames)
         early_evidence.append(f"обнаружен противоположный CHoCH на {structure_frames_text}")
-    if not shared_mtf.get("complete"):
+    if not post_entry_primary_ready:
+        state = "POST_ENTRY_CONFIRMATION_PENDING"
+    elif not shared_mtf.get("complete"):
         state = "DATA_UNAVAILABLE"
     elif shared_mtf.get("direction") == ("SHORT" if side == "LONG" else "LONG"):
         state = "OPPOSITE_CONFIRMED"
@@ -1019,6 +1073,8 @@ def _assess_position_technical_state(symbol: str, side: str) -> dict[str, Any]:
         "daily_context_available": "D" in collected,
         "early_reversal_warning": bool(early_warning),
         "early_reversal_developing": bool(developing_warning),
+        "post_entry_primary_frames": list(post_entry_primary_frames),
+        "post_entry_confirmation_ready": post_entry_primary_ready,
         "early_reversal_evidence": early_evidence,
         "early_opposite_lower_timeframes": opposite_lower,
         "early_primary_coverage": primary_coverage,
@@ -1277,7 +1333,9 @@ def _position_monitor_once() -> None:
             # Never perform network I/O while holding the runtime-state lock;
             # the scanner and confirmation handler must remain independent.
             try:
-                technical_assessment = _assess_position_technical_state(symbol, direction)
+                technical_assessment = _assess_position_technical_state(
+                    symbol, direction, position.get("opened_at")
+                )
             except Exception as technical_exc:
                 technical_assessment = {"state": "DATA_UNAVAILABLE", "coverage": 0,
                                         "interpretation": f"Техническая переоценка недоступна: {type(technical_exc).__name__}: {technical_exc}"}
@@ -1362,8 +1420,7 @@ def _position_monitor_once() -> None:
                         and previous_thesis_state != "DATA_UNAVAILABLE"):
                     events.append("THESIS_DATA_UNAVAILABLE")
                 events = _filter_position_telegram_events(events, next_stage)
-                if (technical_assessment.get("state") == "OPPOSITE_CONFIRMED"
-                        or technical_assessment.get("early_reversal_developing") is True):
+                if technical_assessment.get("state") == "OPPOSITE_CONFIRMED":
                     try:
                         reversal_request = _queue_reversal_scan_for_position(live)
                     except Exception as reversal_exc:
@@ -1570,7 +1627,7 @@ def _emergency_risk_monitor_once() -> None:
             with _EMERGENCY_RISK_STATE_LOCK:
                 previous = copy.deepcopy(_EMERGENCY_RISK_STATE.get(position_id, {}))
             emergency_position = dict(position)
-            cache_key = f"{symbol}:{position.get('side')}"
+            cache_key = f"{symbol}:{position.get('side')}:{str(position.get('opened_at') or '').strip()}"
             with _POSITION_TECHNICAL_CACHE_LOCK:
                 technical_cache = _POSITION_TECHNICAL_CACHE.get(cache_key)
                 technical_assessment = (technical_cache.get("assessment")
@@ -2156,17 +2213,20 @@ def _record_scenario(report: dict) -> str:
     symbol = str(report.get("symbol") or "").upper()
     report_direction = str(report.get("direction") or "").strip().upper().replace(" BIAS", "")
     open_position = _find_open_confirmed_position(symbol, state)
-    if open_position:
-        print(
-            f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | "
-            f"reason=OPEN_POSITION_ALREADY_MONITORED | "
-            f"position_id={open_position.get('position_id')}"
-        )
-        return "OPEN_POSITION_ALREADY_MONITORED"
     with RUNTIME_STATE_LOCK:
         pending_map_snapshot = copy.deepcopy(state.get("pending_reversal_scans", {}))
     pending_reversal, reversal_match_status = _select_pending_reversal(
         pending_map_snapshot, symbol, report_direction)
+    if open_position and (
+        not pending_reversal
+        or str(pending_reversal.get("position_id") or "") != str(open_position.get("position_id") or "")
+    ):
+        print(
+            f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | "
+            f"reason=OPEN_POSITION_ALREADY_MONITORED_WITHOUT_MATCHED_REVERSAL | "
+            f"position_id={open_position.get('position_id')}"
+        )
+        return "OPEN_POSITION_ALREADY_MONITORED"
     if reversal_match_status == "REVERSAL_ASSOCIATION_AMBIGUOUS":
         print(f"REVERSAL SCAN DEFERRED: {symbol} has multiple pending positions requiring {report_direction}; association is ambiguous")
         return reversal_match_status
@@ -2174,8 +2234,8 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
-    # Each approved scenario has its own ID; the open-position guard above
-    # ensures that no second entry scenario is issued for an already-open symbol.
+    # A matched reversal scenario is explicitly tied to the still-open source
+    # position. Ordinary entry scenarios remain blocked for every open symbol.
     if reversal_position_id:
         with RUNTIME_STATE_LOCK:
             source_position = state.get("positions", {}).get(reversal_position_id)
@@ -6763,8 +6823,16 @@ def _run_market_scan_impl() -> None:
     blocked_position_symbols = _open_confirmed_position_symbols(state_snapshot)
     try:
         # Request extra ranked candidates so open-position symbols do not shrink
-        # the normal entry universe below its configured target of ten.
-        ranked_limit = MAX_SYMBOLS_PER_SCAN + len(blocked_position_symbols)
+        # the normal entry universe below its configured target of ten. Symbols
+        # with a confirmed reversal request are added only for a position-linked
+        # opposite-direction scan; _record_scenario rejects every other direction.
+        pending_reversal_symbols = sorted({
+            str(item.get("symbol") or "").strip().upper()
+            for item in (state_snapshot.get("pending_reversal_scans") or {}).values()
+            if isinstance(item, dict) and item.get("symbol")
+        })
+        ranked_limit = (MAX_SYMBOLS_PER_SCAN + len(blocked_position_symbols)
+                        + len(pending_reversal_symbols))
         ranked_symbols = get_active_linear_usdt_perpetuals(ranked_limit)
     except Exception as exc:
         print(f"Dynamic universe selection failed: {type(exc).__name__}: {exc}")
@@ -6773,10 +6841,16 @@ def _run_market_scan_impl() -> None:
     # Position monitoring has its own independent market-data loop. Keep symbols
     # with a confirmed open position out of the entry scanner entirely.
     suppressed_symbols = sorted(set(ranked_symbols).intersection(blocked_position_symbols))
-    SYMBOLS = [symbol for symbol in ranked_symbols if symbol not in blocked_position_symbols][:MAX_SYMBOLS_PER_SCAN]
+    normal_symbols = [symbol for symbol in ranked_symbols if symbol not in blocked_position_symbols][:MAX_SYMBOLS_PER_SCAN]
+    reversal_symbols = [
+        symbol for symbol in pending_reversal_symbols
+        if symbol in ranked_symbols and symbol in blocked_position_symbols
+    ]
+    SYMBOLS = list(dict.fromkeys(normal_symbols + reversal_symbols))
     print(
-        f"Active entry-scan symbols: {len(SYMBOLS)} | "
-        f"position-monitor-only symbols: {len(suppressed_symbols)}"
+        f"Active entry-scan symbols: {len(normal_symbols)} | "
+        f"position-monitor-only symbols: {len(suppressed_symbols)} | "
+        f"confirmed-reversal rechecks: {len(reversal_symbols)}"
     )
     if suppressed_symbols:
         print("ENTRY SIGNALS SUPPRESSED FOR OPEN POSITIONS: " + ", ".join(suppressed_symbols))
