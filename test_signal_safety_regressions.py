@@ -346,3 +346,33 @@ class SignalSafetyRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EarlyMarketTelegramRegressionTests(unittest.TestCase):
+    def test_qualified_early_market_episode_is_queued_to_telegram(self):
+        state = {"decision_history": {}, "alerted": {}}
+        report = {
+            "symbol": "ETHUSDT",
+            "timeframe_minutes": 1,
+            "last_closed_candle_timestamp": 1800000000000,
+            "price": 2500.0,
+        }
+        event = {
+            "symbol": "ETHUSDT", "direction": "LONG",
+            "stage": "DEVELOPING REVERSAL",
+            "signature": "LONG|CHOCH_BULLISH|DIRECTIONAL_VOLUME_SPIKE_2X",
+            "families": ["trend", "momentum", "market_structure"],
+            "evidence": ["CHOCH_BULLISH", "DIRECTIONAL_VOLUME_SPIKE_2X"],
+            "current_price": 2500.0,
+            "candle_timestamp": report["last_closed_candle_timestamp"],
+        }
+        with patch.object(main, "_build_early_market_warning", return_value=event), \\
+             patch.object(main, "_load_runtime_state", return_value=state), \\
+             patch.object(main, "_save_runtime_state"), \\
+             patch.object(main, "_append_market_audit_record", return_value=True), \\
+             patch.object(main, "_queue_telegram_operational_event", return_value=True) as queue:
+            result = main._emit_early_market_warnings([report])
+        self.assertEqual(result["warnings_queued"], 1)
+        self.assertFalse(result["telegram_suppressed"])
+        self.assertEqual(queue.call_args.args[0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
+        self.assertIn("ETHUSDT", queue.call_args.args[2]["symbol"])
