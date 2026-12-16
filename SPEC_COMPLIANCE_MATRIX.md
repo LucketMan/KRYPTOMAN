@@ -11,7 +11,9 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
 | Reversal state snapshot gating | Implemented: EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot; 1m-only updates cannot advance or clear state. |
 | Five independent technical families | Implemented in `decisions.py`; caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; total 10. |
-| Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |\n| Strong primary impulse | Strengthened: both closed 5m and 15m must independently align Trend, Momentum and Participation with the candidate; otherwise NO TRADE. |\n| Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |
+| Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
+| Strong primary impulse | Both closed 5m and 15m must independently align Trend, Momentum and Participation with the candidate; otherwise NO TRADE. |
+| Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |\n| Strong primary impulse | Strengthened: both closed 5m and 15m must independently align Trend, Momentum and Participation with the candidate; otherwise NO TRADE. |\n| Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |
 | 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
 | Senior trend support | Strengthened: at least two of 1h/2h/4h must support the candidate, including 1h or 4h; two senior frames opposing the candidate hard-veto it. |
 | Two consecutive closed 5m candles | Implemented with distinct contiguous timestamps and persisted confirmation state. |
