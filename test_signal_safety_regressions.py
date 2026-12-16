@@ -432,3 +432,42 @@ class EarlyMarketTelegramRegressionTests(unittest.TestCase):
         self.assertFalse(result["telegram_suppressed"])
         self.assertEqual(queue.call_args.args[0:2], ("SYSTEM", "MARKET_EARLY_WARNING"))
         self.assertIn("ETHUSDT", queue.call_args.args[2]["symbol"])
+
+
+class TakeProfitPostEntryRegressionTests(unittest.TestCase):
+    def test_tp_is_not_marked_hit_when_user_fill_is_already_beyond_target(self):
+        record = main._build_confirmed_position_record({
+            "symbol": "BTCUSDT", "side": "LONG", "entry_price": 111.0,
+            "stop_loss": 95.0, "take_profit_1": 110.0,
+            "take_profit_2": 115.0, "take_profit_3": 120.0,
+            "scenario_id": "scenario-1", "_scenario_fill_confirmed": True,
+            "confirmed_by_user": True,
+            "tp1_hit_at_confirmation": True,
+            "tp2_hit_at_confirmation": False,
+            "tp3_hit_at_confirmation": False,
+        })
+        self.assertFalse(record["tp1_hit"])
+        self.assertFalse(record["tp1_hit_at_confirmation"])
+        self.assertTrue(record["tp1_preentry_crossed"])
+
+    def test_tp_requires_unhit_side_observation_then_a_later_cross(self):
+        targets = {"entry_price": 100.0, "take_profit_1": 110.0}
+        self.assertEqual(main._position_target_level_events("LONG", 111.0, targets), [])
+        self.assertFalse(targets.get("tp1_armed", False))
+        self.assertEqual(main._position_target_level_events("LONG", 109.0, targets), [])
+        self.assertTrue(targets["tp1_armed"])
+        self.assertEqual(main._position_target_level_events("LONG", 110.0, targets),
+                         ["TP1_LEVEL_REACHED"])
+        self.assertTrue(targets["tp1_hit"])
+
+    def test_legacy_preconfirmation_tp_flag_is_migrated_not_reported_as_hit(self):
+        targets = {
+            "entry_price": 100.0, "take_profit_1": 110.0,
+            "tp1_hit": True, "tp1_hit_at_confirmation": True,
+        }
+        self.assertEqual(main._position_target_level_events("LONG", 111.0, targets), [])
+        self.assertFalse(targets["tp1_hit"])
+        self.assertTrue(targets["tp1_preentry_crossed"])
+        self.assertEqual(main._position_target_level_events("LONG", 109.0, targets), [])
+        self.assertEqual(main._position_target_level_events("LONG", 111.0, targets),
+                         ["TP1_LEVEL_REACHED"])
