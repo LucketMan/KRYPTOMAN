@@ -41,3 +41,6 @@ A qualified opposite 1m event now cancels an unentered conflicting scenario card
 ## Codespaces snapshot repair
 
 The repair was merged by PR #11 into `port/kryptoman-full-source` at `2a5d1560`, based on the exact Codespaces snapshot commit `e494c942`. CI run `49782939983` passed: 252 tests passed, 10 skipped; Python compilation passed. Pull `origin/port/kryptoman-full-source` and restart the running Codespace. Live Telegram/Bybit TP and reversal replay remains a release gate.
+## Post-merge CI status
+
+Regression run `49783858722` on `port/kryptoman-full-source` passed: 252 tests passed, 10 skipped; Python compilation passed. The separate Supabase workflow `49783858756` did not connect because `KRYPTOMAN_SUPABASE_DB_URL` was missing from the Actions environment. Recheck the repository secret separately; this does not change the passing trading regression result.

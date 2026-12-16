@@ -28,8 +28,8 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Legacy Order Book score equivalence remains pending the user's reference implementation. |
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
-| Supabase live connection/schema | **PASS** in run `49541564427` on an earlier revision: PostgreSQL connection and read permissions verified without changing data. |
-| Offline regression suite | **PASS** on the exact Codespaces snapshot repair branch `fix/codespace-snapshot-repair`: 252 passed, 10 skipped; Python compilation passed (run `49782939983`). |
+| Supabase live connection/schema | Earlier **PASS** in run `49541564427`; latest workflow `49783858756` did not connect because `KRYPTOMAN_SUPABASE_DB_URL` was not set in the Actions environment. Recheck the repository Actions secret. |
+| Offline regression suite | **PASS** on the merged Codespaces source branch `port/kryptoman-full-source`: 252 passed, 10 skipped; Python compilation passed (run `49783858722`). |
 | Codespaces source apply | Repair merged into `port/kryptoman-full-source` via PR #11 at `2a5d1560`; the running workspace still must pull the merge and restart MAIN. The last snapshot confirms the prior runtime was stale. |
 | Historical signal quality / 24-7 soak | **NOT VERIFIED.** Required before production readiness. |
 

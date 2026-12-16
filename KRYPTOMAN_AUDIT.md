@@ -126,3 +126,9 @@ The 1m early-event detector previously required at least two aligned families pl
 - PR #11 merged these fixes into `port/kryptoman-full-source` at commit `2a5d1560363d012d610ea934efb6608fe3e99152`. The running Codespace still must pull this commit and restart MAIN. Live Telegram/Bybit incident replay remains pending.
 
 **Current source status:** PR #11 merged into `port/kryptoman-full-source` (`2a5d1560`); CI run `49782939983` passed (252 tests, 10 skipped). The active Codespace filesystem and running Python process are not yet confirmed updated.
+
+### Post-merge verification — 16 December 2026
+- PR #11 is merged into `port/kryptoman-full-source` at `2a5d1560`; documentation status commit `e1fb7ec6` and CI branch-filter update `20908ae7` are present.
+- Regression run `49783858722` on `port/kryptoman-full-source`: **PASS — 252 tests passed, 10 skipped; Python compilation passed**.
+- Separate Supabase workflow run `49783858756` failed before connecting because `KRYPTOMAN_SUPABASE_DB_URL` was not set in the Actions environment. This is separate from the passing trading regression suite.
+- The live Codespace still needs to pull the updated `port/kryptoman-full-source` branch and restart MAIN. Live Telegram/Bybit replay remains pending.
