@@ -9,6 +9,10 @@ on:
       - "main.py"
       - "emergency_risk.py"
       - "test_emergency_risk.py"
+      - "test_spec_compliance.py"
+      - "test_signal_safety_regressions.py"
+      - "test_telegram_event_regression.py"
+      - "telegram.py"
       - ".github/workflows/position-risk-regression.yml"
   workflow_dispatch:
 
