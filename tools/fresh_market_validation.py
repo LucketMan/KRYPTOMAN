@@ -232,6 +232,7 @@ def main() -> int:
         # messages as if they were the final MTF decision.
         if row["signal_approved"]:
             stale_markers = (
+                "preliminary technical signal only; final decision belongs to main.py",
                 "snapshot remains watch/no trade",
                 "insufficient directional technical evidence:",
                 "shared mtf evaluator withheld candidate:",
