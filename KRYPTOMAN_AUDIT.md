@@ -37,7 +37,7 @@ The unified scanner continues to require the configured 4-of-5 technical-family 
 ## Verification
 - Python compilation of `main.py`, `emergency_risk.py`, and `telegram.py`: **PASS**.
 - Full unittest discovery on code revision `850d57d45e4a72899ca4a2e973814b77efa3fb7a`: **PASS — 242 tests, 10 skipped**. Skipped tests are optional blockchain tests; blockchain remains disabled by default.
-- Regression coverage includes TP first-quote arming and later crossing, wrong-side/already-passed targets, one-way TP hit state, post-fill candle eligibility, 1m-only reversal rejection, primary-timeframe reversal progression, one-per-episode Telegram delivery, and the 4-of-5 MTF policy.
+- Regression coverage includes TP first-quote arming and later crossing, wrong-side/already-passed targets, one-way TP hit state, post-fill candle eligibility, 1m-only reversal rejection, primary-timeframe reversal progression, local-only early 1m observation logging with Telegram gateway suppression, and the 4-of-5 MTF policy.
 - Master Markdown/TXT specifications, logic-compliance document, README and this audit have been aligned with the corrected behavior.
 
 ## Not yet verified
