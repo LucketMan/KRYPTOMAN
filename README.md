@@ -99,3 +99,12 @@ A passing offline suite does not prove live Telegram, Supabase, historical signa
 - GitHub Actions run [49876190354](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876190354) passed compilation, undefined-name checks and 263 tests (10 optional skipped).
 - Codespaces apply run [49876324319](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876324319) is pending. The workspace must not be described as synchronized until its manifest, backup, compile, tests and Git status are verified.
 - Historical QQQUSDT replay, measured predictive performance, live Telegram/Bybit event replay and sustained 24/7 stability remain unverified. **Not production-certified.**
+
+
+## Current repository and workspace status — 16 December 2026
+
+- Canonical main is `cf5253a8160d206fbd8e3a2ce6024116af879e88`; PR #23 and PR #26 are merged.
+- PR #23 regression passed compilation, undefined-name checks and 263 tests (10 optional skipped); PR #26 documentation regression passed.
+- The latest source commit improves three-cycle live-validation reporting and checks distinct closed 5m candles without loosening trading gates.
+- Codespaces apply run [49876962362](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876962362) is queued. The active Codespace has not yet been verified against current main.
+- Do not use for live trading until the Codespace audit, historical signal replay, predictive-performance review, Telegram/Bybit event replay and 24/7 soak are complete.
