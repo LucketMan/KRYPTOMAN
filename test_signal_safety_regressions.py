@@ -5,6 +5,33 @@ import decisions
 from unittest.mock import patch
 
 class SignalSafetyRegressionTests(unittest.TestCase):
+    def test_unified_approved_report_does_not_keep_stale_preliminary_no_trade_warnings(self):
+        preliminary = [
+            "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+            "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE.",
+            "EARLY/DEVELOPING: SHORT BIAS detected, temporal sequence is DEVELOPING (1/2).",
+            "Объём не подтверждает импульс",
+            "orderbook received; handled only by MAIN secondary/context policy",
+        ]
+        original, final = main._finalize_unified_warning_sets(
+            preliminary,
+            ["Final MTF consensus confirms SHORT."],
+            "SHORT BIAS", "ALIGNED", "CONFIRMED",
+        )
+        self.assertIn(preliminary[1], original)
+        self.assertNotIn(preliminary[1], final)
+        self.assertFalse(any("EARLY/DEVELOPING" in item for item in final))
+        self.assertIn("Объём не подтверждает импульс", final)
+        self.assertIn("orderbook received; handled only by MAIN secondary/context policy", final)
+        self.assertIn("Final MTF consensus confirms SHORT.", final)
+
+    def test_neutral_unified_report_preserves_preliminary_warning_context(self):
+        warning = "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE."
+        _, final = main._finalize_unified_warning_sets(
+            [warning], [], "NEUTRAL", "NO_CANDIDATE", "DEVELOPING",
+        )
+        self.assertIn(warning, final)
+
     def test_participation_diagnostics_distinguish_neutral_from_missing(self):
         report = decisions.run_unified_self_tests()
         self.assertTrue(report["ok"], report["failed"])
