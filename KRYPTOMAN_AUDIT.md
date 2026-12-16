@@ -175,3 +175,14 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - The specification defines TP1 achievement only as a fresh post-entry Last Price crossing of the TP1 level in the trade direction. A first monitoring quote already beyond TP1 does not prove a new crossing.
 - This confirms market-price level crossing only; it does not claim that an exchange order filled or that profit was realized.
 - Regression workflow passed after the filter and self-test expectation update. Codespaces synchronization of this correction is pending its apply workflow.
+
+
+## 2026-12-16 — full Codespaces synchronization audit
+
+- Full audit run [49828353119](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49828353119) completed successfully against `main`.
+- Repository inventory: 58 tracked tree entries. Live workspace inventory: 657 safe-to-list files after excluding secrets and selected runner internals.
+- Reference comparison: 0 missing files; 1 differing file (`.github/workflows/full-codespaces-audit.yml`), which had been edited immediately before this audit. The workspace Git checkout reported `main...origin/main [behind 3]`; this is a commit-history difference and must not be repaired with a blind hard reset.
+- Python compile passed; MAIN import passed; root regression suite passed: 239 passed, 10 skipped, 14 subtests. Master Markdown/TXT specs both have 111 lines.
+- 601 untracked/extra workspace files were identified. They are predominantly Runner binaries and diagnostics, local databases, logs, lock/runtime state, `один.txt` and generated manifests. They were preserved because the audit cannot safely classify them as disposable. Duplicate content mostly belongs to Runner support files, logs and lock files.
+- Added `_diag/` to `.gitignore` so Runner diagnostics are not accidentally committed. A follow-up apply is required after the README, ignore rule and apply-workflow trigger updates to make the repository and workspace content match again.
+- No live bot process was started or stopped; no database, user log, secret or Runner component was deleted.
