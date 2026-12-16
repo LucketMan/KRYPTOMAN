@@ -6,7 +6,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 |---|---|
 | Dynamic top-10 Bybit USDT perpetual universe | Implemented: turnover, spread, executable depth, OI notional and activity ranking; no fixed-list fallback. |
 | Eight configured timeframes | Implemented: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. |
-| 1m timing / 1d context only | Implemented; neither is an independent directional family vote. Strong opposite-side 1m early events are sent to Telegram and block conflicting fresh entries; they are not entry signals. |
+| 1m timing / pre-entry veto / 1d context only | Implemented: strong opposite 1m event means either 3/5 families + score gap >=0.75 + matching closed-candle direction, or 2/5 families plus independent structure/liquidity/Keltner/volume evidence. It is sent to Telegram and blocks conflicting entry; 1m never votes for entry. |
 | TP monitor anti-false-hit arming | Implemented: each target must be armed by a fresh Last Price on its unhit side and crossed on a later quote; a first quote already beyond TP cannot emit a hit. |
 | Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
 | Reversal state snapshot gating | Implemented: EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot; 1m-only updates cannot advance or clear state. |
