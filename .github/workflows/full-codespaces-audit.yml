@@ -176,8 +176,8 @@ jobs:
                   print("SPEC_MISSING_MD_ANCHORS",missing_md)
                   print("SPEC_MISSING_TXT_ANCHORS",missing_txt)
                   import re
-                  md_sections=set(re.findall(r"^##\\s+(\\d+(?:\\.\\d+)?)\\.",x,re.M))
-                  txt_sections=set(re.findall(r"^##\\s+(\\d+(?:\\.\\d+)?)\\.",y,re.M))
+                  md_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",x,re.M))
+                  txt_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",y,re.M))
                   status_marker="CURRENT VERIFICATION STATUS (AUTHORITATIVE UPDATE)"
                   status_missing=status_marker not in x or status_marker not in y
                   if missing_headings or missing_md or missing_txt or md_sections != txt_sections or status_missing:
