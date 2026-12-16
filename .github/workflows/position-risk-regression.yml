@@ -9,6 +9,7 @@ on:
       - fix/strong-opposite-1m-gate
       - fix/prevalidation-opposite-1m-v2
       - fix/codespace-snapshot-repair
+      - port/kryptoman-full-source
       - fix/tp-post-entry-confirmation
     paths:
       - "main.py"
