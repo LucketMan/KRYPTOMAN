@@ -30,6 +30,7 @@ jobs:
           echo "=== FULL LIVE CODESPACES AUDIT ==="
           echo "UTC: $(date -u +%FT%TZ)"
           echo "Reference commit: $(git -C "$GITHUB_WORKSPACE/audit-reference" rev-parse HEAD)"
+          echo "Reference branch: main"
           echo
           git -C "$TARGET" rev-parse --show-toplevel
           echo "=== GIT STATUS ==="
