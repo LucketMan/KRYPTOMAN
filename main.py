@@ -3105,8 +3105,8 @@ def confirm_scenario_entry(scenario_id: str, *, confirmed_by_user: bool,
                     + (" Scenario warning: " + "; ".join(record.get("scenario_preflight_warnings", [])) if record.get("scenario_preflight_warnings") else "")
                     + (" Fill warning: " + "; ".join(record.get("level_warnings", [])) if record.get("level_warnings") else ""))}, position_key)
     if record.get("level_warnings"):
-        warning_key = f"position:{record['position_id']}:event:EXIT_WARNING:ENTRY_QUALITY"
-        _queue_telegram_operational_event("POSITION", "EXIT_WARNING", {
+        warning_key = f"position:{record['position_id']}:event:ENTRY_QUALITY_WARNING:ENTRY_QUALITY"
+        _queue_telegram_operational_event("POSITION", "ENTRY_QUALITY_WARNING", {
             "position_id": record["position_id"], "symbol": record["symbol"],
             "direction": record["side"], "user_confirmed_open": True,
             "event_id": warning_key, "occurred_at": utc_now(),
