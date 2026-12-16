@@ -8,7 +8,7 @@
 Select up to 10 suitable linear USDT perpetuals dynamically from the active exchange universe. Rank by 24h turnover, spread, executable top-of-book depth, open-interest notional, activity and volatility. Reject stale ticker data, missing executable depth, insufficient liquidity, or unusable mandatory candle history. Do not silently fall back to a fixed symbol list.
 
 ## 2. Timeframes
-Use 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 5m/15m/30m frames form the mandatory intraday directional agreement. 1h or 4h must support the candidate. 2h adds context and can carry a structure veto. 1m is internal timing/veto only; early observations are local-audit only and never sent to Telegram. A qualified opposite-side event blocks a conflicting candidate: either at least two independent families with score margin >=0.5 plus structural/participation/volatility evidence, or at least three families with margin >=1.0, a same-direction closed candle, RSI (>=55 LONG / <=45 SHORT) and confirming MACD histogram. Active warning state is checked again immediately before Telegram scenario enqueue and remains active until two clear 1m closes. It never creates an entry signal. 1d is global context only and never votes or vetoes an otherwise qualified intraday setup.
+Use 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 5m/15m/30m frames form the mandatory intraday directional agreement. Both closed 5m and 15m must independently confirm Trend, Momentum and Participation in the same direction. At least two available senior frames among 1h/2h/4h must support the candidate, including 1h or 4h; two senior frames opposing the candidate are a hard veto. MTF weights prioritize 1h/2h/4h over 5m/15m. 2h adds context and can carry a structure veto. 1m is internal timing/veto only; early observations are local-audit only and never sent to Telegram. A qualified opposite-side event blocks a conflicting candidate: either at least two independent families with score margin >=0.5 plus structural/participation/volatility evidence, or at least three families with margin >=1.0, a same-direction closed candle, RSI (>=55 LONG / <=45 SHORT) and confirming MACD histogram. Active warning state is checked again immediately before Telegram scenario enqueue and remains active until two clear 1m closes. It never creates an entry signal. 1d is global context only and never votes or vetoes an otherwise qualified intraday setup.
 
 ## 3. Five independent technical families
 Every indicator belongs to one family only; correlated indicators cannot create extra votes.
@@ -29,7 +29,7 @@ All conditions must pass; otherwise return NO TRADE:
 - Valid, fresh, non-stale required market data. Missing/stale values are excluded, never converted into neutral evidence.
 - At least 4/5 independent families align to the same direction.
 - Each counted family confirms on at least two intraday timeframes.
-- 5m, 15m and 30m agree directionally.
+- 5m, 15m and 30m agree directionally.\n- Both closed 5m and 15m independently confirm Trend, Momentum and Participation for the same side; missing/neutral confirmation means NO TRADE.\n- At least two senior frames among 1h/2h/4h support the candidate, including 1h or 4h; senior majority opposition means NO TRADE.
 - At least 1h or 4h supports the candidate.
 - Two consecutive, distinct, contiguous, completed 5m candles confirm the same direction.
 - No critical structural contradiction.
