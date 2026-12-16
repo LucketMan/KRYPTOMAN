@@ -130,3 +130,16 @@ Earlier run IDs and counts in this matrix are retained as historical records; th
 - Latest main regression 49878242427 is in progress; fresh three-cycle validation 49878242401 is queued.
 - Run 49874298976: **FAIL (report validation)** due cross-cycle duplicate counting and inconsistent aggregate candidate totals. Zero signals were approved; no Telegram messages or exchange orders were sent.
 - Current Codespaces apply has not completed; run 49878650342 targets current main but remains queued. Live workspace verification remains **NOT VERIFIED**.
+
+
+## Current authoritative verification — 16 December 2026
+
+- Source baseline reviewed: `9f6d10eac82438ab53cb99332ac76fd8c07c029e`; documentation/workflow update only, no runtime trading-logic change.
+- Offline main regression: **PASS**, run `49878242427` — compile and undefined-name checks passed; 266 tests passed, 10 skipped.
+- Self-hosted three-cycle Bybit validation: run `49876774398` remains in progress; live validation is **NOT VERIFIED** pending final result and report.
+- Hosted Bybit validation: run `49878450737` **FAIL / external access** — public dynamic-universe request returned HTTP 403 before any symbol reports. Zero reports; no signal-quality conclusion. Fixed-list fallback remains forbidden.
+- Codespaces apply: run `49879202838` queued. Snapshot run `49876269607` copied 49 safe files, but its manifest identifies an older applied revision (`080d5565e9435614287e40bcd62e868d9417025e`); the snapshot branch is stale and is not to be merged into main.
+- Repository inventory: 55 tracked files, 9 Markdown documents and 1 master-spec TXT. Live inventory, hashes, MD/TXT parity, apply manifest, final Git status and local tests await the current apply/full audit.
+- Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak: **NOT VERIFIED**. Production certification withheld.
+
+Earlier status blocks are historical records; this is the current authoritative release state.
