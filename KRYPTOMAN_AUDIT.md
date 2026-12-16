@@ -43,3 +43,10 @@ A second entry-safety gate now carries a qualified opposite-side 1m early event 
 The passing baseline CI on `fix/tp-fill-reversal-alerts` completed Python compilation and **238 offline tests (10 skipped)**. The pre-entry veto is an additional change on `fix/tp-fill-reversal-entry-gate`; its own full regression run is pending. No claim is made that the live bot in Codespaces has been updated or restarted. Keep live entries disabled until this branch's CI passes and the running Codespace is synchronized and verified.
 
 **Release status: NOT PRODUCTION-READY pending branch CI, Codespaces synchronization, Telegram live verification, historical signal-quality review and 24/7 soak testing.**
+
+
+## Merge record — 16 December 2026
+
+The TP first-crossing safeguards and pre-entry opposite-1m veto were merged into `fix/position-risk-reversal` via PR #3. Merge commit: `f0372a271c6a6f86bab0d24ba4bf80fd52010a72`. The source branch's full offline CI completed successfully: **240 tests passed, 10 skipped**, and Python compilation passed. This merge updates the GitHub branch only; it does not prove that the user's active Codespace has pulled the commit or that the running Telegram process has restarted. Live Telegram delivery, active Codespace synchronization, historical signal-quality review and a 24/7 soak test remain outstanding.
+
+**Runtime status: not yet verified in the active Codespace. Keep real entries disabled until synchronization and live checks are completed.**
