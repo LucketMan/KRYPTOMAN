@@ -23,15 +23,35 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         ]
         original, final = main._finalize_unified_warning_sets(
             preliminary,
-            ["Final MTF consensus confirms SHORT."],
+            [
+                "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+                "Final MTF consensus confirms SHORT.",
+            ],
             "SHORT BIAS", "ALIGNED", "CONFIRMED",
         )
         self.assertIn(preliminary[1], original)
         self.assertNotIn(preliminary[1], final)
         self.assertFalse(any("EARLY/DEVELOPING" in item for item in final))
+        self.assertFalse(any("Preliminary technical signal only" in item for item in final))
         self.assertIn("Объём не подтверждает импульс", final)
         self.assertIn("orderbook received; handled only by MAIN secondary/context policy", final)
         self.assertIn("Final MTF consensus confirms SHORT.", final)
+
+    def test_partial_mtf_with_confirmed_temporal_state_filters_only_preliminary_warnings(self):
+        preliminary = [
+            "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+            "EARLY/DEVELOPING: LONG BIAS detected, temporal sequence is DEVELOPING (1/2).",
+            "Volume participation is weak; keep this substantive warning.",
+        ]
+        _, final = main._finalize_unified_warning_sets(
+            preliminary,
+            ["Higher timeframe context is partial."],
+            "LONG BIAS", "PARTIAL", "CONFIRMED",
+        )
+        self.assertFalse(any("Preliminary technical signal only" in item for item in final))
+        self.assertFalse(any("EARLY/DEVELOPING" in item for item in final))
+        self.assertIn("Volume participation is weak; keep this substantive warning.", final)
+        self.assertIn("Higher timeframe context is partial.", final)
 
     def test_neutral_unified_report_preserves_preliminary_warning_context(self):
         warning = "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE."
