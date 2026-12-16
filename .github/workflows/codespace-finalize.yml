@@ -48,6 +48,38 @@ jobs:
           echo "GIT_STATUS:"
           git -C "$TARGET" status --short --branch
 
+      - name: Remove obsolete untracked workflow copies and inspect unknown artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("/workspaces/KRYPTOMAN")
+          obsolete = [
+              ".github/workflows/apply-fix-to-codespaces.yml",
+              ".github/workflows/cleanup-audit-exposure.yml",
+              ".github/workflows/cleanup-snapshot.yml",
+              ".github/workflows/import-source.yml",
+              ".github/workflows/kryptoman-ci.yml",
+              ".github/workflows/supabase-check.yml",
+          ]
+          for rel in obsolete:
+              path = root / rel
+              if path.is_file():
+                  path.unlink()
+                  print("REMOVED", rel)
+              else:
+                  print("ALREADY_ABSENT", rel)
+          odd = root / "o"
+          if odd.exists():
+              if odd.is_file():
+                  data = odd.read_bytes()[:64]
+                  print("PRESERVED_UNKNOWN_FILE_o", f"bytes={odd.stat().st_size}", f"first64_hex={data.hex()}")
+              else:
+                  print("PRESERVED_UNKNOWN_PATH_o", "directory_or_special")
+          print("No other files or directories were deleted.")
+          PY
+
       - name: Recompile and rerun offline regression suite after Git sync
         shell: bash
         run: |
