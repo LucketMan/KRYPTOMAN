@@ -134,8 +134,8 @@ class EmergencyRiskTests(unittest.TestCase):
         opened_at = 1_700_000_100
         collected = {
             "1": {"last_closed_candle_timestamp": 1_700_000_080},
-            "5": {"last_closed_candle_timestamp": 1_700_000_000},
-            "15": {"last_closed_candle_timestamp": 1_699_999_800},
+            "5": {"last_closed_candle_timestamp": 1_700_000_100},
+            "15": {"last_closed_candle_timestamp": 1_700_000_100},
         }
         self.assertEqual(
             main._post_entry_primary_confirmation_frames(collected, opened_at),
@@ -146,7 +146,7 @@ class EmergencyRiskTests(unittest.TestCase):
         opened_at = 1_700_000_100
         collected = {
             "1": {"last_closed_candle_timestamp": 1_700_000_080},
-            "5": {"last_closed_candle_timestamp": 1_700_000_000},
+            "5": {"last_closed_candle_timestamp": 1_700_000_100},
             "15": {"last_closed_candle_timestamp": 1_699_999_000},
         }
         self.assertEqual(
