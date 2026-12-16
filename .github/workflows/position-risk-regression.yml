@@ -5,6 +5,7 @@ on:
     branches:
       - fix/position-risk-reversal
       - fix/tp-fill-reversal-alerts
+      - fix/tp-fill-reversal-entry-gate
     paths:
       - "main.py"
       - "emergency_risk.py"
