@@ -35,3 +35,8 @@ Updates merged to `main` trigger the guarded Codespaces apply workflow. It synch
 ## Current verification reference
 
 The latest verified Codespaces inventory, source-hash comparison, offline test results and outstanding release gates are recorded in [KRYPTOMAN_AUDIT.md](../KRYPTOMAN_AUDIT.md). The controlling trading rules remain in [MASTER_TRADING_SPEC.md](../MASTER_TRADING_SPEC.md) and its aligned TXT counterpart.
+
+
+## 1m forecast lifecycle — 17 December 2026
+
+The authoritative lifecycle and mirrored LONG/SHORT scenarios are specified in both master trading specification files. The helper is integrated into MAIN, not a second scanner. It prepares the opposite entry zone before target touch, monitors fresh Last Price and requires a later closed 1m candle to confirm the pullback. Existing senior MTF, five-family 4/5, risk, structural SL/TP and Net RR gates remain in force. User execution remains manual. Current implementation is isolated on draft PR #54; latest regression and Codespaces root-hash parity remain open gates.
