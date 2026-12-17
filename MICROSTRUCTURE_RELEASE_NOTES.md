@@ -16,3 +16,8 @@
 - Conflicting candle direction withholds the Participation vote.
 - The 4/5 family threshold and all MTF gates are unchanged.
 - Regression tests: tests/test_participation_trade_flow.py.
+
+
+## 17 December 2026 — 1m impulse forecast inputs
+
+The feature branch uses the existing 1m validated market report, confirmed local swing/support/resistance levels, liquidity context and ATR noise buffers to calculate a counter-direction impulse target and invalidation. Volume, VWAP, candle body/wicks, price speed and available trade-flow/order-book data are corroborating context; no single indicator can create a forecast. A missing structural target or invalidation fails closed. The helper is integrated into MAIN and does not add a separate scanner or directional family vote. Regression and Codespaces parity remain pending.
