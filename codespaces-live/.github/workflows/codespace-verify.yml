@@ -1,0 +1,69 @@
+name: Verify KRYPTOMAN in the active Codespace
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Confirm active project and remove two verified stale files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          test -f .git/HEAD
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("/workspaces/KRYPTOMAN")
+          old = root / ".github/workflows/apply-adaptation-to-codespaces.yml"
+          if old.is_file():
+              old.unlink()
+              print("REMOVED obsolete apply-adaptation-to-codespaces.yml")
+          snapshot = root / "1.txt"
+          if snapshot.is_file():
+              with snapshot.open("r", encoding="utf-8", errors="replace") as f:
+                  marker = f.readline().strip()
+              if marker == "=== KRYPTOMAN FRESH CODESPACE SNAPSHOT ===":
+                  snapshot.unlink()
+                  print("REMOVED verified stale snapshot 1.txt")
+              else:
+                  print("PRESERVED 1.txt: marker did not match")
+          print("Preserved Runner internals, secrets, databases, logs and runtime state.")
+          PY
+
+      - name: Compile core modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py supabase_connection.py tools
+
+      - name: Run root offline regression suite only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 -m pytest -q test_*.py
+
+      - name: Record verified Codespace state
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          {
+            echo "KRYPTOMAN CODESPACE VERIFICATION"
+            echo "UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "BRANCH: $(git branch --show-current)"
+            echo "HEAD: $(git rev-parse HEAD)"
+            echo "STATUS:"
+            git status --short
+            echo "ROOT FILE COUNTS:"
+            printf 'Python: '; find . -maxdepth 1 -type f -name '*.py' | wc -l
+            printf 'Markdown: '; find . -maxdepth 2 -type f -name '*.md' | wc -l
+            printf 'Text: '; find . -maxdepth 1 -type f -name '*.txt' | wc -l
+          } > KRYPTOMAN_CODESPACE_VERIFICATION.txt
+          cat KRYPTOMAN_CODESPACE_VERIFICATION.txt

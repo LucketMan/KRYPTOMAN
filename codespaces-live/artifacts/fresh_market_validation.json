@@ -1,0 +1,3152 @@
+{
+  "started_at_utc": "2026-12-17T08:45:37.569288+00:00",
+  "scan_cycles": [
+    {
+      "cycle": 1,
+      "reports": 10,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "NEARUSDT",
+        "NVDAUSDT",
+        "POWERUSDT",
+        "SOLUSDT",
+        "SOXLUSDT",
+        "SOXSUSDT",
+        "XAUUSDT",
+        "XRPUSDT"
+      ],
+      "candidate_directions": 0,
+      "signal_approved": 0,
+      "final_approved": 0,
+      "closed_5m_timestamps": [
+        "1797495900000"
+      ],
+      "temporal_states": {
+        "BTCUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "ETHUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "NEARUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "NVDAUSDT": {
+          "status": "DEVELOPING",
+          "observations": 1,
+          "required": 2
+        },
+        "POWERUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "SOLUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "SOXLUSDT": {
+          "status": "DEVELOPING",
+          "observations": 1,
+          "required": 2
+        },
+        "SOXSUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "XAUUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "XRPUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "reports": 10,
+      "symbols": [
+        "ANTUSDT",
+        "BTCUSDT",
+        "ETHUSDT",
+        "NVDAUSDT",
+        "SOLUSDT",
+        "SOXLUSDT",
+        "SOXSUSDT",
+        "XAUUSDT",
+        "XRPUSDT",
+        "ZECUSDT"
+      ],
+      "candidate_directions": 0,
+      "signal_approved": 0,
+      "final_approved": 0,
+      "closed_5m_timestamps": [
+        "1797496500000"
+      ],
+      "temporal_states": {
+        "ANTUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "BTCUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "ETHUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "NVDAUSDT": {
+          "status": "DEVELOPING",
+          "observations": 1,
+          "required": 2
+        },
+        "SOLUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "SOXLUSDT": {
+          "status": "DEVELOPING",
+          "observations": 1,
+          "required": 2
+        },
+        "SOXSUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "XAUUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "XRPUSDT": {
+          "status": "DEVELOPING",
+          "observations": 1,
+          "required": 2
+        },
+        "ZECUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        }
+      }
+    },
+    {
+      "cycle": 3,
+      "reports": 10,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "NVDAUSDT",
+        "POWERUSDT",
+        "SOLUSDT",
+        "SOXLUSDT",
+        "SOXSUSDT",
+        "XAUUSDT",
+        "XRPUSDT",
+        "ZECUSDT"
+      ],
+      "candidate_directions": 2,
+      "signal_approved": 0,
+      "final_approved": 0,
+      "closed_5m_timestamps": [
+        "1797496800000"
+      ],
+      "temporal_states": {
+        "BTCUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "ETHUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "NVDAUSDT": {
+          "status": "CONFIRMED",
+          "observations": 2,
+          "required": 2
+        },
+        "POWERUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "SOLUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "SOXLUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "SOXSUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "XAUUSDT": {
+          "status": "NO_CANDIDATE",
+          "observations": 0,
+          "required": 2
+        },
+        "XRPUSDT": {
+          "status": "CONFIRMED",
+          "observations": 2,
+          "required": 2
+        },
+        "ZECUSDT": {
+          "status": "DEVELOPING",
+          "observations": 1,
+          "required": 2
+        }
+      }
+    }
+  ],
+  "cycle_count": 3,
+  "distinct_closed_5m_timestamps": [
+    "1797495900000",
+    "1797496500000",
+    "1797496800000"
+  ],
+  "mode": "PUBLIC_BYBIT_DATA_DRY_RUN",
+  "symbols_analyzed": 12,
+  "reports_total": 30,
+  "symbols": [
+    "ANTUSDT",
+    "BTCUSDT",
+    "ETHUSDT",
+    "NEARUSDT",
+    "NVDAUSDT",
+    "POWERUSDT",
+    "SOLUSDT",
+    "SOXLUSDT",
+    "SOXSUSDT",
+    "XAUUSDT",
+    "XRPUSDT",
+    "ZECUSDT"
+  ],
+  "directional_candidates": 2,
+  "signal_candidates": 0,
+  "final_approved": 0,
+  "no_trade_or_rejected": 30,
+  "scenario_approved": 0,
+  "violations": [],
+  "telegram_notifications_suppressed": 0,
+  "exchange_orders_placed": 0,
+  "reports": [
+    {
+      "cycle": 1,
+      "symbol": "BTCUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 45157.3,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 2/5 independent technical families align with LONG; 4 aligned votes are required.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: критическое противоречие между 5m и старшими таймфреймами; CONFIRMED SETUP заблокирован.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "Higher-timeframe direction conflicts with this timeframe; disagreement is included in the final evidence balance, not used as an automatic veto.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 2/5 independent technical families align with LONG; 4 aligned votes are required.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 1,
+      "symbol": "ETHUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 1407.83,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 3/5 independent technical families align with LONG; 4 aligned votes are required.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 3/5 independent technical families align with LONG; 4 aligned votes are required."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 1,
+      "symbol": "NEARUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 2.305,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: критическое противоречие между 5m и старшими таймфреймами; CONFIRMED SETUP заблокирован.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "Higher-timeframe direction conflicts with this timeframe; disagreement is included in the final evidence balance, not used as an automatic veto.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 1,
+      "symbol": "NVDAUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 128.15,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "DEVELOPING",
+      "temporal_observations": 1,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 1,
+      "symbol": "POWERUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 0.12736,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "SHORT",
+          "momentum": "LONG",
+          "volatility_location": "SHORT",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        },
+        "15m": {
+          "trend": "SHORT",
+          "momentum": "SHORT",
+          "volatility_location": "SHORT",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Directional dominance does not meet the configured threshold; this value is not a trade-success probability.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Directional dominance does not meet the configured threshold; this value is not a trade-success probability.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 1,
+      "symbol": "SOLUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 56.25,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "LONG"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: критическое противоречие между 5m и старшими таймфреймами; CONFIRMED SETUP заблокирован.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "Higher-timeframe direction conflicts with this timeframe; disagreement is included in the final evidence balance, not used as an automatic veto.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 1,
+      "symbol": "SOXLUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 38.55,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "DEVELOPING",
+      "temporal_observations": 1,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 1,
+      "symbol": "SOXSUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 40.9,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 7,
+        "expected": 8,
+        "missing": [
+          "1d"
+        ]
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "SHORT",
+          "momentum": "SHORT",
+          "volatility_location": "SHORT",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "SHORT",
+          "momentum": "LONG",
+          "volatility_location": "SHORT",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 3/5 independent technical families align with SHORT; 4 aligned votes are required.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: дневной контекст 1d недоступен; решение принято по 3 обязательным intraday таймфреймам.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 3/5 independent technical families align with SHORT; 4 aligned votes are required.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 1,
+      "symbol": "XAUUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 3677.7,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "SHORT",
+          "momentum": "SHORT",
+          "volatility_location": "SHORT",
+          "market_structure": "SHORT",
+          "participation": "SHORT"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "SHORT",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "SHORT"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "EMA alignment mixed; no trend-family EMA contribution",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "EMA alignment mixed; no trend-family EMA contribution",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 1,
+      "symbol": "XRPUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 0.7558,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:34:34.255000+00:00",
+      "last_closed_candle_timestamp": 1797495900000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "participation": "SHORT"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "SHORT"
+        }
+      },
+      "closed_5m_timestamp": 1797495900000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 2/5 independent technical families align with LONG; 4 aligned votes are required.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 2/5 independent technical families align with LONG; 4 aligned votes are required.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "ANTUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 134.95,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 7,
+        "expected": 8,
+        "missing": [
+          "1d"
+        ]
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "SHORT"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "SHORT"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: дневной контекст 1d недоступен; решение принято по 3 обязательным intraday таймфреймам.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "BTCUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 45184.0,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: критическое противоречие между 5m и старшими таймфреймами; CONFIRMED SETUP заблокирован.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "Higher-timeframe direction conflicts with this timeframe; disagreement is included in the final evidence balance, not used as an automatic veto.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "ETHUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 1409.04,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "NVDAUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 128.64,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "DEVELOPING",
+      "temporal_observations": 1,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Stochastic overbought: momentum continuation risk",
+        "Bollinger direction supplied without a valid positive confirmation score",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Stochastic overbought: momentum continuation risk",
+        "Bollinger direction supplied without a valid positive confirmation score",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "SOLUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 56.35,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "LONG"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: критическое противоречие между 5m и старшими таймфреймами; CONFIRMED SETUP заблокирован.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "Higher-timeframe direction conflicts with this timeframe; disagreement is included in the final evidence balance, not used as an automatic veto.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "SOXLUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 38.71,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "DEVELOPING",
+      "temporal_observations": 1,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "SOXSUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 40.72,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 7,
+        "expected": 8,
+        "missing": [
+          "1d"
+        ]
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "SHORT",
+          "momentum": "SHORT",
+          "volatility_location": "SHORT",
+          "market_structure": "SHORT",
+          "participation": "SHORT"
+        },
+        "15m": {
+          "trend": "SHORT",
+          "momentum": "LONG",
+          "volatility_location": "SHORT",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "SHORT"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: дневной контекст 1d недоступен; решение принято по 3 обязательным intraday таймфреймам.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "XAUUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 3681.23,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "SHORT",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "EMA alignment mixed; no trend-family EMA contribution",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 2/5 independent technical families align with SHORT; 4 aligned votes are required.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "EMA alignment mixed; no trend-family EMA contribution",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 2/5 independent technical families align with SHORT; 4 aligned votes are required."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "XRPUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 0.7565,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "DEVELOPING",
+      "temporal_observations": 1,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "participation": "SHORT"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "SHORT"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 2,
+      "symbol": "ZECUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 658.59,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:40:03.549000+00:00",
+      "last_closed_candle_timestamp": 1797496500000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "SHORT"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "SHORT"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496500000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Directional dominance does not meet the configured threshold; this value is not a trade-success probability.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Directional dominance does not meet the configured threshold; this value is not a trade-success probability."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "BTCUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 45262.6,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: критическое противоречие между 5m и старшими таймфреймами; CONFIRMED SETUP заблокирован.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "Higher-timeframe direction conflicts with this timeframe; disagreement is included in the final evidence balance, not used as an automatic veto.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "ETHUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 1410.49,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "NEUTRAL"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 3/5 independent technical families align with LONG; 4 aligned votes are required.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: критическое противоречие между 5m и старшими таймфреймами; CONFIRMED SETUP заблокирован.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "Higher-timeframe direction conflicts with this timeframe; disagreement is included in the final evidence balance, not used as an automatic veto.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Only 3/5 independent technical families align with LONG; 4 aligned votes are required.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "NVDAUSDT",
+      "direction": "LONG BIAS",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": 128.46,
+      "stop_loss": 128.34,
+      "take_profit_1": 129.06,
+      "take_profit_2": 129.4,
+      "take_profit_3": 129.81,
+      "reward_to_risk": 1.5144979004432557,
+      "live_price": 128.55,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "CONFIRMED",
+      "temporal_observations": 2,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "SHORT"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "SHORT"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "Participation conflict on primary 5m/15m frame(s): 5m oppose LONG; no scalp signal is issued."
+      ],
+      "warnings": [
+        "Stochastic overbought: momentum continuation risk",
+        "Bollinger direction supplied without a valid positive confirmation score",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий.",
+        "Extreme long crowding increases LONG reversal risk",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Stochastic overbought: momentum continuation risk",
+        "Bollinger direction supplied without a valid positive confirmation score",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Направление конфликтует с одним или несколькими старшими таймфреймами.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "POWERUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 0.12825,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "SHORT",
+          "momentum": "LONG",
+          "volatility_location": "SHORT",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        },
+        "15m": {
+          "trend": "SHORT",
+          "momentum": "LONG",
+          "volatility_location": "SHORT",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Directional dominance does not meet the configured threshold; this value is not a trade-success probability.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Directional dominance does not meet the configured threshold; this value is not a trade-success probability."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "SOLUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 56.47,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: критическое противоречие между 5m и старшими таймфреймами; CONFIRMED SETUP заблокирован.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "Higher-timeframe direction conflicts with this timeframe; disagreement is included in the final evidence balance, not used as an automatic veto.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Stochastic overbought: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "SOXLUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 38.79,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic overbought: momentum continuation risk",
+        "Below-average volume: participation confirmation unavailable",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "SOXSUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 40.61,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 7,
+        "expected": 8,
+        "missing": [
+          "1d"
+        ]
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "SHORT",
+          "momentum": "SHORT",
+          "volatility_location": "SHORT",
+          "market_structure": "SHORT",
+          "participation": "SHORT"
+        },
+        "15m": {
+          "trend": "SHORT",
+          "momentum": "LONG",
+          "volatility_location": "SHORT",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "SHORT"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed.",
+        "MTF: дневной контекст 1d недоступен; решение принято по 3 обязательным intraday таймфреймам.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Stochastic oversold: momentum continuation risk",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "XAUUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 3682.19,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "NO_CANDIDATE",
+      "temporal_observations": 0,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "SHORT",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "EMA alignment mixed; no trend-family EMA contribution",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Directional dominance does not meet the configured threshold; this value is not a trade-success probability.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "EMA alignment mixed; no trend-family EMA contribution",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Directional dominance does not meet the configured threshold; this value is not a trade-success probability."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "XRPUSDT",
+      "direction": "LONG BIAS",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": 0.7573,
+      "stop_loss": 0.7555,
+      "take_profit_1": 0.7598,
+      "take_profit_2": 0.7647,
+      "take_profit_3": 0.7678,
+      "reward_to_risk": 1.6529702641614104,
+      "live_price": 0.7578,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "CONFIRMED",
+      "temporal_observations": 2,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "NEUTRAL"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "AVAILABLE_NEUTRAL",
+          "direction": "NEUTRAL"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "NO TRADE: directional participation must confirm the same side on BOTH closed 5m and 15m frames."
+      ],
+      "warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий.",
+        "Extreme long crowding increases LONG reversal risk",
+        "Partial higher-timeframe alignment",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "Объём не подтверждает импульс",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий."
+      ],
+      "critic_errors": []
+    },
+    {
+      "cycle": 3,
+      "symbol": "ZECUSDT",
+      "direction": "NEUTRAL",
+      "signal_status": "REJECTED",
+      "signal_approved": false,
+      "final_status": "SIGNAL_REJECTED",
+      "final_approved": false,
+      "scenario_status": "REJECTED",
+      "scenario_approved": false,
+      "entry_price": null,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "take_profit_3": null,
+      "reward_to_risk": null,
+      "live_price": 661.18,
+      "live_price_status": "FRESH_TICKER",
+      "ticker_timestamp": "2026-12-17T08:45:03.126000+00:00",
+      "last_closed_candle_timestamp": 1797496800000,
+      "timeframe_coverage": {
+        "available": [
+          "15m",
+          "1d",
+          "1h",
+          "1m",
+          "2h",
+          "30m",
+          "4h",
+          "5m"
+        ],
+        "count": 8,
+        "expected": 8,
+        "missing": []
+      },
+      "temporal_confirmation": "DEVELOPING",
+      "temporal_observations": 1,
+      "temporal_required": 2,
+      "primary_family_directions": {
+        "5m": {
+          "trend": "LONG",
+          "momentum": "LONG",
+          "volatility_location": "LONG",
+          "market_structure": "SHORT",
+          "participation": "LONG"
+        },
+        "15m": {
+          "trend": "LONG",
+          "momentum": "SHORT",
+          "volatility_location": "LONG",
+          "market_structure": "LONG",
+          "participation": "LONG"
+        }
+      },
+      "primary_participation_diagnostics": {
+        "5m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        },
+        "15m": {
+          "status": "CONFIRMED",
+          "direction": "LONG"
+        }
+      },
+      "closed_5m_timestamp": 1797496800000,
+      "signal_reasons": [
+        "Нет достаточного направленного преимущества",
+        "Нет определённого направления"
+      ],
+      "warnings": [
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий.",
+        "MTF: единого направленного преимущества недостаточно; торговый сценарий не создаётся.",
+        "MAIN did not retain an approved unified technical direction after MTF/temporal gates; secondary sources cannot create or restore a trade direction.",
+        "ORDERBOOK is not analysis-ready; its absence does not veto the signal"
+      ],
+      "preliminary_warnings": [
+        "ADX indicates weak trend/range; breakout confirmation is required",
+        "Bollinger squeeze: volatility compression; direction awaits confirmed expansion",
+        "Fibonacci level touched without directional candle reaction; no vote assigned",
+        "orderbook received; handled only by MAIN secondary/context policy",
+        "derivatives received; handled only by MAIN secondary/context policy",
+        "onchain received; handled only by MAIN secondary/context policy",
+        "whales received; handled only by MAIN secondary/context policy",
+        "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE.",
+        "EARLY/DEVELOPING: LONG BIAS detected, but temporal sequence is DEVELOPING (1/2 contiguous 5m closes); trade signal withheld.",
+        "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, но не автоматический запрет. Для входа обязательны 5m/15m/30m и поддержка 1h или 4h; 1d не участвует в голосовании и не блокирует intraday-сценарий."
+      ],
+      "critic_errors": []
+    }
+  ]
+}

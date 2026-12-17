@@ -1,0 +1,214 @@
+name: Full Codespaces repository audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/full-codespaces-audit.yml'
+  workflow_run:
+    workflows:
+      - Finalize KRYPTOMAN Codespaces Git sync
+      - Apply verified KRYPTOMAN source to Codespaces
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Checkout reference
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: audit-reference
+          persist-credentials: false
+
+      - name: Audit live Codespaces repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          echo "=== FULL LIVE CODESPACES AUDIT ==="
+          echo "UTC: $(date -u +%FT%TZ)"
+          echo "Reference commit: $(git -C "$GITHUB_WORKSPACE/audit-reference" rev-parse HEAD)"
+          echo "Reference branch: main"
+          echo
+          git -C "$TARGET" rev-parse --show-toplevel
+          echo "=== GIT STATUS ==="
+          git -C "$TARGET" status --short --branch
+          echo
+          echo "=== PROJECT FILE INVENTORY (secrets and runner internals omitted) ==="
+          python3 - "$TARGET" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          skip={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache"}
+          secret_words=("secret","credential","password","token","private","rsa")
+          files=[]
+          for p in root.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(root)
+              if any(x in skip for x in rel.parts): continue
+              if p.name in {".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh"}: continue
+              if p.name.startswith(".env") and p.name!=".env.example": continue
+              if any(w in p.name.lower() for w in secret_words): continue
+              try:
+                  data=p.read_bytes()
+                  files.append((rel.as_posix(),len(data),hashlib.sha256(data).hexdigest()))
+              except Exception as e: print("UNREADABLE",rel.as_posix(),type(e).__name__)
+          for n,z,h in sorted(files): print(f"{n}\t{z} bytes\t{h[:16]}")
+          print("TOTAL_SAFE_FILES",len(files))
+          counts={}
+          for n,_,_ in files:
+              x=Path(n).suffix.lower() or "[no extension]"
+              counts[x]=counts.get(x,0)+1
+          print("EXTENSION_COUNTS",dict(sorted(counts.items())))
+          print("EMPTY_FILES",[n for n,z,_ in files if z==0])
+          byhash={}
+          for n,z,h in files: byhash.setdefault(h,[]).append(n)
+          for names in byhash.values():
+              if len(names)>1: print("DUPLICATE_CONTENT",names)
+          PY
+          echo
+          echo "=== LIVE FILES COMPARED TO VERIFIED BRANCH ==="
+          python3 - "$TARGET" "$GITHUB_WORKSPACE/audit-reference" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          target,ref=map(Path,sys.argv[1:])
+          excluded={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache"}
+          protected={".path",".runner",".runner_migrated","config.sh","env.sh","svc.sh","run.sh","run-helper.sh","RUNNER_LOG.txt","CODESPACES_APPLIED_FIX_MANIFEST.txt","KRYPTOMAN_CODESPACE_VERIFICATION.txt"}
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          expected={};missing=[];different=[];extra=[]
+          for p in ref.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(ref)
+              if any(x in excluded for x in rel.parts) or p.name in protected: continue
+              if p.name.startswith(".env") and p.name!=".env.example": continue
+              if any(w in p.name.lower() for w in ("secret","credential","password","token","private","rsa")): continue
+              expected[rel.as_posix()]=p
+              q=target/rel
+              if not q.is_file(): missing.append(rel.as_posix())
+              elif sha(p)!=sha(q): different.append(rel.as_posix())
+          for p in target.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(target)
+              if any(x in excluded for x in rel.parts) or p.name in protected: continue
+              if p.name.startswith(".env") and p.name!=".env.example": continue
+              if any(w in p.name.lower() for w in ("secret","credential","password","token","private","rsa")): continue
+              if rel.as_posix() not in expected: extra.append(rel.as_posix())
+          print("MISSING",len(missing),missing)
+          print("DIFFERENT",len(different),different)
+          print("EXTRA_PRESERVED",len(extra),extra)
+          import subprocess
+          expected_head=subprocess.check_output(["git","-C",str(ref),"rev-parse","HEAD"],text=True).strip()
+          live_head=subprocess.check_output(["git","-C",str(target),"rev-parse","HEAD"],text=True).strip()
+          print("REFERENCE_HEAD",expected_head)
+          print("LIVE_HEAD",live_head)
+          if expected_head != live_head or missing or different:
+              raise SystemExit("FAIL: Codespaces source or Git HEAD differs from verified main.")
+          print("SOURCE_HASH_COMPARISON=PASS")
+          PY
+          git -C "$TARGET" diff --quiet
+          git -C "$TARGET" diff --cached --quiet
+          echo "TRACKED_WORKTREE=CLEAN"
+          echo
+          echo "=== PYTHON COMPILE CHECK ==="
+          cd "$TARGET"
+          python -m compileall -q *.py tools supabase
+          echo "COMPILE_EXIT=$?"
+          echo
+          echo "=== PROJECT ROOT TEST SUITE ==="
+          python -m pytest -q test_*.py
+          echo "PYTEST_EXIT=$?"
+          echo
+          echo "=== MAIN MODULE IMPORT CHECK ==="
+          python - <<'PY'
+          import importlib.util,sys
+          try:
+              spec=importlib.util.spec_from_file_location("kryptoman_main_audit","main.py")
+              mod=importlib.util.module_from_spec(spec)
+              sys.modules[spec.name]=mod
+              spec.loader.exec_module(mod)
+              print("MAIN_IMPORT=PASS")
+          except Exception as e:
+              print("MAIN_IMPORT=FAIL",type(e).__name__,str(e)[:400])
+              raise SystemExit(1)
+          PY
+          echo
+          echo "=== MARKDOWN AND TXT DOCUMENT INVENTORY ==="
+          python - <<'PY'
+          from pathlib import Path
+          docs=sorted(
+              p for p in Path(".").rglob("*")
+              if p.is_file()
+              and p.suffix.lower() in {".md",".txt"}
+              and not any(x in p.parts for x in {".git","_work","externals","__pycache__","data","logs","backups","artifacts"})
+              and p.name not in {"CODESPACES_APPLIED_FIX_MANIFEST.txt","KRYPTOMAN_CODESPACE_VERIFICATION.txt"}
+          )
+          print("DOC_COUNT",len(docs))
+          for p in docs:
+              s=p.read_text(encoding="utf-8",errors="replace")
+              print(f"DOC {p} lines={len(s.splitlines())} chars={len(s)}")
+          for a,b in [("MASTER_TRADING_SPEC.md","MASTER_TRADING_SPEC.txt")]:
+              pa,pb=Path(a),Path(b)
+              if pa.exists() and pb.exists():
+                  x=pa.read_text(encoding="utf-8",errors="replace")
+                  y=pb.read_text(encoding="utf-8",errors="replace")
+                  print("SPEC_PAIR",a,b,"md_lines",len(x.splitlines()),"txt_lines",len(y.splitlines()))
+                  for term in ("LONG","SHORT","NO TRADE","TP1","TP2","TP3","1m","5m","15m","Last Price","reversal","разворот"):
+                      print(term,"MD",x.lower().count(term.lower()),"TXT",y.lower().count(term.lower()))
+                  md_headings = [
+                      line.lstrip("# ").strip()
+                      for line in x.splitlines()
+                      if line.startswith("## ")
+                  ]
+                  missing_headings = [
+                      heading for heading in md_headings
+                      if heading.casefold() not in y.casefold()
+                  ]
+                  required = (
+                      "participation", "neutral", "missing", "5m", "15m",
+                      "long", "short", "no trade", "tp1", "tp2", "tp3",
+                      "preliminary_warnings", "unified mtf", "telegram", "bybit",
+                  )
+                  missing_md = [term for term in required if term.casefold() not in x.casefold()]
+                  missing_txt = [term for term in required if term.casefold() not in y.casefold()]
+                  print("SPEC_MISSING_MD_HEADINGS",missing_headings)
+                  print("SPEC_MISSING_MD_ANCHORS",missing_md)
+                  print("SPEC_MISSING_TXT_ANCHORS",missing_txt)
+                  import re
+                  md_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",x,re.M))
+                  # Plain TXT headings use explicit labels to distinguish headings from numbered list items.
+                  txt_sections=set(re.findall(r"^(?:РАЗДЕЛ|ПОДРАЗДЕЛ)\s+(\d+(?:\.\d+)?)\.",y,re.M))
+                  status_marker="CURRENT AUDIT STATUS — 17 DECEMBER 2026"
+                  status_missing=status_marker not in x or status_marker not in y
+                  def normalized_status(source):
+                      start=source.rfind(status_marker)
+                      if start < 0: return None
+                      body=source[start:]
+                      body=re.sub(r"^##\s*","",body,flags=re.M)
+                      body=body.replace("`","").replace("*","").replace("_","")
+                      body="\n".join(line.strip() for line in body.splitlines() if line.strip())
+                      return re.sub(r"\s+"," ",body)
+                  status_mismatch=normalized_status(x) != normalized_status(y)
+                  if missing_headings or missing_md or missing_txt or md_sections != txt_sections or status_missing or status_mismatch:
+                      print("SPEC_MD_SECTIONS",sorted(md_sections))
+                      print("SPEC_TXT_SECTIONS",sorted(txt_sections))
+                      print("SPEC_STATUS_MARKER_MISSING",status_missing)
+                      print("SPEC_STATUS_CONTENT_MISMATCH",status_mismatch)
+                      raise SystemExit("MASTER_TRADING_SPEC.md and .txt are not semantically aligned")
+                  print("MASTER_SPEC_MD_TXT_ALIGNMENT=PASS")
+                  print("MASTER_SPEC_NUMBERED_SECTIONS=PASS",sorted(md_sections))
+                  print("MASTER_SPEC_CURRENT_STATUS=PASS")
+          PY
+          echo
+          echo "=== SAFE CACHE CLEANUP ==="
+          find "$TARGET" -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \) -prune -exec rm -rf {} +
+          find "$TARGET" -type f -name '*.pyc' -delete
+          echo "Only generated Python/test caches removed."
