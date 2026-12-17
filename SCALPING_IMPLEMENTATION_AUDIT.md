@@ -3,7 +3,7 @@
 Repo: LucketMan/KRYPTOMAN
 Branch: feat/fibonacci-entry-forecast-upgrade
 PR: #56 — OPEN, UNMERGED
-Current source HEAD at audit start: d27e5eaeb11f549c83d208417cc1f485c7fc3df8
+Current source HEAD before this audit update: aada203cd1d99c55e062d31f11ace66d2036949b
 Main base: f516c9c62ead8dae5ba22257a661780a06594075
 
 ## Status truth
@@ -39,12 +39,12 @@ This file separates code present, focused-tested, documentation-only requirement
 | Fib extensions context-only | Implemented in PR #56 | focused unit tests; TP independence must remain tested |
 | EMA20/50/200, ADX/DI, RSI/MACD, ATR/VWAP/BB and structure/participation family roles | Existing indicator/family engine; avoid assuming every indicator independently votes | audit feature report fields and correlation weighting |
 | Supertrend only if useful; Stochastic optional | Specification decision; use only if code and test evidence support | no unvalidated extra vote |
-| Explicit market-regime classifier (trend/range/compression/expansion/chop) | Partially implemented: existing MAIN classifier returns SIDEWAYS, TRENDING, TRANSITIONAL or RANGING from 5m/15m ADX, Bollinger squeeze, volume ratio, structure/breakout and participation; it also persists sideways cooldown/recheck. Missing explicit VOLATILITY EXPANSION/CHOPPY-CHAOTIC labels and richer ATR percentile/efficiency-ratio/event-shock normalization | extend existing _classify_primary_market_regime in MAIN and add deterministic closed-candle classifier tests for compression/expansion/chaos, without replacing existing cooldown or hard gates |
-| Impulse quality composite (ATR body/close, follow-through, RVOL, acceleration, consumed room) | Partially covered by existing gates; full spec composite not verified | audit report fields; implement missing diagnostics without duplicate votes |
-| False-breakout acceptance/failed retest filter | Not verified as complete | code audit + wick/close/retest regression cases |
+| Explicit market-regime classifier (trend/range/compression/expansion/chop) | Implemented as deterministic diagnostics in existing MAIN: TRENDING, TRANSITIONAL, RANGING, SIDEWAYS, VOLATILITY_COMPRESSION, VOLATILITY_EXPANSION, CHOPPY_CHAOTIC, UNKNOWN. Uses closed 5m/15m ADX, BB/Keltner states, structure, participation, candle body/wick and family conflict. | new offline regime tests; exact-head full regression and market replay still pending |
+| Impulse quality composite (ATR body/close, follow-through, RVOL, acceleration, consumed room) | Existing 1m price-action diagnostics and new 5m/15m propagated closed-candle diagnostics feed an uncalibrated internal score (body, speed/acceleration, RVOL). Full consumed-room / statistically validated composite is not claimed. | offline tests; historical/OOS and live shadow mode remain pending |
+| False-breakout acceptance/failed retest filter | Conservative rejection pattern implemented: confirmed BB breakout + opposite closed candle + rejection wick + weak body + lack of participation/structural follow-through. Not a complete multi-candle retest/hold classifier. | positive and negative regression cases; chronological replay still needed |
 | Net fees/slippage/funding in R/R | Existing risk gates documented; live account rate and slippage model unverified | ensure actual configurable costs and test calculations |
 | Net TP2 R/R >=1.50; structural TP1/2/3 | Existing policy/code gates; full market replay pending | regression for near opposing zones and actual TP touch |
-| Setup Quality Score 0–100 | Not verified as implemented/calibrated | implement diagnostics only after feature coverage; calibrate OOS, hard gates override |
+| Setup Quality Score 0–100 | Implemented as uncalibrated diagnostic only with component breakdown, missing inputs and false-breakout penalty. It is not a probability, signal threshold or approval path; hard gates remain authoritative. | test diagnostic-only contract; OOS calibration intentionally pending |
 | Telegram allowlist, one-time zone approach, confirmed/cancel events | Existing lifecycle/Telegram controls; delivery/restart reliability not live-verified | test dedupe and controlled live delivery |
 | Chronological walk-forward/OOS, old-vs-new, fees/slippage, MFE/MAE, TP1-before-SL, false forecast rates | Not completed | mandatory before any accuracy/profitability claim |
 | Codespace exact SHA, full pytest, import, MD/TXT audit | Pending latest commit | self-hosted workflow must succeed and hash-match PR HEAD |
@@ -58,6 +58,13 @@ This file separates code present, focused-tested, documentation-only requirement
 - Do not treat forecast-zone touch as confirmed entry or imply a trade was executed.
 - Do not claim signal accuracy/profitability improvement without chronological out-of-sample and shadow-mode evidence.
 - Preserve secrets, SQLite/Supabase state, logs, 1.txt, artifacts, virtualenv and runner data during Codespace sync/maintenance.
+
+## Latest implementation update — 17 December 2026
+- Added explicit regime labels and closed 5m/15m candle diagnostics to the existing MAIN MTF report.
+- Added conservative false-breakout rejection pattern and regression cases; it does not claim full retest/hold detection.
+- Added uncalibrated 0–100 internal score with components/missing-data reporting; it has no approval authority.
+- Added matching section 21 to MASTER_TRADING_SPEC.md/.txt. No duplicate upgrade spec remains.
+- Current branch head at this update: aada203cd1d99c55e062d31f11ace66d2036949b. Exact-HEAD full test/Codespace sync is still pending.
 
 ## Next engineering order
 1. Inspect current feature report fields and the existing scoring path; identify indicator redundancy and stale/missing-data behavior.
