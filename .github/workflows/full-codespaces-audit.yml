@@ -213,3 +213,12 @@ jobs:
           find "$TARGET" -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \) -prune -exec rm -rf {} +
           find "$TARGET" -type f -name '*.pyc' -delete
           echo "Only generated Python/test caches removed."
+
+      - name: Remove temporary audit checkout and runner workspace residue
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          rm -rf -- "$GITHUB_WORKSPACE/audit-reference"
+          find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -type d -name '_temp*' -exec rm -rf -- {} +
+          echo "Removed temporary audit-reference checkout and known temporary folders."
