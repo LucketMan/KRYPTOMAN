@@ -1,0 +1,55 @@
+name: KRYPTOMAN artifact retention cleanup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * 0"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  prune-artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove expired KRYPTOMAN diagnostic snapshots only
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prefixes = [
+              "kryptoman-codespace-source-",
+              "kryptoman-fresh-market-validation",
+            ];
+            const keepPerPrefix = 2;
+            const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
+            const now = Date.now();
+            const artifacts = await github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 }
+            );
+            let deleted = 0;
+            for (const prefix of prefixes) {
+              const matches = artifacts
+                .filter(a => a.name.startsWith(prefix))
+                .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+              for (let i = 0; i < matches.length; i++) {
+                const artifact = matches[i];
+                const expired = now - Date.parse(artifact.created_at) > maxAgeMs;
+                const excess = i >= keepPerPrefix;
+                if (!expired && !excess) {
+                  core.info(`KEEP ${artifact.name} created=${artifact.created_at} size=${artifact.size_in_bytes}`);
+                  continue;
+                }
+                await github.rest.actions.deleteArtifact({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  artifact_id: artifact.id,
+                });
+                deleted++;
+                core.info(`DELETED ${artifact.name} reason=${expired ? "older than 7 days" : "older than newest 2"}`);
+              }
+            }
+            core.info(`KRYPTOMAN_ARTIFACTS_DELETED=${deleted}`);
+            core.info("Other repository artifacts and workflow run logs were not touched.");
