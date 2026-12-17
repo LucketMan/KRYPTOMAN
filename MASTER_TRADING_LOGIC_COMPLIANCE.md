@@ -1,10 +1,13 @@
-## FEATURE BRANCH / CODESPACES STATUS — 17 DECEMBER 2026 (LIVE STATUS)
+## FEATURE BRANCH / CODESPACES STATUS — VERIFIED 17 DECEMBER 2026
 
-- Repository `main` remains unchanged at baseline `f516c9c62ead8dae5ba22257a661780a06594075`. All 1m forecast work remains isolated in `feat/1m-impulse-forecast-entry`; PR #54 is draft/open and NOT merged.
-- Runtime includes the 1m forecast → prepared zone → pullback lifecycle, ATR-normalized speed/acceleration, candle body/wick and three-candle sequence evidence, optional validated Order Book depth context, live zone/invalidation checks, exact prepared-zone continuity, one later closed 1m candle for pullback confirmation, flow-only Participation and per-symbol forecast statistics. Unvalidated 1m warnings are context only and cannot veto the senior MTF direction.
-- Latest focused regression run #259 on code commit `ee35f64` passed **308 tests, 10 skipped, 14 subtests**; DECISIONS self-tests passed. This includes the regression proving an opposite 1m warning is not an MTF direction veto. Position Risk and Reversal rerun #318 on the same commit is pending; the prior run #306 passed 270 tests with 10 optional Blockchain skips. Offline tests do not prove profitability or production reliability.
-- The last confirmed live Codespaces fast-forward is `4e41d1e` (sync run #129); source compilation and exact HEAD verification passed, but that run did not execute full pytest. The current branch has advanced beyond that Codespace HEAD. The self-hosted sync workflow now runs full pytest, MAIN import, MD/TXT specification audit and exact-HEAD verification. Its latest run is queued; do NOT claim live Codespaces parity until it completes successfully on the final branch HEAD.
-- `main`, user secrets, runtime state and untracked market-validation artifacts are not to be overwritten or deleted. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and 24/7 soak remain separate release gates.
+- Repository main remains unchanged at baseline f516c9c62ead8dae5ba22257a661780a06594075. The 1m forecast implementation is isolated in feat/1m-impulse-forecast-entry; PR #54 is open as Draft and NOT merged.
+- Verified branch HEAD and live Codespaces HEAD: 93d236cb9f586e4c614e1308e53447da6d8183e4. Self-hosted sync run ID 50112720501 completed successfully.
+- Codespaces audit: 66 tracked files compared; 0 missing and 0 different. The safe inventory found 86 files and 13 tracked MD/TXT documents. Existing 1.txt, artifacts/, logs, runtime state, SQLite data, secrets and Runner files were preserved.
+- Live Codespaces checks on that exact HEAD: Python compilation PASS; full pytest 308 passed, 10 skipped, 14 subtests passed; import main PASS; required master-spec section/anchor audit PASS; final exact-HEAD verification PASS.
+- GitHub Actions on the same HEAD: focused regression run #262 308 passed, 10 skipped, 14 subtests passed; Position Risk and Reversal run #321 272 passed, 10 skipped. DECISIONS self-tests and undefined-name checks passed.
+- Runner maintenance completed and removed 0 bytes; it preserved project files, logs, artifacts, databases, secrets and runtime state. No user data or project artifacts were deleted.
+- Documentation note: the automated MD/TXT gate verifies required sections and lifecycle anchors; it is not a byte-for-byte or full semantic equivalence proof. The Markdown and plain-text master specifications use different heading/format conventions and still require a dedicated content-by-content review.
+- Remaining release gates: fresh historical/out-of-sample signal-quality evaluation, controlled live Telegram delivery check, fresh Supabase read-only check, Order Book legacy-score equivalence review, and sustained 24/7 soak. Passing offline tests does not establish profitability or production certification.
 
 # KRYPTOMAN — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
