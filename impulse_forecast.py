@@ -1,0 +1,299 @@
+"""Deterministic 1m impulse-forecast and counter-pullback lifecycle.
+
+This is a small state-machine helper used by MAIN; it is not a scanner or
+trade-decision engine. It consumes validated 1m reports and explicit
+structure/volatility levels, and never authorizes an order by itself.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import math
+from typing import Any
+
+
+ACTIVE_STAGES = {"PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"}
+TERMINAL_STAGES = {"CONFIRMED", "CANCELLED", "EXPIRED"}
+MAX_FORECAST_CANDLES = 20
+MAX_PULLBACK_WAIT_CANDLES = 8
+
+
+def _num(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def _timestamp(value: Any) -> int | None:
+    number = _num(value)
+    if number is not None:
+        return int(number / 1000) if number > 10_000_000_000 else int(number)
+    if isinstance(value, str) and value.strip():
+        try:
+            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return int(parsed.timestamp())
+        except (TypeError, ValueError, OverflowError):
+            return None
+    return None
+
+
+def _values(source: dict, keys: tuple[str, ...]) -> list[float]:
+    result: list[float] = []
+    for key in keys:
+        raw = source.get(key)
+        if isinstance(raw, (list, tuple)):
+            result.extend(value for item in raw if (value := _num(item)) is not None and value > 0)
+    return result
+
+
+def build_impulse_forecast(
+    report: dict, trade_direction: str, impulse_event: dict | None
+) -> dict | None:
+    """Build a counter-direction entry zone from real 1m structure and ATR."""
+    if not isinstance(report, dict) or report.get("timeframe_minutes") != 1:
+        return None
+    if report.get("core_validation_passed") is not True:
+        return None
+    if report.get("core_technical_contract_passed") is not True:
+        return None
+    trade_direction = str(trade_direction or "").upper().replace(" BIAS", "").strip()
+    if trade_direction not in {"LONG", "SHORT"} or not isinstance(impulse_event, dict):
+        return None
+    impulse_direction = str(impulse_event.get("direction") or "").upper()
+    expected_impulse = "SHORT" if trade_direction == "LONG" else "LONG"
+    if impulse_direction != expected_impulse:
+        return None
+
+    price, atr = _num(report.get("price")), _num(report.get("atr14"))
+    candle = report.get("last_closed_candle")
+    structure = report.get("market_structure")
+    if price is None or price <= 0 or atr is None or atr <= 0:
+        return None
+    if not isinstance(candle, dict) or not isinstance(structure, dict):
+        return None
+    candle_high, candle_low = _num(candle.get("high")), _num(candle.get("low"))
+    candle_open, candle_close = _num(candle.get("open")), _num(candle.get("close"))
+    candle_ts = _timestamp(report.get("last_closed_candle_timestamp") or candle.get("timestamp"))
+    if (candle_high is None or candle_low is None or candle_open is None
+            or candle_close is None or candle_ts is None or candle_high < candle_low):
+        return None
+
+    supports = _values(report, ("support_levels",))
+    resistances = _values(report, ("resistance_levels",))
+    swing_lows = _values(structure, ("swing_lows", "confirmed_swing_lows"))
+    swing_highs = _values(structure, ("swing_highs", "confirmed_swing_highs"))
+    micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
+    liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
+    swept = _num(liquidity.get("swept_level"))
+
+    if trade_direction == "LONG":
+        target_levels = [x for x in supports + swing_lows + ([swept] if swept else []) if x < price]
+        invalidation_origins = [x for x in resistances + swing_highs + [candle_high] if x > price]
+    else:
+        target_levels = [x for x in resistances + swing_highs + ([swept] if swept else []) if x > price]
+        invalidation_origins = [x for x in supports + swing_lows + [candle_low] if x < price]
+    if not target_levels or not invalidation_origins:
+        return None
+
+    target = max(target_levels) if trade_direction == "LONG" else min(target_levels)
+    distance = abs(price - target)
+    if distance < 0.35 * atr or distance > 3.0 * atr:
+        return None
+    origin = min(invalidation_origins) if trade_direction == "LONG" else max(invalidation_origins)
+    buffer = 0.10 * atr
+    invalidation = origin + buffer if trade_direction == "LONG" else origin - buffer
+    if (trade_direction == "LONG" and invalidation <= price) or (
+        trade_direction == "SHORT" and invalidation >= price
+    ):
+        return None
+
+    tick_size = _num((report.get("contract_rules") or {}).get("tick_size")) if isinstance(report.get("contract_rules"), dict) else None
+    half_width = max(0.075 * atr, 2.0 * tick_size if tick_size and tick_size > 0 else 0.0)
+    zone_low, zone_high = target - half_width, target + half_width
+    if zone_low <= 0 or zone_high <= zone_low:
+        return None
+    # A forecast sent after price has already touched the zone is not "prepared".
+    if candle_low <= zone_high and trade_direction == "LONG":
+        return None
+    if candle_high >= zone_low and trade_direction == "SHORT":
+        return None
+
+    symbol = str(report.get("symbol") or "").upper()
+    if not symbol:
+        return None
+    forecast_id = "|".join((
+        symbol, trade_direction, f"{target:.12g}", f"{invalidation:.12g}",
+        str(candle_ts),
+    ))
+    return {
+        "forecast_id": forecast_id,
+        "symbol": symbol,
+        "status": "PREPARED",
+        "trade_direction": trade_direction,
+        "impulse_direction": impulse_direction,
+        "current_price": price,
+        "impulse_target_low": zone_low,
+        "impulse_target_high": zone_high,
+        "entry_zone_low": zone_low,
+        "entry_zone_high": zone_high,
+        "entry_zone_mid": target,
+        "invalidation_price": invalidation,
+        "atr": atr,
+        "approach_buffer": 0.50 * atr,
+        "target_basis": "1M_CONFIRMED_STRUCTURE_AND_LIQUIDITY",
+        "invalidation_basis": "1M_CONFIRMED_OPPOSITE_PIVOT_PLUS_ATR_BUFFER",
+        "created_candle_timestamp": candle_ts,
+        "last_candle_timestamp": candle_ts,
+        "age_candles": 0,
+        "pullback_wait_candles": 0,
+        "last_candle_high": candle_high,
+        "last_candle_low": candle_low,
+        "last_candle_close": candle_close,
+        "last_candle_open": candle_open,
+    }
+
+
+def _event(state: dict, status: str, reason: str | None = None) -> dict:
+    return {
+        "status": status,
+        "reason": reason,
+        "forecast_id": state.get("forecast_id"),
+        "symbol": state.get("symbol"),
+        "direction": state.get("trade_direction"),
+        "impulse_direction": state.get("impulse_direction"),
+        "current_price": state.get("current_price"),
+        "impulse_target_low": state.get("impulse_target_low"),
+        "impulse_target_high": state.get("impulse_target_high"),
+        "entry_zone_low": state.get("entry_zone_low"),
+        "entry_zone_high": state.get("entry_zone_high"),
+        "invalidation_price": state.get("invalidation_price"),
+        "target_basis": state.get("target_basis"),
+    }
+
+
+def advance_impulse_forecast(
+    previous: dict | None,
+    forecast: dict | None,
+    report: dict,
+    impulse_event: dict | None = None,
+) -> tuple[dict, list[dict]]:
+    """Advance one time only per newly closed 1m candle; return state and events."""
+    state = dict(previous) if isinstance(previous, dict) else {}
+    events: list[dict] = []
+    candle = report.get("last_closed_candle") if isinstance(report, dict) else None
+    if not isinstance(candle, dict):
+        return state, events
+    timestamp = _timestamp(report.get("last_closed_candle_timestamp") or candle.get("timestamp"))
+    if timestamp is None:
+        return state, events
+    prior_timestamp = _timestamp(state.get("last_candle_timestamp"))
+    if prior_timestamp is not None and timestamp <= prior_timestamp:
+        return state, events
+
+    high, low = _num(candle.get("high")), _num(candle.get("low"))
+    open_price, close = _num(candle.get("open")), _num(candle.get("close"))
+    current_price = _num(report.get("price"))
+    if None in (high, low, open_price, close, current_price) or high < low:
+        return state, events
+
+    stage = state.get("status")
+    if stage not in ACTIVE_STAGES:
+        state = {}
+        stage = None
+
+    if stage is None:
+        if not isinstance(forecast, dict):
+            return {}, events
+        state = dict(forecast)
+        state.update({
+            "status": "PREPARED",
+            "last_candle_timestamp": timestamp,
+            "current_price": current_price,
+            "last_candle_high": high,
+            "last_candle_low": low,
+            "last_candle_close": close,
+            "last_candle_open": open_price,
+        })
+        events.append(_event(state, "PREPARED_ENTRY_ZONE"))
+        return state, events
+
+    state["age_candles"] = int(state.get("age_candles", 0) or 0) + 1
+    state["current_price"] = current_price
+    direction = state.get("trade_direction")
+    invalidation = _num(state.get("invalidation_price"))
+    target_low, target_high = _num(state.get("entry_zone_low")), _num(state.get("entry_zone_high"))
+    previous_high, previous_low = _num(state.get("last_candle_high")), _num(state.get("last_candle_low"))
+
+    cancel_reason = None
+    if direction == "LONG" and invalidation is not None and high >= invalidation:
+        cancel_reason = "INVALIDATION_BROKEN"
+    elif direction == "SHORT" and invalidation is not None and low <= invalidation:
+        cancel_reason = "INVALIDATION_BROKEN"
+    elif isinstance(impulse_event, dict) and impulse_event.get("direction") in {"LONG", "SHORT"}:
+        if impulse_event.get("direction") != state.get("impulse_direction"):
+            cancel_reason = "IMPULSE_DIRECTION_CHANGED"
+    elif state["age_candles"] > MAX_FORECAST_CANDLES:
+        cancel_reason = "FORECAST_EXPIRED"
+
+    if cancel_reason:
+        state["status"] = "CANCELLED"
+        state["cancel_reason"] = cancel_reason
+        state["last_candle_timestamp"] = timestamp
+        events.append(_event(state, "CANCELLED", cancel_reason))
+        return state, events
+
+    if stage in {"PREPARED", "APPROACHING"}:
+        buffer = _num(state.get("approach_buffer")) or 0.0
+        approaching = (
+            direction == "LONG" and target_high is not None
+            and current_price > target_high and current_price - target_high <= buffer
+        ) or (
+            direction == "SHORT" and target_low is not None
+            and current_price < target_low and target_low - current_price <= buffer
+        )
+        if approaching and stage == "PREPARED":
+            state["status"] = "APPROACHING"
+            events.append(_event(state, "ENTRY_ZONE_APPROACHING"))
+        touched = (
+            direction == "LONG" and target_high is not None and low <= target_high
+        ) or (
+            direction == "SHORT" and target_low is not None and high >= target_low
+        )
+        if touched:
+            state["status"] = "WAITING_FOR_PULLBACK"
+            state["zone_touched_timestamp"] = timestamp
+            state["pullback_wait_candles"] = 0
+
+    elif stage == "WAITING_FOR_PULLBACK":
+        state["pullback_wait_candles"] = int(state.get("pullback_wait_candles", 0) or 0) + 1
+        after_touch = timestamp > (_timestamp(state.get("zone_touched_timestamp")) or timestamp)
+        confirmed = False
+        if after_touch and previous_high is not None and previous_low is not None:
+            if direction == "LONG":
+                confirmed = close > open_price and close > previous_high and (
+                    target_high is None or close > target_high
+                )
+            elif direction == "SHORT":
+                confirmed = close < open_price and close < previous_low and (
+                    target_low is None or close < target_low
+                )
+        if confirmed:
+            state["status"] = "CONFIRMED"
+            state["confirmed_candle_timestamp"] = timestamp
+            events.append(_event(state, "PULLBACK_CONFIRMED"))
+        elif int(state.get("pullback_wait_candles", 0) or 0) > MAX_PULLBACK_WAIT_CANDLES:
+            state["status"] = "CANCELLED"
+            state["cancel_reason"] = "PULLBACK_NOT_CONFIRMED"
+            events.append(_event(state, "CANCELLED", "PULLBACK_NOT_CONFIRMED"))
+
+    state["last_candle_timestamp"] = timestamp
+    state["last_candle_high"] = high
+    state["last_candle_low"] = low
+    state["last_candle_close"] = close
+    state["last_candle_open"] = open_price
+    return state, events
