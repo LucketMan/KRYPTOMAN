@@ -1,6 +1,6 @@
 # KRYPTOMAN — SIGNAL ACCURACY UPGRADE SPECIFICATION
 Version: 1.0
-Status: Proposed engineering specification; not yet implemented in trading logic.
+Status: Governing upgrade specification; partially implemented on feat/fibonacci-entry-forecast-upgrade. The deterministic 1m forecast lifecycle and optional Fibonacci confluence/extension diagnostics are present in code and covered by focused tests. Market-regime classifier, calibrated quality score, robust impulse-quality/fakeout feature set and historical out-of-sample validation remain incomplete or unverified. This document distinguishes requirements from implemented behavior; do not infer profitability.
 Scope: Improve signal quality and preplanned entry prices within the existing engine. No parallel signal engine.
 
 ## 1. Non-negotiable safety and architecture
