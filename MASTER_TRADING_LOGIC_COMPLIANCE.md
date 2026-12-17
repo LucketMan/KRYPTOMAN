@@ -231,7 +231,7 @@ The invalidation geometry is mirrored correctly: LONG invalidation is below the 
 
 ### Intrabar zone and invalidation monitoring — 17 December 2026
 
-MAIN checks fresh 1m Last Price on every scan before closed-candle timestamp deduplication. A live price entering the prepared zone moves the state to WAITING_FOR_PULLBACK; the touch itself does not confirm entry. A live approach can send its one-shot ENTRY ZONE APPROACHING notice before the next 1m candle closes. A live break of the correctly placed invalidation cancels immediately; closed-candle high/low checks remain as a second source. Regression tests cover same-candle approach, touch, and invalidation for both sides.
+MAIN checks fresh 1m Last Price on every scan before closed-candle timestamp deduplication. A live price entering the prepared zone moves the state to WAITING_FOR_PULLBACK; the touch itself does not confirm entry, and the in-progress touch candle is excluded from pullback confirmation. A live approach can send its one-shot ENTRY ZONE APPROACHING notice before the next 1m candle closes. A live break of the correctly placed invalidation cancels immediately; closed-candle high/low checks remain as a second source. Regression tests cover same-candle approach, touch, and invalidation for both sides.
 
 
 ## 17 December 2026 — 1m forecast compliance status
