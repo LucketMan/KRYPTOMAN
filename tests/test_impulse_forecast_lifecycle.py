@@ -112,14 +112,33 @@ def test_long_invalidation_is_below_projected_impulse_target():
     assert events[-1]["reason"] == "INVALIDATION_BROKEN"
 
 
-def test_live_price_touch_arms_pullback_watcher_before_next_closed_candle():
-    report, event, forecast = _forecast("LONG")
+def test_live_price_touch_requires_a_closed_candle_after_the_touch_candle():
+    report, event = _report("LONG", ts=60, price=99.4, open_=99.2, high=99.5, low=99.3, close=99.4)
+    report["atr14"] = 0.2
+    forecast = build_impulse_forecast(report, "LONG", event)
+    assert forecast is not None
     state, _ = advance_impulse_forecast({}, forecast, report, event)
-    live_touch, _ = _report("LONG", ts=60, price=98.95, open_=100.0, high=100.1, low=99.8, close=100.0)
+
+    # Last Price touches the zone while the 1m candle with timestamp 60 is
+    # still the last closed candle. The in-progress touch candle closes at 120.
+    live_touch, _ = _report("LONG", ts=60, price=98.91, open_=99.2, high=99.5, low=99.3, close=99.4)
+    live_touch["atr14"] = 0.2
     state, events = advance_impulse_forecast(state, None, live_touch, None)
     assert state["status"] == "WAITING_FOR_PULLBACK"
+    assert state["zone_touched_timestamp"] == 120
     assert events[-1]["status"] == "IMPULSE_TARGET_REACHED"
+
+    touch_candle, _ = _report("LONG", ts=120, price=99.55, open_=98.95, high=99.6, low=98.9, close=99.55)
+    touch_candle["atr14"] = 0.2
+    state, events = advance_impulse_forecast(state, None, touch_candle, None)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
     assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
+
+    later_rebound, _ = _report("LONG", ts=180, price=99.7, open_=99.55, high=99.8, low=99.5, close=99.7)
+    later_rebound["atr14"] = 0.2
+    state, events = advance_impulse_forecast(state, None, later_rebound, None)
+    assert state["status"] == "CONFIRMED"
+    assert events[-1]["status"] == "PULLBACK_CONFIRMED"
 
 
 def test_live_price_approach_is_notified_once_before_candle_close():
