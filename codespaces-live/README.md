@@ -146,3 +146,16 @@ The old snapshot contains separate operator logs 1.txt and один.txt. Both we
 Master trading spec Markdown/TXT copies carry the same policy and current-status text; TXT numbered sections use explicit РАЗДЕЛ/ПОДРАЗДЕЛ labels for the audit validator. No filter was loosened and no trading thresholds were changed as a result of offline tests.
 Still NOT VERIFIED: full current Codespaces safe-file inventory/hash parity from a fresh artifact, historical QQQUSDT loss replay, predictive signal-quality and TP1-before-SL statistics, controlled live Telegram/Bybit incident replay, fresh market validation (the hosted attempt failed before analysis with Bybit HTTP 403), 24/7 soak, and legacy Order Book score equivalence.
 No real-money execution or production certification is approved. Do not start MAIN until remaining release gates are complete.
+
+
+## Current audit status — 17 December 2026 (live update)
+
+- Canonical main is 383c6d6d4e3f70d96dc1942fda93f7c35145b343. Its change from audited parent 239af35672120bcc5c02f63a6907e1fbe4281c5a is workflow-only; runtime/trading source and tests were not changed.
+- Full Codespaces audit 50011428980, apply/sync 50011488318 and latest snapshot 50012558374 are queued. GitHub has not assigned the self-hosted runner; no fresh snapshot artifact exists, so current workspace parity is not verified.
+- Completed audit 50011310186 checked parent 239af356, not current main/live Codespace: 0 missing/0 different safe source hashes, clean tracked worktree, compile/import pass, 257 passed, 10 skipped, 14 subtests.
+- Do not claim current Codespace synchronization or production readiness until fresh snapshot/apply, exact inventory/hash parity and post-sync checks complete. Historical signal replay, measured performance, live event replay, fresh market validation and 24/7 soak remain release gates.
+
+
+## Repository revision clarification — 17 December 2026
+
+The trading/runtime source baseline audited here is commit 383c6d6d4e3f70d96dc1942fda93f7c35145b343. The subsequent audit-status documentation commits change documentation only; they do not alter Python runtime code, tests, trading logic or thresholds. GitHub main now contains those documentation updates. The self-hosted Codespaces audit/apply/snapshot jobs remain queued and the live workspace is not yet verified against the updated repository.

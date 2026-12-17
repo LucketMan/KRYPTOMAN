@@ -3,5 +3,11 @@ GITHUB_MAIN_HEAD=847f1565b9559a173abf5668037840ef60cd2f3b
 WORKTREE_STATUS_BEGIN
 ## main...origin/main [behind 9]
  M .github/workflows/full-codespaces-audit.yml
+ M KRYPTOMAN_AUDIT.md
+ M MASTER_TRADING_SPEC.md
+ M MASTER_TRADING_SPEC.txt
+ M README.md
+ M SPEC_COMPLIANCE_MATRIX.md
+?? .github/workflows/fresh-codespace-snapshot.yml
 ?? artifacts/
 WORKTREE_STATUS_END
