@@ -112,6 +112,27 @@ def test_long_invalidation_is_below_projected_impulse_target():
     assert events[-1]["reason"] == "INVALIDATION_BROKEN"
 
 
+def test_live_price_touch_arms_pullback_watcher_before_next_closed_candle():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    live_touch, _ = _report("LONG", ts=60, price=98.95, open_=100.0, high=100.1, low=99.8, close=100.0)
+    state, events = advance_impulse_forecast(state, None, live_touch, None)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    assert events[-1]["status"] == "IMPULSE_TARGET_REACHED"
+    assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
+
+
+def test_live_price_approach_is_notified_once_before_candle_close():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    near_zone, _ = _report("LONG", ts=60, price=99.3, open_=100.0, high=100.1, low=99.8, close=100.0)
+    state, events = advance_impulse_forecast(state, None, near_zone, None)
+    assert state["status"] == "APPROACHING"
+    assert [item["status"] for item in events] == ["ENTRY_ZONE_APPROACHING"]
+    state, repeated = advance_impulse_forecast(state, None, near_zone, None)
+    assert repeated == []
+
+
 def test_zone_touch_without_reversal_does_not_confirm_entry():
     report, event, forecast = _forecast("LONG")
     state, _ = advance_impulse_forecast({}, forecast, report, event)
