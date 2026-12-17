@@ -15,6 +15,10 @@ on:
       - '.gitignore'
       - '.env.example'
 
+concurrency:
+  group: kryptoman-codespace-apply
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
