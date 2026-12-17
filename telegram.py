@@ -2003,18 +2003,16 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
         if kind == "ENTRY_APPROACH":
             approach = str(payload.get("approach_status") or "IN_ZONE").upper()
             status_text = "Цена подошла к зоне входа." if approach == "APPROACHING" else "Цена вошла в зону входа."
-            short_lines.extend([status_text])
             current, low, high, entry = (payload.get(k) for k in ("current_price", "entry_zone_low", "entry_zone_high", "entry_price"))
-            price_zone = []
+            price_zone = [status_text]
             if current is not None:
-                price_zone.append(f"Цена: {str(current)[:32]}")
+                price_zone.append(f"цена {str(current)[:32]}")
             if low is not None and high is not None:
                 price_zone.append(f"зона {str(low)[:24]}–{str(high)[:24]}")
             elif entry is not None:
                 price_zone.append(f"вход {str(entry)[:32]}")
-            if price_zone:
-                short_lines.append(" · ".join(price_zone))
-            short_lines.extend([f"{identity} · Аналитический сценарий; сделку открываешь вручную."])
+            short_lines.append(" · ".join(price_zone))
+            short_lines.extend([f"{identity} · Сценарий аналитический; сделку открываешь вручную."])
         elif kind == "ENTRY_CONDITION_CONFIRMED":
             short_lines.extend([
                 "Условие входа подтверждено закрытой 5m-свечой после ретеста.",
