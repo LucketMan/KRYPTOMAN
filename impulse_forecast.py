@@ -367,7 +367,11 @@ def advance_impulse_forecast(
         state["pullback_wait_candles"] = int(state.get("pullback_wait_candles", 0) or 0) + 1
         after_touch = timestamp > (_timestamp(state.get("zone_touched_timestamp")) or timestamp)
         confirmed = False
-        if after_touch and previous_high is not None and previous_low is not None:
+        # Require a full post-touch 1m candle and a subsequent follow-through
+        # close. The touch candle itself and the first reaction candle cannot
+        # independently authorize the final direction.
+        if (after_touch and state["pullback_wait_candles"] >= 2
+                and previous_high is not None and previous_low is not None):
             if direction == "LONG":
                 confirmed = close > open_price and close > previous_high and (
                     target_high is None or close > target_high
