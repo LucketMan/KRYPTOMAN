@@ -1290,7 +1290,7 @@ class SpecComplianceTests(unittest.TestCase):
         }
         message, key, error = telegram._build_signal_message(report)
         self.assertIsNone(error)
-        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", message)
+        self.assertIn("🟣 BTCUSDT — LONG CONFIRMED", message)
         self.assertIn("LONG", message)
         self.assertIn("Entry: 99.8 – 100.2", message)
         self.assertIn("SL: 98 | TP1: 102 | TP2: 104 | TP3: 106", message)
@@ -1330,7 +1330,7 @@ class SpecComplianceTests(unittest.TestCase):
             "invalidation_condition": "Close above 102"}
         short_message, _, short_error = telegram._build_signal_message(short_report)
         self.assertIsNone(short_error)
-        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", short_message)
+        self.assertIn("🟣 BTCUSDT — SHORT CONFIRMED", short_message)
         self.assertIn("SHORT", short_message)
         self.assertIn("Technical Families:", short_message)
         self.assertIn("Directional Confluence:", short_message)
