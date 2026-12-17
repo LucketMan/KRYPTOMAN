@@ -73,11 +73,11 @@ def clean_project_caches() -> int:
         if any(part in PROTECTED_PROJECT_PARTS for part in rel.parts):
             dirs[:] = []
             continue
-        dirs[:] = [d for d in dirs if d not in PROTECTED_PROJECT_PARTS and d not in cache_names]
         for name in list(dirs):
             if name in cache_names:
                 removed += remove_tree(base / name, PROJECT, "regenerable project cache")
                 dirs.remove(name)
+        dirs[:] = [d for d in dirs if d not in PROTECTED_PROJECT_PARTS]
         for name in files:
             if name.endswith(".pyc"):
                 p = base / name
@@ -112,26 +112,10 @@ def clean_stale_workspaces() -> int:
     return removed
 
 def clean_old_temp() -> int:
-    if not RUNNER_TEMP or not RUNNER_TEMP.is_dir() or RUNNER_TEMP.is_symlink():
-        print("RUNNER_TEMP_UNAVAILABLE; skipping temp cleanup")
-        return 0
-    # RUNNER_TEMP is the current job's temp directory; preserve it.
-    # Clean only sibling job-temp directories older than 24h under _work/_temp.
-    parent = RUNNER_TEMP.parent
-    if parent.name != "_temp" or not WORKSPACE or not inside(parent.resolve(), WORKSPACE):
-        print("TEMP_PARENT_NOT_VERIFIED; skipping temp cleanup")
-        return 0
-    removed = 0
-    for child in parent.iterdir():
-        if child.resolve() == RUNNER_TEMP or child.is_symlink() or not child.is_dir():
-            continue
-        try:
-            if NOW - latest_mtime(child) >= TEMP_TTL:
-                removed += remove_tree(child, parent, "stale job temp")
-        except OSError:
-            continue
-    print(f"STALE_TEMP_BYTES_REMOVED={removed}")
-    return removed
+    # GitHub Actions manages RUNNER_TEMP; its layout varies by runner version.
+    # Never recursively clean it from a project maintenance script.
+    print("RUNNER_TEMP_PRESERVED; GitHub Actions owns this directory")
+    return 0
 
 def clean_old_runner_diagnostics() -> int:
     if not RUNNER_ROOT:
@@ -160,7 +144,7 @@ def main() -> None:
     print("=== KRYPTOMAN RUNNER MAINTENANCE ===")
     print(f"PROJECT={PROJECT}")
     print(f"RUNNER_WORKSPACE={WORKSPACE}")
-    print("POLICY: project caches each successful run; stale job workspaces/temp after 24h; runner diagnostic logs after 14d.")
+    print("POLICY: project caches each successful run; stale job workspaces after 24h; runner diagnostic logs after 14d.")
     print("PRESERVED: active project, .git, secrets, Supabase/database data, project logs/artifacts, virtualenvs, runner installation and _tool cache.")
     total = 0
     total += clean_project_caches()
