@@ -49,3 +49,8 @@ jobs:
           path: /workspaces/KRYPTOMAN/artifacts/fresh_market_validation.json
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Run conservative runner storage maintenance
+        if: always()
+        shell: bash
+        run: python3 /workspaces/KRYPTOMAN/tools/runner_maintenance.py
