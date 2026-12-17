@@ -1,10 +1,10 @@
-## FEATURE BRANCH / CODESPACES STATUS — 17 DECEMBER 2026
+## FEATURE BRANCH / CODESPACES STATUS — 17 DECEMBER 2026 (LIVE STATUS)
 
-- Repository `main` remains at baseline `f516c9c62ead8dae5ba22257a661780a06594075`. The current implementation is isolated in `feat/1m-impulse-forecast-entry`; PR #54 is draft/open and NOT merged.
-- Feature-branch HEAD at this status update: `4882cf200a70f1467572f6a02c92c0bdad1abc8a`. The branch contains the 1m forecast → prepared zone → pullback lifecycle in existing MAIN, flow-only Participation, Telegram status events, mirrored invalidation, per-symbol forecast statistics and synchronized MD/TXT trading rules.
-- GitHub Actions run #243 on this exact SHA passed Python compilation, Ruff undefined-name checks and the complete `unittest discover` suite: **268 passed, 10 skipped** (optional Blockchain tests). The separate focused `pytest` workflow, which also covers the new `tests/` lifecycle modules, is still queued and must pass before final release approval.
-- Runner `codespaces-696613` last fast-forwarded the live project root to an older feature commit `e2ec91e1d9d32b9810faa047745c1e2cf9a51731`; compilation passed, but its full pytest collection failed because it recursed into the nested Actions `_work` checkout. Added root `pytest.ini` with `_work` excluded. A new exact-HEAD sync + compile + full pytest + source-hash verification is queued; do NOT claim the live Codespace matches `4882cf2` yet.
-- `main` and the user's untracked artifacts/secrets/runtime data are not intentionally modified or deleted. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and 24/7 soak remain separate release gates. Offline tests do not prove profitability or production reliability.
+- Repository `main` remains unchanged at baseline `f516c9c62ead8dae5ba22257a661780a06594075`. All 1m forecast work remains isolated in `feat/1m-impulse-forecast-entry`; PR #54 is draft/open and NOT merged.
+- The branch now contains the three-stage 1m impulse forecast → prepared opposite entry zone → later closed-candle pullback lifecycle inside the existing MAIN scan, flow-only Participation, Telegram status cards, mirrored invalidation, exact prepared-zone continuity and persisted per-symbol forecast statistics. See the current HEAD directly in PR #54; this document deliberately avoids embedding a commit hash that becomes stale after each update.
+- An earlier full regression baseline passed **268 tests, 10 skipped**. Additional live-price, statistics persistence and forecast-zone integration tests were added afterward. The newest focused and position-risk workflows are running/queued; do not treat the earlier green baseline as validation of the latest HEAD.
+- The self-hosted Codespaces sync workflow is being rerun against the latest branch push. Exact live `/workspaces/KRYPTOMAN` HEAD parity and a successful full pytest run are not yet confirmed. Older Codespaces hashes and their test outcomes are historical only.
+- `main`, user secrets, runtime state and untracked market-validation artifacts are not to be overwritten or deleted. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and 24/7 soak remain separate release gates. Offline tests do not prove profitability or production reliability.
 
 # KRYPTOMAN AI
 
