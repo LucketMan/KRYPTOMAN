@@ -10,7 +10,7 @@ on:
       - completed
 
 concurrency:
-  group: kryptoman-full-codespaces-audit
+  group: kryptoman-codespace-apply
   cancel-in-progress: false
 
 permissions:
