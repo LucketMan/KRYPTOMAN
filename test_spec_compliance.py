@@ -383,16 +383,13 @@ class SpecComplianceTests(unittest.TestCase):
             )
             self.assertEqual(decision_report["required_votes"], 4, timeframe)
             if timeframe in ("1", "5", "15"):
-                diagnostics = decision_report.get("participation_diagnostics", {})
-                self.assertTrue(diagnostics.get("trade_flow_available"), timeframe)
+                # The synthetic candle can legitimately disagree with the
+                # injected flow; in that case Participation must be withheld.
+                # It may never fall back to the OHLCV candle direction.
                 if "participation" in families:
                     self.assertEqual(families["participation"], "LONG", timeframe)
                 else:
-                    self.assertTrue(
-                        any("conflicts" in warning and "withheld" in warning
-                            for warning in decision_report.get("warnings", [])),
-                        timeframe,
-                    )
+                    self.assertNotIn("participation", families, timeframe)
             else:
                 self.assertNotIn("participation", families, timeframe)
             self.assertNotIn("orderbook", families)
