@@ -3,7 +3,7 @@
 Repo: LucketMan/KRYPTOMAN
 Branch: feat/fibonacci-entry-forecast-upgrade
 PR: #56 — OPEN, UNMERGED
-Current source HEAD before this audit update: d14e6a15adf605bfad568dc8c70eae9bc19aff2a
+Current source HEAD before this audit update: ae00a052e347c280f16d63c07d553e3f2f63c79c
 Main base: f516c9c62ead8dae5ba22257a661780a06594075
 
 ## Status truth
@@ -47,7 +47,7 @@ This file separates code present, focused-tested, documentation-only requirement
 | Setup Quality Score 0–100 | Implemented as uncalibrated diagnostic only with component breakdown, missing inputs and false-breakout penalty. It is not a probability, signal threshold or approval path; hard gates remain authoritative. | diagnostic-only contract passed; OOS calibration intentionally pending |
 | Telegram allowlist, one-time zone approach, confirmed/cancel events | Existing lifecycle/Telegram controls; delivery/restart reliability not live-verified | test dedupe and controlled live delivery |
 | Chronological walk-forward/OOS, old-vs-new, fees/slippage, MFE/MAE, TP1-before-SL, false forecast rates | Not completed | mandatory before any accuracy/profitability claim |
-| Codespace exact SHA, full pytest, import, MD/TXT audit | PASS on d14e6a15adf605bfad568dc8c70eae9bc19aff2a | Sync run 50146640741; exact live root SHA, full pytest 314 passed/10 skipped/14 subtests, compile, import, MD/TXT audit and tracked-file hash/inventory audit all PASS |
+| Codespace exact SHA, full pytest, import, MD/TXT audit | PASS on ae00a052e347c280f16d63c07d553e3f2f63c79c | Sync run 50146863237; exact live root SHA, full pytest 314 passed/10 skipped/14 subtests, compile, import, MD/TXT audit and tracked-file hash/inventory audit all PASS |
 | 24/7 stability, Supabase/restart, fresh Bybit/Telegram shadow mode | Not completed | release gates; do not launch as production-ready |
 
 ## Hard prohibitions
