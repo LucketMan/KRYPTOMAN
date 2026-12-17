@@ -65,4 +65,4 @@ Verification updated 17 December 2026: on branch HEAD 93d236cb9f586e4c614e1308e5
 - 30m is a structural check; neutral is allowed; confirmed opposite BOS/CHoCH/MSS blocks.
 - 1h is a risk context. Opposite 1h does not automatically veto, but requires 5/5 primary family alignment on both 5m and 15m.
 - 2h/4h are context only and have no automatic veto. 1m remains forecast/entry timing only.
-- This policy is implemented in the existing MAIN pipeline on source HEAD 5c557614962814eb98433a35eeb2eefa0f004c47; Codespaces sync/audit #50127145526, focused regression #50127165564 and Position Risk #50127165195 passed. This documentation-only refresh requires its own exact-HEAD sync/audit. Live predictive quality and production release gates remain open.
+- This policy is implemented in the existing MAIN pipeline on verified source HEAD 2a738d42c4ca9449f1a14de02f14b5563178f0ce; Codespaces sync/audit #50128058684, focused regression #50128070237 and Position Risk #50128070296 passed. The helper is integrated in MAIN; no second scanner or bot is used. Live predictive quality and production release gates remain open.
