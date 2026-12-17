@@ -465,7 +465,7 @@ The new task requires a complete pre-entry lifecycle, not merely the older 1m pi
 1. Detect a counter-direction 1m impulse using the existing validated market report.
 2. Calculate a structural target range and invalidation using local confirmed support/resistance/swing/liquidity levels and ATR buffers.
 3. Before target touch, persist and send one deduplicated PREPARED ENTRY ZONE; send one ENTRY ZONE APPROACHING event on entering the approach buffer.
-4. Zone touch arms the pullback watcher but does not confirm entry. The first post-touch closed 1m candle is provisional; the second must close beyond the first post-touch candle's high (LONG) or low (SHORT).
+4. Zone touch arms the pullback watcher but does not confirm entry. The touch candle is excluded; one subsequent closed 1m candle must show a directional body and close beyond the touch candle's high (LONG) or low (SHORT) and beyond the prepared zone.
 5. The final LONG/SHORT signal is blocked until that matching forecast state is CONFIRMED and every existing MTF, 4/5, Participation, structure, financial, target and risk gate passes.
 6. Invalidation break, changed impulse, material target/invalidation revision, loss of senior MTF support or expiry cancels the pending zone.
 
