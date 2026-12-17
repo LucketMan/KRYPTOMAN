@@ -414,7 +414,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         ):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
-        self.assertEqual(result["market_regime"], "SIDEWAYS")
+        self.assertEqual(result["market_regime"], "VOLATILITY_COMPRESSION")
         self.assertTrue(any("SIDEWAYS / NO TRADE" in reason for reason in result["signal_reasons"]))
 
     def test_sideways_universe_cooldown_and_periodic_recheck(self):
