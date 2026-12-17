@@ -4905,6 +4905,7 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             f"{available}; EMA200 requires at least {MIN_CANDLES_REQUIRED}. "
             "No indicator values were fabricated."
         )
+    opens = [c["open"] for c in candles]
     closes = [c["close"] for c in candles]
     latest, previous, price = candles[-1], candles[-2], closes[-1]
     warnings: list[str] = []
