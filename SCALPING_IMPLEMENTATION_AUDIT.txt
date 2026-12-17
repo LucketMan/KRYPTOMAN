@@ -72,3 +72,10 @@ FIBONACCI — ДОБАВЛЕНО В PR #56
 - Internal score 0–100 некалиброван, выводит components/missing inputs и penalty риска; он не разрешает сигнал и не заменяет hard gates.
 - MASTER_TRADING_SPEC.md и MASTER_TRADING_SPEC.txt дополнены одинаковыми по смыслу требованиями; отдельная upgrade-спецификация удалена.
 - Офлайн-тесты по новым режимам/false breakout/score добавлены. Exact-head full pytest, GitHub regression и Codespace hash sync выполняются; итог пока не подтверждён.
+
+
+АКТУАЛЬНАЯ ПРОВЕРКА 17.12.2026
+- PR #56 OPEN/UNMERGED; HEAD перед этим обновлением 74d377469da392c4f071840a8d57a4e48b994c73.
+- Последние успешные focused regression, Position Risk/Reversal regression и Codespace sync относятся к 30342dc6b854d4080723dcd01d9a48fded4940a5, а не текущему HEAD.
+- Sync для 74d3774... отменён; exact-HEAD тесты и Codespace parity не подтверждены.
+- Market replay, исторический/OOS прогноз, Telegram live delivery, restart recovery, Supabase и 24/7 soak остаются release gates.
