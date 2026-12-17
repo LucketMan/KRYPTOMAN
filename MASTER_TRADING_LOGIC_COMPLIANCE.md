@@ -185,12 +185,12 @@ This update supersedes earlier 17 December entries that cite older commits, queu
 
 ## Latest verification state
 
-CURRENT VERIFIED STATUS — 17 DECEMBER 2026
+HISTORICAL VERIFIED STATUS — 17 DECEMBER 2026 (baseline bf061c12; superseded by later repository state)
 
 Canonical repository: LucketMan/KRYPTOMAN, branch main.
-Current source commit: bf061c12af0939d02f2bf53a83bf5711c8da9810.
+Source commit in that historical audit: bf061c12af0939d02f2bf53a83bf5711c8da9810.
 Codespaces Apply run 50024129698 and Finalize run 50024403331 completed successfully on this commit. Full live Codespaces audit run 50024403302 completed successfully on the same commit.
-Live Codespaces HEAD and reference main HEAD both equal bf061c12af0939d02f2bf53a83bf5711c8da9810. Safe tracked-source comparison: MISSING 0, DIFFERENT 0; SOURCE_HASH_COMPARISON=PASS; TRACKED_WORKTREE=CLEAN. Twenty-four extra untracked/local runtime files were preserved; they include SQLite databases, runtime state, market/news archives, logs, artifacts and Runner templates. They are not repository-source discrepancies and were not deleted.
+At the time of that historical audit, live Codespaces HEAD and reference main HEAD both equalled bf061c12af0939d02f2bf53a83bf5711c8da9810. Safe tracked-source comparison: MISSING 0, DIFFERENT 0; SOURCE_HASH_COMPARISON=PASS; TRACKED_WORKTREE=CLEAN. Twenty-four extra untracked/local runtime files were preserved; they include SQLite databases, runtime state, market/news archives, logs, artifacts and Runner templates. They are not repository-source discrepancies and were not deleted.
 Python compileall passed. Main-module import passed. Offline regression suite: 258 passed, 10 skipped, 14 subtests passed. Master trading specification Markdown/TXT alignment, numbered sections and current-status parity passed.
 Fresh source-only Codespaces snapshot artifact: run 50024403302, artifact 17101088232, 668,374 bytes, 59 tracked source files. Runtime data, databases, logs, artifacts, secrets and Runner internals were excluded from the artifact and preserved in the live workspace.
 Runner maintenance completed successfully. No project caches, stale workspaces or old diagnostic logs needed removal during this audit; zero bytes were removed by that run.
