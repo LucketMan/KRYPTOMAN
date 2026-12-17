@@ -14,7 +14,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 |---|---|
 | Dynamic top-10 Bybit USDT perpetual universe | Implemented: turnover, spread, executable depth, OI notional and activity ranking; no fixed-list fallback. |
 | Eight configured timeframes | Implemented: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d. |
-| 1m timing / 1d context only | Implemented; 1m is an internal timing/veto input, never a signal. Opposite 1m events block conflicting entries at quality and final Telegram-enqueue gates, but all 1m early observations are local-audit only and are suppressed both before queueing in main.py and at the Telegram gateway in telegram.py. 1d remains context-only. |
+| 1m impulse forecast / 1d context only | Feature branch implementation: 1m predicts counter-direction impulse target + invalidation from validated structure/liquidity and ATR, sends one-shot PREPARED ENTRY ZONE / ENTRY ZONE APPROACHING / CANCELLED, then requires a later closed 1m pullback confirmation before the final MTF gates can pass. 1m does not vote in the five-family direction consensus. Regression/Codespaces parity pending. 1d remains context-only. |
 | TP monitor anti-false-hit arming | Implemented: each target must be armed by a fresh Last Price on its unhit side and crossed on a later quote; a first quote already beyond TP cannot emit a hit. |
 | Post-entry reversal candle timing | Implemented: 5m/15m candles must have opened at or after the actual fill; candles that began before the fill are excluded. |
 | Reversal state snapshot gating | Internal EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot. Only CONFIRMED + full OPPOSITE_CONFIRMED MTF consensus may notify Telegram; EARLY, DEVELOPING, MARKET_UNCLEAR and CANCELLED are suppressed in MAIN and rejected again by the Telegram gateway. |
@@ -236,3 +236,18 @@ The feature branch now carries confirmed 1m swing pivots from the actual timefra
 The existing one-shot scenario lifecycle alert ENTRY_APPROACH now includes current price and entry-zone bounds/reference price in the Telegram compact message. The runtime already tracks approach-notified state durably, and confirmed-position monitoring already emits one-shot TP1/TP2/TP3 crossing events after a fresh Last Price is observed on the unhit side. These are market-price observations, not proof of Bybit order fill or closure. No private API or order execution was added.
 
 Regression coverage was extended in the existing pullback test module for the real MTF 1m pivot keys and Telegram approach-alert details. This change was merged to main at commit 770166931be88864a28cb0743ee5ebf569330691 on 17 Dec 2026. Regression workflow and Codespaces Apply/synchronization workflows completed successfully for that exact merge SHA. The fresh public-market dry-run is being validated separately; do not treat source sync or regression tests as proof of profitability or production reliability. Do not start MAIN as a production service solely on these results.
+
+
+## 17 December 2026 — 1m impulse forecast release status
+
+| Requirement | Implementation / verification |
+|---|---|
+| 1m impulse direction + structural target + invalidation | Implemented in feature branch helper `impulse_forecast.py`; requires validated 1m report, confirmed local structure/liquidity levels and ATR noise buffers. Missing target/invalidation fails closed. |
+| Prepared opposite-side entry zone before target | Integrated into existing MAIN scan; downward impulse prepares LONG, upward impulse prepares SHORT; Telegram event is deduplicated and includes target, entry zone and invalidation. |
+| Zone approach / touch / pullback | One-shot approach status; touch only arms the watcher; later closed 1m candle must break away from the zone before state becomes CONFIRMED. |
+| Invalidation / changed forecast / expiry | Pending zones cancel on invalidation break, changed impulse direction, materially revised target/invalidation, loss of senior MTF context or expiry. |
+| Final signal authorization | Final quality gate requires matching CONFIRMED 1m state plus all existing 4/5, primary 5m/15m Participation, 5m/15m/30m, senior structure, cost-aware TP and risk checks. |
+| Telegram final card | Final approved cards are labelled LONG CONFIRMED / SHORT CONFIRMED; no order is placed or fill inferred. |
+| Regression | Added mirrored LONG/SHORT, no-touch/expiry, invalidation, no-pullback, changed-direction and Telegram payload tests. GitHub Action result must be green before claiming verified. |
+| Codespaces parity | NOT VERIFIED for this feature-branch HEAD. Do not claim Codespaces contains the new helper until the self-hosted apply/finalize/hash audit completes. |
+| Merge / production | PR remains draft and unmerged. No production certification or profitability claim. |
