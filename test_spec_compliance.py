@@ -1341,7 +1341,7 @@ class SpecComplianceTests(unittest.TestCase):
         update = {"callback_query": {
             "id": "CALLBACK-1", "from": {"id": 123},
             "message": {"chat": {"id": "123", "type": "private"},
-                        "message_id": 77, "text": "BTCUSDT — CONFIRMED SETUP\\nScenario ID: SCENARIO123"},
+                        "message_id": 77, "text": "BTCUSDT — LONG CONFIRMED\\nScenario ID: SCENARIO123"},
             "data": "kryptoman:watch:SCENARIO123",
         }}
         with patch.object(telegram, "_authorized_sender", return_value=True), \
