@@ -1759,6 +1759,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
         scenario = main.calculate_profitability_scenario(report)
         self.assertTrue(scenario["scenario_created"], scenario["reasons"])
         self.assertLess(scenario["stop_loss"], 99.2)
+        self.assertGreaterEqual(abs(100.0 - scenario["stop_loss"]), 0.75)  # minimum volatility/noise buffer
         self.assertLess(abs(100.0 - scenario["stop_loss"]), 1.5)
 
     def test_structural_stop_is_mirrored_for_short(self):

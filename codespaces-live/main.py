@@ -5130,7 +5130,9 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # The stop is anchored to the actual invalidation pivot. ATR only adds a
     # volatility/noise buffer; it never replaces missing or distant structure.
     structural_stop_distance = candidate_distance + max(0.15 * atr, entry * 0.00015)
-    minimum_stop_distance = max(0.35 * atr, entry * 0.0003)
+    # Recent QQQUSDT replay showed the 0.35 ATR floor can place SL inside ordinary candle noise.
+    # Keep a wider volatility floor while still anchoring the stop to a real invalidation pivot.
+    minimum_stop_distance = max(0.75 * atr, entry * 0.0003)
     stop_distance = max(minimum_stop_distance, structural_stop_distance)
     stop = entry - stop_distance if is_long else entry + stop_distance
     # Profit targets must be real opposing structural levels, not arbitrary
@@ -5550,6 +5552,22 @@ def evaluate_signal_quality(report: dict) -> dict:
         elif len(supporting_frames) != 2:
             reasons.append(
                 "NO TRADE: directional participation must confirm the same side on BOTH closed 5m and 15m frames."
+            )
+        # A directional primary-frame structure conflict is a hard NO TRADE.
+        # The QQQUSDT replay was approved SHORT while its closed 5m structure family
+        # was LONG; the 4-of-5 vote must not override that direct structure conflict.
+        opposite_primary_structure = []
+        opposite_side_for_structure = "SHORT" if final_side == "LONG" else "LONG"
+        for primary_tf in ("5m", "15m"):
+            frame = alignment_frames.get(primary_tf)
+            family_map = frame.get("family_directions") if isinstance(frame, dict) else None
+            structure_side = family_map.get("market_structure") if isinstance(family_map, dict) else None
+            if isinstance(structure_side, str) and structure_side.upper() == opposite_side_for_structure:
+                opposite_primary_structure.append(primary_tf)
+        if opposite_primary_structure:
+            reasons.append(
+                "NO TRADE: market-structure family opposes the candidate on closed primary frame(s): "
+                + ", ".join(opposite_primary_structure) + f" ({opposite_side_for_structure} structure vs {final_side})."
             )
         # Require a synchronized trend + momentum impulse on both primary frames.
         # A small counter-move without this agreement is not a trade-quality setup.

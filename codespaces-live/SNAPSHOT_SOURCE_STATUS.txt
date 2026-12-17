@@ -1,13 +1,6 @@
-CODESPACE_LOCAL_HEAD=239af35672120bcc5c02f63a6907e1fbe4281c5a
-GITHUB_MAIN_HEAD=847f1565b9559a173abf5668037840ef60cd2f3b
+CODESPACE_LOCAL_HEAD=2e25124d345b93299b88b0cf1c53218aea08c1f3
+GITHUB_MAIN_HEAD=2e25124d345b93299b88b0cf1c53218aea08c1f3
 WORKTREE_STATUS_BEGIN
-## main...origin/main [behind 9]
- M .github/workflows/full-codespaces-audit.yml
- M KRYPTOMAN_AUDIT.md
- M MASTER_TRADING_SPEC.md
- M MASTER_TRADING_SPEC.txt
- M README.md
- M SPEC_COMPLIANCE_MATRIX.md
-?? .github/workflows/fresh-codespace-snapshot.yml
+## main...origin/main
 ?? artifacts/
 WORKTREE_STATUS_END
