@@ -34,24 +34,6 @@ jobs:
           if not result.get("ok"):
               raise SystemExit("DECISIONS self-tests failed")
 
-          test_paths = (
-              Path("tests/test_participation_trade_flow.py"),
-              Path("tests/test_pullback_entry.py"),
-              Path("tests/test_impulse_forecast_lifecycle.py"),
-          )
-          count = 0
-          for index, path in enumerate(test_paths):
-              spec = importlib.util.spec_from_file_location(f"focused_regression_{index}", path)
-              module = importlib.util.module_from_spec(spec)
-              spec.loader.exec_module(module)
-              tests = [
-                  getattr(module, name)
-                  for name in dir(module)
-                  if name.startswith("test_") and callable(getattr(module, name))
-              ]
-              for test in tests:
-                  test()
-                  count += 1
-                  print("PASS", path, test.__name__)
-          print(f"PASS: {count} focused regression tests")
+          print("DECISIONS self-tests passed")
           PY
+          python -m pytest -q
