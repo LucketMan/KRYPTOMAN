@@ -5635,8 +5635,30 @@ def evaluate_signal_quality(report: dict) -> dict:
     structure_events = mtf_indicator_context.get("structure_events") if isinstance(mtf_indicator_context.get("structure_events"), list) else []
     final_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
     early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+    forecast_state = report.get("impulse_forecast_state")
+    forecast_confirmed = (
+        isinstance(forecast_state, dict)
+        and forecast_state.get("status") == "CONFIRMED"
+        and forecast_state.get("trade_direction") == final_side
+    )
     validated_pullback = _validated_countertrend_pullback(report, final_side, early_event)
-    if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
+    if forecast_confirmed:
+        # Keep the forecast identity on the final entry context. This exact
+        # context is also used after restart to suppress the legacy duplicate
+        # ENTRY_APPROACH alert.
+        report["pullback_entry_context"] = {
+            "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+            "continuation_direction": final_side,
+            "countermove_1m": forecast_state.get("impulse_direction"),
+            "stage": "PULLBACK_CONFIRMED",
+            "forecast_id": forecast_state.get("forecast_id"),
+            "forecast_target_price": forecast_state.get("entry_zone_mid"),
+            "forecast_zone_low": forecast_state.get("entry_zone_low"),
+            "forecast_zone_high": forecast_state.get("entry_zone_high"),
+            "note": "The matching 1m forecast target and later closed-candle pullback are confirmed; existing MAIN quality and risk gates remain mandatory.",
+        }
+        validated_pullback = True
+    elif final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
         if validated_pullback:
             report["pullback_entry_context"] = {
                 "status": "CANDIDATE_CORRECTIVE_PULLBACK",
