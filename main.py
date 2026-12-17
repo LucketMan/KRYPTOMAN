@@ -5142,8 +5142,31 @@ def calculate_profitability_scenario(report: dict) -> dict:
         result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance или Fibonacci структуре")
         return result
     _, entry, entry_basis = min(candidates, key=lambda item: item[0])
-    zone_half = atr * ENTRY_ZONE_ATR_WIDTH / 2.0
-    entry_low, entry_high = entry - zone_half, entry + zone_half
+    forecast_state = report.get("impulse_forecast_state")
+    forecast_confirmed = (
+        isinstance(forecast_state, dict)
+        and forecast_state.get("status") == "CONFIRMED"
+        and forecast_state.get("trade_direction") == ("LONG" if is_long else "SHORT")
+    )
+    if forecast_confirmed:
+        if entry_basis != "1M_IMPULSE_FORECAST_TARGET":
+            result["reasons"].append(
+                "Подтверждённая 1m forecast-зона недоступна как валидный Entry; fallback на другую зону запрещён"
+            )
+            return result
+        forecast_low = safe_float(forecast_state.get("entry_zone_low"))
+        forecast_high = safe_float(forecast_state.get("entry_zone_high"))
+        forecast_mid = safe_float(forecast_state.get("entry_zone_mid"))
+        if (forecast_low is None or forecast_high is None or forecast_mid is None
+                or forecast_low <= 0 or forecast_high <= forecast_low
+                or not forecast_low <= forecast_mid <= forecast_high):
+            result["reasons"].append("Подтверждённая 1m forecast-зона имеет некорректные границы")
+            return result
+        entry = forecast_mid
+        entry_low, entry_high = forecast_low, forecast_high
+    else:
+        zone_half = atr * ENTRY_ZONE_ATR_WIDTH / 2.0
+        entry_low, entry_high = entry - zone_half, entry + zone_half
     if entry_low <= 0:
         result["reasons"].append("Entry zone содержит недопустимую цену"); return result
     structure_context = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
