@@ -48,4 +48,4 @@ jobs:
           name: kryptoman-fresh-market-validation-hosted
           path: artifacts/fresh_market_validation.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7
