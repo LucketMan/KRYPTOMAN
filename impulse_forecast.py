@@ -306,6 +306,7 @@ def advance_impulse_forecast(
             state["status"] = "WAITING_FOR_PULLBACK"
             state["zone_touched_timestamp"] = timestamp
             state["pullback_wait_candles"] = 0
+            events.append(_event(state, "IMPULSE_TARGET_REACHED"))
 
     elif stage == "WAITING_FOR_PULLBACK":
         state["pullback_wait_candles"] = int(state.get("pullback_wait_candles", 0) or 0) + 1
@@ -335,3 +336,54 @@ def advance_impulse_forecast(
     state["last_candle_close"] = close
     state["last_candle_open"] = open_price
     return state, events
+
+
+def update_forecast_statistics(previous: dict | None, events: list[dict]) -> dict:
+    """Return durable per-symbol forecast accuracy counters from lifecycle events."""
+    stats = dict(previous) if isinstance(previous, dict) else {}
+    counters = (
+        "forecasts_prepared", "targets_reached", "pullbacks_confirmed",
+        "cancelled", "expired", "invalidated", "direction_changed",
+        "target_revised", "invalidation_revised", "stale_data",
+        "approach_notifications",
+    )
+    for key in counters:
+        value = stats.get(key, 0)
+        stats[key] = value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+    reasons = stats.get("cancel_reasons")
+    stats["cancel_reasons"] = dict(reasons) if isinstance(reasons, dict) else {}
+    for item in events if isinstance(events, list) else []:
+        if not isinstance(item, dict):
+            continue
+        status = item.get("status")
+        if status == "PREPARED_ENTRY_ZONE":
+            stats["forecasts_prepared"] += 1
+        elif status == "ENTRY_ZONE_APPROACHING":
+            stats["approach_notifications"] += 1
+        elif status == "IMPULSE_TARGET_REACHED":
+            stats["targets_reached"] += 1
+        elif status == "PULLBACK_CONFIRMED":
+            stats["pullbacks_confirmed"] += 1
+        elif status == "CANCELLED":
+            stats["cancelled"] += 1
+            reason = str(item.get("reason") or "UNKNOWN")
+            stats["cancel_reasons"][reason] = int(stats["cancel_reasons"].get(reason, 0) or 0) + 1
+            if reason == "FORECAST_EXPIRED":
+                stats["expired"] += 1
+            elif reason == "INVALIDATION_BROKEN":
+                stats["invalidated"] += 1
+            elif reason == "IMPULSE_DIRECTION_CHANGED":
+                stats["direction_changed"] += 1
+            elif reason == "FORECAST_TARGET_REVISED":
+                stats["target_revised"] += 1
+            elif reason == "FORECAST_INVALIDATION_REVISED":
+                stats["invalidation_revised"] += 1
+            elif reason == "1M_DATA_UNAVAILABLE_OR_STALE":
+                stats["stale_data"] += 1
+    prepared = stats["forecasts_prepared"]
+    reached = stats["targets_reached"]
+    stats["target_hit_rate"] = round(reached / prepared, 6) if prepared else None
+    stats["pullback_confirmation_rate_after_target"] = round(
+        stats["pullbacks_confirmed"] / reached, 6
+    ) if reached else None
+    return stats
