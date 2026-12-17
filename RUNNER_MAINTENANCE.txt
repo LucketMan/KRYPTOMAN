@@ -7,7 +7,7 @@
 KRYPTOMAN RUNNER STORAGE MAINTENANCE
 Purpose: prevent obsolete runner workspaces and regenerable caches from accumulating without damaging project data.
 
-Protected: active /workspaces/KRYPTOMAN source and .git, .env/secrets/credentials, Runner registration/configuration, Supabase/database data, 1.txt, logs/, artifacts/, runtime state JSON, SQLite, news archive, virtual environments, Runner installation and _tool cache. Never run broad git clean or rm -rf against the project or Runner root. Delete only verified disposable caches and stale inactive workspace/log residue under the existing maintenance script policy.
+Protected: active /workspaces/KRYPTOMAN source and .git, .env/secrets/credentials, Runner registration/configuration, Supabase/database data, temporary operator log, logs/, artifacts/, runtime state JSON, SQLite, news archive, virtual environments, Runner installation and _tool cache. Never run broad git clean or rm -rf against the project or Runner root. Delete only verified disposable caches and stale inactive workspace/log residue under the existing maintenance script policy.
 
 The verified run #255 removed 0 bytes and preserved user data. Check each future maintenance log; successful cleanup says nothing about trading correctness.
 
