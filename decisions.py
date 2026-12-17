@@ -1566,6 +1566,7 @@ def run_unified_self_tests() -> dict[str, Any]:
         "supertrend_direction": "LONG", "bollinger_direction": "LONG",
         "fibonacci_direction": "LONG", "structure_direction": "LONG",
         "volume_direction": "LONG", "stochastic_state": "NEUTRAL",
+        "trade_flow_direction": "LONG", "trade_flow_delta_pct": 0.25,
     }
 
     def check(name: str, condition: bool) -> None:
@@ -1601,7 +1602,8 @@ def run_unified_self_tests() -> dict[str, Any]:
               and report["required_votes"] == 4
               and report["direction"] == "NEUTRAL")
 
-        aligned_four = dict(mixed_three, volume_direction="SHORT")
+        aligned_four = dict(mixed_three, volume_direction="SHORT",
+                            trade_flow_direction="SHORT", trade_flow_delta_pct=-0.25)
         report = analyze_decision(aligned_four, 112.0).to_report()
         check("four same-direction families can pass despite one opposing family",
               report["approved"] is True and report["directional_votes"] == 4
@@ -1644,7 +1646,8 @@ def run_unified_self_tests() -> dict[str, Any]:
               report_no_bb["directional_votes"] == report_full["directional_votes"]
               and abs(report_full["score_long"] - report_no_bb["score_long"] - 0.55) < 1e-9)
 
-        no_volume = dict(full, volume_direction="NEUTRAL", volume_ratio=0.9)
+        no_volume = dict(full, volume_direction="NEUTRAL", volume_ratio=0.9,
+                         trade_flow_direction="NEUTRAL", trade_flow_delta_pct=None)
         report = analyze_decision(no_volume, 112.0).to_report()
         check("volume magnitude without directional participation is not a vote",
               report["directional_votes"] == 4)
@@ -1657,7 +1660,8 @@ def run_unified_self_tests() -> dict[str, Any]:
 
         opposing = dict(full, supertrend_direction="SHORT", bollinger_direction="SHORT",
                         fibonacci_direction="SHORT", structure_direction="SHORT",
-                        volume_direction="SHORT", rsi=40.0, macd_histogram=-1.2,
+                        volume_direction="SHORT", trade_flow_direction="SHORT",
+                        trade_flow_delta_pct=-0.25, rsi=40.0, macd_histogram=-1.2,
                         plus_di=10.0, minus_di=40.0)
         report = analyze_decision(opposing, 98.0).to_report()
         check("opposite evidence approves SHORT with independently aligned families",
