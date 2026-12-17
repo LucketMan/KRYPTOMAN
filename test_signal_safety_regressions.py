@@ -353,7 +353,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("SIDEWAYS / NO TRADE" in reason for reason in result["signal_reasons"]))
+        self.assertTrue(any("VOLATILITY_COMPRESSION / NO TRADE" in reason for reason in result["signal_reasons"]))
 
     def test_one_minute_opposite_move_cannot_raise_position_reversal_warning(self):
         assessment = {
