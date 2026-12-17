@@ -5,7 +5,6 @@ Repository: LucketMan/KRYPTOMAN
 Branch: fix/decouple-1m-direction-gate  
 PR #57: OPEN / DRAFT / NOT MERGED (base: feat/fibonacci-entry-forecast-upgrade)  
 Code change HEAD: c33d952142970baba89416794dbd96fbc71363f3 (1m timing-only direction-gate fix; code unchanged in subsequent documentation commits)  
-Current documentation branch HEAD: aa48a8326da9f45ca2edbbcb417c7b634b28db7f  
 PR base SHA: e9593a40749ed3435ee711fb8f9d550417c1f1a6; legacy GitHub main remains an older baseline.
 
 ## Truth and scope
