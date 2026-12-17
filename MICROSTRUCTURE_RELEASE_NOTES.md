@@ -36,7 +36,7 @@ The 1m forecast lifecycle remains isolated in feature branch feat/1m-impulse-for
 
 ## 17 December 2026 — current implementation and verification boundary
 
-The 1m forecast helper is integrated into the existing MAIN scan and consumes validated 1m structure, swing/support/resistance and liquidity levels, ATR and corroborating volume/VWAP/trade-flow/order-book context. It does not create a sixth technical family or a parallel engine. The lifecycle sends PREPARED ENTRY ZONE, one-shot ENTRY ZONE APPROACHING and CANCELLED events; fresh Last Price is checked for live approach/touch/invalidation, while final pullback confirmation requires a later closed 1m candle. Forecast statistics are persisted per symbol. Existing MTF/4-of-5/final risk and structural SL/TP gates remain mandatory. No orders are placed automatically.
+The 1m forecast helper is integrated into the existing MAIN scan and consumes validated 1m structure, swing/support/resistance and liquidity levels, ATR and corroborating volume/VWAP/trade-flow/order-book context. It does not create a sixth technical family or a parallel engine. The lifecycle sends PREPARED ENTRY ZONE, one-shot ENTRY ZONE APPROACHING and CANCELLED events; fresh Last Price is checked for live approach/touch/invalidation, while the optional 1m timing lifecycle confirms pullback only from a later closed 1m candle; missing confirmation does not gate MTF direction approval. Forecast statistics are persisted per symbol. Existing MTF/4-of-5/final risk and structural SL/TP gates remain mandatory. No orders are placed automatically.
 
 Current verification 17 December 2026: exact branch HEAD f1e237963550928ba991865173beb1be7463f766; focused regression 50147214511, Position Risk/Reversal 50147214756 and Codespace sync/full audit 50147202262 all passed. The live Codespace HEAD exactly matches the branch. Its full pytest passed 314 tests (10 skipped, 14 subtests), MAIN import and compile passed, and all 66 tracked files matched (13 tracked MD/TXT documents; no missing or differing files). These are offline/regression and synchronization checks, not profitability or 24/7 production proof. PR #55 remains draft/unmerged; main is unchanged.
 
@@ -55,7 +55,7 @@ Current verification 17 December 2026: exact branch HEAD f1e237963550928ba991865
 ## 17.12.2026 — Scalping timeframe policy
 - 5m is the primary scalp direction; 15m is mandatory confirmation.
 - 30m is a structural check; neutral is allowed; confirmed opposite BOS/CHoCH/MSS blocks.
-- 1h is a risk context. Opposite 1h does not automatically veto, but retains the 4/5 family floor on both 5m and 15m and requires enhanced structure, confirmed impulse/pullback, room and net-R/R checks.
+- 1h is a risk context. Opposite 1h does not automatically veto, but retains the 4/5 family floor on both 5m and 15m and requires enhanced structure, two closed-5m confirmations, room and net-R/R checks; 1m pullback remains optional timing refinement, not a direction gate.
 - 2h/4h are context only and have no automatic veto. 1m remains forecast/entry timing only.
 - This policy change is in fix/scalping-rules-final-alignment and remains subject to full regression and Codespaces audit.
 
