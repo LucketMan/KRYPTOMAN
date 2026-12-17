@@ -95,5 +95,5 @@ def test_entry_approach_telegram_includes_price_and_zone():
         "entry_zone_low": 0.2329, "entry_zone_high": 0.2332,
     })
     assert "Цена подошла к зоне входа" in message
-    assert "Текущая цена: 0.235" in message
-    assert "Лимитная зона: 0.2329–0.2332" in message
+    assert "цена 0.235" in message
+    assert "зона 0.2329–0.2332" in message\n    assert len(message.splitlines()) <= 3
