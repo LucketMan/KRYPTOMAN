@@ -6008,11 +6008,19 @@ def evaluate_signal_quality(report: dict) -> dict:
         reasons.append(market_regime + " / NO TRADE: " + regime_reason + ".")
     if unified_final_scope and final_side:
         forecast_state = report.get("impulse_forecast_state")
-        if (not isinstance(forecast_state, dict)
-                or forecast_state.get("status") != "CONFIRMED"
-                or forecast_state.get("trade_direction") != final_side):
-            reasons.append(
-                "NO TRADE: 1m impulse forecast must reach its structural target and confirm a closed-candle pullback before final LONG/SHORT."
+        forecast_confirmed_for_timing = (
+            isinstance(forecast_state, dict)
+            and forecast_state.get("status") == "CONFIRMED"
+            and forecast_state.get("trade_direction") == final_side
+        )
+        if not forecast_confirmed_for_timing:
+            # 1m refines entry timing; it must not veto a direction already
+            # approved by the closed 5m/15m MTF, structure, family and risk gates.
+            # The structural scenario still supplies its own calculated levels;
+            # never label an unconfirmed 1m pullback as a confirmed timing event.
+            warnings.append(
+                "1m pullback timing is not yet confirmed; LONG/SHORT direction "
+                "remains governed by the closed 5m/15m and mandatory risk gates."
             )
     if report.get("analysis_role") == "MAIN_AGGREGATED" and isinstance(report.get("symbol"), str):
         try:
