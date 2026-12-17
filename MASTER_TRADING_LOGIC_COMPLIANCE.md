@@ -219,7 +219,7 @@ Focused regression and Codespaces hash-parity execution are pending. This branch
 
 - Fresh public aggressor trade flow is now supplied to 1m, 5m and 15m microstructure analysis (60-second window for 1m; 300-second window for 5m/15m). Directional Participation still requires validated trade prints and remains one independent family.
 - Active prepared zones are not cancelled merely because the original 1m impulse warning fades after target touch. The pullback watcher remains active while MTF continuation structure is valid. Changed impulse direction, senior MTF conflict, invalidation, material target/invalidation revision, or missing/stale 1m timing data cancels the zone.
-- After a closed 1m pullback confirms, MAIN transfers the forecast zone reference into the existing pullback-entry context; the existing entry/SL/TP, fee, net-RR, family, MTF and risk gates remain authoritative.
+- After a closed 1m pullback confirms, MAIN transfers the forecast zone reference into the existing pullback-entry context. The final scenario preserves the exact prepared 1m zone bounds/midpoint and approach buffer (no 5m-ATR re-sizing), carries forecast invalidation alongside structural SL, and suppresses the legacy duplicate ENTRY_APPROACH alert; the existing entry/SL/TP, fee, net-RR, family, MTF and risk gates remain authoritative.
 - Added regression coverage for the warning fading after target touch. The current workflow compiles runtime modules and runs all three focused test modules, but the latest successful run predates this workflow update. A new green run is required.
 - Codespaces root parity is NOT VERIFIED: the Actions runner checked out into its _work directory, not the live project root. PR #54 remains draft/unmerged; main is unchanged.
 
