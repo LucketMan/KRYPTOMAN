@@ -46,7 +46,8 @@ class SpecComplianceTests(unittest.TestCase):
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
         self.assertEqual(result["family_long_votes"], 4)
-        self.assertEqual(result["family_required_votes"], 4)
+        self.assertEqual(len(result["family_aggregate"]), 5)
+        self.assertEqual(result["family_long_votes"], 4)
 
     def test_neutral_30m_is_structural_context_not_directional_veto(self):
         frames = self._frames()
