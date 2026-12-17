@@ -28,6 +28,10 @@ on:
 
   workflow_dispatch:
 
+concurrency:
+  group: position-risk-regression-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   regression:
     runs-on: ubuntu-latest
