@@ -2234,3 +2234,21 @@ class OneMinuteImpulseEvidenceTests(unittest.TestCase):
         self.assertIn("ORDERBOOK_DEPTH_IMBALANCE_CONFLUENCE", event["evidence"])
         self.assertEqual(event["families"], ["momentum", "trend"])
 
+
+
+class ApprovedScalpingPolicyRegressionTests(unittest.TestCase):
+    def test_one_hour_countertrend_does_not_add_artificial_five_of_five_gate(self):
+        import inspect
+        source = inspect.getsource(main._final_signal_quality_gate)
+        self.assertIn("4/5 family floor", source)
+        self.assertIn("confirmed impulse/pullback", source)
+        self.assertIn("opposing-zone room and net-R/R", source)
+        self.assertNotIn("requires all 5 families", source)
+        self.assertNotIn("all five independent families must", source)
+
+    def test_approved_master_spec_keeps_countertrend_family_floor_at_four_of_five(self):
+        from pathlib import Path
+        spec = Path("MASTER_TRADING_SPEC.md").read_text(encoding="utf-8")
+        self.assertIn("сохраняется базовый минимум 4/5 аналитических семейств", spec)
+        self.assertIn("сохраняется порог 4/5 на каждом первичном кадре", spec)
+        self.assertNotIn("требуются 5/5 аналитических семейств на обоих закрытых первичных", spec)
