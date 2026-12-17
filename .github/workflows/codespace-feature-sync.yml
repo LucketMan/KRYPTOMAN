@@ -87,7 +87,7 @@ jobs:
           from pathlib import Path
           live, source = map(Path, sys.argv[1:])
           def tracked(root):
-              names = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"]).split(b"\\0")
+              names = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"]).split(b"\0")
               return [Path(x.decode("utf-8")) for x in names if x]
           missing, different = [], []
           expected = tracked(source)
@@ -135,8 +135,8 @@ jobs:
           import re
           md = Path("MASTER_TRADING_SPEC.md").read_text(encoding="utf-8")
           txt = Path("MASTER_TRADING_SPEC.txt").read_text(encoding="utf-8")
-          md_sections = set(re.findall(r"^##\\s+(\\d+(?:\\.\\d+)?)\\.", md, re.M))
-          txt_sections = set(re.findall(r"^РАЗДЕЛ\\s+(\\d+(?:\\.\\d+)?)\\.", txt, re.M))
+          md_sections = set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.", md, re.M))
+          txt_sections = set(re.findall(r"^РАЗДЕЛ\s+(\d+(?:\.\d+)?)\.", txt, re.M))
           required = {"17", "18", "19"}
           md_anchors = (
               "pullback", "entry-zone", "tp1", "manual", "telegram",
@@ -169,7 +169,7 @@ jobs:
         run: |
           set -euo pipefail
           TARGET="/workspaces/KRYPTOMAN"
-          find "$TARGET" -type d \\( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \\) -prune -exec rm -rf {} +
+          find "$TARGET" -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \) -prune -exec rm -rf {} +
           find "$TARGET" -type f -name '*.pyc' -delete
           cd "$TARGET"
           python3 tools/runner_maintenance.py
