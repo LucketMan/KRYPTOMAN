@@ -456,3 +456,19 @@ The feature branch now carries confirmed 1m swing pivots from the actual timefra
 The existing one-shot scenario lifecycle alert ENTRY_APPROACH now includes current price and entry-zone bounds/reference price in the Telegram compact message. The runtime already tracks approach-notified state durably, and confirmed-position monitoring already emits one-shot TP1/TP2/TP3 crossing events after a fresh Last Price is observed on the unhit side. These are market-price observations, not proof of Bybit order fill or closure. No private API or order execution was added.
 
 Regression coverage was extended in the existing pullback test module for the real MTF 1m pivot keys and Telegram approach-alert details. This change was merged to main at commit 770166931be88864a28cb0743ee5ebf569330691 on 17 Dec 2026. Regression workflow and Codespaces Apply/synchronization workflows completed successfully for that exact merge SHA. The fresh public-market dry-run is being validated separately; do not treat source sync or regression tests as proof of profitability or production reliability. Do not start MAIN as a production service solely on these results.
+
+
+## 17 December 2026 — 1m impulse forecast feature branch update
+
+The new task requires a complete pre-entry lifecycle, not merely the older 1m pivot-based pullback candidate:
+
+1. Detect a counter-direction 1m impulse using the existing validated market report.
+2. Calculate a structural target range and invalidation using local confirmed support/resistance/swing/liquidity levels and ATR buffers.
+3. Before target touch, persist and send one deduplicated PREPARED ENTRY ZONE; send one ENTRY ZONE APPROACHING event on entering the approach buffer.
+4. Zone touch arms the pullback watcher but does not confirm entry. A later closed 1m candle must confirm a break away from the zone.
+5. The final LONG/SHORT signal is blocked until that matching forecast state is CONFIRMED and every existing MTF, 4/5, Participation, structure, financial, target and risk gate passes.
+6. Invalidation break, changed impulse, material target/invalidation revision, loss of senior MTF support or expiry cancels the pending zone.
+
+Implementation started in isolated branch `feat/1m-impulse-forecast-entry`: added `impulse_forecast.py`, integrated the lifecycle into the existing MAIN scan, added Telegram prepared/approach event cards and LONG CONFIRMED / SHORT CONFIRMED final card labels, and added focused lifecycle tests. No parallel scanner, private Bybit access or order execution was introduced.
+
+IMPORTANT VERIFICATION STATUS: the first Participation-only Action run failed because a test incorrectly expected four non-Participation families to be rejected; the assertion was corrected to verify that the required vote count remains 4 and no Participation vote is synthesized. The workflow was expanded to compile MAIN/Telegram and run Participation, existing pullback and new impulse lifecycle regressions. Its result must be checked before declaring this branch verified. The current feature branch is not merged. Codespaces exact source/hash parity for the new HEAD is NOT VERIFIED. Do not claim the live Codespace contains these changes until Apply → Finalize → Full Audit confirms it. No profitability or production-readiness claim is made.
