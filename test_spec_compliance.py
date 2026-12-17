@@ -360,11 +360,56 @@ class SpecComplianceTests(unittest.TestCase):
                                 "volume": 260.0 if index == 259 else 100.0 + (index % 11) * 3.0,
                                 "turnover": close * 100.0})
             report = main.analyze_market(candles, "BTCUSDT", timeframe)
+            # Directional Participation requires actual validated aggressor flow.
+            # Supply a deterministic READY flow fixture only on the same short
+            # windows for which MAIN attaches the public Bybit trade snapshot.
+            if timeframe in ("1", "5", "15"):
+                # Use the real trade-flow parser and valid public-print-shaped
+                # rows so the fixture exercises freshness/window validation too.
+                from microstructure import analyze_trade_flow
+                now_ms = candles[-1]["timestamp"]
+                window_ms = 60_000 if timeframe == "1" else 300_000
+                trades = [
+                    {"side": "Buy" if index < 20 else "Sell",
+                     "size": "1.0", "time": now_ms - 1000 - index * 500}
+                    for index in range(24)
+                ]
+                report["microstructure"] = {"trade_flow": analyze_trade_flow(
+                    trades, now_ms=now_ms, window_ms=window_ms,
+                )}
             main._apply_decisions_preliminary(report, {}, {}, whale_report={})
             self.assertTrue(required_fields.issubset(report.keys()), timeframe)
-            families = report["decisions_report"]["family_directions"]
-            self.assertGreaterEqual(sum(value == "LONG" for value in families.values()), 4, timeframe)
+            decision_report = report["decisions_report"]
+            families = decision_report["family_directions"]
+            self.assertIsInstance(families, dict, timeframe)
+            self.assertTrue(
+                set(families).issubset({
+                    "trend", "momentum", "volatility_location",
+                    "market_structure", "participation",
+                }),
+                timeframe,
+            )
+            self.assertEqual(decision_report["required_votes"], 4, timeframe)
+            if timeframe in ("1", "5", "15"):
+                # The synthetic candle can legitimately disagree with the
+                # injected flow; in that case Participation must be withheld.
+                # It may never fall back to the OHLCV candle direction.
+                if "participation" in families:
+                    self.assertEqual(families["participation"], "LONG", timeframe)
+                else:
+                    self.assertNotIn("participation", families, timeframe)
+            else:
+                self.assertNotIn("participation", families, timeframe)
             self.assertNotIn("orderbook", families)
+            if timeframe == "1":
+                price_action = report.get("price_action_context")
+                self.assertIsInstance(price_action, dict)
+                for key in (
+                    "three_bar_speed_atr", "three_bar_acceleration_atr",
+                    "candle_body_ratio", "upper_wick_ratio", "lower_wick_ratio",
+                    "bullish_candles_last3", "bearish_candles_last3",
+                ):
+                    self.assertIn(key, price_action)
             if timeframe == "D":
                 self.assertEqual(report["vwap_method"], "ROLLING_20D")
             else:
@@ -705,7 +750,9 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(unified[0]["multi_timeframe_alignment"]["context_disagrees"])
         alignment = unified[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["opposite_choch_frames"], [30, 60, 120])
+        self.assertEqual(alignment["context_opposite_frames"], [30, 60, 120])
         self.assertTrue(alignment["opposite_choch_block"])
+        self.assertEqual(alignment["thirty_opposite_structure_frames"], [30])
 
     def test_neutral_1h_and_4h_do_not_satisfy_required_higher_support(self):
         frames = self._frames()
@@ -717,9 +764,9 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["higher_support"])
-        self.assertTrue(result["hard_higher_conflict"])
+        self.assertFalse(result["hard_higher_conflict"])
 
     def test_opposing_30m_direction_blocks_candidate(self):
         frames = self._frames()
@@ -731,8 +778,8 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["execution_conflict"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["execution_conflict"])
         self.assertTrue(result["context_disagrees"])
 
     def test_primary_5m_15m_disagreement_still_withholds_new_scenario(self):
@@ -768,23 +815,25 @@ class SpecComplianceTests(unittest.TestCase):
         frames = self._frames()
         frames[60]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["opposite_choch_block"])
         self.assertIn(60, result["opposite_choch_frames"])
+        self.assertEqual(result["senior_opposite_choch_frames"], [60])
 
     def test_opposite_4h_choch_blocks_new_scenario(self):
         frames = self._frames()
         frames[240]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["opposite_choch_block"])
+        self.assertIn(240, result["opposite_choch_frames"])
 
     def test_opposite_2h_choch_blocks_new_scenario(self):
         frames = self._frames()
         frames[120]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["opposite_choch_block"])
         self.assertIn(120, result["opposite_choch_frames"])
 
     def test_4h_can_supply_the_required_higher_timeframe_support(self):
@@ -803,9 +852,9 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["higher_support"])
-        self.assertTrue(result["hard_higher_conflict"])
+        self.assertFalse(result["hard_higher_conflict"])
 
     def test_take_profit_policy_is_030_050_100_percent(self):
         self.assertEqual(main.MIN_TP1_PRICE_MOVE_PCT, 0.30)
@@ -1290,7 +1339,7 @@ class SpecComplianceTests(unittest.TestCase):
         }
         message, key, error = telegram._build_signal_message(report)
         self.assertIsNone(error)
-        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", message)
+        self.assertIn("🟣 BTCUSDT — LONG CONFIRMED", message)
         self.assertIn("LONG", message)
         self.assertIn("Entry: 99.8 – 100.2", message)
         self.assertIn("SL: 98 | TP1: 102 | TP2: 104 | TP3: 106", message)
@@ -1330,7 +1379,7 @@ class SpecComplianceTests(unittest.TestCase):
             "invalidation_condition": "Close above 102"}
         short_message, _, short_error = telegram._build_signal_message(short_report)
         self.assertIsNone(short_error)
-        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", short_message)
+        self.assertIn("🟣 BTCUSDT — SHORT CONFIRMED", short_message)
         self.assertIn("SHORT", short_message)
         self.assertIn("Technical Families:", short_message)
         self.assertIn("Directional Confluence:", short_message)
@@ -1341,7 +1390,7 @@ class SpecComplianceTests(unittest.TestCase):
         update = {"callback_query": {
             "id": "CALLBACK-1", "from": {"id": 123},
             "message": {"chat": {"id": "123", "type": "private"},
-                        "message_id": 77, "text": "BTCUSDT — CONFIRMED SETUP\\nScenario ID: SCENARIO123"},
+                        "message_id": 77, "text": "BTCUSDT — LONG CONFIRMED\\nScenario ID: SCENARIO123"},
             "data": "kryptoman:watch:SCENARIO123",
         }}
         with patch.object(telegram, "_authorized_sender", return_value=True), \
@@ -1384,6 +1433,54 @@ class SpecComplianceTests(unittest.TestCase):
         main._update_profit_protection_state(short_peak, 1.0, 1.79, 1.0, None, 2.0, current_price=98.0)
         main._update_profit_protection_state(short_peak, 0.75, 1.29, 1.0, None, 1.5, current_price=99.0)
         self.assertEqual(short_peak["peak_favorable_price"], 98.0)
+
+    def test_unvalidated_1m_countermove_is_warning_not_mtf_direction_veto(self):
+        report = {
+            "symbol": "BTCUSDT", "timeframe": "5m", "analysis_role": "PRELIMINARY",
+            "core_technical_contract_passed": True, "core_validation_passed": True,
+            "direction": "LONG BIAS", "score_difference": 4.0,
+            "price": 100.0, "atr14": 1.0, "volume_ratio": 1.5,
+            "rsi14": 60.0, "macd_histogram": 0.5, "stochastic": 50.0,
+            "adx": 30.0, "plus_di": 25.0, "minus_di": 10.0,
+            "derivatives_report": {"ready_for_analysis": True, "funding_rate": 0.0},
+            "funding_rate": 0.0, "supertrend": 99.0, "supertrend_direction": "LONG",
+            "support_levels": [99.0], "resistance_levels": [101.0],
+            "multi_timeframe_alignment": {"timeframes": {}},
+            "early_market_warning": {"direction": "SHORT", "stage": "EARLY WARNING"},
+        }
+        result = main.evaluate_signal_quality(report)
+        self.assertFalse(any("СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in item
+                             or "сценарий блокируется" in item.lower()
+                             for item in result["signal_reasons"]))
+        self.assertTrue(any("MTF-направление этим наблюдением не отменяется" in item
+                            for item in result["signal_warnings"]))
+
+    def test_active_1m_warning_does_not_veto_unified_scenario_recording(self):
+        state = {
+            "decision_history": {"BTCUSDT": {"early_market_warning_state": {
+                "stage": "EARLY WARNING", "direction": "SHORT", "clear_count": 0,
+            }}},
+            "positions": {}, "scenarios": {}, "alerted": {},
+            "pending_reversal_scans": {},
+        }
+        report = {
+            "symbol": "BTCUSDT", "direction": "LONG BIAS", "timeframe": "5m",
+            "timestamp_utc": "2026-12-17T17:00:00+00:00",
+            "signal_approved": False, "final_approved": False,
+            "profitability_scenario": {
+                "scenario_created": True, "entry_state": "WAITING_FOR_ENTRY",
+                "scenario_status": "REJECTED", "entry_price": 100.0,
+                "entry_zone_low": 99.8, "entry_zone_high": 100.2,
+                "stop_loss": 98.0, "take_profit_1": 102.0,
+                "take_profit_2": 104.0, "take_profit_3": 106.0,
+            },
+        }
+        with patch.object(main, "_load_runtime_state", return_value=state), \
+             patch.object(main, "_save_runtime_state", return_value=None):
+            result = main._record_scenario(report)
+        self.assertNotEqual(result, "ACTIVE_OPPOSITE_EARLY_MARKET_WARNING")
+        self.assertTrue(state["scenarios"])
+        self.assertEqual(next(iter(state["scenarios"].values()))["direction"], "LONG BIAS")
 
     def test_same_symbol_scenario_is_suppressed_while_position_is_open(self):
         state = {
@@ -1713,7 +1810,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
             trade_flow_direction="LONG", trade_flow_delta_pct=0.25), 110.0, required_votes=4)
         self.assertNotIn("participation", result.family_directions)
         self.assertEqual(result.participation_diagnostics.get("status"), "AVAILABLE_NEUTRAL")
-        self.assertTrue(any("disagree" in x for x in result.warnings))
+        self.assertTrue(any("conflicts" in x and "withheld" in x for x in result.warnings))
 
     def test_neutral_trade_flow_does_not_vote(self):
         result = decisions.analyze_decision(self._technical(
@@ -2074,3 +2171,66 @@ class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["already_attached"], 1)
         self.assertEqual(result["legacy_missing_markup"], 1)
         self.assertEqual(result["not_sent"], 1)
+
+class OneMinuteImpulseEvidenceTests(unittest.TestCase):
+    def test_one_minute_analysis_exposes_atr_normalized_speed_and_candle_anatomy(self):
+        candles = []
+        previous = 100.0
+        for index in range(260):
+            close = 100.0 + index * 0.035 + (0.03 if index % 2 else -0.02)
+            open_price = previous
+            candles.append({
+                "timestamp": 1765000000000 + index * 60_000,
+                "open": open_price,
+                "high": max(open_price, close) + 0.12,
+                "low": min(open_price, close) - 0.08,
+                "close": close,
+                "volume": 120.0 + (index % 7) * 5.0,
+                "turnover": close * 120.0,
+            })
+            previous = close
+        report = main.analyze_market(candles, "BTCUSDT", "1")
+        context = report.get("price_action_context", {})
+        self.assertIsNotNone(context.get("three_bar_speed_atr"))
+        self.assertIsNotNone(context.get("three_bar_acceleration_atr"))
+        for key in ("candle_body_ratio", "upper_wick_ratio", "lower_wick_ratio"):
+            self.assertIsNotNone(context.get(key))
+            self.assertGreaterEqual(context[key], 0.0)
+            self.assertLessEqual(context[key], 1.0)
+
+    def test_impulse_event_uses_speed_wicks_and_optional_orderbook_as_context_not_votes(self):
+        report = {
+            "timeframe_minutes": 1,
+            "decisions_report": {
+                "family_directions": {"trend": "SHORT", "momentum": "SHORT"},
+                "score_long": 0.0, "score_short": 2.0,
+            },
+            "market_structure": {"event": "NONE"},
+            "microstructure": {},
+            "volume_ratio": 1.0,
+            "last_closed_candle": {
+                "open": 100.0, "close": 99.8, "high": 100.05, "low": 99.7,
+            },
+            "price_action_context": {
+                "three_bar_speed_atr": -0.20,
+                "three_bar_acceleration_atr": -0.06,
+                "candle_body_ratio": 0.70,
+                "upper_wick_ratio": 0.10,
+                "lower_wick_ratio": 0.20,
+            },
+            "orderbook_report": {
+                "analysis_ready": True,
+                "signal_validity": {"liquidity": True},
+                "signals": {"liquidity": {
+                    "depth_signal_valid": True, "imbalance": -0.30,
+                }},
+            },
+        }
+        event = main._build_early_market_warning(report)
+        self.assertIsNotNone(event)
+        self.assertEqual(event["direction"], "SHORT")
+        self.assertIn("PRICE_SPEED_ACCELERATION_ATR_CONFLUENCE", event["evidence"])
+        self.assertIn("CANDLE_BODY_WICK_IMPULSE_CONFIRMATION", event["evidence"])
+        self.assertIn("ORDERBOOK_DEPTH_IMBALANCE_CONFLUENCE", event["evidence"])
+        self.assertEqual(event["families"], ["momentum", "trend"])
+

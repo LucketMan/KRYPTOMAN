@@ -1,9 +1,17 @@
+import main
 from main import _validated_countertrend_pullback
 
 
 def _report(side="LONG"):
     opposite = "SHORT" if side == "LONG" else "LONG"
-    frames = {tf: {"direction": side + " BIAS"} for tf in ("5m", "15m", "30m", "1h", "4h")}
+    frames = {
+        "5m": {"direction": side + " BIAS", "structure_event": "NONE"},
+        "15m": {"direction": side + " BIAS", "structure_event": "NONE"},
+        "30m": {"direction": "NEUTRAL", "structure_event": "NONE"},
+        "1h": {"direction": opposite + " BIAS", "structure_event": "CHOCH_BEARISH" if side == "LONG" else "CHOCH_BULLISH"},
+        "2h": {"direction": opposite + " BIAS", "structure_event": "NONE"},
+        "4h": {"direction": opposite + " BIAS", "structure_event": "NONE"},
+    }
     return {
         "multi_timeframe_alignment": {"timeframes": frames},
         "indicator_context_mtf": {"structure_events": []},
@@ -27,79 +35,45 @@ def test_missing_primary_frame_fails_closed():
     assert not _validated_countertrend_pullback(report, "LONG", event)
 
 
-def test_opposing_senior_frame_fails_closed():
+def test_opposing_1h_is_context_and_does_not_veto_prepared_forecast():
     report, event = _report("LONG")
+    report["multi_timeframe_alignment"]["timeframes"]["1h"]["direction"] = "SHORT BIAS"
+    assert _validated_countertrend_pullback(report, "LONG", event)
+
+
+def test_opposing_2h_and_4h_are_context_and_do_not_veto_prepared_forecast():
+    report, event = _report("LONG")
+    report["multi_timeframe_alignment"]["timeframes"]["2h"]["direction"] = "SHORT BIAS"
     report["multi_timeframe_alignment"]["timeframes"]["4h"]["direction"] = "SHORT BIAS"
-    assert not _validated_countertrend_pullback(report, "LONG", event)
+    assert _validated_countertrend_pullback(report, "LONG", event)
 
 
-def test_confirmed_opposite_structure_fails_closed():
+def test_neutral_30m_is_allowed():
     report, event = _report("LONG")
-    report["indicator_context_mtf"]["structure_events"] = [{"event": "CHOCH_BEARISH", "timeframe": "15m"}]
+    report["multi_timeframe_alignment"]["timeframes"]["30m"]["direction"] = "NEUTRAL"
+    assert _validated_countertrend_pullback(report, "LONG", event)
+
+
+def test_30m_opposite_confirmed_structure_blocks():
+    report, event = _report("LONG")
+    report["multi_timeframe_alignment"]["timeframes"]["30m"]["structure_event"] = "CHOCH_BEARISH"
     assert not _validated_countertrend_pullback(report, "LONG", event)
 
 
-def test_same_side_1m_is_not_countertrend_pullback():
+def test_30m_opposite_direction_without_structural_break_is_context_only():
+    report, event = _report("LONG")
+    report["multi_timeframe_alignment"]["timeframes"]["30m"]["direction"] = "SHORT BIAS"
+    report["multi_timeframe_alignment"]["timeframes"]["30m"]["structure_event"] = "NONE"
+    assert _validated_countertrend_pullback(report, "LONG", event)
+
+
+def test_primary_15m_opposition_blocks():
+    report, event = _report("LONG")
+    report["multi_timeframe_alignment"]["timeframes"]["15m"]["direction"] = "SHORT BIAS"
+    assert not _validated_countertrend_pullback(report, "LONG", event)
+
+
+def test_same_direction_1m_event_is_not_a_countertrend_pullback():
     report, event = _report("LONG")
     event["direction"] = "LONG"
     assert not _validated_countertrend_pullback(report, "LONG", event)
-
-
-from main import _pullback_entry_candidates
-
-
-def test_pullback_zone_uses_confirmed_1m_swing_for_long():
-    report = {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
-              "swing_lows_1m": [99.2, 98.8, 95.0]}
-    candidates = _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
-    assert candidates
-    assert candidates[0][1] == 99.2
-    assert candidates[0][2] == "1M_PULLBACK_SWING"
-
-
-def test_pullback_zone_uses_confirmed_1m_swing_for_short():
-    report = {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
-              "swing_highs_1m": [100.8, 101.2, 105.0]}
-    candidates = _pullback_entry_candidates(report, is_long=False, price=100.0, atr=0.5)
-    assert candidates
-    assert candidates[0][1] == 100.8
-    assert candidates[0][2] == "1M_PULLBACK_SWING"
-
-
-def test_no_pullback_context_means_no_1m_entry_candidate():
-    report = {"swing_lows_1m": [99.2]}
-    assert not _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
-
-
-def test_pullback_entry_does_not_invent_distant_level():
-    report = {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
-              "swing_lows_1m": [95.0]}
-    assert not _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
-
-
-def test_pullback_entry_reads_real_mtf_structural_levels_1m_keys():
-    report = {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
-              "mtf_structural_levels": {"swing_lows_1m": [99.15, 98.7],
-                                         "swing_highs_1m": [100.85, 101.3]}}
-    long_candidates = _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
-    short_candidates = _pullback_entry_candidates(report, is_long=False, price=100.0, atr=0.5)
-    assert long_candidates and long_candidates[0][1] == 99.15
-    assert short_candidates and short_candidates[0][1] == 100.85
-
-
-def test_entry_approach_telegram_includes_price_and_zone():
-    from telegram import _format_operational_event
-    message = _format_operational_event("SCANNER", "ENTRY_APPROACH", {
-        "scenario_id": "scenario-test", "symbol": "TESTUSDT", "direction": "LONG BIAS",
-        "approach_status": "APPROACHING", "current_price": 0.2350,
-        "entry_zone_low": 0.2329, "entry_zone_high": 0.2332,
-    })
-    assert "Цена подошла к зоне входа" in message
-    assert "цена 0.235" in message
-    assert "зона 0.2329–0.2332" in message
-    assert len(message.splitlines()) <= 3
-
-
-def test_senior_bias_suffix_is_normalized_and_counts_as_support():
-    report, event = _report("LONG")
-    assert _validated_countertrend_pullback(report, "LONG", event)

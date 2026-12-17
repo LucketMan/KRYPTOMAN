@@ -1,10 +1,35 @@
+# CURRENT SCALPING MTF POLICY — 17 DECEMBER 2026
+
+The controlling timeframe policy is 5m direction + mandatory 15m confirmation; 30m structural check (neutral allowed, confirmed opposite BOS/CHoCH/MSS blocks); 1h risk context (countertrend requires 5/5 families on both 5m and 15m); 2h/4h context only, no automatic veto; 1m impulse forecast and entry timing only. The existing MAIN engine is modified in place; no parallel scanner is added.
+
+Verified source HEAD 2a738d42c4ca9449f1a14de02f14b5563178f0ce: Codespaces sync #50128058684 SUCCESS (66 tracked files, 0 missing/0 different; compileall PASS; 298 passed, 10 skipped, 14 subtests; MD/TXT audit and MAIN import PASS); focused regression #50128070237 and Position Risk #50128070296 SUCCESS. PR #54 remains draft/unmerged; main unchanged. Telegram live, Supabase/restart, out-of-sample, Order Book equivalence and 24/7 soak remain release gates.
+
+---
+
+АКТУАЛЬНОЕ ПРАВИЛО ДОКУМЕНТАЦИИ — 17.12.2026
+Контролирующая спецификация — MASTER_TRADING_SPEC.md/.txt. Исторические статусные записи в сохранённом ниже тексте являются архивом и не описывают текущее состояние. Текущий код/тест/синхронизация подтверждаются только последним успешным workflow для точного HEAD.
+
+# CURRENT VERIFIED BASELINE — 17 DECEMBER 2026
+
+- Repository: `LucketMan/KRYPTOMAN`; branch: `feat/1m-impulse-forecast-entry`; PR #54 OPEN/DRAFT/UNMERGED; main unchanged.
+- Last verified HEAD: `2a738d42c4ca9449f1a14de02f14b5563178f0ce`.
+- Codespaces sync/full audit #50128058684: SUCCESS on exact HEAD; 66 tracked files, 0 missing, 0 different; 13 MD/TXT files inventoried; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; `import main` PASS.
+- Focused regression #50128070237: SUCCESS, 298 passed / 10 skipped / 14 subtests. Position Risk/Reversal #50128070296: SUCCESS, 271 tests / 10 skipped.
+- Runtime files, temporary `1.txt`, artifacts, logs, SQLite/state, secrets and Runner files were preserved.
+- Open release gates: out-of-sample predictive quality, controlled Telegram delivery, read-only Supabase/restart recovery, Order Book equivalence and 24/7 soak. Tests do not prove profitability or production readiness.
+- Normative rules are only in `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt`; other docs describe implementation, operations or evidence and cannot introduce different trading rules. Historical snapshots are archival.
+- One agent only: existing MAIN pipeline; `impulse_forecast.py` is an integrated helper, not a second scanner or bot. No automatic exchange execution, wallet access, automatic sizing/leverage or automatic position closing.
+
+---
+
+
 # KRYPTOMAN implementation and verification
 
 ## Target
 Maintain a separate KRYPTOMAN deployment: repository `LucketMan/KRYPTOMAN`, Telegram bot `@KRYPTOMAN_AI_bot`, and its own Supabase project. The legacy KRYPTONITE agent/repository remains untouched.
 
 ## Controlling trading logic
-Use the 16 December 2026 MASTER TRADING LOGIC & SYSTEM REQUIREMENTS in `MASTER_TRADING_SPEC.md` and its aligned plain-text copy. The final decision gate is fail-closed: a mandatory signal-quality rejection also rejects the nested profitability scenario. The required MTF gate is 5m+15m+30m agreement, 1h-or-4h support, 4/5 technical families with two intraday frames per family, two consecutive closed 5m confirmations and opposing-CHoCH vetoes. 1m is timing-only and 1d context-only. Entry/SL/TP geometry is structural; fees, slippage and funding are included; TP2 Net R/R >=1.50. Profit protection activates after about +2% favorable price movement and is advisory only.
+Use the 17 December 2026 MASTER TRADING LOGIC & SYSTEM REQUIREMENTS in `MASTER_TRADING_SPEC.md` and its aligned plain-text copy. The final decision gate is fail-closed: a mandatory signal-quality rejection also rejects the nested profitability scenario. The required scalp MTF gate is directional agreement between closed 5m and 15m candles, a valid 30m structural snapshot (neutral is allowed; confirmed opposite BOS/CHoCH/MSS blocks), and 4/5 technical families aligned on both primary frames. A countertrend 1h is a risk condition, not an automatic veto; it requires all 5/5 families on both 5m and 15m plus the remaining structural and risk gates. 2h/4h are context only and never require directional support or automatically veto. 1m runs the separate IMPULSE FORECAST → PREPARED ENTRY ZONE → PULLBACK CONFIRMATION lifecycle and never votes in the five-family direction consensus; 1d remains context-only. Entry/SL/TP geometry is structural; fees, slippage and funding are included; TP2 Net R/R >=1.50. Profit protection activates after about +2% favorable price movement and is advisory only.
 
 ## Integrated components
 Python-only deterministic runtime: public Bybit USDT linear perpetual market data, validation, five-family decisions, structural risk, position monitoring, emergency monitoring, Telegram, local-first memory, news, Order Book and optional blockchain/whale context.
@@ -35,3 +60,8 @@ Updates merged to `main` trigger the guarded Codespaces apply workflow. It synch
 ## Current verification reference
 
 The latest verified Codespaces inventory, source-hash comparison, offline test results and outstanding release gates are recorded in [KRYPTOMAN_AUDIT.md](../KRYPTOMAN_AUDIT.md). The controlling trading rules remain in [MASTER_TRADING_SPEC.md](../MASTER_TRADING_SPEC.md) and its aligned TXT counterpart.
+
+
+## 1m forecast lifecycle — 17 December 2026
+
+The authoritative lifecycle and mirrored LONG/SHORT scenarios are specified in both master trading specification files. The helper is integrated into MAIN, not a second scanner. It prepares the opposite entry zone before target touch, monitors fresh Last Price and requires a later closed 1m candle to confirm the pullback. The current 5m/15m scalp direction policy, 30m structural check, 1h countertrend 5/5 family gate, 2h/4h context-only role, five-family consensus, risk, structural SL/TP and Net RR gates remain in force. User execution remains manual. Implementation remains isolated on draft PR #54. On source HEAD 2a738d42c4ca9449f1a14de02f14b5563178f0ce, Codespaces run #50128058684 verified exact source/hash parity and 298 passed / 10 skipped / 14 subtests; focused regression #50128070237 and Position Risk #50128070296 passed. The helper is integrated into MAIN, not a second scanner. Live predictive quality, Telegram, Supabase/restart, Order Book equivalence and 24/7 soak remain release gates. Historical/out-of-sample quality, live Telegram, Supabase read-only, Order Book equivalence and 24/7 soak remain release gates.

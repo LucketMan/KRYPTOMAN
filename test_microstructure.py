@@ -132,9 +132,10 @@ class LiquidityTests(unittest.TestCase):
         self.assertEqual(m.detect_liquidity_events(candles(),lookback=2)["status"],"UNAVAILABLE")
 
 class IntegrationContractTests(unittest.TestCase):
-    def test_trade_flow_is_attached_only_to_five_minute_frame(self):
+    def test_trade_flow_is_attached_to_one_five_and_fifteen_minute_frames(self):
         source = inspect.getsource(main._run_market_scan_impl)
-        self.assertIn('trade_flow_snapshot.get("trades", []) if timeframe == "5" else []', source)
+        self.assertIn('trade_flow_snapshot.get("trades", []) if timeframe in ("1", "5", "15") else []', source)
+        self.assertIn('trade_flow_window_ms=60_000 if timeframe == "1" else 300_000', source)
 
 
 if __name__ == "__main__":

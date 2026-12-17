@@ -28,6 +28,10 @@ on:
 
   workflow_dispatch:
 
+concurrency:
+  group: position-risk-regression-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   regression:
     runs-on: ubuntu-latest
@@ -44,7 +48,7 @@ jobs:
           pip install -r requirements.txt
       - name: Compile core modules
         run: |
-          python -m py_compile main.py emergency_risk.py telegram.py
+          python -m py_compile main.py emergency_risk.py telegram.py impulse_forecast.py
       - name: Check undefined Python names
         run: |
           python -m pip install ruff
