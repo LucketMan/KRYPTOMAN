@@ -299,3 +299,7 @@ This extension supplements, but does not weaken, the existing confirmation, data
 - Record main direction, 1m counter direction, pullback classification, structural evidence, proposed zone/basis, current scenario lifecycle and invalidation/expiry reason.
 - Test mirrored LONG and SHORT pullbacks; ordinary 1m counter-move; confirmed structural reversal; missing/stale candles; zone reached vs not reached; price gaps through zone; stale zone invalidation; no duplicate Telegram messages; and preservation of existing strict final signal gates.
 - Do not increase signal count by relaxing 5m/15m participation, family consensus, senior support, risk, data freshness or structural target rules.
+
+
+### Pullback-zone calculation implementation detail
+When a countertrend 1m move passes the conservative continuation classifier, the existing profitability/entry builder may add explicit 1m confirmed swing-low/pullback-low/support pivots for LONG or swing-high/pullback-high/resistance pivots for SHORT as entry candidates. The candidate must be on the correction side of current price and within a bounded distance (max 2.5 ATR or 0.10% of price). Prefer the closest valid candidate; preserve existing S/R and Fibonacci candidates and all structural SL/TP, fees, net R/R and freshness checks. If no explicit suitable pivot exists, do not synthesize a limit price.
