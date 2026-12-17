@@ -5,6 +5,7 @@ on:
   workflow_run:
     workflows:
       - Finalize KRYPTOMAN Codespaces Git sync
+      - Apply verified KRYPTOMAN source to Codespaces
     types:
       - completed
 
