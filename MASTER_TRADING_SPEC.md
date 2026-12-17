@@ -1,10 +1,10 @@
-## CURRENT REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
+## FEATURE BRANCH / CODESPACES STATUS — 17 DECEMBER 2026
 
-- Current repository main HEAD: `816578c853f7eaca10cf899af6ea7e957c998562`. This commit corrects the documentation audit workflow only; trading/runtime code is unchanged from the already merged and regression-tested runtime commit `770166931be88864a28cb0743ee5ebf569330691`.
-- Runtime source was applied to Codespaces at `770166931be88864a28cb0743ee5ebf569330691`; that apply/finalize and regression workflow passed, including compile, 258 passed / 10 skipped / 14 subtests, and main import.
-- The latest documentation/audit-workflow commits still need to complete their own Apply → Finalize → Full Audit chain. Do not claim Codespaces HEAD equals `816578c` until the fresh hash audit confirms it.
-- A full audit on `7701669` found a false failure in the MD/TXT parity checker: it compared English Markdown headings against the Russian TXT edition literally. The checker has been made language-aware; the new audit must pass before declaring complete.
-- Fresh public Bybit dry-run and historical signal-quality replay remain separate verification gates. Offline tests and source synchronization do not prove profitability, Telegram delivery, or production reliability.
+- Verified repository `main` HEAD: `f516c9c62ead8dae5ba22257a661780a06594075`. The current 1m impulse work is isolated in `feat/1m-impulse-forecast-entry` and draft PR #54; it is NOT merged into `main`.
+- The feature branch includes the flow-only Participation correction and the new 1m impulse-forecast lifecycle integrated into existing `main.py`, with Telegram prepared/approaching/cancelled events and the existing final LONG/SHORT approval path.
+- The last successful Action run #19 checked the older Participation-only workflow at commit `da8e686`; it did NOT execute the new impulse lifecycle tests. The workflow file has since been expanded to compile the runtime modules and run Participation, pullback-entry and impulse-lifecycle regression modules. A fresh run on the current feature-branch HEAD is required before claiming regression PASS.
+- Runner name `codespaces-696613` is confirmed, but its Actions checkout is under `/workspaces/KRYPTOMAN/_work/KRYPTOMAN/KRYPTOMAN`, not the user's live project root `/workspaces/KRYPTOMAN`. Exact live Codespaces HEAD and source-hash parity for this feature branch are NOT VERIFIED.
+- No changes are merged automatically. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and sustained 24/7 checks remain separate release gates. Offline tests do not prove profitability or production reliability.
 
 # KRYPTOMAN AI — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
