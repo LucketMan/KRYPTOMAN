@@ -1,10 +1,25 @@
-KRYPTOMAN AUDIT — ТЕКУЩЕЕ ДОПОЛНЕНИЕ 17.12.2026
-Нормативный источник: MASTER_TRADING_SPEC.md/.txt. Все более ранние MTF-описания ниже — исторический архив, не действующие правила.
-- 5m задаёт направление; 15m обязательно подтверждает.
-- 30m — обязательная структурная проверка: нейтральность допустима; подтверждённый противоположный BOS/CHoCH/MSS блокирует.
-- 1h — риск-контекст; противоположное направление допускается только при 5/5 аналитических семейств на обоих первичных 5m/15m кадрах и прохождении остальных risk gates.
-- 2h/4h — контекст без обязательной поддержки и автоматического veto; 1m — прогноз импульса и точка входа.
-- Рабочая ветка feat/scalping-timeframe-policy (также PR #54 head ref feat/1m-impulse-forecast-entry). Последний известный HEAD 501c65d7fab01c24f39aaaf431cf8aac1ae7614a: regression исправляет одну ошибку ожидания диагностического поля. Последний Position Risk and Reversal и Codespaces sync завершились успешно; focused regression ещё выполняется. Новый exact-HEAD полный аудит ещё не завершён; production-ready не заявляется.
+KRYPTOMAN AUDIT — CURRENT VERIFIED POLICY AND STATUS
+Date: 17.12.2026
+Normative source: MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt.
+
+CURRENT SCALPING MTF POLICY
+- 5m sets direction; 15m mandatory confirmation.
+- 30m structural check: neutral allowed; confirmed opposite BOS/CHoCH/MSS blocks.
+- 1h risk context: countertrend permitted only with 5/5 families on both 5m and 15m, two closed 5m confirmations, no 30m structural veto, sufficient structural space and TP2 Net R/R >=1.50 after costs.
+- 2h/4h context only, no mandatory support and no automatic veto.
+- 1m impulse forecast and entry timing only; it cannot set direction.
+- LONG/SHORT requires the 1m forecast-zone-touch-pullback lifecycle and all existing family/structure/risk gates.
+
+VERIFIED BRANCH
+- Branch: feat/1m-impulse-forecast-entry
+- HEAD: 25268599c124fae9064f2f9cf6c85032516daff9
+- Codespaces sync/full audit #50125956621: SUCCESS. Exact HEAD verified; 66 tracked files, 0 missing, 0 different; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; MAIN import PASS.
+- Focused regression #50125975789: SUCCESS. Position Risk/Reversal #50125975867: SUCCESS.
+- PR #54 remains open/draft/unmerged; main unchanged.
+- Open release gates: controlled Telegram delivery, fresh read-only Supabase and restart recovery, out-of-sample quality, Order Book equivalence, sustained 24/7 soak. No profitability or production-readiness claim.
+
+All earlier dated audit narratives below are historical evidence/archive. They are not current trading rules or current verification status.
+
 ---
 
 KRYPTOMAN AUDIT — АКТУАЛЬНОЕ ДОПОЛНЕНИЕ 17.12.2026
