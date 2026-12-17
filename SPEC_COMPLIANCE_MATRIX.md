@@ -1,3 +1,5 @@
+> Canonical sources: MASTER_TRADING_SPEC.md/.txt are the only trading specification; SCALPING_IMPLEMENTATION_AUDIT.md/.txt are the only current verification/status record. Keep this document implementation-, operations- or history-specific; do not copy the full rules or dated status snapshots. No parallel engine.
+
 KRYPTOMAN current repository status, exact HEAD, CI/Codespace evidence and open release gates are maintained only in SCALPING_IMPLEMENTATION_AUDIT.md/.txt. The sole normative trading specification is MASTER_TRADING_SPEC.md and its plain-text counterpart MASTER_TRADING_SPEC.txt. This document contains implementation, operational or historical details and must not override those sources.
 
 KRYPTOMAN — SPEC COMPLIANCE MATRIX
@@ -7,12 +9,12 @@ KRYPTOMAN — SPEC COMPLIANCE MATRIX
 | № | Требование | Статус реализации | Что подтверждено / что ещё нужно |
 |---|---|---|---|
 | 1 | Bybit USDT Perpetual, 24/7, динамический выбор до 10 контрактов | Частично / live не подтверждено | Сканер и runtime есть; нужен длительный live soak и аудит качества universe |
-| 2 | Скальпинговая MTF политика: 5m направление + обязательный 15m; 30m структура; 1h риск; 2h/4h контекст; 1m вход | Изменено в fix/scalping-rules-final-alignment; CI pending | 30m neutral разрешён; 30m opposite BOS/CHoCH/MSS блокирует; 1h opposite сохраняет 4/5 primary families и требует усиленных structure/impulse/room/net-RR checks; 2h/4h не veto. Нужен полный regression/Codespaces audit |
+| 2 | Скальпинговая MTF политика: 5m направление + обязательный 15m; 30m структура; 1h риск; 2h/4h контекст; 1m вход | В существующей decision logic ветки feat/fibonacci-entry-forecast-upgrade; exact-HEAD regression PASS | 30m neutral разрешён; 30m opposite BOS/CHoCH/MSS блокирует; 1h opposite сохраняет 4/5 primary families и требует усиленных structure/impulse/room/net-RR checks; 2h/4h не veto. Exact-HEAD Codespace audit + 314 passed/10 skipped/14 subtests PASS; рыночная точность отдельно не подтверждена |
 | 3 | 1M impulse forecast | Реализовано в feature branch | impulse_forecast.py интегрирован в MAIN; lifecycle tests существуют |
 | 4 | Предварительная противоположная entry zone | Реализовано | Структурные target/zone/invalidation и dedupe предусмотрены; predictive quality не доказана |
 | 5 | Zone touch не равен подтверждению; pullback по закрытой свече | Реализовано и тестируется | Touch candle исключена; последующая закрытая 1M свеча подтверждает откат |
 | 6 | Отмена/expiry/stale/conflict/restart | Частично / требуется live recovery check | Код lifecycle есть; проверить на live restart/disconnect |
-| 7 | Five families и минимум 4/5 на обоих primary кадрах; при opposite 1h — 4/5 плюс усиленные структурные/риск-фильтры | Изменено в policy; CI pending | Новые тесты покрывают 4/5 primary consensus и контекстные veto; полный прогон ещё не выполнен |
+| 7 | Five families и минимум 4/5 на обоих primary кадрах; при opposite 1h — 4/5 плюс усиленные структурные/риск-фильтры | В существующей decision logic; exact-HEAD regression PASS | Новые тесты покрывают 4/5 primary consensus и контекстные veto; полный Codespace regression выполнен: 314 passed, 10 skipped, 14 subtests |
 | 8 | Participation только по подтверждённому aggressor flow | Реализовано и тестируется | OHLCV не заменяет trade flow; conflict withholds vote |
 | 9 | Дополнительные источники — только контекст | Частично / equivalence pending | Order Book legacy-score equivalence review открыт |
 | 10 | Структурные SL/TP, fees, TP2 Net R/R >=1.50 | Реализовано в gate logic; качество не доказано | Требуется историческая/out-of-sample TP1-before-SL и net-RR evaluation |
