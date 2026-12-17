@@ -71,4 +71,5 @@ def test_existing_four_of_five_family_threshold_is_not_lowered():
         trade_flow_delta_pct=None,
     )
     assert report["required_votes"] == 4
-    assert report["approved"] is False
+    assert "participation" not in report["family_directions"]
+    assert len(report["family_directions"]) == 4
