@@ -6,7 +6,7 @@
 - The self-hosted Codespaces sync workflow is being rerun against the latest branch push. Exact live `/workspaces/KRYPTOMAN` HEAD parity and a successful full pytest run are not yet confirmed. Older Codespaces hashes and their test outcomes are historical only.
 - `main`, user secrets, runtime state and untracked market-validation artifacts are not to be overwritten or deleted. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and 24/7 soak remain separate release gates. Offline tests do not prove profitability or production reliability.
 
-# KRYPTOMAN — 16 December 2026 master-spec compliance matrix
+# KRYPTOMAN — 17 December 2026 master-spec compliance matrix
 
 Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-text equivalent is [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt).
 
