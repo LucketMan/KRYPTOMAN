@@ -20,6 +20,24 @@ import telegram
 import orderbook
 import news
 
+class SpecComplianceTests(unittest.TestCase):
+    TIMEFRAMES = (5, 15, 30, 60, 120, 240, 1440)
+    FAMILIES = ("trend", "momentum", "volatility_location", "market_structure", "participation")
+
+    def _frames(self):
+        return {
+            tf: {
+                "decisions_report": {
+                    "score_long": 8.0,
+                    "score_short": 1.0,
+                    "family_directions": {family: "LONG" for family in self.FAMILIES},
+                    "status": "PRELIMINARY_SIGNAL",
+                },
+                "market_structure": {"event": "NONE"},
+            }
+            for tf in self.TIMEFRAMES
+        }
+
 
     def test_mtf_accepts_four_of_five_families_on_both_primary_frames(self):
         frames = self._frames()
@@ -56,23 +74,6 @@ import news
         self.assertTrue(result["one_hour_countertrend"])
         self.assertFalse(result["hard_higher_conflict"])
 
-class SpecComplianceTests(unittest.TestCase):
-    TIMEFRAMES = (5, 15, 30, 60, 120, 240, 1440)
-    FAMILIES = ("trend", "momentum", "volatility_location", "market_structure", "participation")
-
-    def _frames(self):
-        return {
-            tf: {
-                "decisions_report": {
-                    "score_long": 8.0,
-                    "score_short": 1.0,
-                    "family_directions": {family: "LONG" for family in self.FAMILIES},
-                    "status": "PRELIMINARY_SIGNAL",
-                },
-                "market_structure": {"event": "NONE"},
-            }
-            for tf in self.TIMEFRAMES
-        }
 
     def test_position_monitor_stop_button_is_limited_to_active_monitoring(self):
         import inspect
