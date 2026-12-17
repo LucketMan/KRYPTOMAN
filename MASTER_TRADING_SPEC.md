@@ -353,3 +353,8 @@ This section is the controlling pre-entry timing workflow and supersedes any old
 - The final Telegram trade card is sent only through the existing approved-scenario path and is labelled LONG CONFIRMED or SHORT CONFIRMED. A prepared zone, zone touch, or internal pullback state is not represented as an order fill.
 - The focused workflow has been expanded to compile MAIN/Telegram/DECISIONS/impulse_forecast and execute the Participation, pullback-entry and impulse-lifecycle test modules. The last successful Action run predates this expanded workflow, so a new green run is still required.
 - The Actions runner checkout is a separate _work directory. It does not establish exact source/hash parity of the user's live /workspaces/KRYPTOMAN project root. Codespaces Apply → Finalize → Full Audit remains a release gate.
+
+
+### Forecast invalidation geometry and accuracy tracking
+
+The LONG invalidation must be below the projected lower impulse/entry zone; the SHORT invalidation must be above the projected upper zone. A normal counter-pullback toward the prepared entry zone must never trigger invalidation. The invalidation is anchored beyond the structural target with an ATR noise buffer, and the watcher cancels only when price breaks that level on a newly closed 1m candle. Persist per-symbol counts for forecasts prepared, target ranges reached, pullbacks confirmed, cancellations and cancellation reasons. Report target-hit rate and pullback-confirmation rate after target touch. These are descriptive statistics, not a profitability claim.
