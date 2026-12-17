@@ -39,7 +39,7 @@ FIBONACCI — ДОБАВЛЕНО В PR #56
 - False-breakout acceptance/failed-retest фильтр: полнота не подтверждена; нужны тесты wick/close/retest.
 - Комиссии, slippage, funding в R/R: risk gates есть, актуальная account-rate/slippage модель не проверена.
 - Net TP2 R/R >=1.50, структурные TP1/2/3: существующие gates; нужен market replay и тесты близких встречных зон/реального касания TP.
-- Setup Quality Score 0–100: реализация и калибровка не подтверждены; делать после аудита признаков, только диагностически, hard gates имеют приоритет.
+- Setup Quality Score 0–100: реализован как некалиброванная диагностика с компонентами, missing inputs и false-breakout penalty; не probability, не approval threshold, hard gates остаются главными. OOS calibration не проведена.
 - Telegram allowlist, one-time approach, confirmed/cancel: существующая lifecycle/Telegram логика; delivery/restart reliability не проверена live.
 - Chronological walk-forward/OOS, сравнение old/new, комиссии/slippage, MFE/MAE, TP1-before-SL, ложные прогнозы: не проведено; обязательно до заявлений об улучшении точности.
 - Codespace exact SHA, full pytest, import и MD/TXT audit: ожидают последнего workflow; синхронизация подтверждается только hash-matched success.
@@ -63,3 +63,12 @@ FIBONACCI — ДОБАВЛЕНО В PR #56
 6. Chronological walk-forward и live shadow mode; затем оценивать изменение точности.
 
 ИТОГ: PR #56 добавляет Fibonacci confluence и Telegram диагностику. Финальная спецификация ещё не полностью реализована и не проверена на рынке. Нельзя заявлять production readiness или прибыльность.
+
+ 
+## Актуальное дополнение реализации — 17.12.2026
+- В MAIN добавлены режимы VOLATILITY_COMPRESSION, VOLATILITY_EXPANSION и CHOPPY_CHAOTIC в существующий classifier; сохранены SIDEWAYS/TRENDING/TRANSITIONAL/RANGING/UNKNOWN.
+- MTF 5m/15m отчёт переносит ATR/ATR-percent, Bollinger bounds и существующие candle body/wick/speed/acceleration diagnostics.
+- False breakout rejection pattern: confirmed BB breakout + противоположное закрытие + rejection wick + слабое тело + недостаток participation/structure follow-through. Это не полный multi-candle retest/hold classifier.
+- Internal score 0–100 некалиброван, выводит components/missing inputs и penalty риска; он не разрешает сигнал и не заменяет hard gates.
+- MASTER_TRADING_SPEC.md и MASTER_TRADING_SPEC.txt дополнены одинаковыми по смыслу требованиями; отдельная upgrade-спецификация удалена.
+- Офлайн-тесты по новым режимам/false breakout/score добавлены. Exact-head full pytest, GitHub regression и Codespace hash sync выполняются; итог пока не подтверждён.
