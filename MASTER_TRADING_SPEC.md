@@ -119,3 +119,9 @@ SHORT: прогноз движения вверх → предварительн
 
 КОНТРОЛЬНЫЕ ТЕРМИНЫ ДЛЯ АВТОПРОВЕРКИ
 pullback; entry-zone; manual; waiting_for_pullback; лимитный ордер; вручную; PREPARED ENTRY ZONE; ENTRY ZONE APPROACHING; LONG CONFIRMED; SHORT CONFIRMED; invalidation; TP1; Telegram.
+
+
+## Fibonacci entry-forecast implementation amendment — 17 December 2026
+Fibonacci is integrated into the existing 1m forecast as an OPTIONAL confluence refinement, not as a direction vote or standalone target. Retracement candidates 0.382/0.500/0.618/0.786 are derived from supplied confirmed swing anchors only when the swing range is valid relative to ATR. A candidate may refine an already selected structural/liquidity target only when it is on the expected counter-impulse side and within 0.30 ATR of that target. The refined reference is a blend of the structure target and Fibonacci level; structure remains the primary anchor. No eligible confirmed swing or no nearby confluence means the original structural forecast remains unchanged and Fibonacci is marked unavailable/not used. Forecast output records all candidate levels, selected ratio/price and whether confluence was applied. Zone touch remains non-confirming; the existing later closed-candle pullback and full MTF/risk gates still control final LONG/SHORT.
+
+This amendment is a code-level integration under test on branch `feat/fibonacci-entry-forecast-upgrade`; it is not evidence of improved win rate or profitability. Validate with unit/regression tests, chronological out-of-sample replay, fees/slippage and live shadow mode before enabling as production behavior.
