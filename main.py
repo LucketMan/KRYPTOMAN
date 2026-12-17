@@ -5130,7 +5130,9 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # The stop is anchored to the actual invalidation pivot. ATR only adds a
     # volatility/noise buffer; it never replaces missing or distant structure.
     structural_stop_distance = candidate_distance + max(0.15 * atr, entry * 0.00015)
-    minimum_stop_distance = max(0.35 * atr, entry * 0.0003)
+    # Recent QQQUSDT replay showed the 0.35 ATR floor can place SL inside ordinary candle noise.
+    # Keep a wider volatility floor while still anchoring the stop to a real invalidation pivot.
+    minimum_stop_distance = max(0.75 * atr, entry * 0.0003)
     stop_distance = max(minimum_stop_distance, structural_stop_distance)
     stop = entry - stop_distance if is_long else entry + stop_distance
     # Profit targets must be real opposing structural levels, not arbitrary
