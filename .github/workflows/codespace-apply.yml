@@ -43,6 +43,11 @@ jobs:
           test -d "$TARGET"
           test -f "$TARGET/.git/HEAD"
           export SOURCE_COMMIT="$(git -C "$SOURCE" rev-parse HEAD)"
+          CURRENT_MAIN="$(git ls-remote https://github.com/LucketMan/KRYPTOMAN.git refs/heads/main | awk '{print $1}')"
+          if [ "$SOURCE_COMMIT" != "$CURRENT_MAIN" ]; then
+            echo "SUPERSEDED APPLY RUN: source=$SOURCE_COMMIT current_main=$CURRENT_MAIN; refusing to sync stale revision."
+            exit 0
+          fi
 
           python3 - <<'PY'
           import hashlib
