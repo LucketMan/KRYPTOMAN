@@ -206,6 +206,7 @@ def advance_impulse_forecast(
     if stage in TERMINAL_STAGES:
         if not isinstance(impulse_event, dict):
             state["clear_count"] = int(state.get("clear_count", 0) or 0) + 1
+            state["last_candle_timestamp"] = timestamp
             return ({}, events) if state["clear_count"] >= 2 else (state, events)
         if (isinstance(forecast, dict)
                 and str(forecast.get("impulse_signature") or "")
