@@ -490,3 +490,12 @@ The self-hosted Action runner name codespaces-696613 is confirmed, but its log s
 ## 17 December 2026 — live-price 1m lifecycle guard
 
 The 1m state machine now checks fresh Last Price before the same-closed-candle early return. This prevents a live price entering the prepared zone or breaking invalidation from being ignored until the next candle close. A live touch only arms WAITING_FOR_PULLBACK; a later closed 1m candle is still required to confirm the reversal. A live approach can issue the one-shot approaching notice before candle close. Mirrored same-candle LONG/SHORT tests cover approach, touch and invalidation. The previous full regression run passed 268 tests on commit 4882cf2; these latest intrabar changes require a fresh run before they can be called verified.
+
+
+## 17 December 2026 — 1m forecast branch status (latest audit note)
+
+- The authoritative three-stage 1m lifecycle is documented in both MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt: forecast → prepared opposite entry zone → live touch → later closed-candle pullback confirmation.
+- Existing MAIN pipeline integration uses validated 1m reports; higher timeframes remain context/risk and the existing 4/5-family and final structural risk gates are not weakened. No auto-execution, private exchange endpoint, sizing or leverage logic is added.
+- Fresh Last Price checks now process approach/touch/invalidation before closed-candle deduplication. A touch only arms WAITING_FOR_PULLBACK; confirmation still requires a later closed 1m candle. Per-symbol forecast accuracy/cancellation statistics are persisted.
+- Latest lifecycle tests include LONG/SHORT mirror paths, unreached/expired zones, invalidation, changed impulse, touch without reversal, intrabar approach/touch, Telegram payload, and stats persistence across reload.
+- Verification boundary: the last confirmed full suite result (268 passed, 10 skipped) was on earlier commit 4882cf2. Newer live-price/statistics changes await fresh green Actions regression. Latest Codespaces sync job is pending; exact live /workspaces/KRYPTOMAN root SHA/file parity is NOT VERIFIED. PR #54 is draft/unmerged; main is untouched. No production certification.
