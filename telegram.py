@@ -2124,7 +2124,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             if payload.get("invalidation_price") is not None:
                 lines.append(f"Отмена прогноза: {payload.get('invalidation_price')}")
             lines.append("Зона ещё не подтверждает вход. Дождись касания и подтверждённого отката.")
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     if domain == "SCANNER":
         event_titles = {
