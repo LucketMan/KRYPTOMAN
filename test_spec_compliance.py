@@ -2110,3 +2110,66 @@ class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["already_attached"], 1)
         self.assertEqual(result["legacy_missing_markup"], 1)
         self.assertEqual(result["not_sent"], 1)
+
+class OneMinuteImpulseEvidenceTests(unittest.TestCase):
+    def test_one_minute_analysis_exposes_atr_normalized_speed_and_candle_anatomy(self):
+        candles = []
+        previous = 100.0
+        for index in range(260):
+            close = 100.0 + index * 0.035 + (0.03 if index % 2 else -0.02)
+            open_price = previous
+            candles.append({
+                "timestamp": 1765000000000 + index * 60_000,
+                "open": open_price,
+                "high": max(open_price, close) + 0.12,
+                "low": min(open_price, close) - 0.08,
+                "close": close,
+                "volume": 120.0 + (index % 7) * 5.0,
+                "turnover": close * 120.0,
+            })
+            previous = close
+        report = main.analyze_market(candles, "BTCUSDT", "1")
+        context = report.get("price_action_context", {})
+        self.assertIsNotNone(context.get("three_bar_speed_atr"))
+        self.assertIsNotNone(context.get("three_bar_acceleration_atr"))
+        for key in ("candle_body_ratio", "upper_wick_ratio", "lower_wick_ratio"):
+            self.assertIsNotNone(context.get(key))
+            self.assertGreaterEqual(context[key], 0.0)
+            self.assertLessEqual(context[key], 1.0)
+
+    def test_impulse_event_uses_speed_wicks_and_optional_orderbook_as_context_not_votes(self):
+        report = {
+            "timeframe_minutes": 1,
+            "decisions_report": {
+                "family_directions": {"trend": "SHORT", "momentum": "SHORT"},
+                "score_long": 0.0, "score_short": 2.0,
+            },
+            "market_structure": {"event": "NONE"},
+            "microstructure": {},
+            "volume_ratio": 1.0,
+            "last_closed_candle": {
+                "open": 100.0, "close": 99.8, "high": 100.05, "low": 99.7,
+            },
+            "price_action_context": {
+                "three_bar_speed_atr": -0.20,
+                "three_bar_acceleration_atr": -0.06,
+                "candle_body_ratio": 0.70,
+                "upper_wick_ratio": 0.10,
+                "lower_wick_ratio": 0.20,
+            },
+            "orderbook_report": {
+                "analysis_ready": True,
+                "signal_validity": {"liquidity": True},
+                "signals": {"liquidity": {
+                    "depth_signal_valid": True, "imbalance": -0.30,
+                }},
+            },
+        }
+        event = main._build_early_market_warning(report)
+        self.assertIsNotNone(event)
+        self.assertEqual(event["direction"], "SHORT")
+        self.assertIn("PRICE_SPEED_ACCELERATION_ATR_CONFLUENCE", event["evidence"])
+        self.assertIn("CANDLE_BODY_WICK_IMPULSE_CONFIRMATION", event["evidence"])
+        self.assertIn("ORDERBOOK_DEPTH_IMBALANCE_CONFLUENCE", event["evidence"])
+        self.assertEqual(event["families"], ["momentum", "trend"])
+
