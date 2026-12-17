@@ -144,7 +144,7 @@ def test_live_price_touch_requires_a_closed_candle_after_the_touch_candle():
     assert state["status"] == "WAITING_FOR_PULLBACK"
     assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
 
-    exhaustion, _ = _report("LONG", ts=180, price=99.65, open_=99.55, high=99.8, low=99.5, close=99.65)
+    exhaustion, _ = _report("LONG", ts=180, price=99.65, open_=99.55, high=99.8, low=99.4, close=99.65)
     exhaustion["atr14"] = 0.2
     state, _ = advance_impulse_forecast(state, None, exhaustion, None)
     assert state["status"] == "WAITING_FOR_PULLBACK"
