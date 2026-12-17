@@ -41,10 +41,12 @@ def test_downward_1m_impulse_prepares_long_zone_before_target_then_confirms_rebo
     assert state["zone_touched_timestamp"] == 120, state
     assert state["last_candle_high"] == 99.1, state
     assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
-    rebound, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
-    before_rebound = dict(state)
-    state, events = advance_impulse_forecast(state, forecast, rebound, event)
-    assert state["status"] == "CONFIRMED", {"before": before_rebound, "after": state, "events": events, "candle": rebound["last_closed_candle"]}
+    exhaustion, _ = _report("LONG", ts=180, price=99.05, open_=99.0, high=99.15, low=98.9, close=99.05)
+    state, events = advance_impulse_forecast(state, forecast, exhaustion, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
+    state, events = advance_impulse_forecast(state, forecast, breakout, event)
+    assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
 
 
@@ -55,8 +57,11 @@ def test_upward_1m_impulse_prepares_short_zone_then_confirms_fall():
     touched, _ = _report("SHORT", ts=120, price=101.05, open_=101.0, high=101.1, low=100.9, close=101.05)
     state, _ = advance_impulse_forecast(state, forecast, touched, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
-    decline, _ = _report("SHORT", ts=180, price=100.8, open_=101.05, high=101.15, low=100.7, close=100.8)
-    state, events = advance_impulse_forecast(state, forecast, decline, event)
+    exhaustion, _ = _report("SHORT", ts=180, price=100.95, open_=101.0, high=101.15, low=100.85, close=100.95)
+    state, _ = advance_impulse_forecast(state, forecast, exhaustion, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    breakout, _ = _report("SHORT", ts=240, price=100.7, open_=100.9, high=101.0, low=100.65, close=100.7)
+    state, events = advance_impulse_forecast(state, forecast, breakout, event)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
 
@@ -89,8 +94,10 @@ def test_impulse_warning_may_fade_after_target_without_cancelling_pullback_wait(
     touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
     state, _ = advance_impulse_forecast(state, forecast, touched, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
-    rebound, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
-    state, events = advance_impulse_forecast(state, None, rebound, None)
+    exhaustion, _ = _report("LONG", ts=180, price=99.05, open_=99.0, high=99.15, low=98.9, close=99.05)
+    state, _ = advance_impulse_forecast(state, None, exhaustion, None)
+    breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
+    state, events = advance_impulse_forecast(state, None, breakout, None)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
 
@@ -137,9 +144,13 @@ def test_live_price_touch_requires_a_closed_candle_after_the_touch_candle():
     assert state["status"] == "WAITING_FOR_PULLBACK"
     assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
 
-    later_rebound, _ = _report("LONG", ts=180, price=99.7, open_=99.55, high=99.8, low=99.5, close=99.7)
-    later_rebound["atr14"] = 0.2
-    state, events = advance_impulse_forecast(state, None, later_rebound, None)
+    exhaustion, _ = _report("LONG", ts=180, price=99.65, open_=99.55, high=99.8, low=99.5, close=99.65)
+    exhaustion["atr14"] = 0.2
+    state, _ = advance_impulse_forecast(state, None, exhaustion, None)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    breakout, _ = _report("LONG", ts=240, price=99.9, open_=99.7, high=100.0, low=99.6, close=99.9)
+    breakout["atr14"] = 0.2
+    state, events = advance_impulse_forecast(state, None, breakout, None)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
 
