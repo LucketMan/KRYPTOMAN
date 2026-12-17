@@ -197,3 +197,12 @@ Runner maintenance completed successfully. No project caches, stale workspaces o
 A duplicate full-audit run 50024467960 remains queued and is redundant; the completed audit above is authoritative for this commit. Fresh live-market validation run 50024403397 was still in progress at the time of this documentation update; its result must be checked separately.
 NOT VERIFIED / RELEASE GATES: historical QQQUSDT loss replay against complete post-entry candles; out-of-sample predictive performance and TP1-before-SL statistics; controlled live Telegram/Bybit incident replay; successful fresh-market validation on the latest source; sustained 24/7 soak; and equivalence of the Order Book legacy scoring to the user's reference implementation.
 Offline tests and a clean source sync do not prove profitability or production reliability. No production certification or real-money trading approval is claimed. Do not start MAIN as a production trading service until the remaining release gates are completed.
+
+## Change record — Participation source integrity — 17 December 2026
+
+- Corrected DECISIONS so candle-volume direction cannot cast a directional Participation vote without validated Bybit aggressor trade flow.
+- Fresh aggressor delta is the only directional source for Participation. A candle-direction conflict with fresh flow withholds the Participation vote.
+- Missing/insufficient flow is neutral and contributes no directional family vote; it is not silently converted into LONG/SHORT from candle colour.
+- The four-of-five independent-family requirement and all MTF/structure gates remain unchanged.
+- Added tests/test_participation_trade_flow.py for the above cases.
+- Validation is pending GitHub Actions execution; do not describe the change as runtime-verified until the workflow result is green.
