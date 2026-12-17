@@ -6500,11 +6500,12 @@ def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list
             # Its disappearance alone must NOT cancel a zone while waiting for
             # the post-touch pullback. Only a changed impulse or MTF invalidation
             # cancels the prepared scenario.
-            state_event = (
-                event if event_direction is not None else
-                None if structural_context_valid else
-                {"direction": "LONG" if expected_impulse == "SHORT" else "SHORT"}
-            )
+            if event_direction is not None and event_direction != expected_impulse:
+                state_event = event
+            elif not structural_context_valid:
+                state_event = {"direction": "LONG" if expected_impulse == "SHORT" else "SHORT"}
+            else:
+                state_event = event if event_direction is not None else None
         else:
             valid_context = bool(
                 trade_direction
