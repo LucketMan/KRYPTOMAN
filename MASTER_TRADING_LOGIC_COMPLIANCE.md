@@ -1,3 +1,11 @@
+## CURRENT REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
+
+- Current repository main HEAD: `816578c853f7eaca10cf899af6ea7e957c998562`. This commit corrects the documentation audit workflow only; trading/runtime code is unchanged from the already merged and regression-tested runtime commit `770166931be88864a28cb0743ee5ebf569330691`.
+- Runtime source was applied to Codespaces at `770166931be88864a28cb0743ee5ebf569330691`; that apply/finalize and regression workflow passed, including compile, 258 passed / 10 skipped / 14 subtests, and main import.
+- The latest documentation/audit-workflow commits still need to complete their own Apply → Finalize → Full Audit chain. Do not claim Codespaces HEAD equals `816578c` until the fresh hash audit confirms it.
+- A full audit on `7701669` found a false failure in the MD/TXT parity checker: it compared English Markdown headings against the Russian TXT edition literally. The checker has been made language-aware; the new audit must pass before declaring complete.
+- Fresh public Bybit dry-run and historical signal-quality replay remain separate verification gates. Offline tests and source synchronization do not prove profitability, Telegram delivery, or production reliability.
+
 # KRYPTOMAN — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
 **Controlling specification:** 16 December 2026  
