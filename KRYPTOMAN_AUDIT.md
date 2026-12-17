@@ -1,4 +1,14 @@
 KRYPTOMAN AUDIT — АКТУАЛЬНОЕ ДОПОЛНЕНИЕ 17.12.2026
+Нормативный источник: MASTER_TRADING_SPEC.md/.txt. Этот блок описывает новую скальпинговую MTF-политику в ветке feat/scalping-timeframe-policy; старые MTF-описания ниже — исторические и не являются действующими требованиями.
+- 5m задаёт направление; 15m обязательно подтверждает.
+- 30m обязателен как структурный контроль; нейтральность разрешена; противоположный подтверждённый BOS/CHoCH/MSS блокирует.
+- 1h — риск-контекст; противоположное направление не veto, но требует 5/5 семейств на обоих первичных 5m/15m кадрах.
+- 2h/4h — контекст без автоматического veto; 1m — forecast/entry timing only.
+- Изменения кода и тестов находятся в ветке feat/scalping-timeframe-policy. CI, полный regression и новый Codespaces exact-HEAD audit ещё должны завершиться; production-ready не заявляется.
+
+---
+
+KRYPTOMAN AUDIT — АКТУАЛЬНОЕ ДОПОЛНЕНИЕ 17.12.2026
 Нормативный источник: MASTER_TRADING_SPEC.md/.txt (19 разделов). Исторические блоки далее — архив; для текущего статуса ориентироваться на последний успешный Codespaces Full Audit для exact HEAD. После документационного commit 5f5eff3 workflow #256 обнаружил несоответствие заголовков/контрольных терминов master MD/TXT; исправление выполняется отдельным commit, поэтому HEAD 5f5eff3 нельзя считать прошедшим полный аудит. На предыдущем HEAD 2954930 run #255 прошёл: 308 passed, 10 skipped, 14 subtests, compileall, import main, 66 файлов hash matched, 0 bytes cleanup. Открытые release gates: Telegram live, Supabase read-only/restart recovery, out-of-sample, Order Book equivalence, 24/7 soak.
 
 ---

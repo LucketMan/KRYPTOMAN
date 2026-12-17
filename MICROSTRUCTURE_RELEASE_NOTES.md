@@ -80,3 +80,11 @@ Verification updated 17 December 2026: on branch HEAD 93d236cb9f586e4c614e1308e5
 - Этот статусный блок фиксирует проверку на HEAD 288486f2. Настоящее документационное обновление само создаёт новый commit и запускает повторную синхронизацию; результат проверки нового SHA в этом блоке заранее не заявляется.
 - Оставшиеся release gates: исторический QQQUSDT replay; out-of-sample оценка точности импульсов/зон и TP1-before-SL; контролируемая проверка Telegram delivery; read-only проверка Supabase; сверка Order Book legacy scoring с эталоном; длительный soak test 24/7.
 - Offline tests и синхронизация не доказывают прибыльность, реальную доставку Telegram или production reliability. Не заявлять production-ready и не использовать для реальных торговых решений до закрытия release gates. Автоматическое исполнение ордеров запрещено.
+
+
+## 17.12.2026 — Scalping timeframe policy
+- 5m is the primary scalp direction; 15m is mandatory confirmation.
+- 30m is a structural check; neutral is allowed; confirmed opposite BOS/CHoCH/MSS blocks.
+- 1h is a risk context. Opposite 1h does not automatically veto, but requires 5/5 primary family alignment on both 5m and 15m.
+- 2h/4h are context only and have no automatic veto. 1m remains forecast/entry timing only.
+- This policy change is in feat/scalping-timeframe-policy and remains subject to full regression and Codespaces audit.
