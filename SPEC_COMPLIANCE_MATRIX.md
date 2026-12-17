@@ -265,3 +265,10 @@ Regression coverage was extended in the existing pullback test module for the re
 | Codespaces exact parity | NOT VERIFIED for the current feature branch. The self-hosted runner's checkout path is under _work and does not prove the user's live project-root source hashes. |
 
 PR #54 remains draft and unmerged. Repository main HEAD remains f516c9c62ead8dae5ba22257a661780a06594075. No live trading or profitability claim is made.
+
+
+| Requirement | Current branch implementation / evidence |
+|---|---|
+| Correct mirrored invalidation | LONG invalidation is below the lower target; SHORT invalidation is above the upper target. Regression tests verify both directions and ensure the normal pullback path remains valid. |
+| Forecast accuracy statistics | Per-symbol persisted counters record prepared forecasts, target hits, pullback confirmations, cancellations and cancellation reasons; target-hit and post-target pullback rates are derived. |
+| Telegram lifecycle payload | Regression verifies PREPARED ENTRY ZONE includes symbol, opposite entry direction, impulse direction, target range, entry zone, invalidation and advisory-only status; cancellation title explicitly says CANCELLED. |
