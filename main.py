@@ -5833,8 +5833,8 @@ def evaluate_signal_quality(report: dict) -> dict:
         else:
             # A 1m observation that is not validated as a corrective pullback
             # must not veto the direction already established by the senior MTF
-            # consensus. It simply cannot create a prepared entry zone; the
-            # final entry still waits for the separate confirmed forecast gate.
+            # consensus. It cannot create a prepared 1m timing zone without its
+            # own validation, but the independent MTF scenario may still qualify.
             warnings.append(
                 f"1m встречное движение ({early_event.get('direction')}, {early_event.get('stage')}) "
                 "не подтверждено как коррекция: подготовленная 1m-зона не создаётся; "
