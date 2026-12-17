@@ -272,3 +272,8 @@ PR #54 remains draft and unmerged. Repository main HEAD remains f516c9c62ead8dae
 | Correct mirrored invalidation | LONG invalidation is below the lower target; SHORT invalidation is above the upper target. Regression tests verify both directions and ensure the normal pullback path remains valid. |
 | Forecast accuracy statistics | Per-symbol persisted counters record prepared forecasts, target hits, pullback confirmations, cancellations and cancellation reasons; target-hit and post-target pullback rates are derived. |
 | Telegram lifecycle payload | Regression verifies PREPARED ENTRY ZONE includes symbol, opposite entry direction, impulse direction, target range, entry zone, invalidation and advisory-only status; cancellation title explicitly says CANCELLED. |
+
+
+| Requirement | Current branch implementation / evidence |
+|---|---|
+| Intrabar zone lifecycle | Fresh live Last Price is checked before closed-candle deduplication: approach notice is one-shot, zone touch arms WAITING_FOR_PULLBACK only, and live invalidation cancels immediately. Closed-candle OHLC remains a second check. Same-candle LONG/SHORT tests cover these paths. |
