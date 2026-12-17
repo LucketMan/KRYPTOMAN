@@ -472,3 +472,16 @@ The new task requires a complete pre-entry lifecycle, not merely the older 1m pi
 Implementation started in isolated branch `feat/1m-impulse-forecast-entry`: added `impulse_forecast.py`, integrated the lifecycle into the existing MAIN scan, added Telegram prepared/approach event cards and LONG CONFIRMED / SHORT CONFIRMED final card labels, and added focused lifecycle tests. No parallel scanner, private Bybit access or order execution was introduced.
 
 IMPORTANT VERIFICATION STATUS: the first Participation-only Action run failed because a test incorrectly expected four non-Participation families to be rejected; the assertion was corrected to verify that the required vote count remains 4 and no Participation vote is synthesized. The workflow was expanded to compile MAIN/Telegram and run Participation, existing pullback and new impulse lifecycle regressions. Its result must be checked before declaring this branch verified. The current feature branch is not merged. Codespaces exact source/hash parity for the new HEAD is NOT VERIFIED. Do not claim the live Codespace contains these changes until Apply → Finalize → Full Audit confirms it. No profitability or production-readiness claim is made.
+
+
+## 17 December 2026 — 1m impulse lifecycle code review update
+
+The first integration pass exposed a lifecycle edge case: the original 1m early-warning event can naturally disappear when the forecast impulse reaches its target. Treating that disappearance as an automatic cancellation would prevent the bot from observing the intended post-target pullback. MAIN now preserves an active watcher while the 5m/15m/30m and senior continuation context remains valid; a changed impulse direction or MTF conflict still cancels it. Missing/invalid 1m timing data or unavailable current price cancels an active zone rather than leaving it live indefinitely.
+
+A second integration gap was closed: after the later closed 1m candle confirms the pullback, MAIN transfers the forecast entry-zone reference into the existing pullback-entry context so the established entry calculator can use it. No alternate entry engine was added. The existing final family, MTF, structural SL/TP, fee/net-RR and risk gates remain mandatory.
+
+Fresh recent-trade aggressor flow is now supplied to 1m, 5m and 15m microstructure analysis with 60-second / 300-second windows respectively. The 1m flow is context for the existing event classifier; Participation remains one family and requires validated flow.
+
+Regression file tests/test_impulse_forecast_lifecycle.py now includes a case where the impulse warning fades after the zone is touched but the subsequent pullback is still confirmed. The Action workflow has been expanded to compile the runtime modules and run all three focused test modules. The last successful Action run #19 executed only the old Participation test path; it is not evidence that the updated lifecycle suite passed. A fresh run is required.
+
+The self-hosted Action runner name codespaces-696613 is confirmed, but its log shows checkout under /workspaces/KRYPTOMAN/_work/KRYPTOMAN/KRYPTOMAN. This does not prove exact source/hash parity in the user's live /workspaces/KRYPTOMAN project root. Apply → Finalize → Full Audit remains pending. PR #54 is draft/unmerged; main remains unchanged.
