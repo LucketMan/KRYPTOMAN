@@ -31,9 +31,9 @@ KRYPTOMAN — MASTER TRADING LOGIC COMPLIANCE
 3. 1m forecast lifecycle реализован в impulse_forecast.py и подключён к MAIN.
 4. Prepared zone, invalidation, expiry, lifecycle/dedupe и pullback state покрыты регрессиями.
 5. Five-family gate и усиленный 1h countertrend gate реализованы.
-6. Codespaces sync/full audit run #50125956621 — SUCCESS на HEAD 25268599c124fae9064f2f9cf6c85032516daff9: 66 tracked files; 0 missing, 0 different; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; MAIN import PASS; exact HEAD подтверждён. Untracked artifacts сохранены.
-7. Focused regression #50125975789 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk/Reversal #50125975867 — SUCCESS: 271 tests.
+6. Последний независимо проверенный HEAD: 5c557614962814eb98433a35eeb2eefa0f004c47. Codespaces sync/full audit #50127145526 — SUCCESS на exact HEAD 5c557614962814eb98433a35eeb2eefa0f004c47: 66 tracked files, 0 missing, 0 different; 13 MD/TXT-документов учтены; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; import main PASS. Focused regression #50127165564 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk/Reversal #50127165195 — SUCCESS: 271 tests, 10 skipped. Новый документационный commit должен пройти отдельный exact-HEAD sync/audit.
+7. Focused regression #50127165564 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk/Reversal #50127165195 — SUCCESS: 271 tests, 10 skipped.
 8. Открытые release gates: контролируемая Telegram delivery, свежая read-only Supabase проверка и restart recovery, out-of-sample оценка точности, Order Book legacy-score equivalence, длительный 24/7 soak.
 9. PR #54 остаётся OPEN/DRAFT/UNMERGED; main не изменён.
 
-СТАТУС: MTF ПОЛИТИКА, КОДОВАЯ РЕГРЕССИЯ И EXACT-HEAD CODESPACES SYNC ПРОВЕРЕНЫ. НЕ PRODUCTION-CERTIFIED. Тесты не доказывают live predictive quality или прибыльность.
+СТАТУС: ЕДИНАЯ MTF-ПОЛИТИКА И MAIN PIPELINE ПРОВЕРЕНЫ; КОДОВАЯ РЕГРЕССИЯ И CODESPACES EXACT-HEAD SYNC PASS НА HEAD 5c557614. ЭТО ОБНОВЛЕНИЕ ДОКУМЕНТОВ ТРЕБУЕТ ПОВТОРНОГО SYNC/AUDIT. НЕ PRODUCTION-CERTIFIED.
