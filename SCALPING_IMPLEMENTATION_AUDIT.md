@@ -3,7 +3,7 @@
 Repo: LucketMan/KRYPTOMAN
 Branch: feat/fibonacci-entry-forecast-upgrade
 PR: #56 — OPEN, UNMERGED
-Current source HEAD before this audit update: ae00a052e347c280f16d63c07d553e3f2f63c79c
+Current source HEAD: f1e237963550928ba991865173beb1be7463f766
 Main base: f516c9c62ead8dae5ba22257a661780a06594075
 
 ## Status truth
@@ -64,7 +64,13 @@ This file separates code present, focused-tested, documentation-only requirement
 - Added conservative false-breakout rejection pattern and regression cases; it does not claim full retest/hold detection.
 - Added uncalibrated 0–100 internal score with components/missing-data reporting; it has no approval authority.
 - Added matching section 21 to MASTER_TRADING_SPEC.md/.txt. No duplicate upgrade spec remains.
-- Current verified branch HEAD at this update: 62b7eba53097573d67a1e4cd695737331ffd8298. Codespace sync/audit run 50146335298 passed on exact SHA. Full pytest: 314 passed, 10 skipped, 14 subtests; compile, undefined-name checks, MAIN import and master MD/TXT anchor/section audit passed. Position Risk/Reversal workflow 50146342323 passed on same SHA. Focused-regression workflow 50146342335 remains pending at time of writing. Market replay and historical/OOS forecast accuracy are not done.
+- ## CURRENT EXACT-HEAD VERIFICATION — 17 DECEMBER 2026 (AUTHORITATIVE)
+- Repository/branch: LucketMan/KRYPTOMAN, `feat/fibonacci-entry-forecast-upgrade`; PR #56 OPEN/UNMERGED.
+- Verified HEAD: `f1e237963550928ba991865173beb1be7463f766`; Codespace `/workspaces/KRYPTOMAN` matches exactly; tracked working tree clean.
+- Sync/audit workflow 50147202262 SUCCESS: exact SHA, tracked file hash audit, MD/TXT spec audit, compile, MAIN import, full pytest and runner maintenance.
+- Full Codespace pytest: 314 passed, 10 skipped, 14 subtests. Focused regression 50147214511 and Position Risk/Reversal 50147214756 SUCCESS on same SHA.
+- Local untracked `-` and `artifacts/` preserved; no git clean or blanket deletion. Only generated caches cleaned; secrets, runtime data, logs and artifacts preserved.
+- Not established: historical/OOS forecast/zone accuracy, profitability, live Telegram, Supabase/restart recovery, exchange/order-book equivalence or 24/7 soak. Do not claim production-ready or improved accuracy without these validations.
 
 ## Next engineering order
 1. Inspect current feature report fields and the existing scoring path; identify indicator redundancy and stale/missing-data behavior.
@@ -75,3 +81,12 @@ This file separates code present, focused-tested, documentation-only requirement
 6. Historical chronological walk-forward and live shadow mode; only then evaluate whether accuracy improved.
 
 **Release statement:** PR #56 adds Fibonacci confluence and Telegram diagnostics. The final spec is not yet fully implemented or market-validated. No production-readiness or profitability claim.
+
+
+## CURRENT EXACT-HEAD VERIFICATION — 17 DECEMBER 2026 (AUTHORITATIVE)
+- Repository/branch: LucketMan/KRYPTOMAN, `feat/fibonacci-entry-forecast-upgrade`; PR #56 OPEN/UNMERGED.
+- Verified HEAD: `f1e237963550928ba991865173beb1be7463f766`; Codespace `/workspaces/KRYPTOMAN` matches exactly; tracked working tree clean.
+- Sync/audit workflow 50147202262 SUCCESS: exact SHA, tracked file hash audit, MD/TXT spec audit, compile, MAIN import, full pytest and runner maintenance.
+- Full Codespace pytest: 314 passed, 10 skipped, 14 subtests. Focused regression 50147214511 and Position Risk/Reversal 50147214756 SUCCESS on same SHA.
+- Local untracked `-` and `artifacts/` preserved; no git clean or blanket deletion. Only generated caches cleaned; secrets, runtime data, logs and artifacts preserved.
+- Not established: historical/OOS forecast/zone accuracy, profitability, live Telegram, Supabase/restart recovery, exchange/order-book equivalence or 24/7 soak. Do not claim production-ready or improved accuracy without these validations.
