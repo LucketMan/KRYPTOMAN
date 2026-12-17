@@ -14,9 +14,9 @@ LONG: forecast a downward 1m impulse → calculate structural target, LONG zone 
 SHORT is the mirrored sequence. Zone touch is not entry confirmation; the touch candle is excluded from pullback confirmation. Forecasts expire, invalidate, deduplicate and persist across restart.
 
 ## Verified source status — 17 December 2026
-- Branch: `feat/1m-impulse-forecast-entry`; last independently verified HEAD: `5c557614962814eb98433a35eeb2eefa0f004c47`.
-- Codespaces sync/full audit #50127145526: SUCCESS; exact HEAD; 66 tracked files, 0 missing, 0 different; 13 MD/TXT docs; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; MAIN import PASS.
-- Focused regression #50127165564: SUCCESS (298 passed, 10 skipped, 14 subtests). Position Risk/Reversal #50127165195: SUCCESS (271 tests, 10 skipped).
+- Branch: `feat/1m-impulse-forecast-entry`; last verified HEAD: `2a738d42c4ca9449f1a14de02f14b5563178f0ce`.
+- Codespaces sync/full audit #50128058684: SUCCESS; exact HEAD; 66 tracked files, 0 missing, 0 different; 13 MD/TXT docs; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; MAIN import PASS.
+- Focused regression #50128070237: SUCCESS (298 passed, 10 skipped, 14 subtests). Position Risk/Reversal #50128070296: SUCCESS (271 tests, 10 skipped).
 - Runtime files, temporary `1.txt`, artifacts, logs, SQLite/state, secrets and Runner files were preserved. `main` unchanged; PR #54 OPEN/DRAFT/UNMERGED.
 - This documentation-only commit requires its own exact-HEAD sync/audit. Open release gates: out-of-sample quality, controlled Telegram delivery, read-only Supabase/restart recovery, Order Book equivalence and 24/7 soak.
 
@@ -126,4 +126,4 @@ This implementation is isolated in `feat/1m-impulse-forecast-entry` and is not m
 
 The 1m forecast lifecycle is integrated into the existing MAIN pipeline. It prepares structural target/entry zones and invalidation, sends one-shot lifecycle events, checks live Last Price for touch/invalidation, excludes the touch candle, and requires a later closed 1m pullback candle. Final approval requires 5m direction, mandatory 15m confirmation, 30m structural validation, 4/5 families on both primary frames (5/5 on both if 1h opposes), structural SL/TP and Net R/R. 2h/4h are context only. The forecast helper is not a second scanner or bot.
 
-Source HEAD 5c557614962814eb98433a35eeb2eefa0f004c47 was synchronized to the active Codespace and passed compileall, 298 pytest tests (10 skipped, 14 subtests), master MD/TXT audit and MAIN import. Focused regression #50127165564 and Position Risk/Reversal #50127165195 passed. This documentation-only commit requires its own exact-HEAD sync/audit. PR #54 remains draft/unmerged; main is unchanged. Live predictive quality and release gates remain open.
+Source HEAD 2a738d42c4ca9449f1a14de02f14b5563178f0ce was synchronized to the active Codespace and passed compileall, 298 pytest tests (10 skipped, 14 subtests), master MD/TXT audit and MAIN import. Focused regression #50128070237 and Position Risk/Reversal #50128070296 passed. This documentation-only commit requires its own exact-HEAD sync/audit. PR #54 remains draft/unmerged; main is unchanged. Live predictive quality and release gates remain open.

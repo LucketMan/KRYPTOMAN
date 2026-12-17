@@ -4,30 +4,16 @@
 # CURRENT VERIFIED BASELINE — 17 DECEMBER 2026
 
 - Repository: `LucketMan/KRYPTOMAN`; branch: `feat/1m-impulse-forecast-entry`; PR #54 OPEN/DRAFT/UNMERGED; main unchanged.
-- Last independently verified HEAD: `5c557614962814eb98433a35eeb2eefa0f004c47`.
-- Codespaces sync/full audit #50127145526: SUCCESS on exact HEAD; 66 tracked files, 0 missing, 0 different; 13 MD/TXT files inventoried; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; `import main` PASS.
-- Focused regression #50127165564: SUCCESS, 298 passed / 10 skipped / 14 subtests. Position Risk/Reversal #50127165195: SUCCESS, 271 tests / 10 skipped.
+- Last verified HEAD: `2a738d42c4ca9449f1a14de02f14b5563178f0ce`.
+- Codespaces sync/full audit #50128058684: SUCCESS on exact HEAD; 66 tracked files, 0 missing, 0 different; 13 MD/TXT files inventoried; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; `import main` PASS.
+- Focused regression #50128070237: SUCCESS, 298 passed / 10 skipped / 14 subtests. Position Risk/Reversal #50128070296: SUCCESS, 271 tests / 10 skipped.
 - Runtime files, temporary `1.txt`, artifacts, logs, SQLite/state, secrets and Runner files were preserved.
-- This documentation refresh must be synchronized and audited at its own exact HEAD. Open release gates: out-of-sample predictive quality, controlled Telegram delivery, read-only Supabase/restart recovery, Order Book equivalence and 24/7 soak.
+- Open release gates: out-of-sample predictive quality, controlled Telegram delivery, read-only Supabase/restart recovery, Order Book equivalence and 24/7 soak. Tests do not prove profitability or production readiness.
 - Normative rules are only in `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt`; other docs describe implementation, operations or evidence and cannot introduce different trading rules. Historical snapshots are archival.
 - One agent only: existing MAIN pipeline; `impulse_forecast.py` is an integrated helper, not a second scanner or bot. No automatic exchange execution, wallet access, automatic sizing/leverage or automatic position closing.
 
 ---
 
-
-# CURRENT REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
-
-> This is the authoritative status snapshot for this branch. Older dated status notes below are historical records and are superseded where they conflict with this snapshot.
-
-- Repository: `LucketMan/KRYPTOMAN`; branch: `feat/1m-impulse-forecast-entry`; current HEAD: `3cdfb4c25c29b1507807fb55837b621200475ed5`.
-- Codespaces self-hosted sync/audit run #233 (`50115136516`) completed SUCCESS on this exact HEAD. Its steps passed: exact feature checkout, safe fast-forward of `/workspaces/KRYPTOMAN`, Python compilation, tracked-file hash/inventory audit, full regression plus master MD/TXT audit, safe cache/runner maintenance, and final exact-HEAD/artifact-preservation verification.
-- Codespaces audit compared 66 tracked files; the workflow's hash/inventory step completed successfully. Existing user artifacts and runtime data are preserved; no project files were deleted as part of this status update.
-- GitHub Actions focused regression run #272 (`50115147899`) and Position Risk and Reversal run #331 (`50115147712`) both completed SUCCESS on this exact HEAD.
-- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. PR #54 remains OPEN, DRAFT and UNMERGED.
-- Release gates still open: historical/out-of-sample predictive performance, controlled live Telegram delivery, fresh read-only Supabase connectivity, legacy Order Book score-equivalence review, and sustained 24/7 soak. Green CI and source synchronization do not establish profitability or production readiness.
-- No exchange order execution, wallet access, automatic position sizing, leverage selection, or automatic position closing is permitted.
-
----
 
 # KRYPTOMAN — microstructure capabilities
 
@@ -51,14 +37,14 @@
 
 ## 17 December 2026 — 1m impulse forecast inputs
 
-The feature branch uses the existing 1m validated market report, confirmed local swing/support/resistance levels, liquidity context and ATR noise buffers to calculate a counter-direction impulse target and invalidation. Volume, VWAP, candle body/wicks, price speed and available trade-flow/order-book data are corroborating context; no single indicator can create a forecast. A missing structural target or invalidation fails closed. The helper is integrated into MAIN and does not add a separate scanner or directional family vote. Regression and Codespaces parity remain pending.
+The feature branch uses the existing 1m validated market report, confirmed local swing/support/resistance levels, liquidity context and ATR noise buffers to calculate a counter-direction impulse target and invalidation. Volume, VWAP, candle body/wicks, price speed and available trade-flow/order-book data are corroborating context; no single indicator can create a forecast. A missing structural target or invalidation fails closed. The helper is integrated into MAIN and does not add a separate scanner or directional family vote. Codespaces exact-HEAD audit and regression have passed on the current source baseline; the forecast helper remains integrated in MAIN.
 
 
 ## 17 December 2026 — 1m / 5m / 15m recent aggressor-flow integration
 
 The existing recent-trade snapshot is now passed into microstructure analysis for 1m, 5m and 15m. The 1m Participation window is 60 seconds; 5m and 15m use a 300-second window. Freshness and minimum-trade validation remain enforced by analyze_trade_flow; missing/stale/insufficient flow contributes no directional Participation vote. Candle volume and colour remain context only. This supplies the 1m impulse classifier with short-window trade-flow context without adding a sixth family or allowing Order Book to vote directionally.
 
-The 1m forecast lifecycle remains isolated in feature branch feat/1m-impulse-forecast-entry. Full lifecycle tests and exact live Codespaces hash parity are still pending a fresh Action run and Apply → Finalize → Full Audit chain.
+The 1m forecast lifecycle remains isolated in feature branch feat/1m-impulse-forecast-entry. Lifecycle regression, compile/import checks and exact live Codespaces hash parity have passed on HEAD 2a738d42 (sync #50128058684); no second scanner or bot is introduced.
 
 
 ## 17 December 2026 — current implementation and verification boundary
@@ -69,15 +55,10 @@ Verification updated 17 December 2026: on branch HEAD 93d236cb9f586e4c614e1308e5
 
 ## Current verification boundary — 17 December 2026
 
-- Репозиторий: LucketMan/KRYPTOMAN. Рабочая ветка: feat/1m-impulse-forecast-entry. PR #54 остаётся Draft и НЕ объединён. main не изменён: f516c9c62ead8dae5ba22257a661780a06594075.
-- Последний проверенный runtime/source HEAD: 93d236cb9f586e4c614e1308e53447da6d8183e4. После него были только документационные коммиты; торговый Python-код не менялся.
-- GitHub Actions на проверенном HEAD 288486f2: focused regression run #270 — 308 passed, 10 skipped, 14 subtests passed; Position Risk and Reversal run #329 — 272 tests passed, 10 skipped. Python compile и Ruff undefined-name checks прошли; DECISIONS self-tests прошли.
-- Последний завершённый live Codespaces audit: sync run #231 (ID 50114456299) на HEAD 288486f211983cea1401a2713f56003cc8864cb5 — SUCCESS. 66 tracked files: MISSING 0, DIFFERENT 0; compileall, import main, полный pytest 308 passed / 10 skipped / 14 subtests и MD/TXT section-anchor audit прошли. Существующие temporary operator log, artifacts/, логи, runtime state, SQLite, secrets и Runner-файлы сохранены.
-- MASTER_TRADING_SPEC.txt приведён к содержанию MASTER_TRADING_SPEC.md в plain-text формате; нумерация разделов сохранена как РАЗДЕЛ. Явно зафиксировано, что лимитный ордер вручную выставляет только пользователь, а агент не создаёт, не изменяет и не отменяет биржевые ордера.
-- Этот статусный блок фиксирует проверку на HEAD 288486f2. Настоящее документационное обновление само создаёт новый commit и запускает повторную синхронизацию; результат проверки нового SHA в этом блоке заранее не заявляется.
-- Оставшиеся release gates: исторический QQQUSDT replay; out-of-sample оценка точности импульсов/зон и TP1-before-SL; контролируемая проверка Telegram delivery; read-only проверка Supabase; сверка Order Book legacy scoring с эталоном; длительный soak test 24/7.
-- Offline tests и синхронизация не доказывают прибыльность, реальную доставку Telegram или production reliability. Не заявлять production-ready и не использовать для реальных торговых решений до закрытия release gates. Автоматическое исполнение ордеров запрещено.
-
+- Last verified HEAD: 2a738d42c4ca9449f1a14de02f14b5563178f0ce; Codespaces sync/full audit #50128058684 SUCCESS, 66 tracked files, 0 missing/0 different, 13 MD/TXT documents, compileall PASS, 298 passed / 10 skipped / 14 subtests, MD/TXT audit and MAIN import PASS.
+- Focused regression #50128070237 PASS; Position Risk/Reversal #50128070296 PASS (271 tests / 10 skipped).
+- The current MTF policy is 5m direction + mandatory 15m confirmation; 30m structural check with neutral allowed; 1h risk context with enhanced 5/5 families on both primary frames if opposed; 2h/4h context only; 1m forecast and entry timing only.
+- PR #54 remains draft/unmerged; main unchanged. Historical predictive quality, Telegram, Supabase/restart, Order Book equivalence and 24/7 soak remain release gates. Tests do not establish profitability or production readiness.
 
 ## 17.12.2026 — Scalping timeframe policy
 - 5m is the primary scalp direction; 15m is mandatory confirmation.
