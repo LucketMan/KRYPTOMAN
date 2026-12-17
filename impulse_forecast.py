@@ -223,7 +223,10 @@ def advance_impulse_forecast(
             events.append(_event(state, "CANCELLED", "INVALIDATION_BROKEN"))
             return state, events
     prior_timestamp = _timestamp(state.get("last_candle_timestamp"))
-    if stage_before_update in {"PREPARED", "APPROACHING"} and current_price is not None:
+    if (stage_before_update in {"PREPARED", "APPROACHING"}
+            and timestamp <= prior_timestamp and current_price is not None):
+        # A newly closed candle is handled by its OHLC below; this branch is
+        # only for a live Last Price touch while that candle is still open.
         direction = state.get("trade_direction")
         target_low = _num(state.get("entry_zone_low"))
         target_high = _num(state.get("entry_zone_high"))
