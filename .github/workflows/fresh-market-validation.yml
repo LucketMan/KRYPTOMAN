@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
   workflow_run:
     workflows:
-      - Apply verified KRYPTOMAN source to Codespaces
+      - Finalize KRYPTOMAN Codespaces Git sync
     types:
       - completed
+
+concurrency:
+  group: kryptoman-fresh-market-validation
+  cancel-in-progress: false
 
 permissions:
   contents: read
