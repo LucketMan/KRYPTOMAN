@@ -162,8 +162,8 @@ jobs:
                   for term in ("LONG","SHORT","NO TRADE","TP1","TP2","TP3","1m","5m","15m","Last Price","reversal","разворот"):
                       print(term,"MD",x.lower().count(term.lower()),"TXT",y.lower().count(term.lower()))
                   import re
-                  md_sections=set(re.findall(r"^##\\s+(\\d+(?:\\.\\d+)?)\\.",x,re.M))
-                  txt_sections=set(re.findall(r"^РАЗДЕЛ\\s+(\\d+(?:\\.\\d+)?)\\.",y,re.M))
+                  md_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",x,re.M))
+                  txt_sections=set(re.findall(r"^РАЗДЕЛ\s+(\d+(?:\.\d+)?)\.",y,re.M))
                   # The Markdown edition is English and the TXT edition is Russian.
                   # Compare required section numbering and feature/safety anchors by language,
                   # not identical headings or raw word counts.
