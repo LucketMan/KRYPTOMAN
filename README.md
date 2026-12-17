@@ -14,41 +14,15 @@ LONG: forecast a downward 1m impulse → calculate structural target, LONG zone 
 SHORT is the mirrored sequence. Zone touch is not entry confirmation; the touch candle is excluded from pullback confirmation. Forecasts expire, invalidate, deduplicate and persist across restart.
 
 ## Verified source status — 17 December 2026
-- Branch: `feat/1m-impulse-forecast-entry`; exact HEAD: `25268599c124fae9064f2f9cf6c85032516daff9`.
-- Codespaces sync/full audit #50125956621: SUCCESS; 66 tracked files, 0 missing, 0 different; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; MAIN import PASS; exact HEAD verified.
-- Focused regression #50125975789: SUCCESS (298 passed, 10 skipped, 14 subtests). Position Risk/Reversal #50125975867: SUCCESS (271 tests).
-- Existing untracked `artifacts/` and runtime data were preserved. `main` unchanged; PR #54 remains OPEN/DRAFT/UNMERGED.
-- Open release gates: controlled Telegram delivery, fresh read-only Supabase/restart recovery, out-of-sample signal quality, Order Book legacy-score equivalence and sustained 24/7 soak. Tests do not prove profitability or production readiness.
+- Branch: `feat/1m-impulse-forecast-entry`; last independently verified HEAD: `5c557614962814eb98433a35eeb2eefa0f004c47`.
+- Codespaces sync/full audit #50127145526: SUCCESS; exact HEAD; 66 tracked files, 0 missing, 0 different; 13 MD/TXT docs; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; MAIN import PASS.
+- Focused regression #50127165564: SUCCESS (298 passed, 10 skipped, 14 subtests). Position Risk/Reversal #50127165195: SUCCESS (271 tests, 10 skipped).
+- Runtime files, temporary `1.txt`, artifacts, logs, SQLite/state, secrets and Runner files were preserved. `main` unchanged; PR #54 OPEN/DRAFT/UNMERGED.
+- This documentation-only commit requires its own exact-HEAD sync/audit. Open release gates: out-of-sample quality, controlled Telegram delivery, read-only Supabase/restart recovery, Order Book equivalence and 24/7 soak.
 
-Historical status snapshots and implementation notes below are archival; they do not override the normative policy above.
-
----
-
-
-# CURRENT REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
-
-> This is the authoritative status snapshot for this branch. Older dated status notes below are historical records and are superseded where they conflict with this snapshot.
-
-- Repository: `LucketMan/KRYPTOMAN`; branch: `feat/1m-impulse-forecast-entry`; current HEAD: `3cdfb4c25c29b1507807fb55837b621200475ed5`.
-- Codespaces self-hosted sync/audit run #233 (`50115136516`) completed SUCCESS on this exact HEAD. Its steps passed: exact feature checkout, safe fast-forward of `/workspaces/KRYPTOMAN`, Python compilation, tracked-file hash/inventory audit, full regression plus master MD/TXT audit, safe cache/runner maintenance, and final exact-HEAD/artifact-preservation verification.
-- Codespaces audit compared 66 tracked files; the workflow's hash/inventory step completed successfully. Existing user artifacts and runtime data are preserved; no project files were deleted as part of this status update.
-- GitHub Actions focused regression run #272 (`50115147899`) and Position Risk and Reversal run #331 (`50115147712`) both completed SUCCESS on this exact HEAD.
-- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. PR #54 remains OPEN, DRAFT and UNMERGED.
-- Release gates still open: historical/out-of-sample predictive performance, controlled live Telegram delivery, fresh read-only Supabase connectivity, legacy Order Book score-equivalence review, and sustained 24/7 soak. Green CI and source synchronization do not establish profitability or production readiness.
-- No exchange order execution, wallet access, automatic position sizing, leverage selection, or automatic position closing is permitted.
+Historical status snapshots below are archival and do not override the normative policy.
 
 ---
-
-## АКТУАЛЬНЫЙ СТАТУС — 17 ДЕКАБРЯ 2026
-
-- Репозиторий: LucketMan/KRYPTOMAN. Рабочая ветка: feat/1m-impulse-forecast-entry. PR #54 остаётся Draft и НЕ объединён. main не изменён: f516c9c62ead8dae5ba22257a661780a06594075.
-- Последний проверенный runtime/source HEAD: 93d236cb9f586e4c614e1308e53447da6d8183e4. После него были только документационные коммиты; торговый Python-код не менялся.
-- GitHub Actions на проверенном HEAD 288486f2: focused regression run #270 — 308 passed, 10 skipped, 14 subtests passed; Position Risk and Reversal run #329 — 272 tests passed, 10 skipped. Python compile и Ruff undefined-name checks прошли; DECISIONS self-tests прошли.
-- Последний завершённый live Codespaces audit: sync run #231 (ID 50114456299) на HEAD 288486f211983cea1401a2713f56003cc8864cb5 — SUCCESS. 66 tracked files: MISSING 0, DIFFERENT 0; compileall, import main, полный pytest 308 passed / 10 skipped / 14 subtests и MD/TXT section-anchor audit прошли. Существующие temporary operator log, artifacts/, логи, runtime state, SQLite, secrets и Runner-файлы сохранены.
-- MASTER_TRADING_SPEC.txt приведён к содержанию MASTER_TRADING_SPEC.md в plain-text формате; нумерация разделов сохранена как РАЗДЕЛ. Явно зафиксировано, что лимитный ордер вручную выставляет только пользователь, а агент не создаёт, не изменяет и не отменяет биржевые ордера.
-- Этот статусный блок фиксирует проверку на HEAD 288486f2. Настоящее документационное обновление само создаёт новый commit и запускает повторную синхронизацию; результат проверки нового SHA в этом блоке заранее не заявляется.
-- Оставшиеся release gates: исторический QQQUSDT replay; out-of-sample оценка точности импульсов/зон и TP1-before-SL; контролируемая проверка Telegram delivery; read-only проверка Supabase; сверка Order Book legacy scoring с эталоном; длительный soak test 24/7.
-- Offline tests и синхронизация не доказывают прибыльность, реальную доставку Telegram или production reliability. Не заявлять production-ready и не использовать для реальных торговых решений до закрытия release gates. Автоматическое исполнение ордеров запрещено.
 
 # KRYPTOMAN AI
 
@@ -148,19 +122,8 @@ The current feature branch adds `impulse_forecast.py` as a deterministic state-m
 This implementation is isolated in `feat/1m-impulse-forecast-entry` and is not merged into `main`. Focused regression execution and the fresh Codespaces source/hash audit are release gates; do not treat a branch commit or an offline test as production approval.
 
 
-### 1m forecast lifecycle — latest branch integration
+## Current implementation status
 
-The impulse watcher now keeps monitoring after the initial 1m warning fades, provided the 5m/15m direction remains aligned and 30m has no confirmed opposite structural break. It cancels on changed impulse direction, MTF conflict, invalidation, material target/invalidation revision or missing/stale 1m timing data. After the first subsequent closed 1m candle confirms a directional close beyond the touch candle's high (LONG) or low (SHORT) and beyond the prepared zone, the forecast target is passed into the existing pullback-entry builder. The final scenario preserves the exact prepared 1m zone bounds/midpoint and 1m approach buffer (no 5m-ATR re-sizing), carries forecast invalidation alongside structural SL, and suppresses the legacy duplicate ENTRY_APPROACH alert; all existing final quality and risk gates still apply.
+The 1m forecast lifecycle is integrated into the existing MAIN pipeline. It prepares structural target/entry zones and invalidation, sends one-shot lifecycle events, checks live Last Price for touch/invalidation, excludes the touch candle, and requires a later closed 1m pullback candle. Final approval requires 5m direction, mandatory 15m confirmation, 30m structural validation, 4/5 families on both primary frames (5/5 on both if 1h opposes), structural SL/TP and Net R/R. 2h/4h are context only. The forecast helper is not a second scanner or bot.
 
-Recent Bybit aggressor prints are now supplied to 1m (60-second window), 5m and 15m (300-second windows). This does not create an additional technical family or allow OHLCV candle direction to substitute for trade flow. The updated focused workflow still needs a fresh green run; live Codespaces root hash parity is not verified. PR #54 remains draft and unmerged.
-
-
-Live 1m monitoring also checks fresh Last Price before closed-candle deduplication: approaching and zone-touch states can update during the current candle, while a touch only arms the watcher. The touch candle is excluded; the first subsequent closed 1m candle must confirm follow-through beyond the touch candle's high (LONG) or low (SHORT). Invalidation breaks cancel immediately from fresh live price, with closed-candle OHLC as a second check. New same-candle LONG/SHORT tests cover these transitions; the latest code changes are awaiting a fresh regression and Codespaces sync.
-
-
-## Current implementation status — 17 December 2026
-
-The 1m forecast lifecycle remains integrated into the existing MAIN pipeline: structural/ATR target and invalidation, one-shot prepared/approaching/cancelled events, live Last Price zone-touch/invalidation checks, closed-candle pullback confirmation, persisted per-symbol accuracy counters and Telegram formatting. The final candidate passes through the current scalp MTF policy: 5m direction, mandatory 15m confirmation, 30m structural check, 4/5 families on both primary frames, and the enhanced 5/5 gate when 1h opposes. 2h/4h are context only. Codespaces run #264 verified exact code HEAD 25268599 with 298 passed, 10 skipped and 14 subtests; focused run #287 and Position Risk #346 passed. PR #54 remains draft/unmerged; main is unchanged. Live predictive quality and release gates remain open.
-
-
-An unvalidated 1m counter-move cannot veto the primary 5m/15m direction or suppress a final signal by itself. It only prevents that observation from creating a prepared entry zone; the separate confirmed forecast lifecycle and all existing final gates remain mandatory.
+Source HEAD 5c557614962814eb98433a35eeb2eefa0f004c47 was synchronized to the active Codespace and passed compileall, 298 pytest tests (10 skipped, 14 subtests), master MD/TXT audit and MAIN import. Focused regression #50127165564 and Position Risk/Reversal #50127165195 passed. This documentation-only commit requires its own exact-HEAD sync/audit. PR #54 remains draft/unmerged; main is unchanged. Live predictive quality and release gates remain open.

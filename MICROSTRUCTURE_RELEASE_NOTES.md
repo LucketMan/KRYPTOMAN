@@ -3,17 +3,14 @@
 
 # CURRENT VERIFIED BASELINE — 17 DECEMBER 2026
 
-- Repository: `LucketMan/KRYPTOMAN`; active branch: `feat/1m-impulse-forecast-entry`.
-- Verified baseline before this documentation-only refresh: `32dbd77b1cd5ce419c05f0163e8376e236fa743c`.
-- Codespaces sync/audit run `50115691571`: SUCCESS; live Codespaces branch and HEAD matched this commit exactly.
-- Codespaces audit: 66 tracked files, missing 0, different 0; 13 tracked MD/TXT documents inventoried. Existing untracked runtime files, `temporary operator log`, `artifacts/`, logs, SQLite/state files, Runner files and secrets were preserved.
-- Live Codespaces checks: Python 3.14.2; compileall PASS; pytest 308 passed, 10 skipped, 14 subtests passed; master MD/TXT section/anchor audit PASS; `import main` PASS; tracked worktree clean.
-- GitHub Actions on this baseline: focused regression run ID `50115702131` SUCCESS; position-risk regression run ID `50115702024` SUCCESS.
-- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. PR #54 is OPEN, DRAFT and UNMERGED.
-- Remaining release gates: out-of-sample predictive-quality evaluation, controlled Telegram delivery, fresh read-only Supabase verification, Order Book legacy-score equivalence review and sustained 24/7 soak. Passing tests and synchronization do not prove profitability or production readiness.
-- No automatic exchange orders, wallet access, automatic sizing/leverage, or automatic position closing.
-- Normative rule: `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt` are the sole controlling trading specification. Other documents may describe implementation, operations, tests or historical evidence, but must not add, weaken or contradict trading requirements. Older dated status snapshots below are historical and superseded.
-- This is the verified baseline immediately before this documentation-only refresh. The new documentation commit must be re-synchronized and re-audited before its own HEAD is called verified.
+- Repository: `LucketMan/KRYPTOMAN`; branch: `feat/1m-impulse-forecast-entry`; PR #54 OPEN/DRAFT/UNMERGED; main unchanged.
+- Last independently verified HEAD: `5c557614962814eb98433a35eeb2eefa0f004c47`.
+- Codespaces sync/full audit #50127145526: SUCCESS on exact HEAD; 66 tracked files, 0 missing, 0 different; 13 MD/TXT files inventoried; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; `import main` PASS.
+- Focused regression #50127165564: SUCCESS, 298 passed / 10 skipped / 14 subtests. Position Risk/Reversal #50127165195: SUCCESS, 271 tests / 10 skipped.
+- Runtime files, temporary `1.txt`, artifacts, logs, SQLite/state, secrets and Runner files were preserved.
+- This documentation refresh must be synchronized and audited at its own exact HEAD. Open release gates: out-of-sample predictive quality, controlled Telegram delivery, read-only Supabase/restart recovery, Order Book equivalence and 24/7 soak.
+- Normative rules are only in `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt`; other docs describe implementation, operations or evidence and cannot introduce different trading rules. Historical snapshots are archival.
+- One agent only: existing MAIN pipeline; `impulse_forecast.py` is an integrated helper, not a second scanner or bot. No automatic exchange execution, wallet access, automatic sizing/leverage or automatic position closing.
 
 ---
 
@@ -87,4 +84,4 @@ Verification updated 17 December 2026: on branch HEAD 93d236cb9f586e4c614e1308e5
 - 30m is a structural check; neutral is allowed; confirmed opposite BOS/CHoCH/MSS blocks.
 - 1h is a risk context. Opposite 1h does not automatically veto, but requires 5/5 primary family alignment on both 5m and 15m.
 - 2h/4h are context only and have no automatic veto. 1m remains forecast/entry timing only.
-- This policy is implemented on code HEAD 25268599; Codespaces run #264, focused regression #287 and Position Risk #346 passed. Live predictive quality and production release gates remain open.
+- This policy is implemented in the existing MAIN pipeline on source HEAD 5c557614962814eb98433a35eeb2eefa0f004c47; Codespaces sync/audit #50127145526, focused regression #50127165564 and Position Risk #50127165195 passed. This documentation-only refresh requires its own exact-HEAD sync/audit. Live predictive quality and production release gates remain open.
