@@ -1,13 +1,13 @@
-## FEATURE BRANCH / CODESPACES STATUS — VERIFIED 17 DECEMBER 2026
+## АКТУАЛЬНЫЙ СТАТУС — 17 ДЕКАБРЯ 2026
 
-- Repository main remains unchanged at baseline f516c9c62ead8dae5ba22257a661780a06594075. The 1m forecast implementation is isolated in feat/1m-impulse-forecast-entry; PR #54 is open as Draft and NOT merged.
-- Verified branch HEAD and live Codespaces HEAD: 93d236cb9f586e4c614e1308e53447da6d8183e4. Self-hosted sync run ID 50112720501 completed successfully.
-- Codespaces audit: 66 tracked files compared; 0 missing and 0 different. The safe inventory found 86 files and 13 tracked MD/TXT documents. Existing 1.txt, artifacts/, logs, runtime state, SQLite data, secrets and Runner files were preserved.
-- Live Codespaces checks on that exact HEAD: Python compilation PASS; full pytest 308 passed, 10 skipped, 14 subtests passed; import main PASS; required master-spec section/anchor audit PASS; final exact-HEAD verification PASS.
-- GitHub Actions on the same HEAD: focused regression run #262 308 passed, 10 skipped, 14 subtests passed; Position Risk and Reversal run #321 272 passed, 10 skipped. DECISIONS self-tests and undefined-name checks passed.
-- Runner maintenance completed and removed 0 bytes; it preserved project files, logs, artifacts, databases, secrets and runtime state. No user data or project artifacts were deleted.
-- Documentation note: the automated MD/TXT gate verifies required sections and lifecycle anchors; it is not a byte-for-byte or full semantic equivalence proof. The Markdown and plain-text master specifications use different heading/format conventions and still require a dedicated content-by-content review.
-- Remaining release gates: fresh historical/out-of-sample signal-quality evaluation, controlled live Telegram delivery check, fresh Supabase read-only check, Order Book legacy-score equivalence review, and sustained 24/7 soak. Passing offline tests does not establish profitability or production certification.
+- Репозиторий: LucketMan/KRYPTOMAN. Рабочая ветка: feat/1m-impulse-forecast-entry. Текущий GitHub HEAD: bb33db18a27c06b6af5f0e4bdcae66207d063e6e. PR #54 остаётся Draft и НЕ объединён. main не изменён: f516c9c62ead8dae5ba22257a661780a06594075.
+- Последний проверенный runtime/source HEAD: 93d236cb9f586e4c614e1308e53447da6d8183e4. Последующие коммиты 153d67aa и bb33db18 содержат документационные обновления; торговый Python-код после проверенного source HEAD не менялся.
+- GitHub Actions на текущем HEAD bb33db18: focused regression run #267 — 308 passed, 10 skipped, 14 subtests passed; Position Risk and Reversal run #326 — 272 tests passed, 10 skipped. Python compile и Ruff undefined-name checks прошли; DECISIONS self-tests прошли.
+- Последний подтверждённый аудит живого Codespaces выполнен на HEAD 93d236cb (sync run 50112720501): 66 tracked files, MISSING 0, DIFFERENT 0; compileall, import main, полный pytest 308 passed / 10 skipped / 14 subtests и проверка документации прошли. Существующие 1.txt, artifacts/, логи, runtime state, SQLite, secrets и Runner-файлы сохранены.
+- После этого GitHub-ветка продвинулась до bb33db18. Codespaces sync run #228 (ID 50113355879) для текущего HEAD находится в очереди; более ранний run для промежуточного SHA был отменён после следующего push. Поэтому точное совпадение текущего Codespaces с bb33db18 пока НЕ подтверждено.
+- Обнаруженное расхождение MD/TXT: верхние статусы и некоторые исторические записи отличались. Этот актуальный блок является единственным действующим статусом; более ранние датированные статусы ниже — история проверок на соответствующих SHA, а не утверждение о текущем состоянии.
+- Оставшиеся release gates: свежая синхронизация и hash-аудит Codespaces на текущем HEAD; исторический QQQUSDT replay; out-of-sample оценка точности импульсов/зон и TP1-before-SL; контролируемая проверка Telegram delivery; read-only проверка Supabase; сверка Order Book legacy scoring с эталоном; длительный soak test 24/7.
+- Offline tests и синхронизация не доказывают прибыльность, реальную доставку Telegram или production reliability. Не заявлять production-ready и не использовать для реальных торговых решений до закрытия release gates. Автоматическое исполнение ордеров запрещено.
 
 # KRYPTOMAN source audit — 16 December 2026
 

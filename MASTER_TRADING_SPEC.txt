@@ -1,13 +1,13 @@
-ТЕКУЩИЙ СТАТУС FEATURE BRANCH / CODESPACES — ПРОВЕРЕНО 17.12.2026
+## АКТУАЛЬНЫЙ СТАТУС — 17 ДЕКАБРЯ 2026
 
-- Репозиторий main не изменён и остаётся на базовом коммите f516c9c62ead8dae5ba22257a661780a06594075. Реализация 1m Forecast находится в отдельной ветке feat/1m-impulse-forecast-entry; PR #54 открыт как Draft и НЕ объединён.
-- Проверенный HEAD ветки и живого Codespaces: 93d236cb9f586e4c614e1308e53447da6d8183e4. Self-hosted sync run ID 50112720501 завершился успешно.
-- Аудит Codespaces: сравнены 66 отслеживаемых файлов; отсутствующих — 0, различающихся — 0. Безопасная инвентаризация обнаружила 86 файлов и 13 отслеживаемых документов MD/TXT. Существующие 1.txt, artifacts/, логи, runtime state, SQLite, secrets и файлы Runner сохранены.
-- Проверки живого Codespaces на точном HEAD: компиляция Python PASS; полный pytest — 308 passed, 10 skipped, 14 subtests passed; import main PASS; проверка обязательных разделов и маркеров master-spec PASS; финальная проверка точного HEAD PASS.
-- GitHub Actions на том же HEAD: focused regression run #262 — 308 passed, 10 skipped, 14 subtests passed; Position Risk and Reversal run #321 — 272 passed, 10 skipped. DECISIONS self-tests и проверка undefined names прошли.
-- Обслуживание Runner завершено, удалено 0 байт; файлы проекта, логи, артефакты, базы данных, secrets и runtime state сохранены. Данные пользователя и артефакты проекта не удалялись.
-- Примечание по документации: автоматическая проверка MD/TXT проверяет обязательные разделы и маркеры жизненного цикла; это не побайтовое и не полное семантическое сравнение. Markdown и plain-text master specification используют разные заголовки и форматирование; требуется отдельная последовательная проверка содержания.
-- Оставшиеся этапы допуска: свежая историческая и out-of-sample оценка качества сигналов, контролируемая проверка реальной доставки Telegram, свежая read-only проверка Supabase, сверка Order Book с эталонной реализацией и длительный тест 24/7. Прохождение офлайн-тестов не доказывает прибыльность или production-готовность.
+- Репозиторий: LucketMan/KRYPTOMAN. Рабочая ветка: feat/1m-impulse-forecast-entry. Текущий GitHub HEAD: bb33db18a27c06b6af5f0e4bdcae66207d063e6e. PR #54 остаётся Draft и НЕ объединён. main не изменён: f516c9c62ead8dae5ba22257a661780a06594075.
+- Последний проверенный runtime/source HEAD: 93d236cb9f586e4c614e1308e53447da6d8183e4. Последующие коммиты 153d67aa и bb33db18 содержат документационные обновления; торговый Python-код после проверенного source HEAD не менялся.
+- GitHub Actions на текущем HEAD bb33db18: focused regression run #267 — 308 passed, 10 skipped, 14 subtests passed; Position Risk and Reversal run #326 — 272 tests passed, 10 skipped. Python compile и Ruff undefined-name checks прошли; DECISIONS self-tests прошли.
+- Последний подтверждённый аудит живого Codespaces выполнен на HEAD 93d236cb (sync run 50112720501): 66 tracked files, MISSING 0, DIFFERENT 0; compileall, import main, полный pytest 308 passed / 10 skipped / 14 subtests и проверка документации прошли. Существующие 1.txt, artifacts/, логи, runtime state, SQLite, secrets и Runner-файлы сохранены.
+- После этого GitHub-ветка продвинулась до bb33db18. Codespaces sync run #228 (ID 50113355879) для текущего HEAD находится в очереди; более ранний run для промежуточного SHA был отменён после следующего push. Поэтому точное совпадение текущего Codespaces с bb33db18 пока НЕ подтверждено.
+- Обнаруженное расхождение MD/TXT: верхние статусы и некоторые исторические записи отличались. Этот актуальный блок является единственным действующим статусом; более ранние датированные статусы ниже — история проверок на соответствующих SHA, а не утверждение о текущем состоянии.
+- Оставшиеся release gates: свежая синхронизация и hash-аудит Codespaces на текущем HEAD; исторический QQQUSDT replay; out-of-sample оценка точности импульсов/зон и TP1-before-SL; контролируемая проверка Telegram delivery; read-only проверка Supabase; сверка Order Book legacy scoring с эталоном; длительный soak test 24/7.
+- Offline tests и синхронизация не доказывают прибыльность, реальную доставку Telegram или production reliability. Не заявлять production-ready и не использовать для реальных торговых решений до закрытия release gates. Автоматическое исполнение ордеров запрещено.
 
 KRYPTOMAN AI — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
