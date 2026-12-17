@@ -36,7 +36,7 @@ jobs:
           from pathlib import Path
           src=Path("/workspaces/KRYPTOMAN")
           dst=Path(os.environ["GITHUB_WORKSPACE"])/"snapshot-destination"/"codespaces-live"
-          excluded_dirs={".git","actions-runner","_work","externals",".venv","venv","env","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache",".tox",".nox","dist","build","_diag",".vscode-server"}
+          excluded_dirs={".git","actions-runner","_work","externals","bin",".venv","venv","env","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache",".tox",".nox","dist","build","_diag",".vscode-server"}
           excluded_names={".runner",".runner_migrated",".path",".credentials",".credentials_rsaparams","config.sh","env.sh","run.sh","run-helper.sh","run-helper.cmd.template","safe_sleep.sh","svc.sh","RUNNER_LOG.txt"}
           copied=0
           omitted=[]
