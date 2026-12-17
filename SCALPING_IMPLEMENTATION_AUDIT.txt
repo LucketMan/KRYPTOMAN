@@ -4,7 +4,7 @@ KRYPTOMAN — ТЕКУЩИЙ АУДИТ РЕАЛИЗАЦИИ И СПЕЦИФИК
 Репозиторий: LucketMan/KRYPTOMAN
 Ветка: feat/fibonacci-entry-forecast-upgrade
 PR #56: OPEN / DRAFT / НЕ СЛИТ
-Проверенный исходный HEAD до этого документационного изменения: 73a3aa5f67ddbff7ae1041b9e1872e1b8d3d69c0
+Изменённый код HEAD: a0d29c64eae807981c056f493183875f91daa6b4 (двухэтапное подтверждение 1m pullback; проверка workflow ожидается)
 Основа main: f516c9c62ead8dae5ba22257a661780a06594075
 
 ПРАВДА О СТАТУСЕ
@@ -98,7 +98,7 @@ PR #56: OPEN / DRAFT / НЕ СЛИТ
 
 ИЗВЕСТНЫЕ ОГРАНИЧЕНИЯ
 - Порог regime и Setup Quality Score — heuristic, не калиброваны; Score только диагностика.
-- False-breakout detector — консервативный rejection pattern, не полный multi-candle failed-retest.
+- False-breakout detector — консервативный rejection pattern, не полный multi-candle failed-retest. В 1m lifecycle теперь требуется закрытая свеча exhaustion/rejection, затем отдельная закрытая свеча, пробивающая экстремум этого этапа; одиночная сильная свеча отскока не подтверждает вход. Это более строгая детерминированная эвристика, но не статистически валидированная модель входа.
 - Impulse quality пока не имеет валидированной полной модели exhaustion/доступного пространства.
 - Fee/slippage assumptions — константы; реальные tier и instrument-specific costs не измерены.
 - Chronological walk-forward и live shadow mode не завершены.
