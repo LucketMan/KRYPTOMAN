@@ -30,14 +30,15 @@ jobs:
           DST="$GITHUB_WORKSPACE/snapshot-destination/codespaces-live"
           test -d "$SRC"
           test -f "$SRC/.git/HEAD"
+          rm -rf "$DST"
           mkdir -p "$DST"
           python3 - <<'PY'
           import os, shutil
           from pathlib import Path
           src=Path("/workspaces/KRYPTOMAN")
           dst=Path(os.environ["GITHUB_WORKSPACE"])/"snapshot-destination"/"codespaces-live"
-          excluded_dirs={".git","actions-runner","_work","externals","bin",".venv","venv","env","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache",".tox",".nox","dist","build","_diag",".vscode-server"}
-          excluded_names={".runner",".runner_migrated",".path",".credentials",".credentials_rsaparams","config.sh","env.sh","run.sh","run-helper.sh","run-helper.cmd.template","safe_sleep.sh","svc.sh","RUNNER_LOG.txt"}
+          excluded_dirs={".git","actions-runner","_work","externals","bin","data","logs","backups","artifacts",".venv","venv","env","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache",".tox",".nox","dist","build","_diag",".vscode-server"}
+          excluded_names={"1.txt","один.txt","kryptoman_runtime_state.json","news_archive.jsonl",".runner",".runner_migrated",".path",".credentials",".credentials_rsaparams","config.sh","env.sh","run.sh","run-helper.sh","run-helper.cmd.template","safe_sleep.sh","svc.sh","RUNNER_LOG.txt"}
           copied=0
           omitted=[]
           for root,dirs,files in os.walk(src):
@@ -46,6 +47,8 @@ jobs:
               dirs[:]=[d for d in dirs if d not in excluded_dirs and not d.startswith("actions-runner")]
               for name in files:
                   rel=relroot/name
+                  if rel.suffix.lower() in {".sqlite3",".db",".lock",".log"}:
+                      omitted.append(rel.as_posix()); continue
                   if name in excluded_names or (name.startswith(".env") and name!=".env.example"):
                       omitted.append(rel.as_posix()); continue
                   if any(word in name.lower() for word in ("secret","credential","password","token","private","rsa")):
