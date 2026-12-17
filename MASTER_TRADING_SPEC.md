@@ -273,9 +273,9 @@ The previous fresh public Bybit validation run `50024403397` completed successfu
 RELEASE GATES STILL OPEN: fresh safe-file/hash audit against this exact SHA; historical QQQUSDT loss replay against complete post-entry candles; out-of-sample predictive performance and TP1-before-SL statistics; controlled Telegram delivery and incident replay; sustained 24/7 soak; and equivalence of Order Book legacy scoring to the user's reference implementation. Offline tests and a successful dry-run do not certify profitability or production reliability. No real-money production approval is claimed.
 
 
-## 17. Pullback-aware limit-entry scenario (proposed extension — 17 Dec 2026)
+## 17. Pullback-aware limit-entry scenario — implemented in feature branch (17 Dec 2026)
 
-This extension supplements, but does not weaken, the existing confirmation, data-quality, structural-invalidation, risk, and final-approval gates. It must be implemented in the existing MAIN pipeline; no parallel scanner or trade-decision engine.
+This implementation supplements, but does not weaken, the existing confirmation, data-quality, structural-invalidation, risk, and final-approval gates. It is implemented in the existing MAIN pipeline; no parallel scanner or trade-decision engine.
 
 ### Direction and counter-move
 - The qualified 5m/15m/30m and senior-frame consensus establishes the continuation side; 1m never votes for the trade direction.
@@ -304,7 +304,7 @@ This extension supplements, but does not weaken, the existing confirmation, data
 ### Pullback-zone calculation implementation detail
 When a countertrend 1m move passes the conservative continuation classifier, the existing profitability/entry builder may add explicit 1m confirmed swing-low/pullback-low/support pivots for LONG or swing-high/pullback-high/resistance pivots for SHORT as entry candidates. The candidate must be on the correction side of current price and within a bounded distance (max 2.5 ATR or 0.10% of price). Prefer the closest valid candidate; preserve existing S/R and Fibonacci candidates and all structural SL/TP, fees, net R/R and freshness checks. If no explicit suitable pivot exists, do not synthesize a limit price.
 
-## Telegram entry-zone and take-profit lifecycle alerts (17 Dec 2026)
+## 18. Telegram entry-zone and take-profit lifecycle alerts (17 Dec 2026)
 
 - An approved, active scenario sends one deduplicated Telegram alert when price first enters its configured approach buffer, or touches the entry zone first. The alert includes symbol/direction, current price, entry-zone bounds/reference price, and clarifies that the user places the order manually.
 - The scenario lifecycle persists the one-shot approach-notified state across restarts. It does not emit a new approach alert every scan. Existing scenario expiry, invalidation, supersession, and TP1-before-entry protections remain active.
