@@ -401,6 +401,15 @@ class SpecComplianceTests(unittest.TestCase):
             else:
                 self.assertNotIn("participation", families, timeframe)
             self.assertNotIn("orderbook", families)
+            if timeframe == "1":
+                price_action = report.get("price_action_context")
+                self.assertIsInstance(price_action, dict)
+                for key in (
+                    "three_bar_speed_atr", "three_bar_acceleration_atr",
+                    "candle_body_ratio", "upper_wick_ratio", "lower_wick_ratio",
+                    "bullish_candles_last3", "bearish_candles_last3",
+                ):
+                    self.assertIn(key, price_action)
             if timeframe == "D":
                 self.assertEqual(report["vwap_method"], "ROLLING_20D")
             else:
