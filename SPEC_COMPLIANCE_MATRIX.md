@@ -244,7 +244,7 @@ Regression coverage was extended in the existing pullback test module for the re
 |---|---|
 | 1m impulse direction + structural target + invalidation | Implemented in feature branch helper `impulse_forecast.py`; requires validated 1m report, confirmed local structure/liquidity levels and ATR noise buffers. Missing target/invalidation fails closed. |
 | Prepared opposite-side entry zone before target | Integrated into existing MAIN scan; downward impulse prepares LONG, upward impulse prepares SHORT; Telegram event is deduplicated and includes target, entry zone and invalidation. |
-| Zone approach / touch / pullback | One-shot approach status; touch only arms the watcher; later closed 1m candle must break away from the zone before state becomes CONFIRMED. |
+| Zone approach / touch / pullback | One-shot approach status; touch only arms the watcher; the in-progress touch candle is excluded; a subsequent closed 1m candle must break away from the zone before state becomes CONFIRMED. |
 | Invalidation / changed forecast / expiry | Pending zones cancel on invalidation break, changed impulse direction, materially revised target/invalidation, loss of senior MTF context or expiry. |
 | Final signal authorization | Final quality gate requires matching CONFIRMED 1m state plus all existing 4/5, primary 5m/15m Participation, 5m/15m/30m, senior structure, cost-aware TP and risk checks. |
 | Telegram final card | Final approved cards are labelled LONG CONFIRMED / SHORT CONFIRMED; no order is placed or fill inferred. |
