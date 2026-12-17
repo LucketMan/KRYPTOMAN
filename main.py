@@ -6543,14 +6543,22 @@ def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list
                 with RUNTIME_STATE_LOCK:
                     history = RUNTIME_STATE.setdefault("decision_history", {}).setdefault(symbol, {})
                     history["impulse_forecast_state"] = copy.deepcopy(updated)
+                    statistics_root = RUNTIME_STATE.setdefault("impulse_forecast_statistics", {})
+                    previous_statistics = statistics_root.get(symbol, {})
+                    updated_statistics = update_forecast_statistics(
+                        previous_statistics,
+                        [{"status": "CANCELLED", "reason": "1M_DATA_UNAVAILABLE_OR_STALE"}],
+                    )
+                    statistics_root[symbol] = updated_statistics
                     try:
                         _save_runtime_state()
                     except Exception as exc:
                         report.setdefault("warnings", []).append(
-                            f"1m forecast cancellation persistence failed: {type(exc).__name__}: {exc}"
+                            f"1m forecast cancellation/statistics persistence failed: {type(exc).__name__}: {exc}"
                         )
                         continue
                 report["impulse_forecast_state"] = copy.deepcopy(updated)
+                report["impulse_forecast_statistics"] = copy.deepcopy(updated_statistics)
                 forecast_id = str(updated.get("forecast_id") or f"{symbol}:1M_DATA_UNAVAILABLE")
                 dedupe_key = f"impulse-forecast:{forecast_id}:CANCELLED"
                 _queue_telegram_operational_event("SCANNER", "SCENARIO_CANCELLED", {
