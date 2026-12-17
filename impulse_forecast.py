@@ -235,7 +235,10 @@ def advance_impulse_forecast(
         )
         if live_touched:
             state["status"] = "WAITING_FOR_PULLBACK"
-            state["zone_touched_timestamp"] = timestamp
+            # Live Last Price can touch the zone before the current 1m candle
+            # closes. Set the touch boundary to the next candle timestamp so
+            # that candle itself cannot be mistaken for the later pullback.
+            state["zone_touched_timestamp"] = timestamp + 60
             state["pullback_wait_candles"] = 0
             state["current_price"] = current_price
             events.append(_event(state, "IMPULSE_TARGET_REACHED"))
