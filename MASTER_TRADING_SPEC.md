@@ -163,3 +163,14 @@ Telegram allowlist: PREPARED ENTRY ZONE; one-time ENTRY ZONE APPROACHING; LONG C
 
 ### Validation / implementation status
 Current PR #56 adds Fib confluence, extension context diagnostics and Telegram display with focused regression coverage. Existing 1M lifecycle and MTF hard gates are retained. The complete regime classifier, fully measured impulse-quality and false-breakout composites, calibrated score and chronological walk-forward/out-of-sample market evaluation are not yet certified complete. Do not claim improved accuracy or profitability before baseline-vs-upgrade testing with fees, funding, spread/slippage, TP1-before-SL, expectancy, PF, drawdown, MFE/MAE, zone forecast error/cancel/fake forecast rates and shadow-mode results.
+
+
+## Implementation diagnostics added — 17 December 2026
+
+The existing MAIN market-regime classifier now exposes explicit VOLATILITY_COMPRESSION, VOLATILITY_EXPANSION and CHOPPY_CHAOTIC classifications in addition to TRENDING, TRANSITIONAL, RANGING, SIDEWAYS and UNKNOWN. Classification uses closed 5m/15m ADX, Bollinger state, Keltner expansion, confirmed structure, participation, candle body/wick shape and directional-family conflict. 1m does not set regime or direction. Compression and clearly chaotic regimes retain conservative no-signal gates; expansion requires both primary frames to show expansion and breakout/participation context.
+
+The unified MTF report now carries ATR/ATR-percent, Bollinger bounds and existing price-action diagnostics into 5m/15m frame records. A primary false-breakout rejection is flagged only when a confirmed breakout state is paired with an opposing closed candle, rejection wick, weak candle body and lack of participation/structural follow-through. A single wick, volume spike or zone touch is insufficient.
+
+An internal 0–100 Setup Quality Score is emitted in the decision diagnostics. Its components include MTF alignment, independent family alignment, structure, impulse body/speed/acceleration/RVOL, forecast pullback state, regime, net TP2 R/R, spread and false-breakout risk penalty. It is explicitly heuristic, uncalibrated, not a probability, and cannot approve a signal or replace hard gates. Missing inputs are listed.
+
+Regression tests cover compression, expansion, trend, choppy classification, rejection-pattern false breakout and non-trigger cases, and the diagnostic-only score contract. Passing offline tests does not establish historical predictive improvement or live profitability.
