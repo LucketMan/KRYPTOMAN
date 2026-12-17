@@ -1,3 +1,11 @@
+# CURRENT SCALPING MTF POLICY — 17 DECEMBER 2026
+
+The controlling timeframe policy is 5m direction + mandatory 15m confirmation; 30m structural check (neutral allowed, confirmed opposite BOS/CHoCH/MSS blocks); 1h risk context (countertrend requires 5/5 families on both 5m and 15m); 2h/4h context only, no automatic veto; 1m impulse forecast and entry timing only. The existing MAIN engine is modified in place; no parallel scanner is added.
+
+Verified code HEAD 25268599c124fae9064f2f9cf6c85032516daff9: Codespaces run #264 SUCCESS (66 tracked files, 0 missing/0 different; compileall PASS; 298 passed, 10 skipped, 14 subtests; MD/TXT audit and MAIN import PASS); focused regression #287 and Position Risk #346 SUCCESS. PR #54 remains draft/unmerged; main is unchanged. Telegram live, Supabase/restart, out-of-sample, Order Book equivalence and 24/7 soak remain release gates.
+
+---
+
 АКТУАЛЬНОЕ ПРАВИЛО ДОКУМЕНТАЦИИ — 17.12.2026
 Контролирующая спецификация — MASTER_TRADING_SPEC.md/.txt. Исторические статусные записи в сохранённом ниже тексте являются архивом и не описывают текущее состояние. Текущий код/тест/синхронизация подтверждаются только последним успешным workflow для точного HEAD.
 

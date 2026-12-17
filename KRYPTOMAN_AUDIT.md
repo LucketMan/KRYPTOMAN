@@ -103,7 +103,7 @@ Correction:
 - Added an explicit safe interpretation for the pending state. The monitor can remain pending while waiting for fully post-entry 5m/15m candles.
 
 ## Signal-quality and MTF review
-The unified scanner continues to require the configured 4-of-5 technical-family consensus, primary 5m/15m/30m agreement, 1h-or-4h support, opposing-CHoCH vetoes, mandatory timeframe coverage, and two distinct contiguous completed 5m closes. Before entry, 1m separately forecasts the counter-direction impulse, prepares the structural opposite-side entry zone, and confirms the later pullback; it does not vote in the five-family MTF direction consensus. After a user-confirmed fill, position reversal warnings still require new closed 5m/15m evidence. The daily frame remains context only. Deterministic regression tests do not establish historical predictive accuracy or guarantee profitable signals.
+Current scalp policy: 5m sets direction and 15m must confirm; 30m is a structural check with neutral allowed and confirmed opposite BOS/CHoCH/MSS as a veto; 1h is risk context with 5/5 primary family confirmation required for countertrend entries; 2h/4h are context only; 1m forecasts impulse and entry timing only. Two closed 5m confirmations and the existing four-of-five family, structural, cost and risk gates remain. After a user-confirmed fill, position reversal warnings still require new closed 5m/15m evidence. Daily context does not vote or veto. Deterministic regression tests do not establish predictive accuracy or profitability.
 
 ## Verification
 - Python compilation of `main.py`, `emergency_risk.py`, and `telegram.py`: **PASS**.
@@ -215,7 +215,7 @@ The uploaded snapshot was created at **2026-12-16 13:36:37 UTC**.
 - Remaining limitation: a previously claimed Telegram message cannot be recalled. The running bot must be restarted to load the synchronized code; historical signal quality and live 24/7 behaviour are not certified by offline tests.
 
 
-## 16-Dec-2026 — Strong impulse signal-quality hardening (offline regression PASS)
+## HISTORICAL / SUPERSEDED — 16-Dec-2026 Strong impulse signal-quality policy (not current MTF rules)
 
 The repeated user-reported failure mode is a short counter-move being promoted to SHORT shortly before a materially larger move in the opposite direction. This is a signal-quality defect, not a Telegram wording issue. The following fail-closed gates were added on branch `fix/strong-impulse-signal-quality`:
 
@@ -530,11 +530,11 @@ The new task requires a complete pre-entry lifecycle, not merely the older 1m pi
 3. Before target touch, persist and send one deduplicated PREPARED ENTRY ZONE; send one ENTRY ZONE APPROACHING event on entering the approach buffer.
 4. Zone touch arms the pullback watcher but does not confirm entry. The touch candle is excluded; one subsequent closed 1m candle must show a directional body and close beyond the touch candle's high (LONG) or low (SHORT) and beyond the prepared zone.
 5. The final LONG/SHORT signal is blocked until that matching forecast state is CONFIRMED and every existing MTF, 4/5, Participation, structure, financial, target and risk gate passes.
-6. Invalidation break, changed impulse, material target/invalidation revision, loss of senior MTF support or expiry cancels the pending zone.
+6. Invalidation break, changed impulse, material target/invalidation revision, loss of 5m/15m alignment, a confirmed opposite 30m structural break, invalidation or expiry cancels the pending zone.
 
 Implementation started in isolated branch `feat/1m-impulse-forecast-entry`: added `impulse_forecast.py`, integrated the lifecycle into the existing MAIN scan, added Telegram prepared/approach event cards and LONG CONFIRMED / SHORT CONFIRMED final card labels, and added focused lifecycle tests. No parallel scanner, private Bybit access or order execution was introduced.
 
-IMPORTANT VERIFICATION STATUS: the first Participation-only Action run failed because a test incorrectly expected four non-Participation families to be rejected; the assertion was corrected to verify that the required vote count remains 4 and no Participation vote is synthesized. The workflow was expanded to compile MAIN/Telegram and run Participation, existing pullback and new impulse lifecycle regressions. Its result must be checked before declaring this branch verified. The current feature branch is not merged. Codespaces exact source/hash parity for the new HEAD is NOT VERIFIED. Do not claim the live Codespace contains these changes until Apply → Finalize → Full Audit confirms it. No profitability or production-readiness claim is made.
+VERIFICATION STATUS: superseded by current successful checks on code HEAD 25268599c124fae9064f2f9cf6c85032516daff9: Codespaces sync #264, focused regression #287 and Position Risk #346 all passed. This older paragraph is retained as a historical sequence of earlier test failures, not as current status.
 
 
 ## 17 December 2026 — 1m impulse lifecycle code review update
@@ -564,6 +564,6 @@ The 1m state machine now checks fresh Last Price before the same-closed-candle e
 - Verification boundary: focused regression run #259 passed 308 tests (10 skipped, 14 subtests) on code commit ee35f64; DECISIONS self-tests passed. Position Risk and Reversal rerun #318 is pending. The last confirmed live Codespaces sync was 4e41d1e (compile and exact HEAD passed; full pytest was not run); the current sync workflow must verify the latest HEAD and complete full pytest/MD-TXT audit. PR #54 remains draft/unmerged; main is untouched. No production certification.
 
 
-## 1m / senior MTF separation
+## 1m / primary 5m-15m direction separation
 
-The active early-warning record is no longer a last-stage veto. An unvalidated 1m counter-move is retained as a warning and cannot reverse or suppress the senior MTF direction; it only prevents creation of a prepared zone from that unvalidated observation. The final signal still requires a valid forecast lifecycle and all existing MTF, structure, cost and risk gates. A regression test checks that the removed veto is not reintroduced.
+The active early-warning record is not a last-stage veto. An unvalidated 1m counter-move is retained as context and cannot reverse or suppress the primary 5m/15m direction; it only prevents creation of a prepared zone from that unvalidated observation. The final signal still requires a valid forecast lifecycle, 30m structural check, 4/5 family consensus (5/5 if 1h is countertrend), and all cost/risk gates.
