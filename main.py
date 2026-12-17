@@ -5563,6 +5563,53 @@ def _classify_primary_market_regime(alignment: dict, candidate_side: Optional[st
     return "RANGING", "Primary frames do not show a sufficiently strong directional regime"
 
 
+def _calculate_internal_setup_quality_score(report: dict, market_regime: str, scenario: dict) -> dict:
+    """Uncalibrated 0-100 diagnostic score. It never approves or vetoes a setup."""
+    alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
+    frames = alignment.get("timeframes") if isinstance(alignment.get("timeframes"), dict) else {}
+    side = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
+    primary = [frames.get(tf) for tf in ("5m", "15m")]
+    valid = [frame for frame in primary if isinstance(frame, dict)]
+    components = {}
+    components["mtf_alignment"] = 20.0 if len(valid) == 2 and all(str(frame.get("direction") or "").upper().replace(" BIAS", "").strip() == side for frame in valid) else 0.0
+    family_support = []
+    structure_support = []
+    impulse_points = []
+    for frame in valid:
+        family_map = frame.get("family_directions") if isinstance(frame.get("family_directions"), dict) else {}
+        family_support.append(sum(str(value).upper() == side for value in family_map.values()))
+        event = str(frame.get("structure_event") or "").upper()
+        structure_support.append(event.endswith("BULLISH") if side == "LONG" else event.endswith("BEARISH") if side == "SHORT" else False)
+        action = frame.get("price_action_context") if isinstance(frame.get("price_action_context"), dict) else {}
+        body = safe_float(action.get("candle_body_ratio"))
+        speed = safe_float(action.get("three_bar_speed_atr"))
+        acceleration = safe_float(action.get("three_bar_acceleration_atr"))
+        volume = safe_float(frame.get("volume_ratio"))
+        aligned_speed = speed is not None and ((side == "LONG" and speed > 0) or (side == "SHORT" and speed < 0))
+        aligned_accel = acceleration is not None and ((side == "LONG" and acceleration > 0) or (side == "SHORT" and acceleration < 0))
+        impulse_points.append((5.0 if body is not None and body >= 0.50 else 0.0) + (5.0 if aligned_speed and aligned_accel else 0.0) + (5.0 if volume is not None and volume >= 1.2 else 0.0))
+    components["independent_family_alignment"] = min(20.0, sum(family_support) * 2.0) if valid else 0.0
+    components["structure"] = min(10.0, sum(structure_support) * 5.0)
+    components["impulse_quality"] = min(15.0, sum(impulse_points) / max(1, len(impulse_points)))
+    forecast = report.get("impulse_forecast_state") if isinstance(report.get("impulse_forecast_state"), dict) else {}
+    components["forecast_pullback"] = 10.0 if forecast.get("status") == "CONFIRMED" and forecast.get("trade_direction") == side else 0.0
+    components["market_regime"] = 5.0 if market_regime in {"TRENDING", "VOLATILITY_EXPANSION", "TRANSITIONAL"} else 0.0
+    rr = safe_float(scenario.get("net_reward_to_risk_tp2")) if isinstance(scenario, dict) else None
+    components["net_rr"] = min(10.0, max(0.0, (rr or 0.0) / 1.5 * 10.0))
+    spread_pct = safe_float(report.get("spread_pct"))
+    components["liquidity_spread"] = 5.0 if spread_pct is not None and spread_pct <= 0.10 else 0.0
+    score = round(max(0.0, min(100.0, sum(components.values()))), 1)
+    missing = [key for key, present in {
+        "primary_frames": len(valid) == 2,
+        "spread_pct": spread_pct is not None,
+        "net_rr_tp2": rr is not None,
+    }.items() if not present]
+    return {"score": score, "calibrated": False, "decision_effect": "DIAGNOSTIC_ONLY_HARD_GATES_OVERRIDE",
+            "components": {key: round(value, 1) for key, value in components.items()},
+            "missing_inputs": missing,
+            "warning": "Heuristic and uncalibrated; not a probability and not a signal approval threshold."}
+
+
 def _update_sideways_watch_state(symbol: str, is_sideways: bool, now_epoch: Optional[float] = None, cooldown_seconds: int = 300) -> None:
     """Persist a short cooldown; the universe selector periodically rechecks sidelined symbols."""
     if not symbol:
@@ -5929,6 +5976,7 @@ def evaluate_signal_quality(report: dict) -> dict:
         except Exception as state_exc:
             warnings.append(f"Sideways watchlist persistence unavailable: {type(state_exc).__name__}")
     scenario = calculate_profitability_scenario(report)
+    internal_quality_score = _calculate_internal_setup_quality_score(report, market_regime, scenario)
     reasons.extend(scenario.get("reasons", []) if isinstance(scenario.get("reasons"), list) else [])
     warnings.extend(scenario.get("warnings", []) if isinstance(scenario.get("warnings"), list) else [])
     reasons, warnings = unique_messages(reasons), unique_messages(warnings)
@@ -5944,6 +5992,7 @@ def evaluate_signal_quality(report: dict) -> dict:
         )
     return {"signal_status": "CANDIDATE" if approved else "REJECTED", "signal_approved": approved,
             "market_regime": market_regime, "market_regime_reason": regime_reason,
+            "internal_setup_quality_score": internal_quality_score,
             "signal_message": "Кандидат прошёл основные проверки; это не разрешение на торговлю." if approved else "Кандидат не прошёл основные проверки.",
             "signal_reasons": reasons, "signal_warnings": warnings, "profitability_scenario": scenario}
 
