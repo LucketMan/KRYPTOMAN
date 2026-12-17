@@ -231,3 +231,12 @@ CURRENT AUDIT UPDATE — 17 DECEMBER 2026 (FRESH SNAPSHOT + CURRENT MAIN)
 • Current GitHub main includes the runtime changes in main.py: minimum structural stop buffer widened from 0.35 ATR to 0.75 ATR, and an opposing market-structure family on closed 5m or 15m is a hard NO TRADE veto. Regression tests were added. Position-risk regression run 50014231012 on commit fc8fa397 completed successfully. These changes do not certify profitability.
 • Multiple Codespaces apply/audit/snapshot runs remain queued on the self-hosted runner. No current live workspace sync, exact safe-file hash parity, current-main full audit, historical QQQUSDT replay, live Telegram/Supabase check, 24/7 soak, or production readiness is confirmed. Do not start MAIN as a production trading service until release gates pass.
 • This status supersedes earlier queued-run snapshots/status notes above; historical audit records remain for traceability.
+
+CURRENT AUDIT STATUS — 17 DECEMBER 2026
+
+- Canonical source is GitHub main. The synchronized source commit is 3ed81ce45548203a22db95a437d10464b5e9c68c.
+- Codespaces apply run 50018786346 completed successfully: 54 source files applied, live Git HEAD synchronized to 3ed81ce45548203a22db95a437d10464b5e9c68c, Python compilation passed, and offline tests passed (258 passed, 10 skipped, 14 subtests).
+- Codespaces finalization run 50019670823 completed successfully. It removed generated backup copies KRYPTOMAN_BACKUP_before_sync_50014505995, KRYPTOMAN_BACKUP_before_sync_50015963137, and KRYPTOMAN_BACKUP_before_git_finalize_50018150226 (175,678,673 bytes). Active source, .git, secrets, databases, logs, and Runner internals were preserved.
+- Full audit run 50020893438 confirmed exact Git HEAD parity, MISSING 0, DIFFERENT 0, SOURCE_HASH_COMPARISON=PASS, and TRACKED_WORKTREE=CLEAN. It stopped only at the current-status comparison between this Markdown and TXT file; this synchronized update addresses that documentation mismatch, and a fresh audit is still required.
+- Snapshot artifact 17099641625 (run 50018150283, 651,975 bytes) was captured before the final synchronization and is not accepted as the post-sync source snapshot. The audit workflow is being updated to publish one clean source-only ZIP artifact after a successful full audit.
+- Runtime source was not rewritten during this cleanup. No production certification is claimed; fresh market validation, historical QQQUSDT replay, signal-quality measurement, controlled Telegram/Bybit replay, and sustained 24/7 soak remain open release gates.
