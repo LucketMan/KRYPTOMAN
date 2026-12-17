@@ -5067,6 +5067,7 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             "candle_body_ratio": None,
             "upper_wick_ratio": None,
             "lower_wick_ratio": None,
+            "last_closed_candle_direction": "NEUTRAL",
             "bullish_candles_last3": 0,
             "bearish_candles_last3": 0,
         }
@@ -5091,6 +5092,7 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
         last_high, last_low = safe_float(latest.get("high")), safe_float(latest.get("low"))
         last_open, last_close = safe_float(latest.get("open")), safe_float(latest.get("close"))
         if None not in (last_high, last_low, last_open, last_close) and last_high >= last_low:
+            price_action_context["last_closed_candle_direction"] = "LONG" if last_close > last_open else "SHORT" if last_close < last_open else "NEUTRAL"
             candle_range = last_high - last_low
             if candle_range > 0:
                 body = abs(last_close - last_open)
