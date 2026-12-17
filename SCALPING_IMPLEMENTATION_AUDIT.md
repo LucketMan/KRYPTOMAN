@@ -3,7 +3,7 @@
 Repo: LucketMan/KRYPTOMAN
 Branch: feat/fibonacci-entry-forecast-upgrade
 PR: #56 — OPEN, UNMERGED
-Current source HEAD before this audit update: 62b7eba53097573d67a1e4cd695737331ffd8298
+Current source HEAD before this audit update: d14e6a15adf605bfad568dc8c70eae9bc19aff2a
 Main base: f516c9c62ead8dae5ba22257a661780a06594075
 
 ## Status truth
@@ -24,7 +24,7 @@ This file separates code present, focused-tested, documentation-only requirement
 - No valid swings/confluence means structural forecast fallback; no Fib vote.
 - Extensions 1.272 and 1.618 are diagnostic context only, not direction, forecast target, TP or signal.
 - Telegram PREPARED ENTRY ZONE displays selected retracement confluence and extension context when available.
-- Focused tests cover confluence, no-swing fallback, missing structural target, context-only extensions and Telegram visibility. Latest successful Codespace full audit and Position Risk/Reversal regression are for current HEAD 62b7eba53097573d67a1e4cd695737331ffd8298. Codespace full pytest: 314 passed, 10 skipped, 14 subtests; compile, undefined-name check, master MD/TXT audit, MAIN import and exact SHA parity all PASS. The separate focused-regression workflow is still pending; exact-head comprehensive suite is green.
+- Focused tests cover confluence, no-swing fallback, missing structural target, context-only extensions and Telegram visibility. Codespace full audit and Position Risk/Reversal regression are green on current HEAD d14e6a15adf605bfad568dc8c70eae9bc19aff2a. Full pytest: 314 passed, 10 skipped, 14 subtests; compile, undefined-name check, master MD/TXT audit, MAIN import, tracked hash audit and exact SHA parity PASS. Focused-regression workflow 50146650688 is pending; the comprehensive Codespace suite already passed on exact HEAD.
 
 ## Required final spec — status matrix
 | Requirement | Status at this branch | Evidence / next validation |
@@ -47,7 +47,7 @@ This file separates code present, focused-tested, documentation-only requirement
 | Setup Quality Score 0–100 | Implemented as uncalibrated diagnostic only with component breakdown, missing inputs and false-breakout penalty. It is not a probability, signal threshold or approval path; hard gates remain authoritative. | diagnostic-only contract passed; OOS calibration intentionally pending |
 | Telegram allowlist, one-time zone approach, confirmed/cancel events | Existing lifecycle/Telegram controls; delivery/restart reliability not live-verified | test dedupe and controlled live delivery |
 | Chronological walk-forward/OOS, old-vs-new, fees/slippage, MFE/MAE, TP1-before-SL, false forecast rates | Not completed | mandatory before any accuracy/profitability claim |
-| Codespace exact SHA, full pytest, import, MD/TXT audit | PASS on 62b7eba53097573d67a1e4cd695737331ffd8298 | Sync run 50146335298; exact live root SHA, full pytest 314 passed/10 skipped/14 subtests, compile, import, MD/TXT audit and tracked-file hash/inventory audit all PASS |
+| Codespace exact SHA, full pytest, import, MD/TXT audit | PASS on d14e6a15adf605bfad568dc8c70eae9bc19aff2a | Sync run 50146640741; exact live root SHA, full pytest 314 passed/10 skipped/14 subtests, compile, import, MD/TXT audit and tracked-file hash/inventory audit all PASS |
 | 24/7 stability, Supabase/restart, fresh Bybit/Telegram shadow mode | Not completed | release gates; do not launch as production-ready |
 
 ## Hard prohibitions
