@@ -1,0 +1,96 @@
+name: Sync 1m forecast feature branch to active Codespace
+
+on:
+  push:
+    branches:
+      - feat/1m-impulse-forecast-entry
+
+concurrency:
+  group: kryptoman-codespace-apply
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync-feature:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exact feature source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: _kryptoman_feature_source
+          persist-credentials: false
+
+      - name: Safely fast-forward the live Codespace to this feature branch
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          FEATURE_BRANCH: feat/1m-impulse-forecast-entry
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          test -d "$TARGET/.git"
+          SOURCE_SHA="$(git -C "$GITHUB_WORKSPACE/_kryptoman_feature_source" rev-parse HEAD)"
+          test "$SOURCE_SHA" = "$EXPECTED_SHA"
+
+          REMOTE_SHA="$(git ls-remote https://github.com/LucketMan/KRYPTOMAN.git "refs/heads/$FEATURE_BRANCH" | awk '{print $1}')"
+          if [ "$REMOTE_SHA" != "$SOURCE_SHA" ]; then
+            echo "Skipping superseded feature commit $SOURCE_SHA; branch is now $REMOTE_SHA"
+            exit 0
+          fi
+
+          if ! git -C "$TARGET" diff --quiet || ! git -C "$TARGET" diff --cached --quiet; then
+            echo "ABORT: live Codespace has tracked/staged local edits. No files were changed."
+            git -C "$TARGET" status --short --branch
+            exit 1
+          fi
+
+          git -C "$TARGET" fetch --no-tags https://github.com/LucketMan/KRYPTOMAN.git "$FEATURE_BRANCH:refs/remotes/origin/$FEATURE_BRANCH"
+
+          if git -C "$TARGET" show-ref --verify --quiet "refs/heads/$FEATURE_BRANCH"; then
+            if ! git -C "$TARGET" merge-base --is-ancestor "$FEATURE_BRANCH" "refs/remotes/origin/$FEATURE_BRANCH"; then
+              echo "ABORT: local feature branch contains commits not present on GitHub."
+              exit 1
+            fi
+          fi
+
+          git -C "$TARGET" checkout -B "$FEATURE_BRANCH" "refs/remotes/origin/$FEATURE_BRANCH"
+          git -C "$TARGET" branch --set-upstream-to="origin/$FEATURE_BRANCH" "$FEATURE_BRANCH"
+          ACTUAL_SHA="$(git -C "$TARGET" rev-parse HEAD)"
+          test "$ACTUAL_SHA" = "$SOURCE_SHA"
+          echo "CODESPACE_BRANCH=$FEATURE_BRANCH"
+          echo "CODESPACE_HEAD=$ACTUAL_SHA"
+          echo "Tracked source synchronized. No git clean, no deletion of untracked files, no secret/database/log/artifact changes."
+
+      - name: Compile the synchronized feature source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 --version
+          python3 -m compileall -q main.py telegram.py decisions.py impulse_forecast.py
+
+      - name: Run the complete offline regression and documentation suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 -m pytest -q
+
+      - name: Verify exact Codespace commit and preserve local artifacts
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          git diff --quiet
+          git diff --cached --quiet
+          echo "VERIFIED_CODESPACE_HEAD=$ACTUAL_SHA"
+          echo "GIT_STATUS:"
+          git status --short --branch
