@@ -489,7 +489,7 @@ The self-hosted Action runner name codespaces-696613 is confirmed, but its log s
 
 ## 17 December 2026 — live-price 1m lifecycle guard
 
-The 1m state machine now checks fresh Last Price before the same-closed-candle early return. This prevents a live price entering the prepared zone or breaking invalidation from being ignored until the next candle close. A live touch only arms WAITING_FOR_PULLBACK; the touch candle is excluded; the first post-touch closed 1m candle is provisional, and a second post-touch closed 1m candle must confirm follow-through beyond the first candle's high (LONG) or low (SHORT). A live approach can issue the one-shot approaching notice before candle close. Mirrored same-candle LONG/SHORT tests cover approach, touch and invalidation. The previous full regression run passed 268 tests on commit 4882cf2; these latest intrabar changes require a fresh run before they can be called verified.
+The 1m state machine now checks fresh Last Price before the same-closed-candle early return. This prevents a live price entering the prepared zone or breaking invalidation from being ignored until the next candle close. A live touch only arms WAITING_FOR_PULLBACK; the touch candle is excluded; the first post-touch closed 1m candle must confirm follow-through beyond the touch candle's high (LONG) or low (SHORT). A live approach can issue the one-shot approaching notice before candle close. Mirrored same-candle LONG/SHORT tests cover approach, touch and invalidation. The previous full regression run passed 268 tests on commit 4882cf2; these latest intrabar changes require a fresh run before they can be called verified.
 
 
 ## 17 December 2026 — 1m forecast branch status (latest audit note)
