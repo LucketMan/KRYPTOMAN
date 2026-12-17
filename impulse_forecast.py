@@ -227,7 +227,7 @@ def advance_impulse_forecast(
         return state, events
 
     high, low = _num(candle.get("high")), _num(candle.get("low"))
-    open_price, close = _num(candle.get("close")), _num(candle.get("close"))
+    open_price, close = _num(candle.get("open")), _num(candle.get("close"))
     if None in (high, low, open_price, close, current_price) or high < low:
         return state, events
 
