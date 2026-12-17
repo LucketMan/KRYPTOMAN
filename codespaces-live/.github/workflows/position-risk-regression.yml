@@ -1,0 +1,54 @@
+name: Position risk and reversal regression
+
+on:
+  push:
+    branches:
+      - main
+      - fix/position-risk-reversal
+      - fix/tp-fill-reversal-alerts
+      - fix/tp-fill-reversal-entry-gate
+      - fix/strong-opposite-1m-gate
+      - fix/tp-post-entry-confirmation
+      - fix/strong-impulse-signal-quality
+    paths:
+      - "main.py"
+      - "emergency_risk.py"
+      - "test_*.py"
+      - "telegram.py"
+      - "decisions.py"
+      - "risk.py"
+      - "microstructure.py"
+      - "news.py"
+      - "orderbook.py"
+      - "memory.py"
+      - ".github/workflows/position-risk-regression.yml"
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile core modules
+        run: |
+          python -m py_compile main.py emergency_risk.py telegram.py
+      - name: Check undefined Python names
+        run: |
+          python -m pip install ruff
+          ruff check --select F821,F822,F823 main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py supabase_connection.py tools/ test_*.py
+      - name: Run position risk regression tests
+        run: |
+          python -m unittest discover -v -p "test_*.py"

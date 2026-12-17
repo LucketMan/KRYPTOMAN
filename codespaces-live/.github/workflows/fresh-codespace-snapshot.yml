@@ -1,0 +1,87 @@
+name: Fresh full Codespaces snapshot artifact
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/fresh-codespace-snapshot.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Checkout artifact destination branch
+        uses: actions/checkout@v4
+        with:
+          ref: port/kryptoman-full-source
+          path: snapshot-destination
+          persist-credentials: true
+
+      - name: Copy complete safe project from live Codespaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC=/workspaces/KRYPTOMAN
+          DST="$GITHUB_WORKSPACE/snapshot-destination/codespaces-live"
+          test -d "$SRC"
+          test -f "$SRC/.git/HEAD"
+          rm -rf "$DST"
+          mkdir -p "$DST"
+          python3 - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          src=Path("/workspaces/KRYPTOMAN")
+          dst=Path(os.environ["GITHUB_WORKSPACE"])/"snapshot-destination"/"codespaces-live"
+          excluded_dirs={".git","actions-runner","_work","externals","bin","data","logs","backups","artifacts",".venv","venv","env","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache",".tox",".nox","dist","build","_diag",".vscode-server"}
+          excluded_names={"1.txt","один.txt","kryptoman_runtime_state.json","news_archive.jsonl",".runner",".runner_migrated",".path",".credentials",".credentials_rsaparams","config.sh","env.sh","run.sh","run-helper.sh","run-helper.cmd.template","safe_sleep.sh","svc.sh","RUNNER_LOG.txt"}
+          copied=0
+          omitted=[]
+          for root,dirs,files in os.walk(src):
+              rootp=Path(root)
+              relroot=rootp.relative_to(src)
+              dirs[:]=[d for d in dirs if d not in excluded_dirs and not d.startswith("actions-runner")]
+              for name in files:
+                  rel=relroot/name
+                  if rel.suffix.lower() in {".sqlite3",".db",".lock",".log"}:
+                      omitted.append(rel.as_posix()); continue
+                  if name in excluded_names or (name.startswith(".env") and name!=".env.example"):
+                      omitted.append(rel.as_posix()); continue
+                  if any(word in name.lower() for word in ("secret","credential","password","token","private","rsa")):
+                      omitted.append(rel.as_posix()); continue
+                  target=dst/rel
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copy2(rootp/name,target)
+                  copied+=1
+          print("LIVE_CODESPACE_SAFE_FILE_COUNT",copied)
+          print("PROTECTED_FILE_OMISSION_COUNT",len(omitted))
+          for item in omitted: print("PROTECTED_OMITTED",item)
+          PY
+          echo "CODESPACE_LOCAL_HEAD=$(git -C "$SRC" rev-parse HEAD)" | tee "$DST/SNAPSHOT_SOURCE_STATUS.txt"
+          echo "GITHUB_MAIN_HEAD=$(git -C "$SRC" rev-parse refs/remotes/origin/main 2>/dev/null || echo UNAVAILABLE)" | tee -a "$DST/SNAPSHOT_SOURCE_STATUS.txt"
+          echo "WORKTREE_STATUS_BEGIN" | tee -a "$DST/SNAPSHOT_SOURCE_STATUS.txt"
+          git -C "$SRC" status --short --branch | tee -a "$DST/SNAPSHOT_SOURCE_STATUS.txt"
+          echo "WORKTREE_STATUS_END" | tee -a "$DST/SNAPSHOT_SOURCE_STATUS.txt"
+
+      - name: Commit live snapshot to working branch
+        working-directory: snapshot-destination
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A codespaces-live
+          git commit -m "Fresh complete safe Codespaces snapshot" || echo "Snapshot files unchanged."
+          git push origin HEAD:port/kryptoman-full-source
+
+      - name: Upload full source snapshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fresh-full-codespaces-snapshot
+          path: snapshot-destination/codespaces-live/
+          if-no-files-found: error
+          retention-days: 7

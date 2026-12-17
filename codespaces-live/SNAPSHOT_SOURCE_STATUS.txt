@@ -1,0 +1,18 @@
+CODESPACE_LOCAL_HEAD=ffdf1fa768646c613b319db9360af5f20eb89ac3
+GITHUB_MAIN_HEAD=ffdf1fa768646c613b319db9360af5f20eb89ac3
+WORKTREE_STATUS_BEGIN
+## main...origin/main
+ M .github/workflows/codespace-apply.yml
+ M .github/workflows/fresh-codespace-snapshot.yml
+ M KRYPTOMAN_AUDIT.md
+ M MASTER_TRADING_LOGIC_COMPLIANCE.md
+ M MASTER_TRADING_SPEC.md
+ M MASTER_TRADING_SPEC.txt
+ M README.md
+ M SPEC_COMPLIANCE_MATRIX.md
+ M TELEGRAM_SUPABASE_SETUP.md
+ M docs/MIGRATION_PLAN.md
+?? .github/workflows/codespace-snapshot.yml
+?? artifacts/
+?? "\320\276\320\264\320\270\320\275.txt"
+WORKTREE_STATUS_END
