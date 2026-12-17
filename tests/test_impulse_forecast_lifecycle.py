@@ -193,9 +193,14 @@ def test_full_forecast_to_pullback_path_produces_prepared_then_internal_confirma
     assert prepared[0]["status"] == "PREPARED_ENTRY_ZONE"
     touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
     state, _ = advance_impulse_forecast(state, forecast, touched, event)
-    rebound, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
-    state, confirmed = advance_impulse_forecast(state, forecast, rebound, event)
+    exhaustion, _ = _report("LONG", ts=180, price=99.05, open_=99.0, high=99.15, low=98.9, close=99.05)
+    state, first_step = advance_impulse_forecast(state, forecast, exhaustion, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in first_step)
+    breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
+    state, confirmed = advance_impulse_forecast(state, forecast, breakout, event)
     assert state["status"] == "CONFIRMED"
+    assert state["pullback_confirmation_basis"] == "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK"
     assert confirmed[0]["direction"] == "LONG"
 
 def test_prepared_zone_telegram_card_contains_impulse_target_zone_and_invalidation():
@@ -337,3 +342,14 @@ def test_forecast_accuracy_statistics_survive_runtime_state_reload(tmp_path):
         main.RUNTIME_STATE_LOADED = original["loaded"]
         main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
         main._RUNTIME_STATE_COMMITTED = original["committed"]
+
+
+def test_single_strong_bounce_candle_is_not_enough_to_confirm_pullback():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
+    state, _ = advance_impulse_forecast(state, forecast, touched, event)
+    bounce, _ = _report("LONG", ts=180, price=99.25, open_=98.95, high=99.3, low=98.9, close=99.25)
+    state, events = advance_impulse_forecast(state, forecast, bounce, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
