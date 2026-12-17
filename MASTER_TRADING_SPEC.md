@@ -8,7 +8,7 @@
 
 # KRYPTOMAN AI — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
-**Дата:** 16 декабря 2026 года  
+**Дата:** 17 декабря 2026 года  
 **Адаптация:** KRYPTOMAN (отдельный бот и репозиторий)  
 **Рынок:** Bybit USDT Perpetual  
 **Режим:** 24/7  
