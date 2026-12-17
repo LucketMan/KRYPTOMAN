@@ -5426,6 +5426,53 @@ def _prioritize_ranked_symbols(ranked_symbols: list[str], top_n: int, decision_h
     return ordered, {"cooling_down": len(cooling), "periodic_recheck": due_symbol}
 
 
+def _validated_countertrend_pullback(report: dict, continuation_side: Optional[str], early_event: Optional[dict]) -> bool:
+    """Conservative classifier: 1m counter-move is timing context only if closed MTF structure stays aligned."""
+    if continuation_side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
+        return False
+    if early_event.get("direction") not in ("LONG", "SHORT") or early_event.get("direction") == continuation_side:
+        return False
+    alignment = report.get("multi_timeframe_alignment")
+    frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
+    if not isinstance(frames, dict):
+        return False
+    for tf in ("5m", "15m", "30m"):
+        frame = frames.get(tf)
+        if not isinstance(frame, dict):
+            return False
+        direction = str(frame.get("direction") or frame.get("bias") or "").upper()
+        if direction != continuation_side:
+            return False
+    senior_support = 0
+    for tf in ("1h", "2h", "4h"):
+        frame = frames.get(tf)
+        if not isinstance(frame, dict):
+            continue
+        direction = str(frame.get("direction") or frame.get("bias") or "").upper()
+        if direction == continuation_side:
+            senior_support += 1
+        elif direction in ("LONG", "SHORT"):
+            return False
+    if senior_support < 1:
+        return False
+    mtf = report.get("indicator_context_mtf")
+    structure_events = mtf.get("structure_events", []) if isinstance(mtf, dict) else []
+    if isinstance(structure_events, list):
+        opposite_event = "BEARISH" if continuation_side == "LONG" else "BULLISH"
+        for item in structure_events:
+            event_text = (str(item.get("event") or item.get("type") or item).upper()
+                          if isinstance(item, dict) else str(item).upper())
+            if opposite_event in event_text and any(token in event_text for token in ("CHOCH", "MSS", "BOS")):
+                return False
+    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    event = str(structure.get("event") or "").upper()
+    if any(token in event for token in ("CHOCH", "MSS", "BOS")) and (
+        ("BEARISH" in event and continuation_side == "LONG")
+        or ("BULLISH" in event and continuation_side == "SHORT")):
+        return False
+    return True
+
+
 def evaluate_signal_quality(report: dict) -> dict:
     reasons, warnings = [], []
     for field in ("warnings", "core_warnings", "technical_contract_warnings"):
@@ -5488,11 +5535,22 @@ def evaluate_signal_quality(report: dict) -> dict:
     structure_events = mtf_indicator_context.get("structure_events") if isinstance(mtf_indicator_context.get("structure_events"), list) else []
     final_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
     early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+    validated_pullback = _validated_countertrend_pullback(report, final_side, early_event)
     if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
-        reasons.append(
-            f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
-            "новый сценарий блокируется до исчезновения противоположного импульса. NO TRADE."
-        )
+        if validated_pullback:
+            report["pullback_entry_context"] = {
+                "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+                "continuation_direction": final_side,
+                "countermove_1m": early_event.get("direction"),
+                "stage": early_event.get("stage"),
+                "note": "1m counter-move retained as entry-timing context; not treated as trade direction.",
+            }
+            warnings.append("1m opposite move classified as a possible corrective pullback; structural limit zone still requires separate validation.")
+        else:
+            reasons.append(
+                f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
+                "нет подтверждённой коррекционной классификации — сценарий блокируется. NO TRADE."
+            )
     # Strong-impulse quality gate: BOTH closed primary frames (5m and 15m)
     # must confirm Trend, Momentum and Participation in the candidate direction.
     # Missing or neutral evidence fails closed; weak counter-moves are not signals.
