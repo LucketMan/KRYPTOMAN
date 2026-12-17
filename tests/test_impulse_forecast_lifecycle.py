@@ -55,7 +55,7 @@ def test_upward_1m_impulse_prepares_short_zone_then_confirms_fall():
     touched, _ = _report("SHORT", ts=120, price=101.05, open_=101.0, high=101.1, low=100.9, close=101.05)
     state, _ = advance_impulse_forecast(state, forecast, touched, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
-    decline, _ = _report("SHORT", ts=180, price=100.8, open_=101.05, high=101.2, low=100.7, close=100.8)
+    decline, _ = _report("SHORT", ts=180, price=100.8, open_=101.05, high=101.15, low=100.7, close=100.8)
     state, events = advance_impulse_forecast(state, forecast, decline, event)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
