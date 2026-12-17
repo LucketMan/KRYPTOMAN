@@ -67,3 +67,8 @@ jobs:
             printf 'Text: '; find . -maxdepth 1 -type f -name '*.txt' | wc -l
           } > KRYPTOMAN_CODESPACE_VERIFICATION.txt
           cat KRYPTOMAN_CODESPACE_VERIFICATION.txt
+
+      - name: Run conservative runner storage maintenance
+        if: always()
+        shell: bash
+        run: python3 /workspaces/KRYPTOMAN/tools/runner_maintenance.py
