@@ -3,7 +3,7 @@ KRYPTOMAN — АУДИТ РЕАЛИЗАЦИИ ФИНАЛЬНОЙ СКАЛЬПИ�
 Repo: LucketMan/KRYPTOMAN
 Branch: feat/fibonacci-entry-forecast-upgrade
 PR: #56 — ОТКРЫТ, НЕ СЛИТ
-HEAD на момент аудита: d27e5eaeb11f549c83d208417cc1f485c7fc3df8
+HEAD на момент аудита: f1e237963550928ba991865173beb1be7463f766
 Основа main: f516c9c62ead8dae5ba22257a661780a06594075
 
 СТАТУС
@@ -81,3 +81,12 @@ FIBONACCI — ДОБАВЛЕНО В PR #56
 - Отдельный focused-regression workflow 50146342335 отменён из-за concurrency; полный pytest на Codespace уже прошёл и включает focused regression tests.
 - Codespace сохранил untracked '-' и artifacts/; tracked worktree чистый. Cache/runner maintenance прошла безопасно; secrets, runtime data, 1.txt, logs и artifacts не удалялись.
 - Market replay, исторический/OOS прогноз, live Telegram delivery, restart recovery, Supabase verification и 24/7 soak остаются release gates. Accuracy/profitability claim не делается.
+
+
+АКТУАЛЬНАЯ ПРОВЕРКА EXACT HEAD — 17.12.2026 (ЕДИНСТВЕННЫЙ ИСТОЧНИК ТЕКУЩЕГО СТАТУСА)
+- Repo/branch: LucketMan/KRYPTOMAN, feat/fibonacci-entry-forecast-upgrade; PR #56 открыт, не слит.
+- Проверенный HEAD: f1e237963550928ba991865173beb1be7463f766. Codespace /workspaces/KRYPTOMAN точно совпадает; tracked-файлы чистые.
+- Sync/audit workflow 50147202262 SUCCESS: exact SHA, tracked hash audit, MD/TXT spec audit, compile, MAIN import, полный pytest и runner maintenance.
+- Codespace pytest: 314 passed, 10 skipped, 14 subtests. Focused regression 50147214511 и Position Risk/Reversal 50147214756 PASS на том же SHA.
+- Untracked '-' и artifacts/ сохранены; git clean и массовое удаление не применялись. Очищены только generated caches; секреты, runtime data, логи и артефакты сохранены.
+- Не подтверждены историческая/OOS точность прогнозов и зон, прибыльность, live Telegram, Supabase/restart, order-book equivalence и 24/7 soak. Не заявлять production-ready или улучшение точности без этих тестов.
