@@ -65,7 +65,7 @@ PR #56: OPEN / DRAFT / НЕ СЛИТ
 Проверка: offline tests пройдены; историческая калибровка режимов не проведена.
 
 14. Impulse Quality
-Статус: закрытые 5M/15M price-action diagnostics; внутренний heuristic использует body, speed/acceleration и RVOL; прежние 1M impulse gates сохранены.
+Статус: закрытые 5M/15M price-action diagnostics; внутренний heuristic использует body, speed/acceleration и RVOL; 1M forecast остаётся optional timing refinement и не является gate направления.
 Проверка: регрессии пройдены; полная exhaustion/available-room composite и OOS calibration не подтверждены.
 
 15. False Breakout
@@ -119,5 +119,9 @@ RELEASE GATE
 Нельзя заявлять production-ready, повышение точности или прибыльность до chronological out-of-sample backtest и controlled live shadow/soak evidence.
 
 
-РАЗДЕЛЕНИЕ 1M TIMING GATE — ОЖИДАЕТ ПРОВЕРКИ
-Ветка `fix/decouple-1m-direction-gate`: финальный hard rejection по обязательному `impulse_forecast_state.status == CONFIRMED` заменён предупреждением о тайминге. 1M по-прежнему не выбирает направление; его forecast/pullback lifecycle используется для уточнения входа. Фильтры 5m/15m, две закрытые 5m свечи, 4/5 семейств, структура 30m, режим, false-breakout, финансовый сценарий, комиссии/slippage и риск/прибыль не менялись. До активации в runtime обязательны регрессия и точная синхронизация Codespaces.
+РАЗДЕЛЕНИЕ 1M TIMING GATE — КОД РЕАЛИЗОВАН, EXACT-HEAD REGRESSION ПРОЙДЕНА
+Ветка `fix/decouple-1m-direction-gate`: финальный hard rejection по обязательному `impulse_forecast_state.status == CONFIRMED` заменён предупреждением о тайминге. 1M по-прежнему не выбирает направление; его forecast/pullback lifecycle используется для уточнения входа. Фильтры 5m/15m, две закрытые 5m свечи, 4/5 семейств, структура 30m, режим, false-breakout, финансовый сценарий, комиссии/slippage и риск/прибыль не менялись. На code HEAD focused regression: 316 passed, 10 skipped, 14 subtests; Position Risk/Reversal regression прошла; Codespaces sync/hash audit прошёл на code HEAD до этого документационного обновления. После документационных commits обязателен новый exact-HEAD sync/full audit.
+
+
+ТЕКУЩЕЕ ПРАВИЛО 1M DIRECTION/TIMING — 17.12.2026
+Отсутствие или неподтверждённость 1M pullback не является причиной отклонить LONG/SHORT, который независимо прошёл обязательные закрытые 5M/15M, две закрытые 5M свечи, 4/5 family consensus, 30M structure, regime, data-quality, financial, fee/slippage и risk gates. 1M не выбирает направление; его forecast/pullback уточняет только зону и тайминг. Неподтверждённый pullback так и маркируется; нельзя называть его подтверждённым. Ни один обязательный MTF/structure/family/cost/risk gate не ослаблен.
