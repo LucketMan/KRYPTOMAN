@@ -3,7 +3,7 @@
 Repo: LucketMan/KRYPTOMAN
 Branch: feat/fibonacci-entry-forecast-upgrade
 PR: #56 — OPEN, UNMERGED
-Current source HEAD before this audit update: aada203cd1d99c55e062d31f11ace66d2036949b
+Current source HEAD before this audit update: 74d377469da392c4f071840a8d57a4e48b994c73
 Main base: f516c9c62ead8dae5ba22257a661780a06594075
 
 ## Status truth
@@ -24,7 +24,7 @@ This file separates code present, focused-tested, documentation-only requirement
 - No valid swings/confluence means structural forecast fallback; no Fib vote.
 - Extensions 1.272 and 1.618 are diagnostic context only, not direction, forecast target, TP or signal.
 - Telegram PREPARED ENTRY ZONE displays selected retracement confluence and extension context when available.
-- Focused tests cover confluence, no-swing fallback, missing structural target, context-only extensions and Telegram visibility. Exact-head GitHub focused regression and position-risk regression both passed at 17f52fe344a81bfc1d000e2d1ca6743fc4f57b77; later documentation-only commits still require fresh exact-head checks.
+- Focused tests cover confluence, no-swing fallback, missing structural target, context-only extensions and Telegram visibility. Latest successful focused regression and position-risk/reversal workflows are for 30342dc6b854d4080723dcd01d9a48fded4940a5, not current HEAD. Exact-HEAD validation remains pending.
 
 ## Required final spec — status matrix
 | Requirement | Status at this branch | Evidence / next validation |
@@ -39,7 +39,7 @@ This file separates code present, focused-tested, documentation-only requirement
 | Fib extensions context-only | Implemented in PR #56 | focused unit tests; TP independence must remain tested |
 | EMA20/50/200, ADX/DI, RSI/MACD, ATR/VWAP/BB and structure/participation family roles | Existing indicator/family engine; avoid assuming every indicator independently votes | audit feature report fields and correlation weighting |
 | Supertrend only if useful; Stochastic optional | Specification decision; use only if code and test evidence support | no unvalidated extra vote |
-| Explicit market-regime classifier (trend/range/compression/expansion/chop) | Implemented as deterministic diagnostics in existing MAIN: TRENDING, TRANSITIONAL, RANGING, SIDEWAYS, VOLATILITY_COMPRESSION, VOLATILITY_EXPANSION, CHOPPY_CHAOTIC, UNKNOWN. Uses closed 5m/15m ADX, BB/Keltner states, structure, participation, candle body/wick and family conflict. | new offline regime tests; exact-head full regression and market replay still pending |
+| Explicit market-regime classifier (trend/range/compression/expansion/chop) | Implemented as deterministic diagnostics in existing MAIN: TRENDING, TRANSITIONAL, RANGING, SIDEWAYS, VOLATILITY_COMPRESSION, VOLATILITY_EXPANSION, CHOPPY_CHAOTIC, UNKNOWN. Uses closed 5m/15m ADX, BB/Keltner states, structure, participation, candle body/wick and family conflict. | offline regime tests added; latest green focused workflows are on 30342dc6b854d4080723dcd01d9a48fded4940a5; exact-head full regression and market replay still pending |
 | Impulse quality composite (ATR body/close, follow-through, RVOL, acceleration, consumed room) | Existing 1m price-action diagnostics and new 5m/15m propagated closed-candle diagnostics feed an uncalibrated internal score (body, speed/acceleration, RVOL). Full consumed-room / statistically validated composite is not claimed. | offline tests; historical/OOS and live shadow mode remain pending |
 | False-breakout acceptance/failed retest filter | Conservative rejection pattern implemented: confirmed BB breakout + opposite closed candle + rejection wick + weak body + lack of participation/structural follow-through. Not a complete multi-candle retest/hold classifier. | positive and negative regression cases; chronological replay still needed |
 | Net fees/slippage/funding in R/R | Existing risk gates documented; live account rate and slippage model unverified | ensure actual configurable costs and test calculations |
@@ -64,7 +64,7 @@ This file separates code present, focused-tested, documentation-only requirement
 - Added conservative false-breakout rejection pattern and regression cases; it does not claim full retest/hold detection.
 - Added uncalibrated 0–100 internal score with components/missing-data reporting; it has no approval authority.
 - Added matching section 21 to MASTER_TRADING_SPEC.md/.txt. No duplicate upgrade spec remains.
-- Current branch head at this update: aada203cd1d99c55e062d31f11ace66d2036949b. Exact-HEAD full test/Codespace sync is still pending.
+- Current branch HEAD at this update: 74d377469da392c4f071840a8d57a4e48b994c73. Latest successful sync workflow covered 30342dc6b854d4080723dcd01d9a48fded4940a5; later sync attempts for 74d3774 were cancelled. Exact-HEAD full test/Codespace sync is still pending.
 
 ## Next engineering order
 1. Inspect current feature report fields and the existing scoring path; identify indicator redundancy and stale/missing-data behavior.
