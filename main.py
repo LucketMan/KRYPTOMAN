@@ -6559,16 +6559,22 @@ def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list
         with RUNTIME_STATE_LOCK:
             history_map = runtime.setdefault("decision_history", {})
             history = history_map.setdefault(symbol, {})
+            persistence_ok = True
             if updated != previous:
                 history["impulse_forecast_state"] = copy.deepcopy(updated)
                 try:
                     _save_runtime_state()
                 except Exception as exc:
+                    persistence_ok = False
                     report.setdefault("warnings", []).append(
                         f"1m impulse forecast state persistence failed: {type(exc).__name__}: {exc}"
                     )
                     transitions = []
-        report["impulse_forecast_state"] = copy.deepcopy(updated)
+            if not persistence_ok:
+                # A non-persisted preparation must never authorize a final signal.
+                report["impulse_forecast_state"] = {}
+            else:
+                report["impulse_forecast_state"] = copy.deepcopy(updated)
         for transition in transitions:
             status = transition.get("status")
             event_type = {
