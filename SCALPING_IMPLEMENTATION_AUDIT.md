@@ -2,10 +2,11 @@
 
 Audit date: 2026-12-17  
 Repository: LucketMan/KRYPTOMAN  
-Branch: feat/fibonacci-entry-forecast-upgrade  
-PR #56: OPEN / DRAFT / NOT MERGED  
-Code change HEAD: a0d29c64eae807981c056f493183875f91daa6b4 (two-stage 1m pullback update; workflow validation pending)  
-Main base: f516c9c62ead8dae5ba22257a661780a06594075
+Branch: fix/decouple-1m-direction-gate  
+PR #57: OPEN / DRAFT / NOT MERGED (base: feat/fibonacci-entry-forecast-upgrade)  
+Code change HEAD: c33d952142970baba89416794dbd96fbc71363f3 (1m timing-only direction-gate fix; code unchanged in subsequent documentation commits)  
+Current documentation branch HEAD: aa48a8326da9f45ca2edbbcb417c7b634b28db7f  
+PR base SHA: e9593a40749ed3435ee711fb8f9d550417c1f1a6; legacy GitHub main remains an older baseline.
 
 ## Truth and scope
 This audit distinguishes code presence, automated regression coverage, documentation checks and market validation. Passing unit/regression tests is not proof of trading accuracy or profitability. This is the existing deterministic KRYPTOMAN engine; no parallel engine is introduced.
@@ -50,7 +51,7 @@ At source HEAD 73a3aa5f67ddbff7ae1041b9e1872e1b8d3d69c0:
 - Focused regression 50148134547: SUCCESS.
 - Position Risk/Reversal regression 50148134563: SUCCESS.
 - Prior exact-head Codespace suite reported 314 passed, 10 skipped, 14 subtests, compile/import, MD/TXT audit and tracked-file hash parity PASS. The current docs-only commits must run fresh workflows again before their own exact-head validation is claimed.
-- PR #56 remains open, draft and unmerged. Do not merge without explicit user approval.
+- PR #57 remains open, draft and unmerged. Do not merge without explicit user approval.
 
 ## Preservation
 Do not use git clean, blanket file deletion or destructive reset. Preserve .env/secrets, Supabase/SQLite/runtime state, runner installation, logs, 1.txt, artifacts, backups and virtualenv. Only remove generated caches when the maintenance workflow explicitly verifies its safe scope.
