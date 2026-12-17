@@ -970,8 +970,10 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
                     continue
                 technical = analyze_market(candles, symbol, tf)
                 technical["microstructure"] = microstructure_component.analyze_microstructure(
-                    candles, trade_flow_snapshot.get("trades", []) if tf == "5" else [],
+                    candles,
+                    trade_flow_snapshot.get("trades", []) if tf in ("1", "5", "15") else [],
                     now_ms=trade_flow_snapshot.get("server_time_ms"),
+                    trade_flow_window_ms=60_000 if tf == "1" else 300_000,
                 )
                 technical["microstructure"]["trade_flow"]["collector_error"] = trade_flow_snapshot.get("error")
                 technical["last_closed_candle_timestamp"] = candles[-1].get("timestamp") if candles else None
@@ -6476,23 +6478,44 @@ def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list
         event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
         raw_direction = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
         trade_direction = raw_direction if raw_direction in ("LONG", "SHORT") else None
-        valid_context = bool(
-            trade_direction
-            and event
-            and _validated_countertrend_pullback(report, trade_direction, event)
-        )
-        forecast = (
-            build_impulse_forecast(timing, trade_direction, event)
-            if valid_context and trade_direction else None
-        )
         runtime = _load_runtime_state()
         state = runtime.setdefault("decision_history", {}).get(symbol, {})
         previous = state.get("impulse_forecast_state", {}) if isinstance(state, dict) else {}
-        state_event = event if valid_context else None
-        if isinstance(previous, dict) and previous.get("status") in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK") and not valid_context:
-            # Loss of higher-timeframe support or a changed 1m context invalidates
-            # the pending preparation. Do not silently leave a stale limit zone live.
-            state_event = {"direction": "LONG" if previous.get("impulse_direction") == "SHORT" else "SHORT"}
+        previous = previous if isinstance(previous, dict) else {}
+        active_previous = previous.get("status") in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK")
+        if active_previous:
+            continuation_side = str(previous.get("trade_direction") or "").upper()
+            expected_impulse = str(previous.get("impulse_direction") or "").upper()
+            structural_context_valid = (
+                continuation_side in ("LONG", "SHORT")
+                and expected_impulse in ("LONG", "SHORT")
+                and _validated_countertrend_pullback(
+                    report, continuation_side, {"direction": expected_impulse}
+                )
+            )
+            event_direction = str(event.get("direction") or "").upper() if isinstance(event, dict) else None
+            event_unchanged = event_direction in (None, expected_impulse)
+            valid_context = structural_context_valid and event_unchanged
+            # The impulse event is expected to fade when its target is reached.
+            # Its disappearance alone must NOT cancel a zone while waiting for
+            # the post-touch pullback. Only a changed impulse or MTF invalidation
+            # cancels the prepared scenario.
+            state_event = (
+                event if event_direction is not None else
+                None if structural_context_valid else
+                {"direction": "LONG" if expected_impulse == "SHORT" else "SHORT"}
+            )
+        else:
+            valid_context = bool(
+                trade_direction
+                and event
+                and _validated_countertrend_pullback(report, trade_direction, event)
+            )
+            state_event = event if valid_context else None
+        forecast = (
+            build_impulse_forecast(timing, trade_direction, event)
+            if valid_context and trade_direction and isinstance(event, dict) else None
+        )
         updated, transitions = advance_impulse_forecast(previous, forecast, timing, state_event)
         with RUNTIME_STATE_LOCK:
             history_map = runtime.setdefault("decision_history", {})
@@ -6551,6 +6574,17 @@ def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list
                 "direction": updated.get("trade_direction"),
                 "forecast_id": updated.get("forecast_id"),
                 "confirmed_candle_timestamp": updated.get("confirmed_candle_timestamp"),
+            }
+            report["pullback_entry_context"] = {
+                "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+                "continuation_direction": updated.get("trade_direction"),
+                "countermove_1m": updated.get("impulse_direction"),
+                "stage": "PULLBACK_CONFIRMED",
+                "forecast_id": updated.get("forecast_id"),
+                "forecast_target_price": updated.get("entry_zone_mid"),
+                "forecast_zone_low": updated.get("entry_zone_low"),
+                "forecast_zone_high": updated.get("entry_zone_high"),
+                "note": "The 1m impulse target was reached and a later closed candle confirmed the counter-pullback. Existing MAIN quality, risk, SL and structural TP gates still apply.",
             }
     return {
         "symbols_checked": len(one_minute),
@@ -7600,8 +7634,10 @@ def _run_market_scan_impl() -> None:
                     continue
                 report = analyze_market(candles, symbol, timeframe)
                 report["microstructure"] = microstructure_component.analyze_microstructure(
-                    candles, trade_flow_snapshot.get("trades", []) if timeframe == "5" else [],
+                    candles,
+                    trade_flow_snapshot.get("trades", []) if timeframe in ("1", "5", "15") else [],
                     now_ms=trade_flow_snapshot.get("server_time_ms"),
+                    trade_flow_window_ms=60_000 if timeframe == "1" else 300_000,
                 )
                 report["microstructure"]["trade_flow"]["collector_error"] = trade_flow_snapshot.get("error")
                 # Preserve the timestamp of the last fully closed and validated
