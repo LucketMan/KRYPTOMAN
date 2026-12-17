@@ -5319,7 +5319,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     result.update({"scenario_created": True, "entry_state": initial_entry_state, "entry_price": entry,
                    "entry_zone_low": entry_low, "entry_zone_high": entry_high,
                    "entry_approach_buffer": max(entry_high - entry_low, atr * ENTRY_APPROACH_ATR_BUFFER_MULTIPLIER),
-                   "entry_zone_basis": entry_basis, "tick_size": tick_size, "qty_step": contract.get("qty_step"),
+                   "entry_zone_basis": entry_basis, "entry_type": ("PULLBACK_LIMIT_ZONE" if isinstance(report.get("pullback_entry_context"), dict) else "STRUCTURAL_ENTRY_ZONE"), "pullback_entry_context": copy.deepcopy(report.get("pullback_entry_context")) if isinstance(report.get("pullback_entry_context"), dict) else None, "tick_size": tick_size, "qty_step": contract.get("qty_step"),
                    "entry_confirmation": confirmation, "invalidation_condition": invalidation,
                    "stop_loss": stop, "take_profit": tp3, "take_profit_1": tp1,
                    "take_profit_2": tp2, "take_profit_3": tp3, "gross_profit_per_unit": abs(tp2 - entry),
