@@ -29,7 +29,7 @@ jobs:
           path: _kryptoman_apply_source
           persist-credentials: false
 
-      - name: Back up and synchronize safe project files
+      - name: Remove old generated backup copies and synchronize safe project files
         shell: bash
         env:
           RUN_ID: ${{ github.run_id }}
@@ -37,7 +37,6 @@ jobs:
           set -euo pipefail
           SOURCE="$GITHUB_WORKSPACE/_kryptoman_apply_source"
           TARGET="/workspaces/KRYPTOMAN"
-          BACKUP="/workspaces/KRYPTOMAN_BACKUP_before_sync_${RUN_ID}"
 
           test -d "$SOURCE"
           test -d "$TARGET"
@@ -57,7 +56,6 @@ jobs:
 
           source = Path(os.environ["GITHUB_WORKSPACE"]) / "_kryptoman_apply_source"
           target = Path("/workspaces/KRYPTOMAN")
-          backup = Path("/workspaces") / f"KRYPTOMAN_BACKUP_before_sync_{os.environ['RUN_ID']}"
 
           protected_dirs = {
               ".git", "_work", "externals", ".venv", "venv", "env",
@@ -78,9 +76,12 @@ jobs:
                   or name.startswith("actions-runner")
               }
 
-          if backup.exists():
-              raise SystemExit(f"Refusing to overwrite existing backup: {backup}")
-          shutil.copytree(target, backup, ignore=ignored, symlinks=True)
+          # Remove only generated backup directories created by earlier apply runs.
+          # These are disposable full-project copies; the live project is untouched.
+          for old_backup in Path("/workspaces").glob("KRYPTOMAN_BACKUP_before_sync_*"):
+              if old_backup.is_dir() and not old_backup.is_symlink():
+                  shutil.rmtree(old_backup)
+                  print(f"Removed old generated backup copy: {old_backup}")
 
           copied = []
           for root, dirs, files in os.walk(source):
@@ -124,7 +125,6 @@ jobs:
               "KRYPTOMAN verified main source applied to Codespaces",
               f"Branch: main",
               f"Commit: {os.environ['SOURCE_COMMIT']}",
-              f"Backup: {backup}",
               f"Files copied: {len(copied)}",
               "",
           ]
@@ -133,8 +133,7 @@ jobs:
               "\n".join(manifest) + "\n", encoding="utf-8"
           )
           print(f"Applied {len(copied)} files from {os.environ['SOURCE_COMMIT']}")
-          print(f"Backup created at {backup}")
-          print("No files were deleted; secrets, databases, logs and Runner internals were preserved.")
+          print("No backup copy created. Secrets, databases, logs and Runner internals were preserved.")
           PY
 
       - name: Align Codespaces Git metadata with applied main without deleting untracked data
@@ -149,7 +148,7 @@ jobs:
           ACTUAL="$(git -C "$TARGET" rev-parse refs/remotes/origin/main)"
           test "$ACTUAL" = "$EXPECTED"
           # --mixed updates HEAD/index but leaves untracked files untouched.
-          # The preceding backup is the rollback point for any tracked local edits.
+          # Apply source in place; no full-project backup is created.
           git -C "$TARGET" reset --mixed "$ACTUAL"
           git -C "$TARGET" branch --set-upstream-to=origin/main main
           git -C "$TARGET" diff --quiet
@@ -189,3 +188,11 @@ jobs:
           set -euo pipefail
           cd /workspaces/KRYPTOMAN
           python3 -m pytest -q test_*.py
+
+      - name: Remove this job's temporary checkout after completion
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          rm -rf -- "$GITHUB_WORKSPACE/_kryptoman_apply_source"
+          echo "Removed temporary apply checkout; live KRYPTOMAN source/data untouched."
