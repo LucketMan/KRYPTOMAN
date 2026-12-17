@@ -28,7 +28,26 @@ jobs:
           path: audit-reference
           persist-credentials: false
 
+      - name: Confirm audit reference is still the current branch head
+        id: freshness
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch || 'main' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$EXPECTED_SHA" ]; then
+            CURRENT_SHA="$(git ls-remote https://github.com/LucketMan/KRYPTOMAN.git "refs/heads/$HEAD_BRANCH" | awk '{print $1}')"
+            if [ "$CURRENT_SHA" != "$EXPECTED_SHA" ]; then
+              echo "current=false" >> "$GITHUB_OUTPUT"
+              echo "Skipping stale Codespace audit $EXPECTED_SHA; current $HEAD_BRANCH is $CURRENT_SHA"
+              exit 0
+            fi
+          fi
+          echo "current=true" >> "$GITHUB_OUTPUT"
+
       - name: Audit live Codespaces repository
+        if: steps.freshness.outputs.current == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -197,7 +216,7 @@ jobs:
           echo "Only generated Python/test caches removed."
 
       - name: Build clean source snapshot artifact
-        if: success()
+        if: steps.freshness.outputs.current == 'true' && success()
         shell: bash
         run: |
           set -euo pipefail
@@ -254,7 +273,7 @@ jobs:
           PY
 
       - name: Upload clean source snapshot artifact
-        if: success()
+        if: steps.freshness.outputs.current == 'true' && success()
         uses: actions/upload-artifact@v4
         with:
           name: kryptoman-codespace-source-${{ github.run_number }}
@@ -263,7 +282,7 @@ jobs:
           if-no-files-found: error
 
       - name: Remove temporary audit checkout and runner workspace residue
-        if: always()
+        if: always() && steps.freshness.outputs.current == 'true'
         shell: bash
         run: |
           set +e
@@ -272,6 +291,6 @@ jobs:
           echo "Removed temporary audit-reference checkout and known temporary folders."
 
       - name: Run conservative runner storage maintenance
-        if: always()
+        if: always() && steps.freshness.outputs.current == 'true'
         shell: bash
         run: python3 /workspaces/KRYPTOMAN/tools/runner_maintenance.py
