@@ -5481,7 +5481,7 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
         frame = frames.get(tf)
         if not isinstance(frame, dict):
             continue
-        direction = str(frame.get("direction") or frame.get("bias") or "").upper()
+        direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "").strip()
         if direction == continuation_side:
             senior_support += 1
         elif direction in ("LONG", "SHORT"):
