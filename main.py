@@ -2910,6 +2910,16 @@ def _classify_scenario_actual_entry(snapshot: dict, actual_entry_price: float) -
             else:
                 status, warnings = "VALID", []
 
+    if snapshot.get("entry_confirmation_state") != "CONFIRMED":
+        warnings.append(
+            "Условие входа по сценарию ещё не было подтверждено: не зафиксированы "
+            "ретест Entry Zone и последующая закрытая 5m-свеча в сторону сделки "
+            "с объёмом не менее 1.2x. Сделка отслеживается по ручному подтверждению, "
+            "но такой вход отмечается как преждевременный относительно плана."
+        )
+        if status == "VALID":
+            status = "ENTRY_BEFORE_CONFIRMATION"
+
     tp2 = tp_values[1] if len(tp_values) > 1 else None
     net_rr = None
     if stop is not None and tp2 is not None and actual_entry_price != stop:

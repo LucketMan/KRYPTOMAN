@@ -2074,6 +2074,8 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             "PROFIT_GIVEBACK_WARNING": "🟠 ОТДАЧА НАКОПЛЕННОЙ ПРИБЫЛИ",
             "MONITORING_UNAVAILABLE": "⚠️ МОНИТОРИНГ ВРЕМЕННО НЕДОСТУПЕН",
         }
+        if kind == "ENTRY_QUALITY_WARNING" and payload.get("status") == "ENTRY_BEFORE_CONFIRMATION":
+            event_titles[kind] = "⚠️ ВХОД ВЫПОЛНЕН ДО ПОДТВЕРЖДЕНИЯ"
         lines = [event_titles.get(kind, "🔴 МОНИТОРИНГ ПОЗИЦИИ"),
                  "🔴 ОТСЛЕЖИВАНИЕ АКТИВНО", f"{symbol} · {direction}"]
         if entity and entity != "None": lines.append(f"Position ID: {entity}")
