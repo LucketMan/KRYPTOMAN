@@ -227,3 +227,8 @@ Focused regression and Codespaces hash-parity execution are pending. This branch
 ### Invalidation and forecast accuracy — 17 December 2026
 
 The invalidation geometry is mirrored correctly: LONG invalidation is below the projected lower target; SHORT invalidation is above the projected upper target. A normal pullback toward the prepared zone cannot trip invalidation. The state machine now records target-reached and pullback-confirmed lifecycle events; MAIN persists per-symbol forecast counts, target-hit rate, pullback-confirmation rate and cancellation-reason counts. These metrics describe forecast behavior only and do not establish profitability.
+
+
+### Intrabar zone and invalidation monitoring — 17 December 2026
+
+MAIN checks fresh 1m Last Price on every scan before closed-candle timestamp deduplication. A live price entering the prepared zone moves the state to WAITING_FOR_PULLBACK; the touch itself does not confirm entry. A live approach can send its one-shot ENTRY ZONE APPROACHING notice before the next 1m candle closes. A live break of the correctly placed invalidation cancels immediately; closed-candle high/low checks remain as a second source. Regression tests cover same-candle approach, touch, and invalidation for both sides.
