@@ -499,3 +499,8 @@ The 1m state machine now checks fresh Last Price before the same-closed-candle e
 - Fresh Last Price checks now process approach/touch/invalidation before closed-candle deduplication. A touch only arms WAITING_FOR_PULLBACK; the touch candle itself is excluded, and the first subsequent closed 1m candle must show a directional body and close beyond the touch candle's high (LONG) or low (SHORT), as well as beyond the prepared zone. Per-symbol forecast accuracy/cancellation statistics are persisted.
 - Latest lifecycle tests include LONG/SHORT mirror paths, unreached/expired zones, invalidation, changed impulse, touch without reversal, intrabar approach/touch, Telegram payload, and stats persistence across reload.
 - Verification boundary: Position Risk and Reversal regression run #306 passed 270 tests (10 skipped) on branch commit 18a618e; focused run #247 passed 305 tests (10 skipped, 14 subtests), and DECISIONS self-tests passed. The current Codespaces workflow must still verify the exact latest HEAD and complete full pytest/MD-TXT audit; the older exact sync was only b5a16f96. PR #54 remains draft/unmerged; main is untouched. No production certification. PR #54 is draft/unmerged; main is untouched. No production certification.
+
+
+## 1m / senior MTF separation
+
+The active early-warning record is no longer a last-stage veto. An unvalidated 1m counter-move is retained as a warning and cannot reverse or suppress the senior MTF direction; it only prevents creation of a prepared zone from that unvalidated observation. The final signal still requires a valid forecast lifecycle and all existing MTF, structure, cost and risk gates. A regression test checks that the removed veto is not reintroduced.
