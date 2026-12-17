@@ -6812,13 +6812,24 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # timeframe pivots are more relevant to profit targets than isolated 1m noise.
         mtf_supports, mtf_resistances = [], []
         mtf_swing_highs, mtf_swing_lows, mtf_fib_extensions = [], [], []
+        # Keep confirmed 1m pivots separately for entry timing only. They are
+        # deliberately excluded from directional votes and senior objectives.
+        pullback_swing_highs_1m, pullback_swing_lows_1m = [], []
         for tf, item, _lv, _sv, _w in usable:
+            structure_item = item.get("market_structure") if isinstance(item.get("market_structure"), dict) else {}
+            if tf == 1:
+                pullback_swing_highs_1m.extend(
+                    x for x in (structure_item.get("swing_highs") or []) if valid_number(x) and x > 0
+                )
+                pullback_swing_lows_1m.extend(
+                    x for x in (structure_item.get("swing_lows") or []) if valid_number(x) and x > 0
+                )
+                continue
             if tf < 5:
                 continue
             mtf_supports.extend(x for x in (item.get("support_levels") or []) if valid_number(x) and x > 0)
             mtf_resistances.extend(x for x in (item.get("resistance_levels") or []) if valid_number(x) and x > 0)
             if tf >= 15:
-                structure_item = item.get("market_structure") if isinstance(item.get("market_structure"), dict) else {}
                 mtf_swing_highs.extend(x for x in (structure_item.get("swing_highs") or []) if valid_number(x) and x > 0)
                 mtf_swing_lows.extend(x for x in (structure_item.get("swing_lows") or []) if valid_number(x) and x > 0)
                 fib_item = item.get("fibonacci")
@@ -6828,6 +6839,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         base["mtf_structural_levels"] = {
             "supports": sorted(set(mtf_supports)), "resistances": sorted(set(mtf_resistances)),
             "swing_highs": sorted(set(mtf_swing_highs)), "swing_lows": sorted(set(mtf_swing_lows)),
+            "swing_highs_1m": sorted(set(pullback_swing_highs_1m)),
+            "swing_lows_1m": sorted(set(pullback_swing_lows_1m)),
             "fibonacci_extensions": sorted(set(mtf_fib_extensions)),
             "source_timeframes": [timeframe_label_from_minutes(tf) for tf, *_ in usable if tf >= 5],
         }
