@@ -214,6 +214,72 @@ jobs:
           find "$TARGET" -type f -name '*.pyc' -delete
           echo "Only generated Python/test caches removed."
 
+      - name: Build clean source snapshot artifact
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          OUT="${RUNNER_TEMP}/kryptoman-codespace-source.zip"
+          python3 - "$TARGET" "$OUT" <<'PY'
+          import subprocess
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          output = Path(sys.argv[2])
+          excluded_dirs = {
+              ".git", "_work", "externals", "actions-runner", "bin", "_diag",
+              ".venv", "venv", "env", "node_modules", "__pycache__",
+              ".pytest_cache", ".mypy_cache", ".ruff_cache", "data", "logs",
+              "artifacts", "backups", "secrets", "credentials"
+          }
+          excluded_names = {
+              ".env", ".credentials", ".credentials_rsaparams", ".path",
+              ".runner", ".runner_migrated", "config.sh", "env.sh", "svc.sh",
+              "run.sh", "run-helper.sh", "RUNNER_LOG.txt",
+              "CODESPACES_APPLIED_FIX_MANIFEST.txt",
+              "KRYPTOMAN_CODESPACE_VERIFICATION.txt", "SNAPSHOT_SOURCE_STATUS.txt",
+              "1.txt", "один.txt"
+          }
+          tracked = subprocess.check_output(
+              ["git", "-C", str(root), "ls-files", "-z"]
+          ).split(b"\\0")
+          included = 0
+          output.parent.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for raw in tracked:
+                  if not raw:
+                      continue
+                  rel = Path(raw.decode("utf-8"))
+                  if any(part in excluded_dirs for part in rel.parts):
+                      continue
+                  if rel.name in excluded_names:
+                      continue
+                  if rel.name.startswith(".env") and rel.name != ".env.example":
+                      continue
+                  if any(word in rel.name.lower() for word in ("secret", "credential", "password", "token", "private", "rsa")):
+                      continue
+                  source = root / rel
+                  if not source.is_file():
+                      continue
+                  archive.write(source, rel.as_posix())
+                  included += 1
+          print("SOURCE_SNAPSHOT", output)
+          print("SOURCE_FILES_INCLUDED", included)
+          print("RUNTIME_DATA_SECRETS_AND_RUNNER_INTERNALS_EXCLUDED=YES")
+          PY
+
+      - name: Upload clean source snapshot artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kryptoman-codespace-source-${{ github.run_number }}
+          path: ${{ runner.temp }}/kryptoman-codespace-source.zip
+          retention-days: 7
+          if-no-files-found: error
+
       - name: Remove temporary audit checkout and runner workspace residue
         if: always()
         shell: bash
