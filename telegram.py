@@ -2114,6 +2114,15 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
                 lines.append(f"Зона ручного входа: {payload.get('entry_zone_low')}–{payload.get('entry_zone_high')}")
             if payload.get("invalidation_price") is not None:
                 lines.append(f"Отмена прогноза: {payload.get('invalidation_price')}")
+            fib_ratio, fib_price = payload.get("fibonacci_selected_ratio"), payload.get("fibonacci_selected_price")
+            if fib_ratio is not None and fib_price is not None:
+                lines.append(f"Fibonacci Confluence: {fib_ratio} · {fib_price}")
+            fib_ext = payload.get("fibonacci_extension_context_levels") or []
+            if fib_ext:
+                lines.append("Fibonacci Extension (контекст): " + " / ".join(
+                    f"{item.get('ratio')}: {item.get('price')}" for item in fib_ext
+                    if isinstance(item, dict) and item.get('ratio') is not None and item.get('price') is not None
+                ))
             lines.append("Статус: PREPARED — это прогноз, не подтверждение сделки. Ордер выставляешь вручную.")
         else:
             lines = ["🟠 ENTRY ZONE APPROACHING", f"{symbol} · {direction}"]
