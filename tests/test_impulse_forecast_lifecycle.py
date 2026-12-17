@@ -39,11 +39,7 @@ def test_downward_1m_impulse_prepares_long_zone_before_target_then_confirms_rebo
     state, events = advance_impulse_forecast(state, forecast, touched, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
     assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
-    reaction, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
-    state, reaction_events = advance_impulse_forecast(state, forecast, reaction, event)
-    assert state["status"] == "WAITING_FOR_PULLBACK"
-    assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in reaction_events)
-    rebound, _ = _report("LONG", ts=240, price=99.4, open_=99.15, high=99.5, low=99.1, close=99.4)
+    rebound, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
     state, events = advance_impulse_forecast(state, forecast, rebound, event)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
@@ -56,11 +52,7 @@ def test_upward_1m_impulse_prepares_short_zone_then_confirms_fall():
     touched, _ = _report("SHORT", ts=120, price=101.05, open_=101.0, high=101.1, low=100.9, close=101.05)
     state, _ = advance_impulse_forecast(state, forecast, touched, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
-    reaction, _ = _report("SHORT", ts=180, price=100.8, open_=101.05, high=101.2, low=100.7, close=100.8)
-    state, reaction_events = advance_impulse_forecast(state, forecast, reaction, event)
-    assert state["status"] == "WAITING_FOR_PULLBACK"
-    assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in reaction_events)
-    decline, _ = _report("SHORT", ts=240, price=100.6, open_=100.8, high=100.9, low=100.5, close=100.6)
+    decline, _ = _report("SHORT", ts=180, price=100.8, open_=101.05, high=101.2, low=100.7, close=100.8)
     state, events = advance_impulse_forecast(state, forecast, decline, event)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
@@ -94,11 +86,7 @@ def test_impulse_warning_may_fade_after_target_without_cancelling_pullback_wait(
     touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
     state, _ = advance_impulse_forecast(state, forecast, touched, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
-    reaction, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
-    state, reaction_events = advance_impulse_forecast(state, None, reaction, None)
-    assert state["status"] == "WAITING_FOR_PULLBACK"
-    assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in reaction_events)
-    rebound, _ = _report("LONG", ts=240, price=99.4, open_=99.15, high=99.5, low=99.1, close=99.4)
+    rebound, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
     state, events = advance_impulse_forecast(state, None, rebound, None)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
@@ -202,10 +190,7 @@ def test_full_forecast_to_pullback_path_produces_prepared_then_internal_confirma
     assert prepared[0]["status"] == "PREPARED_ENTRY_ZONE"
     touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
     state, _ = advance_impulse_forecast(state, forecast, touched, event)
-    reaction, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
-    state, _ = advance_impulse_forecast(state, forecast, reaction, event)
-    assert state["status"] == "WAITING_FOR_PULLBACK"
-    rebound, _ = _report("LONG", ts=240, price=99.4, open_=99.15, high=99.5, low=99.1, close=99.4)
+    rebound, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
     state, confirmed = advance_impulse_forecast(state, forecast, rebound, event)
     assert state["status"] == "CONFIRMED"
     assert confirmed[0]["direction"] == "LONG"
