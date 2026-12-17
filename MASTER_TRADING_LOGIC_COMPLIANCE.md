@@ -237,3 +237,8 @@ MAIN checks fresh 1m Last Price on every scan before closed-candle timestamp ded
 ## 17 December 2026 — 1m forecast compliance status
 
 The feature branch implements the requested three-stage lifecycle inside MAIN: 1m impulse forecast; pre-target opposite PREPARED ENTRY ZONE; live zone approach/touch; then later closed-1m pullback confirmation. LONG mirrors a forecasted down impulse; SHORT mirrors a forecasted up impulse. Structural target and invalidation require confirmed market levels and ATR buffers; no arbitrary percentage target or single-indicator trigger is permitted. 4h/2h/1h/30m/15m/5m remain context and risk; 1m does not vote in the five-family consensus. Existing 4/5, MTF, temporal, risk, SL/TP and Net RR gates remain mandatory. Fresh-price invalidation/zone monitoring and persisted per-symbol forecast statistics are integrated. User alone places orders. Current branch PR #54 remains draft; main unchanged. Position Risk and Reversal regression run #306 passed 270 tests (10 skipped) on branch commit `18a618e`. Pullback confirmation excludes the touch candle: one subsequent closed 1m candle must show a directional body and close beyond the touch candle's high (LONG) or low (SHORT) and beyond the prepared zone. Current Codespaces sync and full live-root pytest/doc audit remain pending. Not production-certified.
+
+
+### Senior MTF direction and 1m warning separation
+
+An unvalidated 1m counter-move is recorded as a warning and prevents that observation from creating a prepared zone; it does not veto the senior MTF direction and is not a last-stage Telegram suppression rule. Final entry still requires the separate confirmed 1m forecast lifecycle and all existing quality/risk gates.
