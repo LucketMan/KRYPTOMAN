@@ -20,6 +20,7 @@ NOW = time.time()
 WORKSPACE_TTL = 24 * 60 * 60
 TEMP_TTL = 24 * 60 * 60
 DIAG_TTL = 14 * 24 * 60 * 60
+STALE_RESIDUE_WARNING_BYTES = 50 * 1024 * 1024
 PROTECTED_PROJECT_PARTS = {
     ".git", ".venv", "venv", "env", "data", "logs", "artifacts",
     "backups", "secrets", "credentials", "supabase_data",
@@ -95,6 +96,7 @@ def clean_stale_workspaces() -> int:
         print("RUNNER_WORKSPACE_UNAVAILABLE; skipping workspace cleanup")
         return 0
     removed = 0
+    stale_candidates = []
     for child in WORKSPACE.iterdir():
         if child.name in {"_tool", "_temp"} or child.is_symlink() or not child.is_dir():
             continue
@@ -104,10 +106,17 @@ def clean_stale_workspaces() -> int:
             continue
         try:
             age = NOW - latest_mtime(child)
+            if age >= WORKSPACE_TTL:
+                size = sum(p.stat().st_size for p in child.rglob("*") if p.is_file() and not p.is_symlink())
+                stale_candidates.append((child, size))
         except OSError:
             continue
-        if age >= WORKSPACE_TTL:
-            removed += remove_tree(child, WORKSPACE, "stale runner workspace")
+    stale_total = sum(size for _, size in stale_candidates)
+    print(f"STALE_WORKSPACE_BYTES_BEFORE_CLEANUP={stale_total}")
+    if stale_total > STALE_RESIDUE_WARNING_BYTES:
+        print("WARNING: stale disposable runner residue exceeded the 50 MiB review threshold.")
+    for child, _ in stale_candidates:
+        removed += remove_tree(child, WORKSPACE, "stale runner workspace")
     print(f"STALE_WORKSPACE_BYTES_REMOVED={removed}")
     return removed
 
