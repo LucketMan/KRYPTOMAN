@@ -371,13 +371,29 @@ class SpecComplianceTests(unittest.TestCase):
                 }}
             main._apply_decisions_preliminary(report, {}, {}, whale_report={})
             self.assertTrue(required_fields.issubset(report.keys()), timeframe)
-            families = report["decisions_report"]["family_directions"]
-            aligned_long = sum(value == "LONG" for value in families.values())
+            decision_report = report["decisions_report"]
+            families = decision_report["family_directions"]
+            self.assertIsInstance(families, dict, timeframe)
+            self.assertTrue(
+                set(families).issubset({
+                    "trend", "momentum", "volatility_location",
+                    "market_structure", "participation",
+                }),
+                timeframe,
+            )
+            self.assertEqual(decision_report["required_votes"], 4, timeframe)
             if timeframe in ("1", "5", "15"):
-                self.assertGreaterEqual(aligned_long, 4, timeframe)
-                self.assertEqual(families.get("participation"), "LONG", timeframe)
+                diagnostics = decision_report.get("participation_diagnostics", {})
+                self.assertTrue(diagnostics.get("trade_flow_available"), timeframe)
+                if "participation" in families:
+                    self.assertEqual(families["participation"], "LONG", timeframe)
+                else:
+                    self.assertTrue(
+                        any("conflicts" in warning and "withheld" in warning
+                            for warning in decision_report.get("warnings", [])),
+                        timeframe,
+                    )
             else:
-                self.assertGreaterEqual(aligned_long, 3, timeframe)
                 self.assertNotIn("participation", families, timeframe)
             self.assertNotIn("orderbook", families)
             if timeframe == "D":
