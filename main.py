@@ -6328,8 +6328,9 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
         event_families.add("participation")
 
     # Catch a strong independent-family momentum turn even when a fresh
-    # structure/liquidity/Keltner event has not printed yet. 1m remains a
-    # veto-only timing input: it can block the opposite entry, never create one.
+    # structure/liquidity/Keltner event has not printed yet. This event only
+    # seeds the structural impulse forecast; it cannot independently authorize
+    # a final LONG/SHORT or bypass the senior MTF and final quality gates.
     rsi = safe_float(report.get("rsi14"))
     macd_hist = safe_float(report.get("macd_histogram"))
     momentum_agrees = (
