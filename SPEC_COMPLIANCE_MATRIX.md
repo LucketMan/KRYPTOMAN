@@ -286,6 +286,6 @@ PR #54 remains draft and unmerged. Repository main HEAD remains f516c9c62ead8dae
 | Forecast before target | Existing MAIN pipeline calls impulse_forecast.py from validated 1m reports; structural/liquidity target and ATR range required. |
 | Opposite prepared zone | LONG forecasts a downward 1m impulse and prepares LONG; SHORT forecasts upward impulse and prepares SHORT. Missing target/invalidation fails closed. |
 | Live monitoring | Fresh Last Price checks approach, touch and invalidation before closed-candle deduplication. Touch only arms WAITING_FOR_PULLBACK. |
-| Pullback confirmation | A later closed 1m candle must confirm directional rebound/fall; final existing MTF, 4/5, temporal, risk, structural SL/TP and Net RR gates remain unchanged. |
+| Pullback confirmation | The touch candle is excluded; the first post-touch closed 1m candle is provisional, and the second must close beyond the first post-touch candle's high (LONG) or low (SHORT). Final MTF, 4/5, temporal, risk, structural SL/TP and Net RR gates remain unchanged. |
 | Telegram and statistics | Prepared/approaching/cancelled events are formatted; per-symbol target/pullback/cancellation statistics persist. User execution remains manual. |
-| Latest verification | Last confirmed full regression: 268 passed, 10 skipped on earlier commit 4882cf2. Newest intrabar and stats-reload tests await a fresh run. Codespaces exact root SHA parity is not verified; PR #54 draft/unmerged; main unchanged. |
+| Latest verification | Latest Position Risk and Reversal regression run #281: 270 passed, 10 skipped on code commit 4e41d1e. Current Codespaces exact root SHA and full live pytest/doc audit remain pending; PR #54 draft/unmerged; main unchanged. |
