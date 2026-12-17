@@ -5043,6 +5043,36 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
         elif price < previous["close"] and latest["close"] < latest["open"]:
             supplemental_short_score += 0.25
     atr_pct = atr / price if price > 0 else None
+    price_action_context = {}
+    if timeframe == "1":
+        price_action_context = {
+            "three_bar_speed_atr": None,
+            "three_bar_acceleration_atr": None,
+            "candle_body_ratio": None,
+            "upper_wick_ratio": None,
+            "lower_wick_ratio": None,
+        }
+        if atr > 0 and len(closes) >= 7:
+            current_speed = (closes[-1] - closes[-4]) / atr
+            previous_speed = (closes[-4] - closes[-7]) / atr
+            price_action_context["three_bar_speed_atr"] = round(current_speed, 6)
+            price_action_context["three_bar_acceleration_atr"] = round(
+                current_speed - previous_speed, 6
+            )
+        candle_range = safe_float(latest.get("high")) - safe_float(latest.get("low"))
+        if candle_range > 0:
+            body = abs(safe_float(latest.get("close")) - safe_float(latest.get("open")))
+            upper_wick = safe_float(latest.get("high")) - max(
+                safe_float(latest.get("open")), safe_float(latest.get("close"))
+            )
+            lower_wick = min(
+                safe_float(latest.get("open")), safe_float(latest.get("close"))
+            ) - safe_float(latest.get("low"))
+            price_action_context.update({
+                "candle_body_ratio": round(max(0.0, min(1.0, body / candle_range)), 6),
+                "upper_wick_ratio": round(max(0.0, min(1.0, upper_wick / candle_range)), 6),
+                "lower_wick_ratio": round(max(0.0, min(1.0, lower_wick / candle_range)), 6),
+            })
     difference = long_score - short_score
     direction = "LONG BIAS" if difference >= 2 else "SHORT BIAS" if difference <= -2 else "NEUTRAL"
     return {"timestamp_utc": utc_now(), "symbol": symbol, "timeframe": timeframe,
@@ -5057,6 +5087,7 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             "support_levels": supports, "resistance_levels": resistances, "fibonacci": fibonacci,
             "bollinger_context": bollinger_context, "fibonacci_context": fibonacci_context,
             "market_structure": market_structure, "atr_pct": atr_pct,
+            "price_action_context": price_action_context,
             "indicator_family_scores": {
                 "trend_confirmation": {
                     "long": round((0.40 if supertrend_direction == "LONG" else 0.0) + (0.20 if adx_direction == "LONG" and adx is not None and adx >= ADX_MODERATE_THRESHOLD else 0.0), 4),
@@ -6353,6 +6384,41 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     candle = report.get("last_closed_candle") if isinstance(report.get("last_closed_candle"), dict) else {}
     candle_open, candle_close = safe_float(candle.get("open")), safe_float(candle.get("close"))
     candle_side = "LONG" if candle_close is not None and candle_open is not None and candle_close > candle_open else ("SHORT" if candle_close is not None and candle_open is not None and candle_close < candle_open else "NEUTRAL")
+    price_action = report.get("price_action_context") if isinstance(report.get("price_action_context"), dict) else {}
+    speed = safe_float(price_action.get("three_bar_speed_atr"))
+    acceleration = safe_float(price_action.get("three_bar_acceleration_atr"))
+    body_ratio = safe_float(price_action.get("candle_body_ratio"))
+    upper_wick_ratio = safe_float(price_action.get("upper_wick_ratio"))
+    lower_wick_ratio = safe_float(price_action.get("lower_wick_ratio"))
+    speed_confirms = (
+        side == "LONG" and speed is not None and acceleration is not None
+        and speed >= 0.15 and acceleration >= 0.05
+    ) or (
+        side == "SHORT" and speed is not None and acceleration is not None
+        and speed <= -0.15 and acceleration <= -0.05
+    )
+    if speed_confirms:
+        evidence.append("PRICE_SPEED_ACCELERATION_ATR_CONFLUENCE")
+        event_families.add("momentum")
+    candle_shape_confirms = (
+        side == "LONG" and candle_side == "LONG" and body_ratio is not None
+        and body_ratio >= 0.55 and upper_wick_ratio is not None and upper_wick_ratio <= 0.25
+    ) or (
+        side == "SHORT" and candle_side == "SHORT" and body_ratio is not None
+        and body_ratio >= 0.55 and lower_wick_ratio is not None and lower_wick_ratio <= 0.25
+    )
+    if candle_shape_confirms:
+        evidence.append("CANDLE_BODY_WICK_IMPULSE_CONFIRMATION")
+    orderbook = report.get("orderbook_report") if isinstance(report.get("orderbook_report"), dict) else {}
+    orderbook_validity = orderbook.get("signal_validity") if isinstance(orderbook.get("signal_validity"), dict) else {}
+    orderbook_signals = orderbook.get("signals") if isinstance(orderbook.get("signals"), dict) else {}
+    orderbook_liquidity = orderbook_signals.get("liquidity") if isinstance(orderbook_signals.get("liquidity"), dict) else {}
+    depth_imbalance = safe_float(orderbook_liquidity.get("imbalance"))
+    if orderbook.get("analysis_ready") is True and orderbook_validity.get("liquidity") is True and orderbook_liquidity.get("depth_signal_valid") is True:
+        if (side == "LONG" and depth_imbalance is not None and depth_imbalance >= 0.15) or (
+            side == "SHORT" and depth_imbalance is not None and depth_imbalance <= -0.15
+        ):
+            evidence.append("ORDERBOOK_DEPTH_IMBALANCE_CONFLUENCE")
     if volume_ratio is not None and volume_ratio >= 1.5 and candle_side == side:
         evidence.append(f"DIRECTIONAL_VOLUME_SPIKE_{volume_ratio:.2f}X")
         event_families.add("participation")
