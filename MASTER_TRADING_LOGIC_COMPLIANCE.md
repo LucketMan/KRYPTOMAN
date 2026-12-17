@@ -1,10 +1,10 @@
 ## FEATURE BRANCH / CODESPACES STATUS — 17 DECEMBER 2026
 
-- Verified repository `main` HEAD: `f516c9c62ead8dae5ba22257a661780a06594075`. The current 1m impulse work is isolated in `feat/1m-impulse-forecast-entry` and draft PR #54; it is NOT merged into `main`.
-- The feature branch includes the flow-only Participation correction and the new 1m impulse-forecast lifecycle integrated into existing `main.py`, with Telegram prepared/approaching/cancelled events and the existing final LONG/SHORT approval path.
-- The last successful Action run #19 checked the older Participation-only workflow at commit `da8e686`; it did NOT execute the new impulse lifecycle tests. The workflow file has since been expanded to compile the runtime modules and run Participation, pullback-entry and impulse-lifecycle regression modules. A fresh run on the current feature-branch HEAD is required before claiming regression PASS.
-- Runner name `codespaces-696613` is confirmed, but its Actions checkout is under `/workspaces/KRYPTOMAN/_work/KRYPTOMAN/KRYPTOMAN`, not the user's live project root `/workspaces/KRYPTOMAN`. Exact live Codespaces HEAD and source-hash parity for this feature branch are NOT VERIFIED.
-- No changes are merged automatically. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and sustained 24/7 checks remain separate release gates. Offline tests do not prove profitability or production reliability.
+- Repository `main` remains at baseline `f516c9c62ead8dae5ba22257a661780a06594075`. The current implementation is isolated in `feat/1m-impulse-forecast-entry`; PR #54 is draft/open and NOT merged.
+- Feature-branch HEAD at this status update: `4882cf200a70f1467572f6a02c92c0bdad1abc8a`. The branch contains the 1m forecast → prepared zone → pullback lifecycle in existing MAIN, flow-only Participation, Telegram status events, mirrored invalidation, per-symbol forecast statistics and synchronized MD/TXT trading rules.
+- GitHub Actions run #243 on this exact SHA passed Python compilation, Ruff undefined-name checks and the complete `unittest discover` suite: **268 passed, 10 skipped** (optional Blockchain tests). The separate focused `pytest` workflow, which also covers the new `tests/` lifecycle modules, is still queued and must pass before final release approval.
+- Runner `codespaces-696613` last fast-forwarded the live project root to an older feature commit `e2ec91e1d9d32b9810faa047745c1e2cf9a51731`; compilation passed, but its full pytest collection failed because it recursed into the nested Actions `_work` checkout. Added root `pytest.ini` with `_work` excluded. A new exact-HEAD sync + compile + full pytest + source-hash verification is queued; do NOT claim the live Codespace matches `4882cf2` yet.
+- `main` and the user's untracked artifacts/secrets/runtime data are not intentionally modified or deleted. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and 24/7 soak remain separate release gates. Offline tests do not prove profitability or production reliability.
 
 # KRYPTOMAN — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
