@@ -99,6 +99,32 @@ def build_impulse_forecast(
         return None
 
     target = max(target_levels) if trade_direction == "LONG" else min(target_levels)
+
+    # Fibonacci is a location/confluence refinement only. It never creates a
+    # target or direction on its own: a candidate must overlap the already
+    # selected confirmed structural/liquidity target within a volatility band.
+    fib_ratios = (0.382, 0.500, 0.618, 0.786)
+    fib_levels: list[dict[str, float]] = []
+    fib_selected: dict[str, float] | None = None
+    if swing_lows and swing_highs:
+        swing_low, swing_high = swing_lows[-1], swing_highs[-1]
+        swing_range = swing_high - swing_low
+        if swing_low > 0 and swing_range >= 0.50 * atr and swing_range <= 12.0 * atr:
+            for ratio in fib_ratios:
+                level = (swing_high - swing_range * ratio if trade_direction == "LONG"
+                         else swing_low + swing_range * ratio)
+                if math.isfinite(level) and level > 0:
+                    fib_levels.append({"ratio": ratio, "price": level})
+            eligible = [item for item in fib_levels
+                        if abs(item["price"] - target) <= 0.30 * atr
+                        and ((trade_direction == "LONG" and item["price"] < price)
+                             or (trade_direction == "SHORT" and item["price"] > price))]
+            if eligible:
+                fib_selected = min(eligible, key=lambda item: abs(item["price"] - target))
+                # Blend nearby structural and Fibonacci references rather than
+                # replacing structure with a standalone retracement line.
+                target = (target + fib_selected["price"]) / 2.0
+
     distance = abs(price - target)
     if distance < 0.35 * atr or distance > 3.0 * atr:
         return None
@@ -156,7 +182,11 @@ def build_impulse_forecast(
         "invalidation_price": invalidation,
         "atr": atr,
         "approach_buffer": 0.50 * atr,
-        "target_basis": "1M_CONFIRMED_STRUCTURE_AND_LIQUIDITY",
+        "target_basis": "1M_CONFIRMED_STRUCTURE_AND_LIQUIDITY_WITH_OPTIONAL_FIBONACCI_CONFLUENCE",
+        "fibonacci_retracement_levels": fib_levels,
+        "fibonacci_selected_ratio": fib_selected.get("ratio") if fib_selected else None,
+        "fibonacci_selected_price": fib_selected.get("price") if fib_selected else None,
+        "fibonacci_confluence_used": fib_selected is not None,
         "invalidation_basis": "1M_CONFIRMED_OPPOSITE_PIVOT_PLUS_ATR_BUFFER",
         "created_candle_timestamp": candle_ts,
         "last_candle_timestamp": candle_ts,
