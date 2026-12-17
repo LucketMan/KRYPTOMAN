@@ -5603,7 +5603,7 @@ def _detect_primary_false_breakout(alignment: dict, candidate_side: Optional[str
             "decision_effect": "HARD_GATE_ONLY_WHEN_FULL_REJECTION_PATTERN_CONFIRMED"}
 
 
-def _calculate_internal_setup_quality_score(report: dict, market_regime: str, scenario: dict) -> dict:
+def _calculate_internal_setup_quality_score(report: dict, market_regime: str, scenario: dict, false_breakout: Optional[dict] = None) -> dict:
     """Uncalibrated 0-100 diagnostic score. It never approves or vetoes a setup."""
     alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
     frames = alignment.get("timeframes") if isinstance(alignment.get("timeframes"), dict) else {}
@@ -5638,6 +5638,7 @@ def _calculate_internal_setup_quality_score(report: dict, market_regime: str, sc
     components["net_rr"] = min(10.0, max(0.0, (rr or 0.0) / 1.5 * 10.0))
     spread_pct = safe_float(report.get("spread_pct"))
     components["liquidity_spread"] = 5.0 if spread_pct is not None and spread_pct <= 0.10 else 0.0
+    components["false_breakout_risk_penalty"] = -10.0 if isinstance(false_breakout, dict) and false_breakout.get("detected") else 0.0
     score = round(max(0.0, min(100.0, sum(components.values()))), 1)
     missing = [key for key, present in {
         "primary_frames": len(valid) == 2,
@@ -6019,7 +6020,7 @@ def evaluate_signal_quality(report: dict) -> dict:
         except Exception as state_exc:
             warnings.append(f"Sideways watchlist persistence unavailable: {type(state_exc).__name__}")
     scenario = calculate_profitability_scenario(report)
-    internal_quality_score = _calculate_internal_setup_quality_score(report, market_regime, scenario)
+    internal_quality_score = _calculate_internal_setup_quality_score(report, market_regime, scenario, false_breakout_diagnostics)
     reasons.extend(scenario.get("reasons", []) if isinstance(scenario.get("reasons"), list) else [])
     warnings.extend(scenario.get("warnings", []) if isinstance(scenario.get("warnings"), list) else [])
     reasons, warnings = unique_messages(reasons), unique_messages(warnings)
