@@ -96,4 +96,10 @@ def test_entry_approach_telegram_includes_price_and_zone():
     })
     assert "Цена подошла к зоне входа" in message
     assert "цена 0.235" in message
-    assert "зона 0.2329–0.2332" in message\n    assert len(message.splitlines()) <= 3
+    assert "зона 0.2329–0.2332" in message
+    assert len(message.splitlines()) <= 3
+
+
+def test_senior_bias_suffix_is_normalized_and_counts_as_support():
+    report, event = _report("LONG")
+    assert _validated_countertrend_pullback(report, "LONG", event)
