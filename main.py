@@ -2107,6 +2107,13 @@ def replay_pending_operational_events() -> dict:
         if not isinstance(item, dict) or item.get("signal_approved") is not True or item.get("final_approved") is not True:
             continue
         event_type = scenario_event_map.get(item.get("lifecycle_status"))
+        scenario_snapshot = item.get("scenario") if isinstance(item.get("scenario"), dict) else {}
+        pullback_snapshot = scenario_snapshot.get("pullback_entry_context") if isinstance(scenario_snapshot.get("pullback_entry_context"), dict) else {}
+        if (event_type == "ENTRY_APPROACH" and item.get("entry_approach_notified") is True
+                and pullback_snapshot.get("forecast_id")):
+            # The 1m forecast lifecycle already owns PREPARED/APPROACHING notices.
+            # Do not reconstruct a duplicate legacy ENTRY_APPROACH after restart.
+            event_type = None
         if not event_type and item.get("entry_confirmation_state") == "CONFIRMED":
             event_type = "ENTRY_CONDITION_CONFIRMED"
         if not event_type:
@@ -5382,11 +5389,21 @@ def calculate_profitability_scenario(report: dict) -> dict:
     confirmation = _build_entry_confirmation(direction, entry_low, entry_high)
     invalidation = (f"Отмена LONG: цена закрепляется ниже {stop:.8g} или теряется поддержка" if is_long
                     else f"Отмена SHORT: цена закрепляется выше {stop:.8g} или пробивается сопротивление")
+    forecast_invalidation = safe_float(forecast_state.get("invalidation_price")) if forecast_confirmed else None
+    if forecast_invalidation is not None:
+        invalidation += f"; отмена 1m forecast при пробое {forecast_invalidation:.8g}"
+    forecast_approach_buffer = safe_float(forecast_state.get("approach_buffer")) if forecast_confirmed else None
+    entry_approach_buffer = (
+        forecast_approach_buffer if forecast_approach_buffer is not None and forecast_approach_buffer > 0
+        else max(entry_high - entry_low, atr * ENTRY_APPROACH_ATR_BUFFER_MULTIPLIER)
+    )
     in_entry_zone = entry_low <= price <= entry_high
     initial_entry_state = "ENTRY_ZONE_ACTIVE" if in_entry_zone else "WAITING_FOR_ENTRY"
     result.update({"scenario_created": True, "entry_state": initial_entry_state, "entry_price": entry,
                    "entry_zone_low": entry_low, "entry_zone_high": entry_high,
-                   "entry_approach_buffer": max(entry_high - entry_low, atr * ENTRY_APPROACH_ATR_BUFFER_MULTIPLIER),
+                   "entry_approach_buffer": entry_approach_buffer,
+                   "entry_approach_notified": bool(forecast_confirmed),
+                   "entry_approach_status": "FORECAST_LIFECYCLE_HANDLED" if forecast_confirmed else None,
                    "entry_zone_basis": entry_basis, "entry_type": ("PULLBACK_LIMIT_ZONE" if isinstance(report.get("pullback_entry_context"), dict) else "STRUCTURAL_ENTRY_ZONE"), "pullback_entry_context": copy.deepcopy(report.get("pullback_entry_context")) if isinstance(report.get("pullback_entry_context"), dict) else None, "tick_size": tick_size, "qty_step": contract.get("qty_step"),
                    "entry_confirmation": confirmation, "invalidation_condition": invalidation,
                    "stop_loss": stop, "take_profit": tp3, "take_profit_1": tp1,
