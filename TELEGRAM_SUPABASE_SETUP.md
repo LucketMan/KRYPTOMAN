@@ -1,85 +1,13 @@
-# CURRENT VERIFIED BASELINE — 17 DECEMBER 2026
+АКТУАЛЬНЫЙ НОРМАТИВНЫЙ СТАТУС — 17.12.2026
+Контролирующий документ: MASTER_TRADING_SPEC.md и MASTER_TRADING_SPEC.txt.
+Единственная торговая логика: 19-раздельная спецификация владельца KRYPTOMAN. Другие документы не вводят альтернативных правил и не ослабляют MTF, 4/5 families, структуру, риск, fees, TP/Net RR или lifecycle 1M.
+Проверка родительского HEAD 295493019088d1a991fc62f7335a294305e3fcdd: Codespaces sync run #255 SUCCESS; 66 tracked files matched (0 missing/0 different); Python compile PASS; pytest 308 passed, 10 skipped, 14 subtests; import main PASS; master spec section/anchor audit PASS. Этот результат предшествует текущему документационному commit. Повторный sync/full audit нового HEAD обязателен.
+Открытые release gates: live Telegram, fresh read-only Supabase/restart recovery, out-of-sample signal-quality evaluation, Order Book equivalence review, 24/7 soak. PR #54 Draft/unmerged; main unchanged. Старые статусные блоки ниже — только история, не текущие утверждения.
 
-- Repository: `LucketMan/KRYPTOMAN`; active branch: `feat/1m-impulse-forecast-entry`.
-- Verified baseline before this documentation-only refresh: `32dbd77b1cd5ce419c05f0163e8376e236fa743c`.
-- Codespaces sync/audit run `50115691571`: SUCCESS; live Codespaces branch and HEAD matched this commit exactly.
-- Codespaces audit: 66 tracked files, missing 0, different 0; 13 tracked MD/TXT documents inventoried. Existing untracked runtime files, `1.txt`, `artifacts/`, logs, SQLite/state files, Runner files and secrets were preserved.
-- Live Codespaces checks: Python 3.14.2; compileall PASS; pytest 308 passed, 10 skipped, 14 subtests passed; master MD/TXT section/anchor audit PASS; `import main` PASS; tracked worktree clean.
-- GitHub Actions on this baseline: focused regression run ID `50115702131` SUCCESS; position-risk regression run ID `50115702024` SUCCESS.
-- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. PR #54 is OPEN, DRAFT and UNMERGED.
-- Remaining release gates: out-of-sample predictive-quality evaluation, controlled Telegram delivery, fresh read-only Supabase verification, Order Book legacy-score equivalence review and sustained 24/7 soak. Passing tests and synchronization do not prove profitability or production readiness.
-- No automatic exchange orders, wallet access, automatic sizing/leverage, or automatic position closing.
-- Normative rule: `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt` are the sole controlling trading specification. Other documents may describe implementation, operations, tests or historical evidence, but must not add, weaken or contradict trading requirements. Older dated status snapshots below are historical and superseded.
-- This is the verified baseline immediately before this documentation-only refresh. The new documentation commit must be re-synchronized and re-audited before its own HEAD is called verified.
+KRYPTOMAN TELEGRAM AND SUPABASE OPERATIONS
+Telegram bot: @KRYPTOMAN_AI_bot. Keep bot token, chat ID, Supabase credentials and all secrets in Codespaces/GitHub secret storage or private local environment files. Never commit or print secret values.
 
----
+Telegram is an advisory interface only. Permitted lifecycle events are PREPARED ENTRY ZONE, one-shot ENTRY ZONE APPROACHING, LONG CONFIRMED, SHORT CONFIRMED and CANCELLED. User alone places orders and confirms an actual position entry. Supabase stores persistent memory/scenario state; current connectivity and restart recovery must be rechecked before release.
 
+Use the exact secret names documented below in this file. Historical preflight results do not prove current credentials. Run only the read-only verification and controlled Telegram delivery checks; do not place orders.
 
-# KRYPTOMAN Telegram and Supabase setup
-
-## Telegram — @KRYPTOMAN_AI_bot
-
-Use only the dedicated token for @KRYPTOMAN_AI_bot. Never reuse the legacy agent's token.
-
-For running `python main.py` directly inside Codespaces, provide these values through **Codespaces Secrets** (then restart/rebuild the Codespace so the environment receives them) or a private local `.env` file in `/workspaces/KRYPTOMAN`:
-
-- `KRYPTOMAN_TELEGRAM_BOT_TOKEN`
-- `KRYPTOMAN_TELEGRAM_CHAT_ID`
-- `KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS` (optional)
-- `KRYPTOMAN_TELEGRAM_POLLING=true`
-
-To let GitHub Actions verify the bot during the Codespaces apply workflow, also add the token and chat ID under repository **Settings → Secrets and variables → Actions**, using the same secret names. Repository Actions secrets do not automatically appear in an interactive Codespace terminal. Workflows must never print secret values.
-
-Before starting MAIN, run this safe configuration check from the project root:
-
-```bash
-python tools/check_telegram_config.py
-```
-
-For a read-only live check of the token identity and private destination (Telegram getMe/getChat; no message is sent):
-
-```bash
-python tools/check_telegram_config.py --live
-```
-
-The check reports only whether values are present; it never prints the token or chat ID. The local `.env` must be beside `main.py` at `/workspaces/KRYPTOMAN/.env`. If using Codespaces Secrets, restart/rebuild the Codespace after changing them so the terminal receives the new environment.
-
-The signal workflow is two-step:
-1. The setup card offers **ОТСЛЕЖИВАТЬ СИГНАЛ**.
-2. Pressing it reveals **ОТКРЫЛ СДЕЛКУ** on that card.
-3. Only after a real manual exchange entry, press the second button and enter the actual fill price.
-4. MAIN then creates a unique position ID and starts monitoring. It does not ask for amount/leverage or place/modify/close orders.
-
-A signal, price touch or entry-condition alert is not proof of an open position. Only one user-confirmed OPEN position per symbol is allowed. After actual fill confirmation, the symbol is excluded from new LONG/SHORT entry signals until the position is confirmed closed. Position-risk alerts continue; stopping monitoring does not close the exchange position and does not unlock new entry signals.
-
-## Supabase — dedicated KRYPTOMAN project
-
-1. Open the KRYPTOMAN Supabase project, not the legacy project's dashboard.
-2. Open **Connect** and choose the **Session Pooler** connection method. Use the IPv4-compatible pooler URI shown by Supabase.
-3. Copy the full PostgreSQL URI. Preserve the pooler username, host, port and database name exactly. URL-encode special characters in the database password.
-
-   For this project, the expected Session Pooler identity is username `postgres.fzdkttmpalvmmegdzqux`, host `aws-0-eu-west-2.pooler.supabase.com`, port `5432`, database `postgres`. The URI shape is `postgresql://postgres.fzdkttmpalvmmegdzqux:<URL-ENCODED-PASSWORD>@aws-0-eu-west-2.pooler.supabase.com:5432/postgres?sslmode=require`. Do not replace the username with plain `postgres`.
-4. Store it as `KRYPTOMAN_SUPABASE_DB_URL` in Codespaces Secrets (or the private local `.env`) for MAIN's runtime.
-5. Also add `KRYPTOMAN_SUPABASE_DB_URL` under repository **Settings → Secrets and variables → Actions** for hosted connection checks.
-6. Run `python tools/check_supabase.py`. The checker is read-only and verifies connectivity and required columns.
-7. If the checker reports missing tables or columns, open the dedicated KRYPTOMAN project's **SQL Editor**, run `supabase/migrations/0001_kryptoman_memory.sql`, then rerun the checker.
-
-### Previous Supabase verification — 15 December 2026
-
-After the database password was reset and `KRYPTOMAN_SUPABASE_DB_URL` was updated in GitHub Actions Secrets, latest check run [49541564427](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49541564427) passed:
-- PostgreSQL connection established.
-- Required columns in `public.knowledge_memory` and `public.market_observations` verified.
-- Read permissions verified.
-- No database data was changed.
-
-This run checked source revision `9619c7b65f675e3acc1a2f0374ea5daba7b9e4ea`, not the current main revision. A fresh read-only check against the current revision remains required and must be recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md).
-
-MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queued records are retried when the database becomes reachable.
-
-## Secret handling
-
-Never paste bot tokens, database passwords, service-role keys or full connection strings into chat or Git. Do not reuse the old agent's generic `SUPABASE_DB_URL`. Keep `.env`, local SQLite files and runtime logs out of Git.
-
-## Current verification reference
-
-Current Codespaces synchronization, offline tests and remaining release gates are maintained in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). Re-run the read-only Telegram and Supabase checks above after changing credentials; historical preflight results do not prove current credentials are valid.
