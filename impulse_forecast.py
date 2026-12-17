@@ -104,7 +104,9 @@ def build_impulse_forecast(
     # target or direction on its own: a candidate must overlap the already
     # selected confirmed structural/liquidity target within a volatility band.
     fib_ratios = (0.382, 0.500, 0.618, 0.786)
+    fib_extension_ratios = (1.272, 1.618)
     fib_levels: list[dict[str, float]] = []
+    fib_extensions: list[dict[str, float]] = []
     fib_selected: dict[str, float] | None = None
     if swing_lows and swing_highs:
         swing_low, swing_high = swing_lows[-1], swing_highs[-1]
@@ -115,6 +117,13 @@ def build_impulse_forecast(
                          else swing_low + swing_range * ratio)
                 if math.isfinite(level) and level > 0:
                     fib_levels.append({"ratio": ratio, "price": level})
+            # Extensions are potential objective/context levels only. They
+            # never create a forecast target, direction, or TP independently.
+            for ratio in fib_extension_ratios:
+                level = (swing_low + swing_range * ratio if trade_direction == "LONG"
+                         else swing_high - swing_range * ratio)
+                if math.isfinite(level) and level > 0:
+                    fib_extensions.append({"ratio": ratio, "price": level})
             eligible = [item for item in fib_levels
                         if abs(item["price"] - target) <= 0.30 * atr
                         and ((trade_direction == "LONG" and item["price"] < price)
@@ -184,6 +193,8 @@ def build_impulse_forecast(
         "approach_buffer": 0.50 * atr,
         "target_basis": "1M_CONFIRMED_STRUCTURE_AND_LIQUIDITY_WITH_OPTIONAL_FIBONACCI_CONFLUENCE",
         "fibonacci_retracement_levels": fib_levels,
+        "fibonacci_extension_context_levels": fib_extensions,
+        "fibonacci_extensions_are_context_only": True,
         "fibonacci_selected_ratio": fib_selected.get("ratio") if fib_selected else None,
         "fibonacci_selected_price": fib_selected.get("price") if fib_selected else None,
         "fibonacci_confluence_used": fib_selected is not None,
