@@ -223,7 +223,7 @@ CURRENT AUDIT UPDATE — 17 DECEMBER 2026 (FRESH CODESPACE CAPTURE + FIXES)
 This update supersedes earlier 17 December entries that cite older commits, queued run IDs, or claim no new snapshot was available.
 
 
-CURRENT AUDIT UPDATE — 17 DECEMBER 2026 (FRESH SNAPSHOT + CURRENT MAIN)
+LIVE AUDIT UPDATE — 17 DECEMBER 2026 (FRESH SNAPSHOT + CURRENT MAIN)
 
 • Fresh Codespaces snapshot run 50013782568 completed successfully; artifact 17095518973 (18.2 MB, 71 files). It captured live Codespace HEAD 239af35672120bcc5c02f63a6907e1fbe4281c5a while origin/main was 847f1565b9559a173abf5668037840ef60cd2f3b. Workspace was 9 commits behind and had modified audit/spec/README/workflow files plus untracked artifacts. Exact Codespaces-to-current-main parity is NOT VERIFIED.
 • Snapshot code compiles; offline tests in the captured workspace pass: 257 passed, 10 skipped, 14 subtests. This is a test of the captured older workspace, not current main and not live trading quality.
@@ -237,6 +237,6 @@ CURRENT AUDIT STATUS — 17 DECEMBER 2026
 - Canonical source is GitHub main. The synchronized source commit is 3ed81ce45548203a22db95a437d10464b5e9c68c.
 - Codespaces apply run 50018786346 completed successfully: 54 source files applied, live Git HEAD synchronized to 3ed81ce45548203a22db95a437d10464b5e9c68c, Python compilation passed, and offline tests passed (258 passed, 10 skipped, 14 subtests).
 - Codespaces finalization run 50019670823 completed successfully. It removed generated backup copies KRYPTOMAN_BACKUP_before_sync_50014505995, KRYPTOMAN_BACKUP_before_sync_50015963137, and KRYPTOMAN_BACKUP_before_git_finalize_50018150226 (175,678,673 bytes). Active source, .git, secrets, databases, logs, and Runner internals were preserved.
-- Full audit run 50020893438 confirmed exact Git HEAD parity, MISSING 0, DIFFERENT 0, SOURCE_HASH_COMPARISON=PASS, and TRACKED_WORKTREE=CLEAN. It stopped only at the current-status comparison between this Markdown and TXT file; this synchronized update addresses that documentation mismatch, and a fresh audit is still required.
+- Full audit runs 50020893438 and 50021922799 confirmed exact Git HEAD parity, MISSING 0, DIFFERENT 0, SOURCE_HASH_COMPARISON=PASS, TRACKED_WORKTREE=CLEAN, successful compilation, 258 passing tests, and MAIN_IMPORT=PASS. The first audit found a current-status block mismatch; after that was aligned, the second audit confirmed the status block matched but found one historical heading missing from TXT. This update adds that heading; a fresh final audit is still required.
 - Snapshot artifact 17099641625 (run 50018150283, 651,975 bytes) was captured before the final synchronization and is not accepted as the post-sync source snapshot. The audit workflow is being updated to publish one clean source-only ZIP artifact after a successful full audit.
 - Runtime source was not rewritten during this cleanup. No production certification is claimed; fresh market validation, historical QQQUSDT replay, signal-quality measurement, controlled Telegram/Bybit replay, and sustained 24/7 soak remain open release gates.
