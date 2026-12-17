@@ -149,7 +149,7 @@ jobs:
               p for p in Path(".").rglob("*")
               if p.is_file()
               and p.suffix.lower() in {".md",".txt"}
-              and not any(x in p.parts for x in {".git","_work","externals","__pycache__","data","logs","backups","artifacts"})
+              and not any(x in p.parts for x in {".git","_work","externals","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache",".venv","venv","node_modules","data","logs","backups","artifacts"})
               and p.name not in {"CODESPACES_APPLIED_FIX_MANIFEST.txt","KRYPTOMAN_CODESPACE_VERIFICATION.txt"}
           )
           print("DOC_COUNT",len(docs))
@@ -245,7 +245,7 @@ jobs:
           }
           tracked = subprocess.check_output(
               ["git", "-C", str(root), "ls-files", "-z"]
-          ).split(b"\\0")
+          ).split(b"\0")
           included = 0
           output.parent.mkdir(parents=True, exist_ok=True)
           with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
