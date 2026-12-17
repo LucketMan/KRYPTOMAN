@@ -18,8 +18,8 @@ KRYPTOMAN — SPEC COMPLIANCE MATRIX
 | 12 | Ручное открытие, фактический entry, несколько позиций, no auto trading | Реализовано по архитектуре; runtime check открыт | Проверить несколько активных позиций |
 | 13 | Memory, Supabase, restart recovery, статистика | Частично / свежая проверка открыта | Read-only Supabase и restore tests на текущем runtime |
 | 14 | Существующая архитектура, Python-only, без LLM | Реализовано по структуре репозитория | Не создавать параллельный движок |
-| 15 | 19 обязательных сценариев тестирования | Кодовая регрессия PASS; live/soak частично | 298 passed, 10 skipped, 14 subtests (focused #50127165564); Position Risk #50127165195: 271 tests / 10 skipped; live/recovery/soak остаются |
-| 16 | MD/TXT, GitHub/Codespaces exact sync | PASS на текущем HEAD | Run #50127145526: exact HEAD 5c557614; 66 tracked, 0 missing/0 different; master MD/TXT audit PASS. This docs refresh requires its own exact-HEAD audit. |
+| 15 | 19 обязательных сценариев тестирования | Кодовая регрессия PASS; live/soak частично | 298 passed, 10 skipped, 14 subtests (focused #50128070237); Position Risk #50128070296: 271 tests / 10 skipped; live/recovery/soak остаются |
+| 16 | MD/TXT, GitHub/Codespaces exact sync | PASS на текущем HEAD | Run #50128058684: exact HEAD 2a738d42; 66 tracked, 0 missing/0 different; master MD/TXT audit PASS. |
 | 17 | Полный release audit и 24/7 soak | Не завершено | Telegram, Supabase, Order Book equivalence, out-of-sample и soak остаются gates |
 | 18 | Нет утверждений о гарантированной прибыльности | Соблюдается | Тесты и синхронизация не доказывают доходность |
 | 19 | LONG/SHORT mirrored forecast lifecycle | Реализовано в коде/тестах; live quality pending | Нужны out-of-sample и live validation |

@@ -29,10 +29,10 @@
 
 - Repository: `LucketMan/KRYPTOMAN`.
 - Branch: `feat/1m-impulse-forecast-entry`.
-- Last verified HEAD: `5c557614962814eb98433a35eeb2eefa0f004c47`.
-- Codespaces sync/full audit #50127145526: SUCCESS; exact HEAD; 66 tracked files, 0 missing, 0 different; 13 MD/TXT files inventoried; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; `import main` PASS.
-- Focused regression #50127165564: SUCCESS, 298 passed / 10 skipped / 14 subtests.
-- Position Risk and Reversal #50127165195: SUCCESS, 271 tests / 10 skipped.
+- Last verified HEAD: `2a738d42c4ca9449f1a14de02f14b5563178f0ce`.
+- Codespaces sync/full audit #50128058684: SUCCESS; exact HEAD; 66 tracked files, 0 missing, 0 different; 13 MD/TXT files inventoried; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; `import main` PASS.
+- Focused regression #50128070237: SUCCESS, 298 passed / 10 skipped / 14 subtests.
+- Position Risk and Reversal #50128070296: SUCCESS, 271 tests / 10 skipped.
 - PR #54: OPEN / DRAFT / UNMERGED. `main` unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`.
 - This documentation-only commit must receive a new exact-HEAD Codespaces sync/audit. Not production-certified.
 

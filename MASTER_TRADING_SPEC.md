@@ -94,9 +94,9 @@ SHORT: прогноз движения вверх → предварительн
 АКТУАЛЬНЫЙ СТАТУС КОДА И CODESPACES — 17.12.2026
 Репозиторий: LucketMan/KRYPTOMAN
 Рабочая ветка: feat/1m-impulse-forecast-entry
-Последний независимо проверенный HEAD: 5c557614962814eb98433a35eeb2eefa0f004c47
+Последний проверенный HEAD: 2a738d42c4ca9449f1a14de02f14b5563178f0ce
 Последний независимо проверенный HEAD: 5c557614962814eb98433a35eeb2eefa0f004c47. Codespaces sync/full audit #50127145526 — SUCCESS на exact HEAD 5c557614962814eb98433a35eeb2eefa0f004c47: 66 tracked files, 0 missing, 0 different; 13 MD/TXT-документов учтены; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; import main PASS. Focused regression #50127165564 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk/Reversal #50127165195 — SUCCESS: 271 tests, 10 skipped. Новый документационный commit должен пройти отдельный exact-HEAD sync/audit.
-GitHub Actions focused regression #50127165564 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk and Reversal #50127165195 — SUCCESS: 271 tests, 10 skipped.
+GitHub Actions focused regression #50128070237 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk and Reversal #50128070296 — SUCCESS: 271 tests, 10 skipped.
 Действующая MTF-политика: 5m задаёт направление; 15m обязательно подтверждает; 30m — структурная проверка, нейтральность допустима, противоположный подтверждённый BOS/CHoCH/MSS блокирует; 1h — риск-контекст, противоположное направление допускается только при 5/5 семейств на обоих 5m/15m; 2h/4h — контекст без автоматического veto; 1m — прогноз импульса и точка входа.
 PR #54 остаётся OPEN/DRAFT/UNMERGED; main не изменён и остаётся на f516c9c62ead8dae5ba22257a661780a06594075.
 Открытые release gates: контролируемая Telegram delivery; свежая read-only проверка Supabase и restart recovery; out-of-sample/историческая оценка точности прогнозов и сигналов; Order Book legacy-score equivalence review; длительный 24/7 soak. Production-ready и гарантированная прибыльность не заявляются.

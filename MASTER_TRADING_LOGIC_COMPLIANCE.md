@@ -31,9 +31,9 @@ KRYPTOMAN — MASTER TRADING LOGIC COMPLIANCE
 3. 1m forecast lifecycle реализован в impulse_forecast.py и подключён к MAIN.
 4. Prepared zone, invalidation, expiry, lifecycle/dedupe и pullback state покрыты регрессиями.
 5. Five-family gate и усиленный 1h countertrend gate реализованы.
-6. Последний независимо проверенный HEAD: 5c557614962814eb98433a35eeb2eefa0f004c47. Codespaces sync/full audit #50127145526 — SUCCESS на exact HEAD 5c557614962814eb98433a35eeb2eefa0f004c47: 66 tracked files, 0 missing, 0 different; 13 MD/TXT-документов учтены; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; import main PASS. Focused regression #50127165564 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk/Reversal #50127165195 — SUCCESS: 271 tests, 10 skipped. Новый документационный commit должен пройти отдельный exact-HEAD sync/audit.
-7. Focused regression #50127165564 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk/Reversal #50127165195 — SUCCESS: 271 tests, 10 skipped.
+6. Последний проверенный HEAD: 2a738d42c4ca9449f1a14de02f14b5563178f0ce. Codespaces sync/full audit #50128058684 — SUCCESS на exact HEAD 2a738d42c4ca9449f1a14de02f14b5563178f0ce: 66 tracked files, 0 missing, 0 different; 13 MD/TXT-документов учтены; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; import main PASS. Focused regression #50128070237 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk/Reversal #50128070296 — SUCCESS: 271 tests, 10 skipped.
+7. Focused regression #50128070237 — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk/Reversal #50128070296 — SUCCESS: 271 tests, 10 skipped.
 8. Открытые release gates: контролируемая Telegram delivery, свежая read-only Supabase проверка и restart recovery, out-of-sample оценка точности, Order Book legacy-score equivalence, длительный 24/7 soak.
 9. PR #54 остаётся OPEN/DRAFT/UNMERGED; main не изменён.
 
-СТАТУС: ЕДИНАЯ MTF-ПОЛИТИКА И MAIN PIPELINE ПРОВЕРЕНЫ; КОДОВАЯ РЕГРЕССИЯ И CODESPACES EXACT-HEAD SYNC PASS НА HEAD 5c557614. ЭТО ОБНОВЛЕНИЕ ДОКУМЕНТОВ ТРЕБУЕТ ПОВТОРНОГО SYNC/AUDIT. НЕ PRODUCTION-CERTIFIED.
+СТАТУС: ЕДИНАЯ MTF-ПОЛИТИКА И MAIN PIPELINE ПРОВЕРЕНЫ; КОДОВАЯ РЕГРЕССИЯ И CODESPACES EXACT-HEAD SYNC PASS НА HEAD 2a738d42. НЕ PRODUCTION-CERTIFIED.
