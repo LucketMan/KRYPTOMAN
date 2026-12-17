@@ -91,14 +91,17 @@ SHORT: прогноз движения вверх → предварительн
 
 
 ---
-АКТУАЛЬНЫЙ СТАТУС ДОКУМЕНТАЦИОННОГО ОБНОВЛЕНИЯ — 17.12.2026
+АКТУАЛЬНЫЙ СТАТУС КОДА И CODESPACES — 17.12.2026
 Репозиторий: LucketMan/KRYPTOMAN
 Рабочая ветка: feat/1m-impulse-forecast-entry
-Последний проверенный HEAD до статусного обновления: be1833bc02a853236cb4683a148785060bd9152c
-На родительском HEAD Codespaces sync run #257 (GitHub Actions run 50118287181) завершился SUCCESS: live /workspaces/KRYPTOMAN был переведён на точный SHA be1833bc02a853236cb4683a148785060bd9152c; 66 tracked files — MISSING 0, DIFFERENT 0; Python 3.14.2; compileall PASS; pytest 308 passed, 10 skipped, 14 subtests passed; MASTER_SPEC_MD_TXT_AUDIT PASS; import main PASS. Существующие untracked файлы, temporary operator log, artifacts/, логи, SQLite/runtime state, Runner и secrets сохранены; cleanup удалил 0 байт.
-Это проверка родительского коммита, а не будущего коммита документации. После этого изменения необходимо повторно запустить Codespaces Apply/Sync + Full Audit и подтвердить точный новый HEAD. PR #54 остаётся Draft/open/unmerged; main остаётся на f516c9c62ead8dae5ba22257a661780a06594075.
-Непройденные release gates: свежая контролируемая Telegram delivery; актуальная read-only Supabase проверка; out-of-sample/историческая оценка прогнозов и сигналов; Order Book legacy-score equivalence review; длительный 24/7 soak. Нельзя объявлять production-ready или прибыльность до закрытия этих проверок.
-Ниже сохранённые старые статусы являются историческими записями. Они не заменяют этот статус и не изменяют нормативные требования MASTER TRADING SPEC.
+Последний полностью проверенный кодовый HEAD: 25268599c124fae9064f2f9cf6c85032516daff9
+Codespaces sync/full audit run #264 (GitHub Actions 50125956621) — SUCCESS. Живой /workspaces/KRYPTOMAN синхронизирован с точным HEAD 25268599c124fae9064f2f9cf6c85032516daff9. Проверка: 66 tracked files, MISSING 0, DIFFERENT 0; 13 MD/TXT-документов учтены; Python 3.14.2; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests passed; MASTER_SPEC_MD_TXT_AUDIT PASS; import main PASS; безопасное обслуживание Runner PASS. Пользовательские 1.txt, artifacts/, логи, SQLite/runtime state, секреты и Runner-файлы сохранены.
+GitHub Actions focused regression #287 (50125975789) — SUCCESS: 298 passed, 10 skipped, 14 subtests. Position Risk and Reversal #346 (50125975867) — SUCCESS: 271 tests passed.
+Действующая MTF-политика: 5m задаёт направление; 15m обязательно подтверждает; 30m — структурная проверка, нейтральность допустима, противоположный подтверждённый BOS/CHoCH/MSS блокирует; 1h — риск-контекст, противоположное направление допускается только при 5/5 семейств на обоих 5m/15m; 2h/4h — контекст без автоматического veto; 1m — прогноз импульса и точка входа.
+PR #54 остаётся OPEN/DRAFT/UNMERGED; main не изменён и остаётся на f516c9c62ead8dae5ba22257a661780a06594075.
+Открытые release gates: контролируемая Telegram delivery; свежая read-only проверка Supabase и restart recovery; out-of-sample/историческая оценка точности прогнозов и сигналов; Order Book legacy-score equivalence review; длительный 24/7 soak. Production-ready и гарантированная прибыльность не заявляются.
+Последующие изменения документации после проверенного кодового HEAD проходят отдельную повторную синхронизацию и MD/TXT-аудит; они не считаются проверенными до успешного workflow на новом exact HEAD.
+
 ---
 
 
