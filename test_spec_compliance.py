@@ -2238,7 +2238,7 @@ class OneMinuteImpulseEvidenceTests(unittest.TestCase):
 
 class ApprovedScalpingPolicyRegressionTests(unittest.TestCase):
     def test_one_hour_countertrend_does_not_add_artificial_five_of_five_gate(self):
-        import inspect
+        from pathlib import Path
         source = Path("main.py").read_text(encoding="utf-8")
         self.assertIn("4/5 family floor", source)
         self.assertIn("confirmed impulse/pullback", source)
