@@ -4,9 +4,33 @@ on:
   push:
     branches:
       - feat/1m-impulse-forecast-entry
+    paths:
+      - "main.py"
+      - "telegram.py"
+      - "decisions.py"
+      - "microstructure.py"
+      - "impulse_forecast.py"
+      - "test_*.py"
+      - "tests/**"
+      - ".github/workflows/kryptoman-focused-regression.yml"
+      - "requirements.txt"
   pull_request:
     branches:
       - main
+    paths:
+      - "main.py"
+      - "telegram.py"
+      - "decisions.py"
+      - "microstructure.py"
+      - "impulse_forecast.py"
+      - "test_*.py"
+      - "tests/**"
+      - ".github/workflows/kryptoman-focused-regression.yml"
+      - "requirements.txt"
+
+concurrency:
+  group: kryptoman-focused-regression-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -25,8 +49,6 @@ jobs:
           python --version
           python -m compileall -q main.py telegram.py decisions.py impulse_forecast.py
           python - <<'PY'
-          import importlib.util
-          from pathlib import Path
           from decisions import run_unified_self_tests
 
           result = run_unified_self_tests()
