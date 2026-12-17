@@ -1,6 +1,6 @@
 > Единственная нормативная торговая спецификация KRYPTOMAN. Актуальная реализация и текущая проверка описаны в SCALPING_IMPLEMENTATION_AUDIT.md/.txt; не дублировать статусы или торговые правила в других документах.
-> Repo LucketMan/KRYPTOMAN | PR #56 OPEN/UNMERGED | verified source SHA f1e237963550928ba991865173beb1be7463f766 (17.12.2026).
-> Exact Codespace sync + tracked-file SHA audit + full pytest PASS: 314 passed, 10 skipped, 14 subtests; compile, MAIN import and master MD/TXT audit PASS. Focused regression and Position Risk/Reversal workflows PASS on same SHA. Это не доказательство исторической точности или прибыльности.
+> Repo LucketMan/KRYPTOMAN | PR #56 OPEN/UNMERGED | last fully verified code SHA 73a3aa5f67ddbff7ae1041b9e1872e1b8d3d69c0; documentation HEAD 781b0a94ff715f0f6ce0b32258ca299d2dfb1057 has focused workflows PASS but fresh full Codespace sync/full pytest pending (17.12.2026).
+> Exact Codespace sync + tracked-file SHA audit + full pytest PASS (314 passed, 10 skipped, 14 subtests) был подтверждён на code SHA 73a3aa5f67ddbff7ae1041b9e1872e1b8d3d69c0. Для документационного HEAD 781b0a94ff715f0f6ce0b32258ca299d2dfb1057 focused regression и Position Risk/Reversal workflows PASS; fresh exact-HEAD full sync/full pytest ещё ожидаются. Это не доказательство исторической точности или прибыльности.
 > Fibonacci Retracement — optional confluence к уже выбранной структурной/ликвидностной цели; Extension — только контекст. Один существующий engine, без LLM решений, auto-orders, wallet access, выбора размера/плеча. Исполнение вручную.
 
 KRYPTOMAN AI — ЕДИНАЯ УПРАВЛЯЮЩАЯ СПЕЦИФИКАЦИЯ
