@@ -289,3 +289,8 @@ PR #54 remains draft and unmerged. Repository main HEAD remains f516c9c62ead8dae
 | Pullback confirmation | The touch candle is excluded; the first subsequent closed 1m candle must show directional follow-through beyond the touch candle's high (LONG) or low (SHORT). Final MTF, 4/5, temporal, risk, structural SL/TP and Net RR gates remain unchanged. |
 | Telegram and statistics | Prepared/approaching/cancelled events are formatted; per-symbol target/pullback/cancellation statistics persist. User execution remains manual. |
 | Latest verification | Latest Position Risk and Reversal regression run #306: 270 passed, 10 skipped on branch commit 18a618e; focused run #247: 305 passed, 10 skipped, 14 subtests. Current Codespaces exact root SHA and full live pytest/doc audit remain pending; PR #54 draft/unmerged; main unchanged. |
+
+
+| Requirement | Current branch implementation / evidence |
+|---|---|
+| 1m is not an MTF veto | Unvalidated 1m counter-moves are warnings only: they do not veto senior MTF direction or trigger last-stage Telegram suppression; they simply cannot create a prepared zone. Final entry still requires a valid forecast lifecycle. Regression test guards against reintroducing the veto. |
