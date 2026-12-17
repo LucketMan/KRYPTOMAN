@@ -2,17 +2,19 @@ name: Fresh full Codespaces snapshot artifact
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/fresh-codespace-snapshot.yml'
+  workflow_run:
+    workflows:
+      - Apply verified KRYPTOMAN source to Codespaces
+      - Finalize KRYPTOMAN Codespaces Git sync
+    types:
+      - completed
 
 permissions:
   contents: write
 
 jobs:
   snapshot:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: [self-hosted, linux, x64]
     steps:
       - name: Checkout artifact destination branch
