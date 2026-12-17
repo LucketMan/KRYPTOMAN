@@ -1,19 +1,6 @@
 name: KRYPTOMAN focused regression
 
 on:
-  push:
-    branches:
-      - feat/1m-impulse-forecast-entry
-    paths:
-      - "main.py"
-      - "telegram.py"
-      - "decisions.py"
-      - "microstructure.py"
-      - "impulse_forecast.py"
-      - "test_*.py"
-      - "tests/**"
-      - ".github/workflows/kryptoman-focused-regression.yml"
-      - "requirements.txt"
   pull_request:
     branches:
       - main
@@ -29,7 +16,7 @@ on:
       - "requirements.txt"
 
 concurrency:
-  group: kryptoman-focused-regression-${{ github.ref }}
+  group: kryptoman-focused-regression-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
