@@ -232,3 +232,8 @@ The invalidation geometry is mirrored correctly: LONG invalidation is below the 
 ### Intrabar zone and invalidation monitoring — 17 December 2026
 
 MAIN checks fresh 1m Last Price on every scan before closed-candle timestamp deduplication. A live price entering the prepared zone moves the state to WAITING_FOR_PULLBACK; the touch itself does not confirm entry. A live approach can send its one-shot ENTRY ZONE APPROACHING notice before the next 1m candle closes. A live break of the correctly placed invalidation cancels immediately; closed-candle high/low checks remain as a second source. Regression tests cover same-candle approach, touch, and invalidation for both sides.
+
+
+## 17 December 2026 — 1m forecast compliance status
+
+The feature branch implements the requested three-stage lifecycle inside MAIN: 1m impulse forecast; pre-target opposite PREPARED ENTRY ZONE; live zone approach/touch; then later closed-1m pullback confirmation. LONG mirrors a forecasted down impulse; SHORT mirrors a forecasted up impulse. Structural target and invalidation require confirmed market levels and ATR buffers; no arbitrary percentage target or single-indicator trigger is permitted. 4h/2h/1h/30m/15m/5m remain context and risk; 1m does not vote in the five-family consensus. Existing 4/5, MTF, temporal, risk, SL/TP and Net RR gates remain mandatory. Fresh-price invalidation/zone monitoring and persisted per-symbol forecast statistics are integrated. User alone places orders. Current branch PR #54 remains draft; main unchanged. The last green full regression (268 passed, 10 skipped) predates the newest intrabar/statistics tests; latest regression and live Codespaces root hash parity remain pending. Not production-certified.
