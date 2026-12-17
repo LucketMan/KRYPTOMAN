@@ -225,3 +225,24 @@ def test_forecast_statistics_classify_cancel_reasons():
     assert stats["expired"] == 1
     assert stats["direction_changed"] == 1
 
+
+
+def test_prepared_zone_and_cancelled_telegram_payloads_are_explicit():
+    from telegram import _format_operational_event
+
+    prepared = _format_operational_event("SCANNER", "PREPARED_ENTRY_ZONE", {
+        "scenario_id": "forecast-test", "symbol": "TESTUSDT", "direction": "LONG",
+        "impulse_direction": "SHORT", "impulse_target_low": 98.8,
+        "impulse_target_high": 99.0, "entry_zone_low": 98.8,
+        "entry_zone_high": 99.0, "invalidation_price": 98.7,
+    })
+    assert "PREPARED ENTRY ZONE" in prepared
+    assert "TESTUSDT" in prepared and "SHORT" in prepared
+    assert "98.8–99.0" in prepared and "98.7" in prepared
+    assert "не подтверждение сделки" in prepared
+
+    cancelled = _format_operational_event("SCANNER", "SCENARIO_CANCELLED", {
+        "scenario_id": "forecast-test", "symbol": "TESTUSDT", "direction": "LONG",
+        "reason": "INVALIDATION_BROKEN",
+    })
+    assert "CANCELLED" in cancelled
