@@ -32,8 +32,23 @@ jobs:
           ref: ${{ github.sha }}
           path: _kryptoman_apply_source
           persist-credentials: false
+      - name: Guard against superseded queued apply runs
+        id: current_guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_COMMIT="$(git -C "$GITHUB_WORKSPACE/_kryptoman_apply_source" rev-parse HEAD)"
+          CURRENT_MAIN="$(git ls-remote https://github.com/LucketMan/KRYPTOMAN.git refs/heads/main | awk '{print $1}')"
+          if [ "$SOURCE_COMMIT" = "$CURRENT_MAIN" ]; then
+            echo "is_current=true" >> "$GITHUB_OUTPUT"
+            echo "Current main revision confirmed: $SOURCE_COMMIT"
+          else
+            echo "is_current=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping superseded source $SOURCE_COMMIT; current main is $CURRENT_MAIN"
+          fi
 
       - name: Remove old generated backup copies and synchronize safe project files
+        if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         env:
           RUN_ID: ${{ github.run_id }}
@@ -141,6 +156,7 @@ jobs:
           PY
 
       - name: Align Codespaces Git metadata with applied main without deleting untracked data
+        if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -168,6 +184,7 @@ jobs:
           git -C "$TARGET" status --short --branch
 
       - name: Inspect existing KRYPTOMAN bot processes without stopping anything
+        if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -180,6 +197,7 @@ jobs:
           echo "=== PROCESS INSPECTION COMPLETE; NO PROCESS WAS STOPPED ==="
 
       - name: Compile core Python modules without starting the bot
+        if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -187,6 +205,7 @@ jobs:
           python3 -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py supabase_connection.py tools
 
       - name: Run offline regression tests in Codespaces
+        if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
           set -euo pipefail
