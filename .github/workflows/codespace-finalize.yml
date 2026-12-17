@@ -163,3 +163,8 @@ jobs:
           cd /workspaces/KRYPTOMAN
           python3 -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py supabase_connection.py tools
           python3 -m pytest -q test_*.py
+
+      - name: Run conservative runner storage maintenance
+        if: always()
+        shell: bash
+        run: python3 /workspaces/KRYPTOMAN/tools/runner_maintenance.py
