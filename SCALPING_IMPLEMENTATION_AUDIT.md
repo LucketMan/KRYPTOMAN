@@ -4,7 +4,7 @@ Audit date: 2026-12-17
 Repository: LucketMan/KRYPTOMAN  
 Branch: feat/fibonacci-entry-forecast-upgrade  
 PR #56: OPEN / DRAFT / NOT MERGED  
-Audited source HEAD before this document-only update: 73a3aa5f67ddbff7ae1041b9e1872e1b8d3d69c0  
+Code change HEAD: a0d29c64eae807981c056f493183875f91daa6b4 (two-stage 1m pullback update; workflow validation pending)  
 Main base: f516c9c62ead8dae5ba22257a661780a06594075
 
 ## Truth and scope
@@ -38,7 +38,7 @@ This audit distinguishes code presence, automated regression coverage, documenta
 
 ## Known implementation limitations / follow-up
 - Regime and Setup Quality Score thresholds are heuristic and uncalibrated; score is diagnostic-only.
-- False-breakout detector is a conservative rejection pattern, not a full multi-candle failed-retest model.
+- False-breakout detector is a conservative rejection pattern, not a full multi-candle failed-retest model. The 1m pullback lifecycle now requires a closed-candle exhaustion/rejection step followed by a separate closed candle breaking that step; a single strong bounce candle cannot confirm. This is a deterministic stricter heuristic, not a statistically validated entry model.
 - Impulse quality does not yet have a validated comprehensive exhaustion/available-room model.
 - Fee and slippage assumptions are constants; actual user tier and instrument-dependent execution costs are not measured.
 - Historical chronological walk-forward and live shadow mode have not been completed.
