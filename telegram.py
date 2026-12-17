@@ -2132,7 +2132,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             "ENTRY_CONDITION_CONFIRMED":"🟢 УСЛОВИЕ ВХОДА ПОДТВЕРЖДЕНО",
             "ENTRY_CONFIRMED":"🟢 УСЛОВИЕ ВХОДА ПОДТВЕРЖДЕНО",
             "ENTRY_MISSED":"⚪ ВХОД ПРОПУЩЕН", "SCENARIO_UPDATED":"🔄 СЦЕНАРИЙ ОБНОВЛЁН",
-            "SCENARIO_CANCELLED":"⛔ СЦЕНАРИЙ ОТМЕНЁН", "SCENARIO_EXPIRED":"⌛ СЦЕНАРИЙ ИСТЁК",
+            "SCENARIO_CANCELLED":"⛔ CANCELLED — СЦЕНАРИЙ ОТМЕНЁН", "SCENARIO_EXPIRED":"⌛ СЦЕНАРИЙ ИСТЁК",
             "REVERSAL_WARNING":"⚠️ РИСК РАЗВОРОТА", "IMPORTANT_NEWS":"📰 ВАЖНАЯ НОВОСТЬ",
             "TECHNICAL_WARNING":"⚠️ ТЕХНИЧЕСКОЕ ПРЕДУПРЕЖДЕНИЕ",
         }
