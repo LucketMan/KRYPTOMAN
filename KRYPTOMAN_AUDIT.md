@@ -485,3 +485,8 @@ Fresh recent-trade aggressor flow is now supplied to 1m, 5m and 15m microstructu
 Regression file tests/test_impulse_forecast_lifecycle.py now includes a case where the impulse warning fades after the zone is touched but the subsequent pullback is still confirmed. The Action workflow has been expanded to compile the runtime modules and run all three focused test modules. The last successful Action run #19 executed only the old Participation test path; it is not evidence that the updated lifecycle suite passed. A fresh run is required.
 
 The self-hosted Action runner name codespaces-696613 is confirmed, but its log shows checkout under /workspaces/KRYPTOMAN/_work/KRYPTOMAN/KRYPTOMAN. This does not prove exact source/hash parity in the user's live /workspaces/KRYPTOMAN project root. Apply → Finalize → Full Audit remains pending. PR #54 is draft/unmerged; main remains unchanged.
+
+
+## 17 December 2026 — live-price 1m lifecycle guard
+
+The 1m state machine now checks fresh Last Price before the same-closed-candle early return. This prevents a live price entering the prepared zone or breaking invalidation from being ignored until the next candle close. A live touch only arms WAITING_FOR_PULLBACK; a later closed 1m candle is still required to confirm the reversal. A live approach can issue the one-shot approaching notice before candle close. Mirrored same-candle LONG/SHORT tests cover approach, touch and invalidation. The previous full regression run passed 268 tests on commit 4882cf2; these latest intrabar changes require a fresh run before they can be called verified.
