@@ -74,7 +74,7 @@ def test_zone_not_reached_keeps_forecast_pending_and_approach_is_one_shot():
 def test_invalidation_break_cancels_prepared_zone():
     report, event, forecast = _forecast("LONG")
     state, _ = advance_impulse_forecast({}, forecast, report, event)
-    broken, _ = _report("LONG", ts=120, price=101.0, open_=100.2, high=101.0, low=100.1, close=100.9)
+    broken, _ = _report("LONG", ts=120, price=98.75, open_=99.0, high=99.1, low=98.7, close=98.75)
     state, events = advance_impulse_forecast(state, forecast, broken, event)
     assert state["status"] == "CANCELLED"
     assert events[-1]["reason"] == "INVALIDATION_BROKEN"
@@ -90,6 +90,26 @@ def test_impulse_warning_may_fade_after_target_without_cancelling_pullback_wait(
     state, events = advance_impulse_forecast(state, None, rebound, None)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
+
+
+def test_short_invalidation_is_above_projected_impulse_target():
+    report, event, forecast = _forecast("SHORT")
+    assert forecast["invalidation_price"] > forecast["impulse_target_high"]
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    broken, _ = _report("SHORT", ts=120, price=101.25, open_=101.0, high=101.3, low=100.9, close=101.25)
+    state, events = advance_impulse_forecast(state, forecast, broken, event)
+    assert state["status"] == "CANCELLED"
+    assert events[-1]["reason"] == "INVALIDATION_BROKEN"
+
+
+def test_long_invalidation_is_below_projected_impulse_target():
+    report, event, forecast = _forecast("LONG")
+    assert forecast["invalidation_price"] < forecast["impulse_target_low"]
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    broken, _ = _report("LONG", ts=120, price=98.75, open_=99.0, high=99.1, low=98.7, close=98.75)
+    state, events = advance_impulse_forecast(state, forecast, broken, event)
+    assert state["status"] == "CANCELLED"
+    assert events[-1]["reason"] == "INVALIDATION_BROKEN"
 
 
 def test_zone_touch_without_reversal_does_not_confirm_entry():
