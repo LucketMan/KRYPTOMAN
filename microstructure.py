@@ -278,8 +278,18 @@ def detect_liquidity_events(candles: Any, *, lookback: int = 20, wick_ratio: flo
     return result
 
 
-def analyze_microstructure(candles: Any, trades: Any = None, *, now_ms: Optional[int] = None) -> dict:
-    flow = analyze_trade_flow(trades, now_ms=now_ms) if trades is not None else analyze_trade_flow(None, now_ms=now_ms)
+def analyze_microstructure(
+    candles: Any,
+    trades: Any = None,
+    *,
+    now_ms: Optional[int] = None,
+    trade_flow_window_ms: int = 300_000,
+) -> dict:
+    flow = (
+        analyze_trade_flow(trades, now_ms=now_ms, window_ms=trade_flow_window_ms)
+        if trades is not None
+        else analyze_trade_flow(None, now_ms=now_ms, window_ms=trade_flow_window_ms)
+    )
     return {
         "version": VERSION,
         "trade_flow": flow,
