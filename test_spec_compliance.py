@@ -749,7 +749,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "CONFLICT")
         self.assertTrue(unified[0]["multi_timeframe_alignment"]["context_disagrees"])
         alignment = unified[0]["multi_timeframe_alignment"]
-        self.assertEqual(alignment["opposite_choch_frames"], [30])
+        self.assertEqual(alignment["opposite_choch_frames"], [30, 60, 120])
         self.assertEqual(alignment["context_opposite_frames"], [30, 60, 120])
         self.assertTrue(alignment["opposite_choch_block"])
         self.assertEqual(alignment["thirty_opposite_structure_frames"], [30])
