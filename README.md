@@ -112,3 +112,8 @@ Recent Bybit aggressor prints are now supplied to 1m (60-second window), 5m and 
 
 
 Live 1m monitoring also checks fresh Last Price before closed-candle deduplication: approaching and zone-touch states can update during the current candle, while a touch only arms the watcher. A later closed candle must still confirm the pullback. Invalidation breaks cancel immediately from fresh live price, with closed-candle OHLC as a second check. New same-candle LONG/SHORT tests cover these transitions; the latest code changes are awaiting a fresh regression and Codespaces sync.
+
+
+## 17 December 2026 — current 1m forecast implementation status
+
+The feature branch now contains the three-stage 1m forecast lifecycle in the existing MAIN pipeline, with structural/ATR target and invalidation, one-shot prepared/approaching/cancelled events, live Last Price zone-touch/invalidation checks, closed-candle pullback confirmation, persisted per-symbol accuracy counters, Telegram formatting and lifecycle regressions. The final candidate still passes through the existing MTF, 4/5-family, risk, structural SL/TP and Net RR gates; 1m is timing-only. PR #54 remains draft/unmerged and main is unchanged. The last confirmed full regression (268 passed, 10 skipped) predates the newest live-price and statistics-restart tests; the newest HEAD still needs a fresh green run. Latest self-hosted Codespaces synchronization/root-hash parity is pending. No production or profitability claim is made.
