@@ -15,7 +15,7 @@
 ---
 
 
-# CURRENT REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
+# HISTORICAL REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
 
 > This is the authoritative status snapshot for this branch. Older dated status notes below are historical records and are superseded where they conflict with this snapshot.
 
@@ -29,7 +29,7 @@
 
 ---
 
-## АКТУАЛЬНЫЙ СТАТУС — 17 ДЕКАБРЯ 2026
+## ИСТОРИЧЕСКИЙ СТАТУС — 17 ДЕКАБРЯ 2026
 
 - Репозиторий: LucketMan/KRYPTOMAN. Рабочая ветка: feat/1m-impulse-forecast-entry. PR #54 остаётся Draft и НЕ объединён. main не изменён: f516c9c62ead8dae5ba22257a661780a06594075.
 - Последний проверенный runtime/source HEAD: 93d236cb9f586e4c614e1308e53447da6d8183e4. После него были только документационные коммиты; торговый Python-код не менялся.
