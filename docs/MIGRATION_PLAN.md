@@ -1,3 +1,16 @@
+# CURRENT REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
+
+> This is the authoritative status snapshot for this branch. Older dated status notes below are historical records and are superseded where they conflict with this snapshot.
+
+- Verified source HEAD before this documentation refresh: `3cdfb4c25c29b1507807fb55837b621200475ed5` on `feat/1m-impulse-forecast-entry`.
+- Codespaces self-hosted sync/audit run #233 (`50115136516`) completed SUCCESS on that exact HEAD. Safe fast-forward, Python compilation, tracked-file hash/inventory audit (66 tracked files), full regression plus master MD/TXT audit, safe cache maintenance and final exact-HEAD/artifact-preservation verification passed.
+- GitHub Actions focused regression #272 (`50115147899`) and Position Risk and Reversal #331 (`50115147712`) completed SUCCESS on the same source HEAD.
+- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`; PR #54 remains OPEN, DRAFT and UNMERGED.
+- Remaining release gates: historical/out-of-sample predictive performance, controlled live Telegram delivery, fresh read-only Supabase connectivity, legacy Order Book score-equivalence review and sustained 24/7 soak. CI does not prove profitability or production readiness.
+- Automatic exchange execution, wallet access, position sizing, leverage selection and automatic position closing remain prohibited.
+
+---
+
 # KRYPTOMAN implementation and verification
 
 ## Target
