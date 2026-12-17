@@ -132,6 +132,7 @@ def build_impulse_forecast(
     ))
     return {
         "forecast_id": forecast_id,
+        "impulse_signature": str(impulse_event.get("signature") or ""),
         "symbol": symbol,
         "status": "PREPARED",
         "trade_direction": trade_direction,
@@ -202,7 +203,18 @@ def advance_impulse_forecast(
         return state, events
 
     stage = state.get("status")
-    if stage not in ACTIVE_STAGES:
+    if stage in TERMINAL_STAGES:
+        if not isinstance(impulse_event, dict):
+            state["clear_count"] = int(state.get("clear_count", 0) or 0) + 1
+            return ({}, events) if state["clear_count"] >= 2 else (state, events)
+        if (isinstance(forecast, dict)
+                and str(forecast.get("impulse_signature") or "")
+                != str(state.get("impulse_signature") or "")):
+            state = {}
+            stage = None
+        else:
+            return state, events
+    if stage not in ACTIVE_STAGES and stage is not None:
         state = {}
         stage = None
 
@@ -230,14 +242,26 @@ def advance_impulse_forecast(
     previous_high, previous_low = _num(state.get("last_candle_high")), _num(state.get("last_candle_low"))
 
     cancel_reason = None
-    if direction == "LONG" and invalidation is not None and high >= invalidation:
+    if isinstance(forecast, dict):
+        revised_target = _num(forecast.get("entry_zone_mid"))
+        old_target = _num(state.get("entry_zone_mid"))
+        revised_invalidation = _num(forecast.get("invalidation_price"))
+        old_invalidation = _num(state.get("invalidation_price"))
+        tolerance = max(0.15 * (_num(state.get("atr")) or 0.0), 1e-12)
+        if (revised_target is not None and old_target is not None
+                and abs(revised_target - old_target) > tolerance):
+            cancel_reason = "FORECAST_TARGET_REVISED"
+        elif (revised_invalidation is not None and old_invalidation is not None
+                and abs(revised_invalidation - old_invalidation) > tolerance):
+            cancel_reason = "FORECAST_INVALIDATION_REVISED"
+    if cancel_reason is None and direction == "LONG" and invalidation is not None and high >= invalidation:
         cancel_reason = "INVALIDATION_BROKEN"
-    elif direction == "SHORT" and invalidation is not None and low <= invalidation:
+    elif cancel_reason is None and direction == "SHORT" and invalidation is not None and low <= invalidation:
         cancel_reason = "INVALIDATION_BROKEN"
-    elif isinstance(impulse_event, dict) and impulse_event.get("direction") in {"LONG", "SHORT"}:
+    elif cancel_reason is None and isinstance(impulse_event, dict) and impulse_event.get("direction") in {"LONG", "SHORT"}:
         if impulse_event.get("direction") != state.get("impulse_direction"):
             cancel_reason = "IMPULSE_DIRECTION_CHANGED"
-    elif state["age_candles"] > MAX_FORECAST_CANDLES:
+    elif cancel_reason is None and state["age_candles"] > MAX_FORECAST_CANDLES:
         cancel_reason = "FORECAST_EXPIRED"
 
     if cancel_reason:
