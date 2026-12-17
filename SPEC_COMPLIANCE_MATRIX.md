@@ -244,7 +244,7 @@ Regression coverage was extended in the existing pullback test module for the re
 |---|---|
 | 1m impulse direction + structural target + invalidation | Implemented in feature branch helper `impulse_forecast.py`; requires validated 1m report, confirmed local structure/liquidity levels and ATR noise buffers. Missing target/invalidation fails closed. |
 | Prepared opposite-side entry zone before target | Integrated into existing MAIN scan; downward impulse prepares LONG, upward impulse prepares SHORT; Telegram event is deduplicated and includes target, entry zone and invalidation. |
-| Zone approach / touch / pullback | One-shot approach status; touch only arms the watcher; the in-progress touch candle is excluded; the first post-touch closed 1m candle is provisional; the second must close beyond the first post-touch candle's high (LONG) or low (SHORT) before state becomes CONFIRMED. |
+| Zone approach / touch / pullback | One-shot approach status; touch only arms the watcher; the in-progress touch candle is excluded; the first subsequent closed 1m candle must close beyond the touch candle's high (LONG) or low (SHORT) and beyond the zone boundary before state becomes CONFIRMED. |
 | Invalidation / changed forecast / expiry | Pending zones cancel on invalidation break, changed impulse direction, materially revised target/invalidation, loss of senior MTF context or expiry. |
 | Final signal authorization | Final quality gate requires matching CONFIRMED 1m state plus all existing 4/5, primary 5m/15m Participation, 5m/15m/30m, senior structure, cost-aware TP and risk checks. |
 | Telegram final card | Final approved cards are labelled LONG CONFIRMED / SHORT CONFIRMED; no order is placed or fill inferred. |
@@ -286,6 +286,6 @@ PR #54 remains draft and unmerged. Repository main HEAD remains f516c9c62ead8dae
 | Forecast before target | Existing MAIN pipeline calls impulse_forecast.py from validated 1m reports; structural/liquidity target and ATR range required. |
 | Opposite prepared zone | LONG forecasts a downward 1m impulse and prepares LONG; SHORT forecasts upward impulse and prepares SHORT. Missing target/invalidation fails closed. |
 | Live monitoring | Fresh Last Price checks approach, touch and invalidation before closed-candle deduplication. Touch only arms WAITING_FOR_PULLBACK. |
-| Pullback confirmation | The touch candle is excluded; the first post-touch closed 1m candle is provisional, and the second must close beyond the first post-touch candle's high (LONG) or low (SHORT). Final MTF, 4/5, temporal, risk, structural SL/TP and Net RR gates remain unchanged. |
+| Pullback confirmation | The touch candle is excluded; the first subsequent closed 1m candle must show directional follow-through beyond the touch candle's high (LONG) or low (SHORT). Final MTF, 4/5, temporal, risk, structural SL/TP and Net RR gates remain unchanged. |
 | Telegram and statistics | Prepared/approaching/cancelled events are formatted; per-symbol target/pullback/cancellation statistics persist. User execution remains manual. |
 | Latest verification | Latest Position Risk and Reversal regression run #281: 270 passed, 10 skipped on code commit 4e41d1e. Current Codespaces exact root SHA and full live pytest/doc audit remain pending; PR #54 draft/unmerged; main unchanged. |
