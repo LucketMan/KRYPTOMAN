@@ -1857,7 +1857,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     timing = _brief((mtf_frames.get("1m") or {}).get("direction") or "—", 12)
     daily = _brief((mtf_frames.get("1d") or {}).get("direction") or "—", 12)
     lines = [
-        f"🟣 {symbol} — CONFIRMED SETUP",
+        f"🟣 {symbol} — {'LONG CONFIRMED' if direction.startswith('LONG') else 'SHORT CONFIRMED'}",
         direction,
         f"Entry: {entry_zone}",
         f"SL: {_price(stop)} | TP1: {_price(tp1)} | TP2: {_price(tp2)} | TP3: {_price(tp3)}",
@@ -4082,7 +4082,7 @@ def self_test() -> dict:
                 "margin_usdt": 2.0, "leverage": 5, "entry_confirmation": "close above zone",
                 "invalidation_condition": "close below stop"}}
         main_message, main_key, main_error = _build_signal_message(main_v30_report)
-        if (main_error is None and main_key and "🟣 BTCUSDT — CONFIRMED SETUP" in main_message
+        if (main_error is None and main_key and "🟣 BTCUSDT — LONG CONFIRMED" in main_message
                 and "LONG" in main_message
                 and "SL: 95 | TP1: 105 | TP2: 110 | TP3: 115" in main_message
                 and "Scenario ID: MAIN-" in main_message
@@ -4101,7 +4101,7 @@ def self_test() -> dict:
         }
         mtf_report["profitability_scenario"].update({"net_profit_per_unit": 2.5, "net_loss_per_unit": 1.0})
         mtf_message, _, mtf_error = _build_signal_message(mtf_report)
-        if (mtf_error is None and "🟣 BTCUSDT — CONFIRMED SETUP" in mtf_message
+        if (mtf_error is None and "🟣 BTCUSDT — LONG CONFIRMED" in mtf_message
                 and "Confirmation: 5m + 15m + 30m" in mtf_message
                 and "MTF:" not in mtf_message and "Scenario ID: MAIN-" in mtf_message):
             passed.append("unified signal card includes compact MTF direction diagnostics")
