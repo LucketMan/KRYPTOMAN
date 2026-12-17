@@ -1430,6 +1430,54 @@ class SpecComplianceTests(unittest.TestCase):
         main._update_profit_protection_state(short_peak, 0.75, 1.29, 1.0, None, 1.5, current_price=99.0)
         self.assertEqual(short_peak["peak_favorable_price"], 98.0)
 
+    def test_unvalidated_1m_countermove_is_warning_not_mtf_direction_veto(self):
+        report = {
+            "symbol": "BTCUSDT", "timeframe": "5m", "analysis_role": "PRELIMINARY",
+            "core_technical_contract_passed": True, "core_validation_passed": True,
+            "direction": "LONG BIAS", "score_difference": 4.0,
+            "price": 100.0, "atr14": 1.0, "volume_ratio": 1.5,
+            "rsi14": 60.0, "macd_histogram": 0.5, "stochastic": 50.0,
+            "adx": 30.0, "plus_di": 25.0, "minus_di": 10.0,
+            "derivatives_report": {"ready_for_analysis": True, "funding_rate": 0.0},
+            "funding_rate": 0.0, "supertrend": 99.0, "supertrend_direction": "LONG",
+            "support_levels": [99.0], "resistance_levels": [101.0],
+            "multi_timeframe_alignment": {"timeframes": {}},
+            "early_market_warning": {"direction": "SHORT", "stage": "EARLY WARNING"},
+        }
+        result = main.evaluate_signal_quality(report)
+        self.assertFalse(any("СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in item
+                             or "сценарий блокируется" in item.lower()
+                             for item in result["signal_reasons"]))
+        self.assertTrue(any("MTF-направление этим наблюдением не отменяется" in item
+                            for item in result["signal_warnings"]))
+
+    def test_active_1m_warning_does_not_veto_unified_scenario_recording(self):
+        state = {
+            "decision_history": {"BTCUSDT": {"early_market_warning_state": {
+                "stage": "EARLY WARNING", "direction": "SHORT", "clear_count": 0,
+            }}},
+            "positions": {}, "scenarios": {}, "alerted": {},
+            "pending_reversal_scans": {},
+        }
+        report = {
+            "symbol": "BTCUSDT", "direction": "LONG BIAS", "timeframe": "5m",
+            "timestamp_utc": "2026-12-17T17:00:00+00:00",
+            "signal_approved": False, "final_approved": False,
+            "profitability_scenario": {
+                "scenario_created": True, "entry_state": "WAITING_FOR_ENTRY",
+                "scenario_status": "REJECTED", "entry_price": 100.0,
+                "entry_zone_low": 99.8, "entry_zone_high": 100.2,
+                "stop_loss": 98.0, "take_profit_1": 102.0,
+                "take_profit_2": 104.0, "take_profit_3": 106.0,
+            },
+        }
+        with patch.object(main, "_load_runtime_state", return_value=state), \
+             patch.object(main, "_save_runtime_state", return_value=None):
+            result = main._record_scenario(report)
+        self.assertNotEqual(result, "ACTIVE_OPPOSITE_EARLY_MARKET_WARNING")
+        self.assertTrue(state["scenarios"])
+        self.assertEqual(next(iter(state["scenarios"].values()))["direction"], "LONG BIAS")
+
     def test_same_symbol_scenario_is_suppressed_while_position_is_open(self):
         state = {
             "positions": {"POS-OLD": {"symbol": "BTCUSDT", "side": "LONG", "status": "OPEN", "confirmed_by_user": True}},
