@@ -122,3 +122,17 @@ def test_full_forecast_to_pullback_path_produces_prepared_then_internal_confirma
     state, confirmed = advance_impulse_forecast(state, forecast, rebound, event)
     assert state["status"] == "CONFIRMED"
     assert confirmed[0]["direction"] == "LONG"
+
+def test_prepared_zone_telegram_card_contains_impulse_target_zone_and_invalidation():
+    from telegram import _format_operational_event
+    message = _format_operational_event("SCANNER", "PREPARED_ENTRY_ZONE", {
+        "scenario_id": "forecast-test", "symbol": "TESTUSDT", "direction": "LONG",
+        "impulse_direction": "SHORT", "impulse_target_low": 98.8, "impulse_target_high": 99.0,
+        "entry_zone_low": 98.8, "entry_zone_high": 99.0, "invalidation_price": 100.9,
+    })
+    assert "PREPARED ENTRY ZONE" in message
+    assert "Ожидаемый импульс 1m: SHORT" in message
+    assert "Цель импульса: 98.8–99.0" in message
+    assert "Зона ручного входа: 98.8–99.0" in message
+    assert "Отмена прогноза: 100.9" in message
+    assert "не подтверждение сделки" in message
