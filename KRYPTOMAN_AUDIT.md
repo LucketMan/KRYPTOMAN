@@ -40,7 +40,7 @@ Correction:
 - Added an explicit safe interpretation for the pending state. The monitor can remain pending while waiting for fully post-entry 5m/15m candles.
 
 ## Signal-quality and MTF review
-The unified scanner continues to require the configured 4-of-5 technical-family consensus, primary 5m/15m/30m agreement, 1h-or-4h support, opposing-CHoCH vetoes, mandatory timeframe coverage, and two distinct contiguous completed 5m closes. The 1m frame remains timing/context only and the daily frame remains context only. Deterministic regression tests verify these gates, but they do not establish historical predictive accuracy or guarantee profitable signals.
+The unified scanner continues to require the configured 4-of-5 technical-family consensus, primary 5m/15m/30m agreement, 1h-or-4h support, opposing-CHoCH vetoes, mandatory timeframe coverage, and two distinct contiguous completed 5m closes. Before entry, 1m separately forecasts the counter-direction impulse, prepares the structural opposite-side entry zone, and confirms the later pullback; it does not vote in the five-family MTF direction consensus. After a user-confirmed fill, position reversal warnings still require new closed 5m/15m evidence. The daily frame remains context only. Deterministic regression tests do not establish historical predictive accuracy or guarantee profitable signals.
 
 ## Verification
 - Python compilation of `main.py`, `emergency_risk.py`, and `telegram.py`: **PASS**.
