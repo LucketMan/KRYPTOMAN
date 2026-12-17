@@ -2309,29 +2309,6 @@ def _supersede_active_preentry_scenarios(state: dict, symbol: str, timeframe: st
     return superseded
 
 
-def _active_early_market_warning_opposes(state: dict, symbol: str, direction: str) -> bool:
-    """Fail closed when a persisted 1m opposite-side warning is still active."""
-    if not isinstance(state, dict):
-        return False
-    history_map = state.get("decision_history")
-    history = history_map.get(str(symbol or "").upper()) if isinstance(history_map, dict) else None
-    warning = history.get("early_market_warning_state") if isinstance(history, dict) else None
-    if not isinstance(warning, dict):
-        return False
-    stage = str(warning.get("stage") or "IDLE").upper()
-    try:
-        clear_count = int(warning.get("clear_count", 0) or 0)
-    except (TypeError, ValueError, OverflowError):
-        clear_count = 0
-    warning_direction = str(warning.get("direction") or "").upper()
-    return (
-        stage not in ("IDLE", "CANCELLED")
-        and clear_count < 2
-        and warning_direction in ("LONG", "SHORT")
-        and warning_direction != str(direction or "").upper()
-    )
-
-
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -2367,23 +2344,6 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
-    # Last fail-safe before Telegram delivery: do not send a normal entry if
-    # the latest persisted 1m warning still points strongly the other way.
-    # Position-linked reversal scans are handled separately and remain eligible.
-    if not reversal_position_id and _active_early_market_warning_opposes(
-        state, symbol, report_direction
-    ):
-        with RUNTIME_STATE_LOCK:
-            warning_state = copy.deepcopy(
-                (state.get("decision_history", {}).get(symbol, {}) or {}).get("early_market_warning_state", {})
-            )
-        print(
-            f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | "
-            f"reason=ACTIVE_OPPOSITE_1M_EARLY_WARNING | "
-            f"candidate={report_direction} | warning={warning_state.get('direction')} "
-            f"stage={warning_state.get('stage')} clear_count={warning_state.get('clear_count')}"
-        )
-        return "ACTIVE_OPPOSITE_EARLY_MARKET_WARNING"
     # A matched reversal scenario is explicitly tied to the still-open source
     # position. Ordinary entry scenarios remain blocked for every open symbol.
     if reversal_position_id:
@@ -5713,9 +5673,14 @@ def evaluate_signal_quality(report: dict) -> dict:
             }
             warnings.append("1m opposite move classified as a possible corrective pullback; structural limit zone still requires separate validation.")
         else:
-            reasons.append(
-                f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
-                "нет подтверждённой коррекционной классификации — сценарий блокируется. NO TRADE."
+            # A 1m observation that is not validated as a corrective pullback
+            # must not veto the direction already established by the senior MTF
+            # consensus. It simply cannot create a prepared entry zone; the
+            # final entry still waits for the separate confirmed forecast gate.
+            warnings.append(
+                f"1m встречное движение ({early_event.get('direction')}, {early_event.get('stage')}) "
+                "не подтверждено как коррекция: подготовленная 1m-зона не создаётся; "
+                "MTF-направление этим наблюдением не отменяется."
             )
     # Strong-impulse quality gate: BOTH closed primary frames (5m and 15m)
     # must confirm Trend, Momentum and Participation in the candidate direction.
