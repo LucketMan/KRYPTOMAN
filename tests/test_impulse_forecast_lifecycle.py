@@ -1,0 +1,124 @@
+from impulse_forecast import build_impulse_forecast, advance_impulse_forecast
+
+
+def _report(side="LONG", ts=60, price=100.0, open_=99.9, high=100.2, low=99.8, close=100.0):
+    if side == "LONG":
+        supports, resistances = [98.9], [100.8]
+        swing_lows, swing_highs = [98.9], [100.8]
+        event_direction = "SHORT"
+    else:
+        supports, resistances = [99.2], [101.1]
+        swing_lows, swing_highs = [99.2], [101.1]
+        event_direction = "LONG"
+    return {
+        "symbol": "TESTUSDT", "timeframe_minutes": 1,
+        "core_validation_passed": True, "core_technical_contract_passed": True,
+        "price": price, "atr14": 1.0,
+        "support_levels": supports, "resistance_levels": resistances,
+        "market_structure": {"swing_lows": swing_lows, "swing_highs": swing_highs},
+        "last_closed_candle_timestamp": ts,
+        "last_closed_candle": {
+            "timestamp": ts, "open": open_, "high": high, "low": low, "close": close,
+        },
+    }, {"direction": event_direction, "stage": "DEVELOPING REVERSAL", "signature": event_direction + "|STRUCTURE|MOMENTUM"}
+
+
+def _forecast(side="LONG"):
+    report, event = _report(side)
+    result = build_impulse_forecast(report, side, event)
+    assert result is not None
+    return report, event, result
+
+
+def test_downward_1m_impulse_prepares_long_zone_before_target_then_confirms_rebound():
+    report, event, forecast = _forecast("LONG")
+    state, events = advance_impulse_forecast({}, forecast, report, event)
+    assert state["status"] == "PREPARED"
+    assert events[0]["status"] == "PREPARED_ENTRY_ZONE"
+    touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
+    state, events = advance_impulse_forecast(state, forecast, touched, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
+    rebound, _ = _report("LONG", ts=180, price=99.3, open_=99.0, high=99.4, low=98.95, close=99.3)
+    state, events = advance_impulse_forecast(state, forecast, rebound, event)
+    assert state["status"] == "CONFIRMED"
+    assert events[-1]["status"] == "PULLBACK_CONFIRMED"
+
+
+def test_upward_1m_impulse_prepares_short_zone_then_confirms_fall():
+    report, event, forecast = _forecast("SHORT")
+    state, events = advance_impulse_forecast({}, forecast, report, event)
+    assert events[0]["status"] == "PREPARED_ENTRY_ZONE"
+    touched, _ = _report("SHORT", ts=120, price=101.05, open_=101.0, high=101.1, low=100.9, close=101.05)
+    state, _ = advance_impulse_forecast(state, forecast, touched, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    decline, _ = _report("SHORT", ts=180, price=100.7, open_=101.0, high=101.05, low=100.6, close=100.7)
+    state, events = advance_impulse_forecast(state, forecast, decline, event)
+    assert state["status"] == "CONFIRMED"
+    assert events[-1]["status"] == "PULLBACK_CONFIRMED"
+
+
+def test_zone_not_reached_keeps_forecast_pending_and_approach_is_one_shot():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    next_report, _ = _report("LONG", ts=120, price=99.4, open_=99.6, high=99.7, low=99.2, close=99.4)
+    state, events = advance_impulse_forecast(state, forecast, next_report, event)
+    assert state["status"] == "APPROACHING"
+    assert [item["status"] for item in events] == ["ENTRY_ZONE_APPROACHING"]
+    later, _ = _report("LONG", ts=180, price=99.35, open_=99.4, high=99.5, low=99.1, close=99.35)
+    state, events = advance_impulse_forecast(state, forecast, later, event)
+    assert state["status"] == "APPROACHING"
+    assert events == []
+
+
+def test_invalidation_break_cancels_prepared_zone():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    broken, _ = _report("LONG", ts=120, price=101.0, open_=100.2, high=101.0, low=100.1, close=100.9)
+    state, events = advance_impulse_forecast(state, forecast, broken, event)
+    assert state["status"] == "CANCELLED"
+    assert events[-1]["reason"] == "INVALIDATION_BROKEN"
+
+
+def test_zone_touch_without_reversal_does_not_confirm_entry():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
+    state, _ = advance_impulse_forecast(state, forecast, touched, event)
+    weak, _ = _report("LONG", ts=180, price=99.0, open_=99.1, high=99.2, low=98.95, close=99.0)
+    state, events = advance_impulse_forecast(state, forecast, weak, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
+
+
+def test_changed_impulse_direction_cancels_old_forecast():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    changed, _ = _report("LONG", ts=120, price=99.5, open_=99.4, high=99.7, low=99.3, close=99.6)
+    state, events = advance_impulse_forecast(state, forecast, changed, {"direction": "LONG"})
+    assert state["status"] == "CANCELLED"
+    assert events[-1]["reason"] == "IMPULSE_DIRECTION_CHANGED"
+
+
+def test_unreached_forecast_expires_without_creating_a_trade():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    for ts in range(120, 120 + 21 * 60, 60):
+        next_report, _ = _report("LONG", ts=ts, price=99.6, open_=99.5, high=99.8, low=99.4, close=99.6)
+        state, events = advance_impulse_forecast(state, forecast, next_report, event)
+        if state.get("status") == "CANCELLED":
+            break
+    assert state["status"] == "CANCELLED"
+    assert state["cancel_reason"] == "FORECAST_EXPIRED"
+
+
+def test_full_forecast_to_pullback_path_produces_prepared_then_internal_confirmation():
+    report, event, forecast = _forecast("LONG")
+    state, prepared = advance_impulse_forecast({}, forecast, report, event)
+    assert prepared[0]["status"] == "PREPARED_ENTRY_ZONE"
+    touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
+    state, _ = advance_impulse_forecast(state, forecast, touched, event)
+    rebound, _ = _report("LONG", ts=180, price=99.3, open_=99.0, high=99.4, low=98.95, close=99.3)
+    state, confirmed = advance_impulse_forecast(state, forecast, rebound, event)
+    assert state["status"] == "CONFIRMED"
+    assert confirmed[0]["direction"] == "LONG"
