@@ -68,6 +68,12 @@ jobs:
                   print("PRESERVED_UNKNOWN_FILE_o", f"bytes={odd.stat().st_size}", f"first64_hex={data.hex()}")
               else:
                   print("PRESERVED_UNKNOWN_PATH_o", "directory_or_special")
+          empty_placeholder = root / "один.txt"
+          if empty_placeholder.is_file() and empty_placeholder.stat().st_size == 0:
+              empty_placeholder.unlink()
+              print("REMOVED confirmed empty snapshot placeholder один.txt")
+          elif empty_placeholder.exists():
+              print("PRESERVED один.txt; it is not an empty regular file")
           print("No other files or directories were deleted.")
           PY
 
