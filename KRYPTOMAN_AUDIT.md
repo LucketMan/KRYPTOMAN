@@ -1,3 +1,7 @@
+
+
+> **LATEST REPOSITORY STATUS — 17 DECEMBER 2026 (PR #55, NOT YET MERGED OR VERIFIED IN CODESPACES)**
+> Current review branch: `fix/scalping-rules-final-alignment`; HEAD `6337479401a9dbb5b1cc79c77a2bbde7743415eb`. It includes current `main` at `f516c9c62ead8dae5ba22257a661780a06594075` (0 commits behind). PR #55 is open/draft. This revision aligns the 1h countertrend policy with the master requirement: keep 4/5 families on each closed 5m and 15m frame, require strengthened structure/impulse-pullback/room/Net R/R checks, and do not add a 5/5 gate. No CI run is recorded for this exact SHA; Codespaces exact-HEAD sync, full regression, MD/TXT audit and import check remain unverified. Historical snapshots below are archival, not proof for this revision. Release gates remain open: historical/out-of-sample signal quality, controlled Telegram delivery, current read-only Supabase/restart check, Order Book equivalence review and sustained 24/7 soak. Do not claim production readiness or profitability.
 KRYPTOMAN AUDIT — ТЕКУЩЕЕ ДОПОЛНЕНИЕ 17.12.2026
 Нормативный источник: MASTER_TRADING_SPEC.md/.txt. Все более ранние MTF-описания ниже — исторический архив, не действующие правила.
 - 5m задаёт направление; 15m обязательно подтверждает.
