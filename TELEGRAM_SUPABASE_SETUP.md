@@ -129,3 +129,7 @@ This update supersedes earlier 17 December entries that cite older commits, queu
 - Current GitHub main includes the runtime changes in main.py: minimum structural stop buffer widened from 0.35 ATR to 0.75 ATR, and an opposing market-structure family on closed 5m or 15m is a hard NO TRADE veto. Regression tests were added. Position-risk regression run 50014231012 on commit fc8fa397 completed successfully. These changes do not certify profitability.
 - Multiple Codespaces apply/audit/snapshot runs remain queued on the self-hosted runner. No current live workspace sync, exact safe-file hash parity, current-main full audit, historical QQQUSDT replay, live Telegram/Supabase check, 24/7 soak, or production readiness is confirmed. Do not start MAIN as a production trading service until release gates pass.
 - This status supersedes earlier queued-run snapshots/status notes above; historical audit records remain for traceability.
+
+## Current verification note
+
+Live Codespaces synchronization and offline regression checks are recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). These checks do not replace the read-only Telegram and Supabase preflight steps above, and they do not certify live trading performance.
