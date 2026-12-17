@@ -1964,7 +1964,8 @@ def send_signal_async(report: dict, *, dedupe_key: Optional[str] = None, priorit
 
 # -------------------------- SCANNER / POSITION EVENT API --------------------------
 _SCANNER_EVENT_PRIORITY = {
-    "SIGNAL_NEW": 85, "ENTRY_APPROACH": 60, "ENTRY_CONDITION_CONFIRMED": 78, "ENTRY_CONFIRMED": 80,
+    "SIGNAL_NEW": 85, "PREPARED_ENTRY_ZONE": 65, "ENTRY_ZONE_APPROACHING": 62,
+    "ENTRY_APPROACH": 60, "ENTRY_CONDITION_CONFIRMED": 78, "ENTRY_CONFIRMED": 80,
     "ENTRY_MISSED": 55, "SCENARIO_UPDATED": 50, "SCENARIO_CANCELLED": 75,
     "SCENARIO_EXPIRED": 45, "REVERSAL_WARNING": 90,
     "IMPORTANT_NEWS": 70, "TECHNICAL_WARNING": 55,
@@ -2102,6 +2103,28 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             lines.append("ВАЖНО: публичная mark price достигла/пересекла уровень SL. Это НЕ подтверждает исполнение биржевого стоп-ордера; проверь фактический статус позиции и ордера на Bybit.")
         lines.append("Кнопка ниже завершает только отслеживание, не закрывает сделку на бирже.")
         return "\n".join(lines)
+
+    if domain == "SCANNER" and kind in ("PREPARED_ENTRY_ZONE", "ENTRY_ZONE_APPROACHING"):
+        if kind == "PREPARED_ENTRY_ZONE":
+            lines = ["🟡 PREPARED ENTRY ZONE", f"{symbol} · {direction}"]
+            lines.append(f"Ожидаемый импульс 1m: {payload.get('impulse_direction') or '—'}")
+            if payload.get("impulse_target_low") is not None and payload.get("impulse_target_high") is not None:
+                lines.append(f"Цель импульса: {payload.get('impulse_target_low')}–{payload.get('impulse_target_high')}")
+            if payload.get("entry_zone_low") is not None and payload.get("entry_zone_high") is not None:
+                lines.append(f"Зона ручного входа: {payload.get('entry_zone_low')}–{payload.get('entry_zone_high')}")
+            if payload.get("invalidation_price") is not None:
+                lines.append(f"Отмена прогноза: {payload.get('invalidation_price')}")
+            lines.append("Статус: PREPARED — это прогноз, не подтверждение сделки. Ордер выставляешь вручную.")
+        else:
+            lines = ["🟠 ENTRY ZONE APPROACHING", f"{symbol} · {direction}"]
+            if payload.get("current_price") is not None:
+                lines.append(f"Текущая цена: {payload.get('current_price')}")
+            if payload.get("entry_zone_low") is not None and payload.get("entry_zone_high") is not None:
+                lines.append(f"Зона входа: {payload.get('entry_zone_low')}–{payload.get('entry_zone_high')}")
+            if payload.get("invalidation_price") is not None:
+                lines.append(f"Отмена прогноза: {payload.get('invalidation_price')}")
+            lines.append("Зона ещё не подтверждает вход. Дождись касания и подтверждённого отката.")
+        return "\\n".join(lines)
 
     if domain == "SCANNER":
         event_titles = {
