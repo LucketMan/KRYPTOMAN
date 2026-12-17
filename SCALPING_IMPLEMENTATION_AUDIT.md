@@ -27,7 +27,7 @@ This audit distinguishes code presence, automated regression coverage, documenta
 | Supertrend / Stochastic | Supertrend is present as auxiliary indicator context; not independently double-counted as a family vote. Stochastic is optional context, not a mandatory hard gate | No proof of incremental predictive value; keep non-authoritative pending tests |
 | Order Book, OI, Funding, News, Blockchain, Whale data | Context/risk inputs; optional sources cannot independently create direction; missing optional data is not a directional vote | Availability, freshness and live feed quality need shadow validation |
 | Market regime labels | Existing MAIN classifier returns TRENDING, TRANSITIONAL, RANGING, SIDEWAYS, VOLATILITY_COMPRESSION, VOLATILITY_EXPANSION, CHOPPY_CHAOTIC, UNKNOWN using closed 5m/15m diagnostics | Deterministic offline tests passed; thresholds/regime usefulness not calibrated historically |
-| Impulse quality | Closed-candle 5m/15m price-action diagnostics propagated; internal heuristic uses body, speed/acceleration and RVOL; existing 1m impulse gates remain | Regression passed; full consumed-room/exhaustion composite and OOS calibration not established |
+| Impulse quality | Closed-candle 5m/15m price-action diagnostics propagated; internal heuristic uses body, speed/acceleration and RVOL; the 1m forecast remains an optional timing refinement; it is not a direction gate | Regression passed; full consumed-room/exhaustion composite and OOS calibration not established |
 | False breakout | Conservative hard rejection pattern for confirmed BB breakout plus opposite close, rejection wick, weak body, weak participation/follow-through and no matching BOS/MSS | Positive/negative pattern tests passed; not a full multi-candle retest/hold classifier |
 | Entry/SL/TP1/2/3 and costs | Existing structural/liquidity levels, ATR stop, 0.30/0.50/1.00% minimum travel floors (not synthetic targets), minimum Net TP2 R/R 1.50; taker fee/slippage constants; funding unavailable unless supplied | Unit checks; actual account fee tier, dynamic slippage/funding and market target hit order need replay |
 | Setup Quality Score 0–100 | Present as uncalibrated component diagnostic with missing-input and false-breakout notes; cannot approve/veto or replace hard gates | Diagnostic contract regression passed; threshold/calibration deliberately not enabled |
@@ -58,5 +58,9 @@ Do not use git clean, blanket file deletion or destructive reset. Preserve .env/
 ## Release gate
 No production-ready, accuracy-improved or profitable claim until chronological out-of-sample backtest and controlled live shadow/soak evidence are recorded.
 
-## 1m timing gate separation — implementation pending validation
+## 1m timing gate separation — code implemented; exact-head regression passed
 On branch `fix/decouple-1m-direction-gate`, the final hard rejection requiring `impulse_forecast_state.status == CONFIRMED` has been changed to a timing warning. 1m remains unable to choose direction; its forecast/pullback lifecycle remains available for entry timing. The 5m/15m, two-closed-5m, 4/5 family, 30m structure, regime, false-breakout, financial scenario, fees/slippage and risk/reward gates are unchanged. Regression and exact Codespaces sync must pass before runtime activation.
+
+
+## Current 1m direction/timing contract — 17 December 2026
+The 1m forecast state is not a prerequisite for final direction approval. If 1m timing is absent, waiting, stale or not confirmed, keep that status visible in diagnostics and do not call the pullback confirmed. Do not reject an independently valid MTF LONG/SHORT solely for that reason. All mandatory 5m/15m, two closed 5m candles, 4/5 family, 30m structural, data-quality, regime, financial, fee/slippage and risk gates remain fail-closed. No auto execution, wallet access, private trading endpoints, sizing or leverage.
