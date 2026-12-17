@@ -2,10 +2,11 @@ KRYPTOMAN — ТЕКУЩИЙ АУДИТ РЕАЛИЗАЦИИ И СПЕЦИФИК
 
 Дата аудита: 17.12.2026
 Репозиторий: LucketMan/KRYPTOMAN
-Ветка: feat/fibonacci-entry-forecast-upgrade
-PR #56: OPEN / DRAFT / НЕ СЛИТ
-Изменённый код HEAD: a0d29c64eae807981c056f493183875f91daa6b4 (двухэтапное подтверждение 1m pullback; проверка workflow ожидается)
-Основа main: f516c9c62ead8dae5ba22257a661780a06594075
+Ветка: fix/decouple-1m-direction-gate
+PR #57: OPEN / DRAFT / НЕ СЛИТ (base: feat/fibonacci-entry-forecast-upgrade)
+Изменённый код HEAD: c33d952142970baba89416794dbd96fbc71363f3 (1m timing-only direction-gate fix; последующие commits меняли только документацию)
+Текущий documentation branch HEAD: aa48a8326da9f45ca2edbbcb417c7b634b28db7f
+PR base SHA: e9593a40749ed3435ee711fb8f9d550417c1f1a6; GitHub main остаётся более старой базовой веткой.
 
 ПРАВДА О СТАТУСЕ
 Аудит разделяет наличие кода, регрессионные тесты, проверку документации и рыночную валидацию. Успешные unit/regression тесты не доказывают точность сигналов или прибыльность. Используется существующий детерминированный движок KRYPTOMAN; параллельный движок не создаётся.
@@ -110,7 +111,7 @@ PR #56: OPEN / DRAFT / НЕ СЛИТ
 - Focused regression 50148134547: SUCCESS.
 - Position Risk/Reversal regression 50148134563: SUCCESS.
 - Предыдущий exact-head Codespace suite: 314 passed, 10 skipped, 14 subtests; compile/import, MD/TXT audit и tracked-file hash parity PASS. Новые документационные commits обязаны пройти fresh workflows; до этого exact-head validation не заявлять.
-- PR #56 открыт, draft, не слит. Не сливать без прямого разрешения пользователя.
+- PR #57 открыт, draft, не слит. Не сливать без прямого разрешения пользователя.
 
 СОХРАНЕНИЕ
 Не использовать git clean, массовое удаление или destructive reset. Сохранять .env/secrets, Supabase/SQLite/runtime state, runner, logs, 1.txt, artifacts, backups и virtualenv. Удалять только generated caches, если maintenance workflow явно проверяет безопасный scope.
