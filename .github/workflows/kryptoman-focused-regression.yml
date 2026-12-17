@@ -1,0 +1,49 @@
+name: KRYPTOMAN focused regression
+
+on:
+  push:
+    branches:
+      - feat/1m-impulse-forecast-entry
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  participation-regression:
+    runs-on: self-hosted
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Participation regressions and DECISIONS self-tests
+        shell: bash
+        run: |
+          python --version
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          from decisions import run_unified_self_tests
+
+          result = run_unified_self_tests()
+          print("DECISIONS self-tests:", result)
+          if not result.get("ok"):
+              raise SystemExit("DECISIONS self-tests failed")
+
+          path = Path("tests/test_participation_trade_flow.py")
+          spec = importlib.util.spec_from_file_location("participation_regression", path)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          tests = [
+              getattr(module, name)
+              for name in dir(module)
+              if name.startswith("test_") and callable(getattr(module, name))
+          ]
+          for test in tests:
+              test()
+              print("PASS", test.__name__)
+          print(f"PASS: {len(tests)} Participation regression tests")
+          PY
