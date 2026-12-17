@@ -43,3 +43,35 @@ def test_same_side_1m_is_not_countertrend_pullback():
     report, event = _report("LONG")
     event["direction"] = "LONG"
     assert not _validated_countertrend_pullback(report, "LONG", event)
+
+
+from main import _pullback_entry_candidates
+
+
+def test_pullback_zone_uses_confirmed_1m_swing_for_long():
+    report = {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+              "swing_lows_1m": [99.2, 98.8, 95.0]}
+    candidates = _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
+    assert candidates
+    assert candidates[0][1] == 99.2
+    assert candidates[0][2] == "1M_PULLBACK_SWING"
+
+
+def test_pullback_zone_uses_confirmed_1m_swing_for_short():
+    report = {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+              "swing_highs_1m": [100.8, 101.2, 105.0]}
+    candidates = _pullback_entry_candidates(report, is_long=False, price=100.0, atr=0.5)
+    assert candidates
+    assert candidates[0][1] == 100.8
+    assert candidates[0][2] == "1M_PULLBACK_SWING"
+
+
+def test_no_pullback_context_means_no_1m_entry_candidate():
+    report = {"swing_lows_1m": [99.2]}
+    assert not _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
+
+
+def test_pullback_entry_does_not_invent_distant_level():
+    report = {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+              "swing_lows_1m": [95.0]}
+    assert not _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
