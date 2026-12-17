@@ -37,11 +37,14 @@ def test_downward_1m_impulse_prepares_long_zone_before_target_then_confirms_rebo
     assert events[0]["status"] == "PREPARED_ENTRY_ZONE"
     touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
     state, events = advance_impulse_forecast(state, forecast, touched, event)
-    assert state["status"] == "WAITING_FOR_PULLBACK"
+    assert state["status"] == "WAITING_FOR_PULLBACK", state
+    assert state["zone_touched_timestamp"] == 120, state
+    assert state["last_candle_high"] == 99.1, state
     assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
     rebound, _ = _report("LONG", ts=180, price=99.15, open_=98.95, high=99.2, low=98.9, close=99.15)
+    before_rebound = dict(state)
     state, events = advance_impulse_forecast(state, forecast, rebound, event)
-    assert state["status"] == "CONFIRMED"
+    assert state["status"] == "CONFIRMED", {"before": before_rebound, "after": state, "events": events, "candle": rebound["last_closed_candle"]}
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
 
 
