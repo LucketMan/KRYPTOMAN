@@ -1,26 +1,19 @@
-# KRYPTOMAN AI — CURRENT SCALPING POLICY AND VERIFIED BRANCH
+АКТУАЛЬНОЕ ПРАВИЛО ДОКУМЕНТАЦИИ — 17.12.2026
+Контролирующая спецификация — MASTER_TRADING_SPEC.md/.txt. Исторические статусные записи в сохранённом ниже тексте являются архивом и не описывают текущее состояние. Текущий код/тест/синхронизация подтверждаются только последним успешным workflow для точного HEAD.
 
-Normative source: `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt`.
+# CURRENT VERIFIED BASELINE — 17 DECEMBER 2026
 
-## Direction policy
-- **5m sets scalp direction; 15m must confirm it.** A neutral, missing or opposing 15m does not confirm.
-- **30m is a structural check, not a directional vote.** Neutral is allowed. A confirmed opposite BOS/CHoCH/MSS blocks the setup.
-- **1h is risk context, not a mandatory alignment.** An opposite 1h permits a countertrend scalp only with 5/5 families on BOTH 5m and 15m, two consecutive closed 5m confirmations, no blocking 30m structure, sufficient structural room and TP2 Net R/R >=1.50 after costs.
-- **2h/4h are context only.** Neither must support the scalp direction; neither has automatic veto.
-- **1m only forecasts the counter-direction impulse, prepares the entry zone and times the pullback.** It never decides LONG/SHORT.
-
-## Entry lifecycle
-LONG: forecast a downward 1m impulse → calculate structural target, LONG zone and invalidation → PREPARED ENTRY ZONE → zone touch → confirm impulse exhaustion → subsequent closed 1m pullback upward → all 5m/15m/30m, family and risk gates → LONG CONFIRMED.
-SHORT is the mirrored sequence. Zone touch is not entry confirmation; the touch candle is excluded from pullback confirmation. Forecasts expire, invalidate, deduplicate and persist across restart.
-
-## Verified source status — 17 December 2026
-- Branch: `feat/1m-impulse-forecast-entry`; exact HEAD: `25268599c124fae9064f2f9cf6c85032516daff9`.
-- Codespaces sync/full audit #50125956621: SUCCESS; 66 tracked files, 0 missing, 0 different; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests; master MD/TXT audit PASS; MAIN import PASS; exact HEAD verified.
-- Focused regression #50125975789: SUCCESS (298 passed, 10 skipped, 14 subtests). Position Risk/Reversal #50125975867: SUCCESS (271 tests).
-- Existing untracked `artifacts/` and runtime data were preserved. `main` unchanged; PR #54 remains OPEN/DRAFT/UNMERGED.
-- Open release gates: controlled Telegram delivery, fresh read-only Supabase/restart recovery, out-of-sample signal quality, Order Book legacy-score equivalence and sustained 24/7 soak. Tests do not prove profitability or production readiness.
-
-Historical status snapshots and implementation notes below are archival; they do not override the normative policy above.
+- Repository: `LucketMan/KRYPTOMAN`; PR head branch: `feat/1m-impulse-forecast-entry`; policy branch alias: `feat/scalping-timeframe-policy`; PR #54 is OPEN, DRAFT and UNMERGED.
+- Last verified parent HEAD before this documentation-status refresh: `25268599c124fae9064f2f9cf6c85032516daff9`.
+- Codespaces sync/audit run `50125956621`: SUCCESS; live Codespaces branch and HEAD matched this exact parent commit.
+- Codespaces audit: 66 tracked files, missing 0, different 0; 13 tracked MD/TXT files inventoried. Existing untracked runtime files, temporary operator log, artifacts, logs, SQLite/state files, Runner files and secrets were preserved.
+- Live Codespaces checks on that parent: Python 3.14.2; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests passed; master MD/TXT section/anchor audit PASS; `import main` PASS.
+- GitHub Actions on that parent: focused regression run `50125975789` SUCCESS; Position Risk and Reversal run `50125975867` SUCCESS.
+- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. No merge to main has occurred.
+- Remaining release gates: out-of-sample predictive-quality evaluation, controlled live Telegram delivery, fresh read-only Supabase/restart verification, Order Book legacy-score equivalence review and sustained 24/7 soak. Passing tests and synchronization do not prove profitability or production readiness.
+- No automatic exchange orders, wallet access, automatic sizing/leverage, or automatic position closing.
+- Normative rule: `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt` are the sole controlling trading specification. Other documents may describe implementation, operations, tests or historical evidence, but must not add, weaken or contradict trading requirements. Older dated status snapshots below are historical and superseded.
+- This documentation-status refresh changes no trading logic. Its new HEAD must pass its own exact-HEAD regression and Codespaces audit before being called verified.
 
 ---
 

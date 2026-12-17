@@ -3,17 +3,17 @@
 
 # CURRENT VERIFIED BASELINE — 17 DECEMBER 2026
 
-- Repository: `LucketMan/KRYPTOMAN`; active branch: `feat/1m-impulse-forecast-entry`.
-- Verified baseline before this documentation-only refresh: `32dbd77b1cd5ce419c05f0163e8376e236fa743c`.
-- Codespaces sync/audit run `50115691571`: SUCCESS; live Codespaces branch and HEAD matched this commit exactly.
-- Codespaces audit: 66 tracked files, missing 0, different 0; 13 tracked MD/TXT documents inventoried. Existing untracked runtime files, `temporary operator log`, `artifacts/`, logs, SQLite/state files, Runner files and secrets were preserved.
-- Live Codespaces checks: Python 3.14.2; compileall PASS; pytest 308 passed, 10 skipped, 14 subtests passed; master MD/TXT section/anchor audit PASS; `import main` PASS; tracked worktree clean.
-- GitHub Actions on this baseline: focused regression run ID `50115702131` SUCCESS; position-risk regression run ID `50115702024` SUCCESS.
-- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. PR #54 is OPEN, DRAFT and UNMERGED.
-- Remaining release gates: out-of-sample predictive-quality evaluation, controlled Telegram delivery, fresh read-only Supabase verification, Order Book legacy-score equivalence review and sustained 24/7 soak. Passing tests and synchronization do not prove profitability or production readiness.
+- Repository: `LucketMan/KRYPTOMAN`; PR head branch: `feat/1m-impulse-forecast-entry`; policy branch alias: `feat/scalping-timeframe-policy`; PR #54 is OPEN, DRAFT and UNMERGED.
+- Last verified parent HEAD before this documentation-status refresh: `25268599c124fae9064f2f9cf6c85032516daff9`.
+- Codespaces sync/audit run `50125956621`: SUCCESS; live Codespaces branch and HEAD matched this exact parent commit.
+- Codespaces audit: 66 tracked files, missing 0, different 0; 13 tracked MD/TXT files inventoried. Existing untracked runtime files, temporary operator log, artifacts, logs, SQLite/state files, Runner files and secrets were preserved.
+- Live Codespaces checks on that parent: Python 3.14.2; compileall PASS; pytest 298 passed, 10 skipped, 14 subtests passed; master MD/TXT section/anchor audit PASS; `import main` PASS.
+- GitHub Actions on that parent: focused regression run `50125975789` SUCCESS; Position Risk and Reversal run `50125975867` SUCCESS.
+- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. No merge to main has occurred.
+- Remaining release gates: out-of-sample predictive-quality evaluation, controlled live Telegram delivery, fresh read-only Supabase/restart verification, Order Book legacy-score equivalence review and sustained 24/7 soak. Passing tests and synchronization do not prove profitability or production readiness.
 - No automatic exchange orders, wallet access, automatic sizing/leverage, or automatic position closing.
 - Normative rule: `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt` are the sole controlling trading specification. Other documents may describe implementation, operations, tests or historical evidence, but must not add, weaken or contradict trading requirements. Older dated status snapshots below are historical and superseded.
-- This is the verified baseline immediately before this documentation-only refresh. The new documentation commit must be re-synchronized and re-audited before its own HEAD is called verified.
+- This documentation-status refresh changes no trading logic. Its new HEAD must pass its own exact-HEAD regression and Codespaces audit before being called verified.
 
 ---
 
