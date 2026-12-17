@@ -288,3 +288,8 @@ jobs:
           rm -rf -- "$GITHUB_WORKSPACE/audit-reference"
           find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -type d -name '_temp*' -exec rm -rf -- {} +
           echo "Removed temporary audit-reference checkout and known temporary folders."
+
+      - name: Run conservative runner storage maintenance
+        if: always()
+        shell: bash
+        run: python3 /workspaces/KRYPTOMAN/tools/runner_maintenance.py
