@@ -1,0 +1,107 @@
+KRYPTOMAN — SIGNAL ACCURACY UPGRADE SPECIFICATION
+Version: 1.0
+Status: Proposed engineering specification; not yet implemented in trading logic.
+Scope: Improve signal quality and preplanned entry prices within the existing engine. No parallel signal engine.
+
+1. NON-NEGOTIABLE ARCHITECTURE
+- Analysis-only Bybit USDT Perpetual agent. No exchange order execution, wallet access, auto-open/close/modify, or leverage/position-size selection.
+- Deterministic Python decisions; no LLM trade logic.
+- Existing lifecycle: 1m impulse forecast -> prepared entry zone -> zone touch -> impulse exhaustion -> closed-candle pullback confirmation -> all gates -> confirmed LONG/SHORT.
+- 1m forecasts counter-impulse and times entry; it cannot independently choose direction.
+- 5m primary scalp structure; 15m confirms. Two consecutive CLOSED 5m candles required for final direction confirmation. 30m structural risk control; 1h context; 2h/4h broad context, not automatic direction veto.
+- Missing, stale, malformed, contradictory or insufficient data means WAIT/invalid scenario, never positive confirmation.
+- Telegram only: PREPARED ENTRY ZONE, one-time ENTRY ZONE APPROACHING, LONG CONFIRMED, SHORT CONFIRMED, and CANCELLED only for previously announced zone. No NO TRADE, raw 1m warnings, weak/developing signals, or duplicates.
+
+2. FIBONACCI — ROLE AND LIMITATIONS
+Fibonacci retracement/extension is a location and confluence tool only, never a direction trigger, standalone entry, mandatory confirmation, or guaranteed reversal level.
+Evidence is mixed: a study across DJIA, NASDAQ and DAX found Fibonacci zones did not statistically outperform comparable non-Fibonacci zones; a 2022 energy crypto/stocks study reported mixed, asset- and period-dependent results and low Sharpe values. Fibonacci must be optional and independently validated on KRYPTOMAN out-of-sample data.
+
+Retracement levels:
+- 0.382, 0.500, 0.618 as candidate pullback references; 0.786 as deep-correction/invalidation context.
+- Build from confirmed meaningful impulse swing, not arbitrary local extrema.
+- Swings algorithmically defined and confirmed only after subsequent closed candles; timestamped to avoid look-ahead bias.
+- Anchors: impulse low-to-high for bullish leg; high-to-low for bearish leg.
+- Convert single lines into ATR/volatility-scaled price zones. Touch is not a bounce.
+- Relevance increases only when independently overlapping confirmed structure, VWAP/value area, prior breakout/retest, or liquidity/volume evidence. Do not count correlated indicators as independent confirmations.
+- Ambiguous, stale, too-small/noisy or unconfirmed swing -> Fibonacci unavailable; continue without it.
+
+Extensions / targets:
+- 1.272 and 1.618 may be secondary projected targets only after confirmed swing and continuation structure.
+- Structural liquidity, support/resistance, measured move and available room take precedence.
+- Do not force TP to Fibonacci extension if it conflicts with nearer opposing structure, costs or required net R/R.
+- Existing structural TP1/TP2/TP3 and Net TP2 R/R >= 1.50 after costs remain mandatory.
+
+3. SIGNAL-QUALITY ADDITIONS
+A. Market regime classifier
+Classify closed-candle data into directional trend, range/chop, volatility compression, volatility expansion/impulse, disorder/event shock. Candidate features: ADX/DI, EMA slope/separation, ATR percentile/expansion, efficiency ratio or equivalent price-path efficiency, range/structure tests. Features are not unvalidated indicator votes. In range/chop require stronger structure and conservative target room; in disorder/shock suppress new setups until data/spread stabilize. Regime cannot override mandatory MTF/structure gates.
+
+B. Impulse quality
+Measure candle body and close location normalized by ATR; directional displacement over closed-candle window; follow-through vs immediate retracement; relative volume and participation where valid; momentum acceleration/deceleration; and whether impulse consumed most target room. Reject late/chased entries with insufficient reward.
+
+C. False-breakout / acceptance filter
+Distinguish wick-only penetration from closed-candle break; evaluate close distance beyond level relative to ATR; require follow-through or controlled retest/acceptance; detect close back inside range and failed retest; reject if breakout faces strong opposing zone or lacks net target room. Do not require exceptional volume for every breakout.
+
+D. Pullback and entry-price preparation
+- Before forecast impulse completes, calculate PREPARED ENTRY ZONE bounds, reference price, expected path, expiration and invalidation.
+- Candidate zone factors: confirmed structure, retracement depth, ATR-scaled pullback bands, VWAP/value area, prior breakout retest and nearby liquidity.
+- LONG: prepare zone after forecasted downward counter-impulse. SHORT: prepare after forecasted upward counter-impulse.
+- Notify once, without claiming final confirmation. Recalculate only on material structural change; avoid repeated alerts.
+- On touch, wait for counter-impulse exhaustion and subsequent closed-candle reversal/pullback confirmation. No entry just because price reached Fibonacci/zone.
+- Cancel on structural invalidation, opposite confirmed 5m/15m direction, expiry, excessive spread/slippage, or loss of minimum net R/R/target room.
+- Final message includes entry zone and trigger/reference price; distinguish planned zone from actual market price and never imply execution.
+
+E. Entry quality score (diagnostic, not gate replacement)
+Internal 0–100 score, separately logged: 5m/15m agreement and structure; 30m context; impulse/pullback quality; regime suitability; target room and structural TP; liquidity/spread/slippage; net R/R after estimated costs; independent confluence.
+Thresholds only after calibration. Hard gates always win: score cannot bypass failed confirmation, missing data, invalid structure or Net R/R. No score-only/weak Telegram signals.
+
+F. Costs and execution realism
+Estimate current applicable maker/taker fees, entry/exit slippage, spread and funding exposure. Account fee tier can differ; use configurable actual rate and conservative fallback. Compute net R/R after costs. Do not assume limit order always receives maker fee or fills at planned price.
+
+4. KEEP INDICATORS LEAN; REDUCE DUPLICATION
+- TREND: EMA20/50/200, EMA slope/separation, Supertrend, ADX/DI for regime/structure context, not independent votes each.
+- MOMENTUM: RSI, MACD, Stochastic; avoid triple-counting; use small validated subset or one momentum state.
+- VOLATILITY/LOCATION: ATR, Bollinger, VWAP. ATR normalizes distances/regime; VWAP/bands are location/context, not direction alone.
+- STRUCTURE: HH/HL/LH/LL, BOS, CHoCH/MSS, confirmed S/R; highest-priority price evidence; prevent repaint/look-ahead.
+- PARTICIPATION: relative volume, buyer/seller activity, order book as supporting context only; book snapshots can spoof/vanish and must not drive direction alone.
+- Fibonacci: optional location/confluence layer, not a separate family vote.
+- OI/funding/news/blockchain/whale flows: context/risk flags only; no standalone direction driver.
+- Keep existing minimum family coverage unless controlled testing proves a better rule. Missing family data is not a positive vote.
+
+5. TARGET, STOP AND INVALIDATION
+- SL beyond real structural invalidation with volatility/noise buffer; not arbitrarily tight.
+- TP1/TP2/TP3 based on opposing structure/liquidity and realistic available room.
+- Existing approximate TP guide levels 0.30%, 0.50%, 1.00% are feasibility references only, not forced targets.
+- Net TP2 R/R >= 1.50 after fees and slippage.
+- No signal if target room consumed, TP1 structurally blocked, or stop/target geometry invalid.
+- Never mark TP reached unless observed market price actually touched the level; no R-multiple proxy or fabricated candle fill assumption.
+
+6. TESTING AND ACCEPTANCE
+Implement behind existing functions/configuration, not a second engine. Add tests for:
+- confirmed swing/Fibonacci anchor timing; no repaint/look-ahead;
+- ambiguous/invalid swing -> Fibonacci unavailable;
+- zone touch alone cannot confirm;
+- failed breakout and close back inside range rejected;
+- 1m direction-only signal rejected;
+- closed 5m/15m/30m requirements and opposing structure;
+- stale/missing data, spread widening, costs and net R/R;
+- no duplicate/opposite active zone per contract;
+- TP only on actual level touch;
+- Telegram event allowlist and one-time lifecycle notifications;
+- structural TP overrides extension if closer opposing level;
+- score cannot bypass hard gates.
+
+Evaluate with chronological walk-forward/out-of-sample tests, fees, funding, spread and conservative slippage; no random shuffling of time series. Compare baseline vs each feature separately and combined. Report sample size, win rate, expectancy, profit factor, max drawdown, MFE/MAE, TP1-before-SL rate, missed opportunities, signals by regime/symbol. Test parameter sensitivity and multiple periods/markets for overfitting. Do not claim improved accuracy until supported by results.
+
+7. ROLLOUT
+1) Instrumentation and deterministic feature outputs.
+2) Offline historical replay, no Telegram.
+3) Out-of-sample baseline vs upgraded logic.
+4) Shadow mode: internal candidate signals and live outcome comparison; no trading.
+5) Enable approved Telegram lifecycle only after regression/runtime checks.
+6) Rollback path and feature flags; never auto-relax thresholds.
+
+8. SOURCES AND EVIDENCE NOTES
+- Tsinaslanidis, Guijarro & Voukelatos, “Automatic identification and evaluation of Fibonacci retracements: Empirical evidence from three equity markets,” Expert Systems with Applications (2022). Fibonacci and non-Fibonacci zones did not differ statistically; no standalone edge demonstrated. DOI 10.1016/j.eswa.2021.115893.
+- Gurrib, “Technical Analysis, Energy Cryptos and Energy Equity Markets” (2022). Results varied between energy stocks and crypto assets; weak risk-adjusted/per-trade metrics and no consistent benefit from price crossover.
+- Bybit official fee/help-center material: fees depend on product, account/VIP/region; base perpetual fees and funding can materially affect short-horizon expectancy. Use actual configured account rates, not universal hardcoded assumptions.
+- Papers are not direct validation of KRYPTOMAN or every crypto market; local out-of-sample testing is mandatory.

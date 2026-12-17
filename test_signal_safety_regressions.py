@@ -156,7 +156,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             }},
         }
 
-    def test_opposite_early_market_warning_blocks_new_signal(self):
+    def test_opposite_early_market_warning_is_context_not_mtf_direction_veto(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report["early_market_warning"] = {
             "direction": "SHORT", "stage": "DEVELOPING REVERSAL",
@@ -166,9 +166,13 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                              "reasons": [], "warnings": []}
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
-        self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
-                            for reason in result["signal_reasons"]))
+        # Other quality gates may still reject this synthetic candidate;
+        # the 1m observation itself must remain a warning, not a veto reason.
+        self.assertFalse(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
+                             or "сценарий блокируется" in reason.lower()
+                             for reason in result["signal_reasons"]))
+        self.assertTrue(any("MTF-направление этим наблюдением не отменяется" in warning
+                            for warning in result["signal_warnings"]))
 
     def test_opposing_primary_market_structure_blocks_candidate(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
@@ -559,21 +563,8 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(event["direction"], "LONG")
         self.assertIn("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE", event["evidence"])
 
-    def test_active_opposite_early_warning_is_a_final_signal_dispatch_veto(self):
-        state = {
-            "decision_history": {
-                "BTCUSDT": {
-                    "early_market_warning_state": {
-                        "stage": "DEVELOPING REVERSAL", "direction": "LONG",
-                        "clear_count": 0,
-                    }
-                }
-            }
-        }
-        self.assertTrue(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
-        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "LONG"))
-        state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["clear_count"] = 2
-        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
+    def test_legacy_active_1m_warning_dispatch_veto_helper_is_removed(self):
+        self.assertFalse(hasattr(main, "_active_early_market_warning_opposes"))
 
 if __name__ == "__main__":
     unittest.main()

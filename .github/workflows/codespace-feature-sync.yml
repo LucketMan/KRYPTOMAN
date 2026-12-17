@@ -1,0 +1,197 @@
+name: Sync 1m forecast feature branch to active Codespace
+
+on:
+  push:
+    branches:
+      - feat/1m-impulse-forecast-entry
+      - fix/scalping-rules-final-alignment
+
+concurrency:
+  group: kryptoman-codespace-apply
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync-feature:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exact feature source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: _kryptoman_feature_source
+          persist-credentials: false
+
+      - name: Safely fast-forward the live Codespace to this feature branch
+        id: sync
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          FEATURE_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          test -d "$TARGET/.git"
+          SOURCE_SHA="$(git -C "$GITHUB_WORKSPACE/_kryptoman_feature_source" rev-parse HEAD)"
+          test "$SOURCE_SHA" = "$EXPECTED_SHA"
+
+          REMOTE_SHA="$(git ls-remote https://github.com/LucketMan/KRYPTOMAN.git "refs/heads/$FEATURE_BRANCH" | awk '{print $1}')"
+          if [ "$REMOTE_SHA" != "$SOURCE_SHA" ]; then
+            echo "Skipping superseded feature commit $SOURCE_SHA; branch is now $REMOTE_SHA"
+            echo "synced=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! git -C "$TARGET" diff --quiet || ! git -C "$TARGET" diff --cached --quiet; then
+            echo "ABORT: live Codespace has tracked/staged local edits. No files were changed."
+            git -C "$TARGET" status --short --branch
+            exit 1
+          fi
+
+          git -C "$TARGET" fetch --no-tags https://github.com/LucketMan/KRYPTOMAN.git "$FEATURE_BRANCH:refs/remotes/origin/$FEATURE_BRANCH"
+
+          if git -C "$TARGET" show-ref --verify --quiet "refs/heads/$FEATURE_BRANCH"; then
+            if ! git -C "$TARGET" merge-base --is-ancestor "$FEATURE_BRANCH" "refs/remotes/origin/$FEATURE_BRANCH"; then
+              echo "ABORT: local feature branch contains commits not present on GitHub."
+              exit 1
+            fi
+          fi
+
+          git -C "$TARGET" checkout -B "$FEATURE_BRANCH" "refs/remotes/origin/$FEATURE_BRANCH"
+          git -C "$TARGET" branch --set-upstream-to="origin/$FEATURE_BRANCH" "$FEATURE_BRANCH"
+          ACTUAL_SHA="$(git -C "$TARGET" rev-parse HEAD)"
+          test "$ACTUAL_SHA" = "$SOURCE_SHA"
+          echo "CODESPACE_BRANCH=$FEATURE_BRANCH"
+          echo "CODESPACE_HEAD=$ACTUAL_SHA"
+          echo "synced=true" >> "$GITHUB_OUTPUT"
+          echo "Tracked source synchronized. No git clean, no deletion of untracked files, no secret/database/log/artifact changes."
+
+      - name: Compile the synchronized feature source
+        if: steps.sync.outputs.synced == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 --version
+          python3 -m compileall -q main.py telegram.py decisions.py impulse_forecast.py
+
+      - name: Full tracked-file hash and safe inventory audit
+        if: steps.sync.outputs.synced == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "/workspaces/KRYPTOMAN" "$GITHUB_WORKSPACE/_kryptoman_feature_source" <<'PY'
+          import hashlib, subprocess, sys
+          from pathlib import Path
+          live, source = map(Path, sys.argv[1:])
+          def tracked(root):
+              names = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"]).split(b"\0")
+              return [Path(x.decode("utf-8")) for x in names if x]
+          missing, different = [], []
+          expected = tracked(source)
+          for rel in expected:
+              a, b = source / rel, live / rel
+              if not b.is_file():
+                  missing.append(rel.as_posix())
+              elif hashlib.sha256(a.read_bytes()).digest() != hashlib.sha256(b.read_bytes()).digest():
+                  different.append(rel.as_posix())
+          safe_skip = {".git", "_work", "externals", "actions-runner", "bin", "_diag",
+                       ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
+                       ".mypy_cache", ".ruff_cache", "data", "logs", "artifacts",
+                       "backups", "secrets", "credentials"}
+          inventory = []
+          for path in live.rglob("*"):
+              if not path.is_file():
+                  continue
+              rel = path.relative_to(live)
+              if any(part in safe_skip for part in rel.parts):
+                  continue
+              if path.name.startswith(".env") and path.name != ".env.example":
+                  continue
+              if any(word in path.name.lower() for word in ("secret", "credential", "password", "token", "private", "rsa")):
+                  continue
+              inventory.append(rel.as_posix())
+          print("REFERENCE_TRACKED_FILES", len(expected))
+          print("LIVE_SAFE_FILES", len(inventory))
+          doc_paths = sorted(p.as_posix() for p in expected if p.suffix.lower() in {".md", ".txt"})
+          print("TRACKED_MD_TXT_DOCUMENT_COUNT", len(doc_paths))
+          for doc_path in doc_paths:
+              print("TRACKED_MD_TXT_DOCUMENT", doc_path)
+          print("MISSING_TRACKED", missing)
+          print("DIFFERENT_TRACKED", different)
+          print("EXTRA_UNTRACKED_PRESERVED", sorted(set(inventory) - {p.as_posix() for p in expected}))
+          if missing or different:
+              raise SystemExit("LIVE CODESPACE TRACKED FILE HASH AUDIT FAILED")
+          print("CODESPACE_TRACKED_FILE_HASH_AUDIT=PASS")
+          PY
+
+      - name: Run full regression and master MD/TXT specification audit
+        if: steps.sync.outputs.synced == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 -m pytest -q
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          md = Path("MASTER_TRADING_SPEC.md").read_text(encoding="utf-8")
+          txt = Path("MASTER_TRADING_SPEC.txt").read_text(encoding="utf-8")
+          md_sections = set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.", md, re.M))
+          txt_sections = set(re.findall(r"^РАЗДЕЛ\s+(\d+(?:\.\d+)?)\.", txt, re.M))
+          required = {"17", "18", "19"}
+          md_anchors = (
+              "pullback", "entry-zone", "tp1", "manual", "telegram",
+              "prepared entry zone", "entry zone approaching",
+              "long confirmed", "short confirmed", "invalidation",
+              "waiting_for_pullback",
+          )
+          txt_anchors = (
+              "откат", "лимит", "tp1", "вручную", "telegram",
+              "prepared entry zone", "entry zone approaching",
+              "long confirmed", "short confirmed", "invalidation",
+              "waiting_for_pullback",
+          )
+          missing = {
+              "md_sections": sorted(required - md_sections),
+              "txt_sections": sorted(required - txt_sections),
+              "md_anchors": [x for x in md_anchors if x.casefold() not in md.casefold()],
+              "txt_anchors": [x for x in txt_anchors if x.casefold() not in txt.casefold()],
+          }
+          print("MASTER_SPEC_MD_TXT_AUDIT", missing)
+          if any(missing.values()):
+              raise SystemExit("MASTER_TRADING_SPEC MD/TXT audit failed")
+          print("MASTER_SPEC_MD_TXT_AUDIT=PASS")
+          PY
+          python3 -c "import main; print('MAIN_IMPORT=PASS')"
+
+      - name: Safe cache cleanup and runner maintenance
+        if: steps.sync.outputs.synced == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          find "$TARGET" -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \) -prune -exec rm -rf {} +
+          find "$TARGET" -type f -name '*.pyc' -delete
+          cd "$TARGET"
+          python3 tools/runner_maintenance.py
+          echo "Generated caches removed; 1.txt, artifacts, logs, secrets and runtime data are preserved."
+
+      - name: Verify exact Codespace commit and preserve local artifacts
+        if: steps.sync.outputs.synced == 'true'
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          git diff --quiet
+          git diff --cached --quiet
+          echo "VERIFIED_CODESPACE_HEAD=$ACTUAL_SHA"
+          echo "GIT_STATUS:"
+          git status --short --branch

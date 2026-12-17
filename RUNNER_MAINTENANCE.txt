@@ -1,31 +1,28 @@
-# KRYPTOMAN Runner Storage Maintenance
+> **CURRENT SOURCE AUDIT — 17 DECEMBER 2026**
+> Repository `LucketMan/KRYPTOMAN`; branch `fix/scalping-rules-final-alignment`; PR #55 is open/draft and unmerged. Source baseline `7568d0c9fb730e3a2399eedafe1708917ad91c5b` has successful GitHub focused regression and position-risk/reversal workflows on that exact SHA. This documentation/workflow update is a new revision and requires its own CI plus self-hosted Codespace exact-HEAD sync, full test run, import and MD/TXT audit before declaring complete or advising bot launch. The Codespace hash for this revision is not yet verified. Live Telegram/Bybit replay, out-of-sample signal quality, Order Book equivalence, fresh read-only Supabase/restart validation and sustained 24/7 soak remain release gates. No profitability or production-readiness claim.
+> **Controlling trading rules:** `MASTER_TRADING_SPEC.md` and `.txt`. Older dated branch/HEAD/test/status blocks in this document are historical and superseded by this current audit note and the master spec. Normative policy: 5m direction + two closed candles; valid 15m must agree; 30m neutral allowed, strong confirmed opposing structure blocks; 1h risk context only with enhanced countertrend checks; 2h/4h context without automatic veto; 1m forecast → prepared zone → zone touch → later closed-candle pullback → existing MTF/family/structure/risk gates. Missing/invalid data never confirms. Structural Entry/SL/TP; Net TP2 R/R >=1.50 after costs; 4/5 families on both 5m and 15m; manual execution only; no exchange trading API, automatic order/position control, sizing or leverage. Telegram only approved zone/confirmed/cancel statuses, no raw 1m or NO TRADE spam.
 
-## Purpose
-Prevent persistent GitHub Actions self-hosted Runner storage from filling with obsolete checkouts, generated Python caches, old diagnostic logs, and accumulated workflow artifacts.
+> **CURRENT POLICY AUDIT — 17 DECEMBER 2026**
+> Repository `LucketMan/KRYPTOMAN`; branch `fix/scalping-rules-final-alignment`; PR #55 is unmerged. This policy audit aligns the current documentation with the user's scalping rules. The updated commit requires exact-HEAD CI and Codespaces verification; it is not yet certified live-synced, production-ready, or profitable.
+> **Normative rules:** 5m sets short-term direction on closed candles; two consecutive closed 5m candles confirm. 15m must be valid and agree; neutral/missing/opposite blocks. 30m structural control: neutral allowed, strong confirmed opposing BOS/CHoCH/MSS requires wait/cancel. 1h risk context, not a directional veto; opposing 1h permits countertrend only with 4/5 families on each primary frame, enhanced 5m/15m structure, confirmed 1m impulse/pullback, clear space to opposing zone, and TP2 Net R/R >=1.50 after costs. 2h/4h context only, no automatic veto. 1m forecasts counter-impulse, prepares zone/invalidation, then waits for zone touch and a later closed-candle pullback; never votes direction or emits final signal alone. Invalid/missing data is never confirmation. No thresholds weakened.
+> Structural Entry/SL/TP1/2/3; 0.30%/0.50%/1.00% are guides only when structure allows; no artificial TP. Telegram statuses only: PREPARED ENTRY ZONE, one-time ENTRY ZONE APPROACHING, LONG CONFIRMED, SHORT CONFIRMED, and CANCELLED for a previously sent zone. No NO TRADE, raw 1m alerts, developing reversals, weak/conflicting signals or duplicates. Manual execution only; no exchange orders, wallet access, automated sizing/leverage, or automatic closing. Older status blocks are historical, not current verification.
 
-This is disk/workspace maintenance. It does not clear or reset the bot's analytical memory in `memory.py`, Supabase records, or any trading state.
+---
 
-## Automatic schedule
-- The self-hosted runner maintenance job runs daily and is also called after self-hosted apply, finalize, verify, market-validation, and audit jobs.
-- Regenerable project caches (`__pycache__`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`, and `.pyc`) are removed after jobs.
-- Inactive runner workspace checkouts are eligible for removal only after 24 hours without file activity.
-- Runner diagnostic `.log` files older than 14 days are removed.
-- The 50 MiB threshold is a warning threshold for stale disposable workspace residue, not a limit on the active project or the Runner's required tool cache.
 
-## GitHub Actions artifacts
-- KRYPTOMAN source snapshots and market-validation reports are retained for no more than 7 days.
-- The hosted artifact-cleanup workflow runs weekly, deletes expired KRYPTOMAN diagnostic artifacts, and keeps at most the two newest artifacts per KRYPTOMAN artifact family.
-- Other repository artifacts and workflow run logs are not deleted by this policy.
 
-## Protected data
-The maintenance script must preserve:
-- Active `/workspaces/KRYPTOMAN` source and its `.git` metadata.
-- `.env`, secrets, credentials, and Runner registration/configuration.
-- Supabase and other database data.
-- Project `logs/`, `artifacts/`, and persistent data directories.
-- Python virtual environments, Runner installation, Runner `_tool` cache, and active job workspace/temp paths.
+> **HISTORICAL REPOSITORY STATUS — SUPERSEDED BY AUDIT UPDATE — 17 DECEMBER 2026 (PR #55, NOT YET MERGED OR VERIFIED IN CODESPACES)**
+> Current review branch: `fix/scalping-rules-final-alignment`; HEAD `23c7b267cd864b186ef034b9148f7f8d7d428d7b`. It includes current `main` at `f516c9c62ead8dae5ba22257a661780a06594075` (0 commits behind). PR #55 is open/draft. This revision aligns the 1h countertrend policy with the master requirement: keep 4/5 families on each closed 5m and 15m frame, require strengthened structure/impulse-pullback/room/Net R/R checks, and do not add a 5/5 gate. No CI run is recorded for this exact SHA; Codespaces exact-HEAD sync, full regression, MD/TXT audit and import check remain unverified. Historical snapshots below are archival, not proof for this revision. Release gates remain open: historical/out-of-sample signal quality, controlled Telegram delivery, current read-only Supabase/restart check, Order Book equivalence review and sustained 24/7 soak. Do not claim production readiness or profitability.
+АКТУАЛЬНЫЙ НОРМАТИВНЫЙ СТАТУС — 17.12.2026
+Контролирующий документ: MASTER_TRADING_SPEC.md и MASTER_TRADING_SPEC.txt.
+Текущая скальпинговая MTF-политика: 5m задаёт направление; 15m обязательно подтверждает; 30m — обязательная структурная проверка (нейтральность допустима, подтверждённая противоположная структура блокирует); 1h — риск-контекст (противоположное направление сохраняет 4/5 на каждом первичном кадре и требует усиленных проверок структуры, импульса/отката, пространства и Net R/R); 2h/4h — контекст без обязательной поддержки и автоматического veto; 1m — прогноз импульса и точка входа.
+Другие документы описывают реализацию, тесты, эксплуатацию или историю и не могут вводить противоречащие торговые правила.
+Текущий HEAD и статус CI/Codespaces подтверждаются только последним успешным workflow на точном SHA. Текущая ветка: fix/scalping-rules-final-alignment (также PR #55 head ref feat/1m-impulse-forecast-entry). До прохождения regression и Codespaces exact-HEAD audit ветка не считается production-ready.
+Открытые release gates: live Telegram, fresh read-only Supabase/restart recovery, out-of-sample signal-quality evaluation, Order Book equivalence review, 24/7 soak. Тесты не доказывают прибыльность.
 
-No broad `rm -rf` against the project, Runner root, `_work`, or `_tool` is permitted. The maintenance script is conservative: if a path cannot be verified as disposable and inside the expected boundary, it skips it.
+KRYPTOMAN RUNNER STORAGE MAINTENANCE
+Purpose: prevent obsolete runner workspaces and regenerable caches from accumulating without damaging project data.
 
-## Verification
-Every maintenance run prints the number of bytes removed and the cleanup categories. The workflow logs should be checked after the first run to confirm the actual `RUNNER_WORKSPACE` path and the 50 MiB warning behavior. Never interpret a successful cleanup run as proof that the bot's trading logic is correct.
+Protected: active /workspaces/KRYPTOMAN source and .git, .env/secrets/credentials, Runner registration/configuration, Supabase/database data, temporary operator log, logs/, artifacts/, runtime state JSON, SQLite, news archive, virtual environments, Runner installation and _tool cache. Never run broad git clean or rm -rf against the project or Runner root. Delete only verified disposable caches and stale inactive workspace/log residue under the existing maintenance script policy.
+
+Successful cleanup says nothing about trading correctness.
