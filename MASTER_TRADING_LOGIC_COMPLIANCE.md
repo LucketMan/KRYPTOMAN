@@ -1,10 +1,10 @@
 ## FEATURE BRANCH / CODESPACES STATUS — 17 DECEMBER 2026 (LIVE STATUS)
 
 - Repository `main` remains unchanged at baseline `f516c9c62ead8dae5ba22257a661780a06594075`. All 1m forecast work remains isolated in `feat/1m-impulse-forecast-entry`; PR #54 is draft/open and NOT merged.
-- The branch now contains the three-stage 1m impulse forecast → prepared opposite entry zone → later closed-candle pullback lifecycle inside the existing MAIN scan, flow-only Participation, Telegram status cards, mirrored invalidation, exact prepared-zone continuity and persisted per-symbol forecast statistics. See the current HEAD directly in PR #54; this document deliberately avoids embedding a commit hash that becomes stale after each update.
-- An earlier full regression baseline passed **268 tests, 10 skipped**. Additional live-price, statistics persistence and forecast-zone integration tests were added afterward. The newest focused and position-risk workflows are running/queued; do not treat the earlier green baseline as validation of the latest HEAD.
-- The self-hosted Codespaces sync workflow is being rerun against the latest branch push. Exact live `/workspaces/KRYPTOMAN` HEAD parity and a successful full pytest run are not yet confirmed. Older Codespaces hashes and their test outcomes are historical only.
-- `main`, user secrets, runtime state and untracked market-validation artifacts are not to be overwritten or deleted. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and 24/7 soak remain separate release gates. Offline tests do not prove profitability or production reliability.
+- The current runtime implementation includes the 1m forecast lifecycle, ATR-normalized speed/acceleration, candle body/wick and three-candle sequence evidence, live zone/invalidation checks, exact prepared-zone continuity, two-candle post-touch pullback confirmation, flow-only Participation and per-symbol forecast statistics.
+- Latest full Position Risk and Reversal regression run #281 on code commit `4e41d1e`: **270 tests passed, 10 skipped**. Core compilation and Ruff undefined-name checks passed. Subsequent commits in this documentation revision are docs/workflow-only; offline tests do not prove profitability or production reliability.
+- The last exact live Codespaces fast-forward verified HEAD `b5a16f96` and compiled the source, but that older sync did not run the full pytest suite. Runtime code has advanced since then. The current sync workflow now includes full pytest, MAIN import and MD/TXT audit; verify its latest run reports the exact current branch HEAD before claiming Codespaces parity.
+- `main`, user secrets, runtime state and untracked market-validation artifacts are not to be overwritten or deleted. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and 24/7 soak remain separate release gates.
 
 # KRYPTOMAN — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
