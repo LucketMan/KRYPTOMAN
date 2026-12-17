@@ -5510,7 +5510,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
 
 # ------------------------------ SIGNAL QUALITY ------------------------------
 def _classify_primary_market_regime(alignment: dict, candidate_side: Optional[str] = None) -> tuple[str, str]:
-    """Classify 5m/15m regime; raw volume spikes alone do not prove participation."""
+    """Conservative closed 5m/15m regime classifier; never uses 1m for direction."""
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
     if not isinstance(frames, dict) or not all(isinstance(frames.get(tf), dict) for tf in ("5m", "15m")):
         return "UNKNOWN", "Primary 5m/15m diagnostics unavailable"
@@ -5520,7 +5520,8 @@ def _classify_primary_market_regime(alignment: dict, candidate_side: Optional[st
     compressed = [str(frame.get("bollinger_state") or "").upper() == "SQUEEZE" for frame in primary]
     low_volume = [safe_float(frame.get("volume_ratio")) is not None and safe_float(frame.get("volume_ratio")) < 1.2 for frame in primary]
     structure_events = [str(frame.get("structure_event") or "NONE").upper() for frame in primary]
-    confirmed_structure = any(event in {"BOS_BULLISH", "BOS_BEARISH", "CHOCH_BULLISH", "CHOCH_BEARISH"} for event in structure_events)
+    event_set = {"BOS_BULLISH", "BOS_BEARISH", "CHOCH_BULLISH", "CHOCH_BEARISH", "MSS_BULLISH", "MSS_BEARISH"}
+    confirmed_structure = any(event in event_set for event in structure_events)
     confirmed_breakout = any(
         str(frame.get("bollinger_state") or "").upper() in {"CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN"}
         or (str(frame.get("keltner_direction") or "NEUTRAL").upper() in {"LONG", "SHORT"} and frame.get("keltner_expanding") is True)
@@ -5528,10 +5529,35 @@ def _classify_primary_market_regime(alignment: dict, candidate_side: Optional[st
     participation = [str((frame.get("family_directions") or {}).get("participation") or "NEUTRAL").upper() for frame in primary]
     side = str(candidate_side or "").upper()
     support_count = sum(value == side for value in participation) if side in {"LONG", "SHORT"} else 0
-    if all(weak_adx) and (any(compressed) or any(low_volume)) and not confirmed_structure and not confirmed_breakout and support_count < 2:
-        return "SIDEWAYS", "Both primary frames have weak ADX and compression/low activity without confirmed structure/breakout or participation on both frames"
+    expansion_count = sum(
+        frame.get("keltner_expanding") is True
+        or str(frame.get("bollinger_state") or "").upper() in {"CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN"}
+        for frame in primary
+    )
+    directional_events = [event for event in structure_events if event in event_set]
+    opposing_events = len(directional_events) == 2 and directional_events[0] != directional_events[1]
+    wick_dominance = []
+    for frame in primary:
+        action = frame.get("price_action_context") if isinstance(frame.get("price_action_context"), dict) else {}
+        body = safe_float(action.get("candle_body_ratio"))
+        upper = safe_float(action.get("upper_wick_ratio"))
+        lower = safe_float(action.get("lower_wick_ratio"))
+        wick_dominance.append(body is not None and max(upper or 0.0, lower or 0.0) >= 0.55 and body <= 0.30)
+    family_conflicts = sum(
+        1 for frame in primary
+        if isinstance(frame.get("family_directions"), dict)
+        and len({str(v).upper() for v in frame["family_directions"].values() if str(v).upper() in {"LONG", "SHORT"}}) > 1
+    )
+    if all(weak_adx) and any(compressed) and not confirmed_structure and not confirmed_breakout:
+        return "VOLATILITY_COMPRESSION", "Weak ADX with Bollinger squeeze and no confirmed structural breakout on closed 5m/15m"
+    if expansion_count == 2 and confirmed_breakout and support_count >= 1:
+        return "VOLATILITY_EXPANSION", "Both primary frames show volatility expansion with breakout/participation context"
     if side in {"LONG", "SHORT"} and all(value is not None and value >= ADX_TREND_THRESHOLD for value in adx_values):
         return "TRENDING", "Primary 5m/15m trend strength supports the candidate"
+    if all(weak_adx) and (any(low_volume) or opposing_events) and sum(wick_dominance) >= 1 and family_conflicts >= 1 and not confirmed_structure and not confirmed_breakout:
+        return "CHOPPY_CHAOTIC", "Weak ADX, unstable candle wicks, mixed structure/families and low participation indicate noisy primary market"
+    if all(weak_adx) and (any(compressed) or any(low_volume)) and not confirmed_structure and not confirmed_breakout and support_count < 2:
+        return "SIDEWAYS", "Both primary frames have weak ADX and compression/low activity without confirmed structure/breakout or participation on both frames"
     if confirmed_structure or confirmed_breakout or any(value is not None and value >= ADX_MODERATE_THRESHOLD for value in adx_values):
         return "TRANSITIONAL", "Primary frames show movement without a fully established trend"
     return "RANGING", "Primary frames do not show a sufficiently strong directional regime"
@@ -5887,8 +5913,8 @@ def evaluate_signal_quality(report: dict) -> dict:
         warnings.append("1h/2h/4h CHoCH opposes the scalp direction; it is context/risk only and does not automatically veto the entry")
     alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
     market_regime, regime_reason = _classify_primary_market_regime(alignment, final_side)
-    if market_regime == "SIDEWAYS":
-        reasons.append("SIDEWAYS / NO TRADE: " + regime_reason + ".")
+    if market_regime in {"SIDEWAYS", "VOLATILITY_COMPRESSION", "CHOPPY_CHAOTIC"}:
+        reasons.append(market_regime + " / NO TRADE: " + regime_reason + ".")
     if unified_final_scope and final_side:
         forecast_state = report.get("impulse_forecast_state")
         if (not isinstance(forecast_state, dict)
