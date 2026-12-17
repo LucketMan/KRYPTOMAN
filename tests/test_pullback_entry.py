@@ -206,3 +206,17 @@ def test_1m_impulse_warning_uses_speed_acceleration_candle_shape_and_sequence():
     assert "DIRECTIONAL_THREE_CANDLE_SEQUENCE" in event["evidence"]
 
 
+
+
+def test_unvalidated_1m_countermove_does_not_veto_senior_mtf_direction():
+    import inspect
+    quality_source = inspect.getsource(main.evaluate_signal_quality)
+    branch_start = quality_source.index("elif final_side and early_event")
+    branch_end = quality_source.index("# Strong-impulse quality gate", branch_start)
+    unvalidated_branch = quality_source[branch_start:branch_end]
+    assert "warnings.append" in unvalidated_branch
+    assert "reasons.append" not in unvalidated_branch
+    assert not hasattr(main, "_active_early_market_warning_opposes")
+    record_source = inspect.getsource(main._record_scenario)
+    assert "_active_early_market_warning_opposes" not in record_source
+
