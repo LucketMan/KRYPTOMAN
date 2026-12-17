@@ -115,6 +115,10 @@ jobs:
               inventory.append(rel.as_posix())
           print("REFERENCE_TRACKED_FILES", len(expected))
           print("LIVE_SAFE_FILES", len(inventory))
+          doc_paths = sorted(p.as_posix() for p in expected if p.suffix.lower() in {".md", ".txt"})
+          print("TRACKED_MD_TXT_DOCUMENT_COUNT", len(doc_paths))
+          for doc_path in doc_paths:
+              print("TRACKED_MD_TXT_DOCUMENT", doc_path)
           print("MISSING_TRACKED", missing)
           print("DIFFERENT_TRACKED", different)
           print("EXTRA_UNTRACKED_PRESERVED", sorted(set(inventory) - {p.as_posix() for p in expected}))
