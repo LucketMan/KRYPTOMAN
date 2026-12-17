@@ -130,3 +130,37 @@ def test_forecast_target_is_not_used_for_opposite_trade_direction():
     }
     candidates = _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
     assert all(item[2] != "1M_IMPULSE_FORECAST_TARGET" for item in candidates)
+
+
+def test_confirmed_forecast_target_precedes_generic_swing_candidates():
+    report = {
+        "pullback_entry_context": {
+            "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+            "forecast_id": "TESTUSDT|LONG|99.0|98.8|60",
+            "forecast_target_price": 99.0,
+            "forecast_zone_low": 98.95,
+            "forecast_zone_high": 99.05,
+        },
+        "impulse_forecast_state": {
+            "status": "CONFIRMED",
+            "trade_direction": "LONG",
+            "entry_zone_mid": 99.0,
+            "entry_zone_low": 98.95,
+            "entry_zone_high": 99.05,
+            "forecast_id": "TESTUSDT|LONG|99.0|98.8|60",
+        },
+        "mtf_structural_levels": {"swing_lows_1m": [99.2, 98.8]},
+    }
+    candidates = _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
+    assert candidates[0][1] == 99.0
+    assert candidates[0][2] == "1M_IMPULSE_FORECAST_TARGET"
+
+
+def test_final_signal_quality_preserves_forecast_identity_for_restart_deduplication():
+    import inspect
+    source = inspect.getsource(main.evaluate_signal_quality)
+    forecast_branch = source.index("if forecast_confirmed:")
+    generic_branch = source.index("elif final_side and early_event")
+    assert forecast_branch < generic_branch
+    assert '"forecast_id": forecast_state.get("forecast_id")' in source
+
