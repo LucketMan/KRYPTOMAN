@@ -19,7 +19,7 @@ This audit distinguishes code presence, automated regression coverage, documenta
 | 1H risk context and opposing zones | Included in MTF context/risk reporting | Live replay and calibration pending |
 | 30M BOS/CHoCH/MSS control; confirmed opposing structure blocks | Existing structure gate blocks opposing confirmed BOS/CHoCH/MSS; direction alone is contextual | Regression coverage; real-time feed semantics pending |
 | 15M mandatory directional/structure filter; 5M primary direction; two sequential closed 5M confirmations | Existing decision pipeline and hard gates | Regression passed; verify candle-close timing in shadow mode |
-| 1M cannot independently choose LONG/SHORT; only counter-impulse forecast, preliminary zone, exhaustion/pullback timing | Existing impulse forecast state machine consumes 1m reports; final signal still requires MTF/structure/family/risk validation | Lifecycle tests passed; restart/disconnect and live data validation pending |
+| 1M cannot independently choose LONG/SHORT; counter-impulse forecast and pullback refine timing only | Direction approval is independent of 1m pullback confirmation; existing 5m/15m, structure, family, costs and risk gates remain mandatory | Lifecycle tests passed; restart/disconnect and live data validation pending |
 | Forecast → zone → approach once → exhaustion/pullback → full filters → confirmed | PREPARED/APPROACHING/WAITING_FOR_PULLBACK/CONFIRMED lifecycle; zone touch alone does not confirm | Lifecycle/dedupe/expiry tests; production delivery recovery pending |
 | Fibonacci Retracement 0.382/0.500/0.618/0.786 from supplied confirmed swing anchors, confluence with structural target | Added in PR #56; ATR swing-size bounds and distance-to-existing-structural-target checks; Fib refines but cannot create direction/target | Focused tests passed; historical statistical effectiveness not tested |
 | Fibonacci Extension 1.272/1.618 | Context diagnostics only; not direction, forecast target, TP or signal | Focused tests passed |
@@ -57,3 +57,6 @@ Do not use git clean, blanket file deletion or destructive reset. Preserve .env/
 
 ## Release gate
 No production-ready, accuracy-improved or profitable claim until chronological out-of-sample backtest and controlled live shadow/soak evidence are recorded.
+
+## 1m timing gate separation — implementation pending validation
+On branch `fix/decouple-1m-direction-gate`, the final hard rejection requiring `impulse_forecast_state.status == CONFIRMED` has been changed to a timing warning. 1m remains unable to choose direction; its forecast/pullback lifecycle remains available for entry timing. The 5m/15m, two-closed-5m, 4/5 family, 30m structure, regime, false-breakout, financial scenario, fees/slippage and risk/reward gates are unchanged. Regression and exact Codespaces sync must pass before runtime activation.
