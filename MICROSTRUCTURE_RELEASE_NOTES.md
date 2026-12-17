@@ -1,3 +1,5 @@
+> Canonical sources: MASTER_TRADING_SPEC.md/.txt are the only trading specification; SCALPING_IMPLEMENTATION_AUDIT.md/.txt are the only current verification/status record. Keep this document implementation-, operations- or history-specific; do not copy the full rules or dated status snapshots. No parallel engine.
+
 KRYPTOMAN current repository status, exact HEAD, CI/Codespace evidence and open release gates are maintained only in SCALPING_IMPLEMENTATION_AUDIT.md/.txt. The sole normative trading specification is MASTER_TRADING_SPEC.md and its plain-text counterpart MASTER_TRADING_SPEC.txt. This document contains implementation, operational or historical details and must not override those sources.
 
 # KRYPTOMAN — microstructure capabilities
@@ -22,7 +24,7 @@ KRYPTOMAN current repository status, exact HEAD, CI/Codespace evidence and open 
 
 ## 17 December 2026 — 1m impulse forecast inputs
 
-The feature branch uses the existing 1m validated market report, confirmed local swing/support/resistance levels, liquidity context and ATR noise buffers to calculate a counter-direction impulse target and invalidation. Volume, VWAP, candle body/wicks, price speed and available trade-flow/order-book data are corroborating context; no single indicator can create a forecast. A missing structural target or invalidation fails closed. The helper is integrated into MAIN and does not add a separate scanner or directional family vote. Regression and Codespaces parity remain pending.
+The feature branch uses the existing 1m validated market report, confirmed local swing/support/resistance levels, liquidity context and ATR noise buffers to calculate a counter-direction impulse target and invalidation. Volume, VWAP, candle body/wicks, price speed and available trade-flow/order-book data are corroborating context; no single indicator can create a forecast. A missing structural target or invalidation fails closed. The helper is integrated into MAIN and does not add a separate scanner or directional family vote. Exact-HEAD regression and Codespace parity PASS on f1e237963550928ba991865173beb1be7463f766; full pytest 314 passed, 10 skipped, 14 subtests. Historical market replay/OOS forecast accuracy remains unvalidated.
 
 
 ## 17 December 2026 — 1m / 5m / 15m recent aggressor-flow integration
@@ -36,7 +38,7 @@ The 1m forecast lifecycle remains isolated in feature branch feat/1m-impulse-for
 
 The 1m forecast helper is integrated into the existing MAIN scan and consumes validated 1m structure, swing/support/resistance and liquidity levels, ATR and corroborating volume/VWAP/trade-flow/order-book context. It does not create a sixth technical family or a parallel engine. The lifecycle sends PREPARED ENTRY ZONE, one-shot ENTRY ZONE APPROACHING and CANCELLED events; fresh Last Price is checked for live approach/touch/invalidation, while final pullback confirmation requires a later closed 1m candle. Forecast statistics are persisted per symbol. Existing MTF/4-of-5/final risk and structural SL/TP gates remain mandatory. No orders are placed automatically.
 
-Verification updated 17 December 2026: on branch HEAD 93d236cb9f586e4c614e1308e53447da6d8183e4, focused regression run #262 passed 308 tests (10 skipped, 14 subtests), Position Risk and Reversal run #321 passed 272 tests (10 skipped), and live Codespaces sync/audit run ID 50112720501 passed. The live Codespace HEAD exactly matches the branch. Its full pytest passed 308 tests (10 skipped, 14 subtests), MAIN import and compile passed, and all 66 tracked files matched (13 tracked MD/TXT documents; no missing or differing files). These are offline/regression and synchronization checks, not profitability or 24/7 production proof. PR #55 remains draft/unmerged; main is unchanged.
+Current verification 17 December 2026: exact branch HEAD f1e237963550928ba991865173beb1be7463f766; focused regression 50147214511, Position Risk/Reversal 50147214756 and Codespace sync/full audit 50147202262 all passed. The live Codespace HEAD exactly matches the branch. Its full pytest passed 314 tests (10 skipped, 14 subtests), MAIN import and compile passed, and all 66 tracked files matched (13 tracked MD/TXT documents; no missing or differing files). These are offline/regression and synchronization checks, not profitability or 24/7 production proof. PR #55 remains draft/unmerged; main is unchanged.
 
 ## Current verification boundary — 17 December 2026
 
