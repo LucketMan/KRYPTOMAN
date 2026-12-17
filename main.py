@@ -5059,20 +5059,19 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             price_action_context["three_bar_acceleration_atr"] = round(
                 current_speed - previous_speed, 6
             )
-        candle_range = safe_float(latest.get("high")) - safe_float(latest.get("low"))
-        if candle_range > 0:
-            body = abs(safe_float(latest.get("close")) - safe_float(latest.get("open")))
-            upper_wick = safe_float(latest.get("high")) - max(
-                safe_float(latest.get("open")), safe_float(latest.get("close"))
-            )
-            lower_wick = min(
-                safe_float(latest.get("open")), safe_float(latest.get("close"))
-            ) - safe_float(latest.get("low"))
-            price_action_context.update({
-                "candle_body_ratio": round(max(0.0, min(1.0, body / candle_range)), 6),
-                "upper_wick_ratio": round(max(0.0, min(1.0, upper_wick / candle_range)), 6),
-                "lower_wick_ratio": round(max(0.0, min(1.0, lower_wick / candle_range)), 6),
-            })
+        last_high, last_low = safe_float(latest.get("high")), safe_float(latest.get("low"))
+        last_open, last_close = safe_float(latest.get("open")), safe_float(latest.get("close"))
+        if None not in (last_high, last_low, last_open, last_close) and last_high >= last_low:
+            candle_range = last_high - last_low
+            if candle_range > 0:
+                body = abs(last_close - last_open)
+                upper_wick = last_high - max(last_open, last_close)
+                lower_wick = min(last_open, last_close) - last_low
+                price_action_context.update({
+                    "candle_body_ratio": round(max(0.0, min(1.0, body / candle_range)), 6),
+                    "upper_wick_ratio": round(max(0.0, min(1.0, upper_wick / candle_range)), 6),
+                    "lower_wick_ratio": round(max(0.0, min(1.0, lower_wick / candle_range)), 6),
+                })
     difference = long_score - short_score
     direction = "LONG BIAS" if difference >= 2 else "SHORT BIAS" if difference <= -2 else "NEUTRAL"
     return {"timestamp_utc": utc_now(), "symbol": symbol, "timeframe": timeframe,
