@@ -34,7 +34,7 @@ FIBONACCI — ДОБАВЛЕНО В PR #56
 - 1M counter-impulse forecast, prepared zone, expiry/invalidation: существующий lifecycle; recovery после рестарта/разрыва требует live теста.
 - EMA20/50/200, ADX/DI, RSI/MACD, ATR/VWAP/BB, структура и участие: действующий indicator/family engine; не считать каждый индикатор независимым голосом.
 - Supertrend только при доказанной пользе, Stochastic необязателен: не добавлять unvalidated голоса.
-- Классификатор режима TREND/RANGE/COMPRESSION/EXPANSION/CHOP: не подтверждён как реализованный; требуется детерминированная закрытая свечная модель и тесты.
+- Классификатор режима реализован частично: существующий MAIN возвращает SIDEWAYS, TRENDING, TRANSITIONAL или RANGING на основе ADX 5m/15m, Bollinger squeeze, volume ratio, структуры/breakout и participation; также сохраняет sideways cooldown/recheck. Не хватает явных VOLATILITY EXPANSION и CHOPPY/CHAOTIC меток и более богатой нормализации ATR percentile/efficiency ratio/event shock. Требуется расширить существующий _classify_primary_market_regime и добавить закрыто-свечные тесты, не заменяя текущие cooldown и hard gates.
 - Полный Impulse Quality composite (ATR body/close, follow-through, RVOL, ускорение, исчерпанное пространство): частично покрыт прежними gates, но полный composite не подтверждён; провести аудит полей и добавить недостающее без дублирования голосов.
 - False-breakout acceptance/failed-retest фильтр: полнота не подтверждена; нужны тесты wick/close/retest.
 - Комиссии, slippage, funding в R/R: risk gates есть, актуальная account-rate/slippage модель не проверена.
