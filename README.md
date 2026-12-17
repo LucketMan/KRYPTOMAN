@@ -102,3 +102,10 @@ Further audit detail and historical findings are recorded in [KRYPTOMAN_AUDIT.md
 The current feature branch adds `impulse_forecast.py` as a deterministic state-machine helper called by the existing MAIN scan. It consumes validated 1m reports, confirmed swing/support/resistance/liquidity levels, ATR and the existing conservative MTF countertrend classifier. It persists each forecast episode, sends one-shot prepared/approaching/cancelled events, and requires a later closed-candle pullback break before the final signal can pass. The forecast target is preferred as the entry candidate only after confirmation.
 
 This implementation is isolated in `feat/1m-impulse-forecast-entry` and is not merged into `main`. Focused regression execution and the fresh Codespaces source/hash audit are release gates; do not treat a branch commit or an offline test as production approval.
+
+
+### 1m forecast lifecycle — latest branch integration
+
+The impulse watcher now keeps monitoring after the initial 1m warning fades, provided the senior MTF continuation structure remains valid. It cancels on changed impulse direction, MTF conflict, invalidation, material target/invalidation revision or missing/stale 1m timing data. Once a later closed 1m candle confirms the pullback, the forecast target is passed into the existing pullback-entry builder; all existing final quality and risk gates still apply.
+
+Recent Bybit aggressor prints are now supplied to 1m (60-second window), 5m and 15m (300-second windows). This does not create an additional technical family or allow OHLCV candle direction to substitute for trade flow. The updated focused workflow still needs a fresh green run; live Codespaces root hash parity is not verified. PR #54 remains draft and unmerged.
