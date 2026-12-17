@@ -126,3 +126,40 @@ This amendment is a code-level integration under test on branch `feat/fibonacci-
 Fibonacci Extension context levels 1.272 and 1.618 are also exposed by the existing forecast when confirmed swing anchors and ATR validity checks are available. They are diagnostic potential objective/context references only: they cannot create a trade direction, forecast target, TP, or signal on their own. Structural/liquidity target selection and all entry confirmation/risk gates retain priority.
 
 Telegram PREPARED ENTRY ZONE now carries Fibonacci diagnostics when available: selected Retracement Confluence ratio/price and Extension 1.272/1.618 context prices. Missing confluence is omitted rather than presented as a signal. Extension values are explicitly context-only; structure and mandatory pullback/MTF/risk validation remain authoritative.
+
+## 20. FINAL SCALPING ANALYSIS, INDICATOR ROLES AND ENTRY FORECAST — 17 DECEMBER 2026
+This section clarifies the final user specification and is normative. It does not claim that every enhancement is already implemented or market-validated.
+
+### Timeframe roles
+- 4H/2H: global structure, major S/R, liquidity and room; context only, no automatic veto of a valid short scalp.
+- 1H: medium context, countertrend risk and nearby opposing zones; risk context, not direction by itself.
+- 30M: structural control (BOS/CHoCH/MSS); neutral is allowed; strong confirmed opposing structure requires WAIT/cancel.
+- 15M: mandatory direction and structure confirmation.
+- 5M: primary scalp direction. Final confirmation requires two sequential closed 5M candles.
+- 1M: counter-impulse forecast, preliminary entry zone, exhaustion, pullback confirmation and timing only; cannot choose LONG/SHORT direction alone.
+
+### Lean indicator inventory and independent evidence
+- TREND: EMA20/50/200 and ADX+DI. Supertrend is optional only after controlled evidence; do not count EMA/ADX/Supertrend as independent correlated votes.
+- MOMENTUM: RSI and MACD. Stochastic is optional timing only if tests prove incremental benefit. Avoid double-counting RSI/MACD as independent votes when they describe the same momentum.
+- VOLATILITY/LOCATION: ATR, VWAP, Bollinger Bands. ATR normalizes volatility/stop distances; VWAP and Bollinger are context/location, never standalone reversal triggers.
+- STRUCTURE: HH/HL/LH/LL, BOS, CHoCH, MSS, S/R and confirmed swing high/low; price structure outranks isolated indicators.
+- PARTICIPATION: Volume, Relative Volume, buyer/seller activity, book depth, spread, liquidity. Order Book/OI/Funding/News/Blockchain/Whale data are context/risk filters, never sole direction drivers.
+- Do not award multiple family votes to highly correlated measures. Missing/invalid/stale data is not positive confirmation.
+
+### Fibonacci and forecast sequence
+Retracement 0.382/0.500/0.618/0.786 and Extensions 1.272/1.618 use only confirmed meaningful impulse anchors. Fibonacci is optional confluence/location, not direction, independent target, guaranteed reversal, or mandatory signal vote. Combine with structure, S/R, VWAP, liquidity and participation; avoid random local swings and look-ahead. Current branch implementation refines only a pre-existing structural/liquidity target when Fib is within 0.30 ATR and on the expected counter-impulse side. Extensions remain context-only. Statistical benefit is unproven.
+Required sequence: 1M IMPULSE FORECAST → FIBONACCI/STRUCTURAL ENTRY ZONE → ZONE APPROACH → IMPULSE EXHAUSTION → CLOSED-CANDLE PULLBACK CONFIRMATION → FULL MTF/STRUCTURE/FAMILY/RISK FILTERS → LONG/SHORT CONFIRMED.
+LONG prepares below price after a forecast downward counter-impulse; SHORT prepares above price after forecast upward counter-impulse. Zone touch alone never confirms.
+
+### Regime, impulse and breakout requirements
+Regime labels: TRENDING, RANGING, VOLATILITY COMPRESSION, VOLATILITY EXPANSION, CHOPPY/CHAOTIC. In range, require stronger boundary structure and adequate room; in chaotic/spread-shock conditions suppress weak setups. Use closed candles and normalized evidence; regime cannot override hard gates.
+Impulse quality must consider candle body/close vs ATR, multi-candle displacement/follow-through, acceleration/deceleration, relative volume/participation, consumed target room and opposing liquidity. One candle or one volume spike is insufficient.
+False breakout checks distinguish wick penetration from closed-candle acceptance, assess hold/retest and return inside prior range, structure, participation and opposing-zone room. A level poke alone is not a signal.
+
+### Entry, costs, quality score and Telegram
+Every scenario has prepared zone, reference price, expected counter-impulse, expiry, invalidation, recalculation/cancel conditions. Reject stale zones, chased price, excessive spread/slippage and insufficient target room. SL is beyond structural invalidation with noise/ATR buffer. TP1/TP2/TP3 are structural/liquidity based; 0.30%/0.50%/1.00% are guides only, never forced. Net TP2 R/R >=1.50 after configured fees and conservative slippage. TP is reached only when observed market price actually touches it.
+Internal Setup Quality Score 0–100 may summarize MTF, structure, impulse/pullback, regime, Fib confluence, room, liquidity/spread, net R/R and fakeout risk. It is diagnostic until out-of-sample calibrated; hard gates always override it.
+Telegram allowlist: PREPARED ENTRY ZONE; one-time ENTRY ZONE APPROACHING; LONG CONFIRMED; SHORT CONFIRMED; CANCELLED only for a previously announced zone. No NO TRADE, raw 1M warning, weak/conflicting/developing signals or duplicate alerts. Messages distinguish forecast zone from confirmed entry and never imply execution.
+
+### Validation / implementation status
+Current PR #56 adds Fib confluence, extension context diagnostics and Telegram display with focused regression coverage. Existing 1M lifecycle and MTF hard gates are retained. The complete regime classifier, fully measured impulse-quality and false-breakout composites, calibrated score and chronological walk-forward/out-of-sample market evaluation are not yet certified complete. Do not claim improved accuracy or profitability before baseline-vs-upgrade testing with fees, funding, spread/slippage, TP1-before-SL, expectancy, PF, drawdown, MFE/MAE, zone forecast error/cancel/fake forecast rates and shadow-mode results.
