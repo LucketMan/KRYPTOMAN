@@ -271,3 +271,43 @@ The automatic Finalize, Full Audit and Fresh Market Validation workflows for thi
 The previous fresh public Bybit validation run `50024403397` completed successfully on runtime baseline `bf061c12af0939d02f2bf53a83bf5711c8da9810`. That baseline's Python runtime and trading logic are unchanged in `7fde377`; the later commits are documentation/workflow maintenance. Report: 3 cycles, 12 symbols, 30 market reports, 4 directional candidates, 1 signal candidate and 1 final approved scenario; 29 no-trade/rejected, zero validation violations, 0 exchange orders, and 0 Telegram notifications (dry-run suppression). This is a smoke test of the pipeline, not evidence of signal profitability or live Telegram delivery.
 
 RELEASE GATES STILL OPEN: fresh safe-file/hash audit against this exact SHA; historical QQQUSDT loss replay against complete post-entry candles; out-of-sample predictive performance and TP1-before-SL statistics; controlled Telegram delivery and incident replay; sustained 24/7 soak; and equivalence of Order Book legacy scoring to the user's reference implementation. Offline tests and a successful dry-run do not certify profitability or production reliability. No real-money production approval is claimed.
+
+
+## 17. Pullback-aware limit-entry scenario — implemented in feature branch (17 Dec 2026)
+
+This implementation supplements, but does not weaken, the existing confirmation, data-quality, structural-invalidation, risk, and final-approval gates. It is implemented in the existing MAIN pipeline; no parallel scanner or trade-decision engine.
+
+### Direction and counter-move
+- The qualified 5m/15m/30m and senior-frame consensus establishes the continuation side; 1m never votes for the trade direction.
+- An opposite 1m movement may be classified as a *candidate corrective pullback* only when the primary and senior continuation structure remains valid and the 1m move has not produced a confirmed structural break against that scenario.
+- The 1m counter-move is not automatically a veto, but it is also not automatically a pullback. If evidence is insufficient, keep the scenario internal and do not publish a limit-entry card.
+- A confirmed opposing CHoCH/BOS/MSS, loss of senior support, or hard risk/data failure invalidates the continuation setup and its pending entry zone.
+
+### LONG / SHORT mirrored workflow
+- LONG continuation + short-term 1m sell-off: estimate a plausible pullback support/termination area and propose a LONG limit-entry zone below/near current price.
+- SHORT continuation + short-term 1m rally: estimate a plausible pullback resistance/termination area and propose a SHORT limit-entry zone above/near current price.
+- Use confirmed local swing/pivot structure, support/resistance, liquidity areas, Fibonacci retracement, VWAP/location, ATR/noise buffer, volume/impulse and higher-timeframe context. Do not invent a fixed percentage or ATR-only entry when structural evidence is absent.
+- Provide a zone/range and a central reference price, not a guaranteed turning point. Preserve structural SL, cost-aware TP1/2/3 and existing net R/R requirements.
+
+### Limit-order lifecycle and safety
+- Telegram presents a directional scenario and estimated limit-entry zone; the user places the order manually in Bybit. Bybit may fill that user-created order when price reaches it.
+- KRYPTOMAN does not connect to private exchange endpoints, place/cancel/modify orders, select size/leverage, or close positions.
+- Every proposed zone must have a timestamp, scenario ID, invalidation condition and expiry. Re-evaluate the scenario while waiting; on structure break, direction change, stale data, expiry or replacement by a newer scenario, mark the old zone INVALIDATED/EXPIRED/SUPERSEDED and notify only through the existing approved operational event flow.
+- Do not repeatedly resend the same waiting zone. Do not call a zone “confirmed fill”: without private account/order data, the bot only knows market price touched the zone, not whether Bybit filled the user's order.
+
+### Required diagnostics and tests
+- Record main direction, 1m counter direction, pullback classification, structural evidence, proposed zone/basis, current scenario lifecycle and invalidation/expiry reason.
+- Test mirrored LONG and SHORT pullbacks; ordinary 1m counter-move; confirmed structural reversal; missing/stale candles; zone reached vs not reached; price gaps through zone; stale zone invalidation; no duplicate Telegram messages; and preservation of existing strict final signal gates.
+- Do not increase signal count by relaxing 5m/15m participation, family consensus, senior support, risk, data freshness or structural target rules.
+
+
+### Pullback-zone calculation implementation detail
+When a countertrend 1m move passes the conservative continuation classifier, the existing profitability/entry builder may add explicit 1m confirmed swing-low/pullback-low/support pivots for LONG or swing-high/pullback-high/resistance pivots for SHORT as entry candidates. The candidate must be on the correction side of current price and within a bounded distance (max 2.5 ATR or 0.10% of price). Prefer the closest valid candidate; preserve existing S/R and Fibonacci candidates and all structural SL/TP, fees, net R/R and freshness checks. If no explicit suitable pivot exists, do not synthesize a limit price.
+
+## 18. Telegram entry-zone and take-profit lifecycle alerts (17 Dec 2026)
+
+- An approved, active scenario sends one deduplicated Telegram alert when price first enters its configured approach buffer, or touches the entry zone first. The alert includes symbol/direction, current price, entry-zone bounds/reference price, and clarifies that the user places the order manually.
+- The scenario lifecycle persists the one-shot approach-notified state across restarts. It does not emit a new approach alert every scan. Existing scenario expiry, invalidation, supersession, and TP1-before-entry protections remain active.
+- After the user manually confirms a position and supplies the actual fill, position monitoring sends TP1/TP2/TP3 notifications only after the target is armed by a fresh Last Price observed on its unhit side and a subsequent crossing. Each target is marked hit and alerted once. Price reaching a target does not prove that an exchange order or position was filled/closed.
+- The bot has no private exchange order status, so it reports observed market-price milestones only. It never submits, cancels, modifies, or closes an exchange order.
+- Tests must cover one-shot approach alerts with current price/zone details, mirrored pullback pivot retrieval, target arming/crossing, duplicate suppression, scenario invalidation/expiry, and manual-entry boundaries.

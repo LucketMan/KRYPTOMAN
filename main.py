@@ -5049,6 +5049,35 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             "direction": direction, "evidence": evidence, "warnings": warnings}
 
 # ------------------------------ SCENARIO ------------------------------
+def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr: float) -> list[tuple[float, float, str]]:
+    """Return only explicit 1m corrective swing levels; never fabricate a percentage/ATR-only entry."""
+    context = report.get("pullback_entry_context")
+    if not isinstance(context, dict) or context.get("status") != "CANDIDATE_CORRECTIVE_PULLBACK":
+        return []
+    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
+    keys = ("swing_lows_1m", "pullback_lows_1m", "supports_1m", "swing_lows") if is_long else (
+        "swing_highs_1m", "pullback_highs_1m", "resistances_1m", "swing_highs")
+    raw = []
+    for source in (report, structure, mtf):
+        for key in keys:
+            values = source.get(key, [])
+            if isinstance(values, (list, tuple)):
+                raw.extend(values)
+    maximum_distance = max(2.5 * atr, price * 0.001)
+    candidates = []
+    for value in raw:
+        level = safe_float(value)
+        if level is None or level <= 0:
+            continue
+        if is_long and level < price and price - level <= maximum_distance:
+            candidates.append((price - level, level, "1M_PULLBACK_SWING"))
+        elif not is_long and level > price and level - price <= maximum_distance:
+            candidates.append((level - price, level, "1M_PULLBACK_SWING"))
+    # Deduplicate exact prices; closest valid confirmed pivot is preferred.
+    return sorted({(distance, level, basis) for distance, level, basis in candidates}, key=lambda item: item[0])
+
+
 def calculate_profitability_scenario(report: dict) -> dict:
     result = {"approved": False, "signal_approved": False, "scenario_created": False,
               "scenario_status": "NOT_CREATED", "entry_state": "NOT_CREATED", "entry_price": None, "entry_zone_low": None,
@@ -5093,6 +5122,10 @@ def calculate_profitability_scenario(report: dict) -> dict:
     if fib_candidates:
         fib_level = max(fib_candidates) if is_long else min(fib_candidates)
         candidates.append((abs(fib_level - price), fib_level, "FIBONACCI"))
+    # If a qualified 1m counter-move was conservatively classified as a pullback,
+    # use its explicit confirmed local swing as a prospective limit-entry candidate.
+    # This supplements—not replaces—the existing structural and Fibonacci candidates.
+    candidates.extend(_pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr))
     if not candidates:
         result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance или Fibonacci структуре")
         return result
@@ -5319,7 +5352,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     result.update({"scenario_created": True, "entry_state": initial_entry_state, "entry_price": entry,
                    "entry_zone_low": entry_low, "entry_zone_high": entry_high,
                    "entry_approach_buffer": max(entry_high - entry_low, atr * ENTRY_APPROACH_ATR_BUFFER_MULTIPLIER),
-                   "entry_zone_basis": entry_basis, "tick_size": tick_size, "qty_step": contract.get("qty_step"),
+                   "entry_zone_basis": entry_basis, "entry_type": ("PULLBACK_LIMIT_ZONE" if isinstance(report.get("pullback_entry_context"), dict) else "STRUCTURAL_ENTRY_ZONE"), "pullback_entry_context": copy.deepcopy(report.get("pullback_entry_context")) if isinstance(report.get("pullback_entry_context"), dict) else None, "tick_size": tick_size, "qty_step": contract.get("qty_step"),
                    "entry_confirmation": confirmation, "invalidation_condition": invalidation,
                    "stop_loss": stop, "take_profit": tp3, "take_profit_1": tp1,
                    "take_profit_2": tp2, "take_profit_3": tp3, "gross_profit_per_unit": abs(tp2 - entry),
@@ -5426,6 +5459,53 @@ def _prioritize_ranked_symbols(ranked_symbols: list[str], top_n: int, decision_h
     return ordered, {"cooling_down": len(cooling), "periodic_recheck": due_symbol}
 
 
+def _validated_countertrend_pullback(report: dict, continuation_side: Optional[str], early_event: Optional[dict]) -> bool:
+    """Conservative classifier: 1m counter-move is timing context only if closed MTF structure stays aligned."""
+    if continuation_side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
+        return False
+    if early_event.get("direction") not in ("LONG", "SHORT") or early_event.get("direction") == continuation_side:
+        return False
+    alignment = report.get("multi_timeframe_alignment")
+    frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
+    if not isinstance(frames, dict):
+        return False
+    for tf in ("5m", "15m", "30m"):
+        frame = frames.get(tf)
+        if not isinstance(frame, dict):
+            return False
+        direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "")
+        if direction != continuation_side:
+            return False
+    senior_support = 0
+    for tf in ("1h", "2h", "4h"):
+        frame = frames.get(tf)
+        if not isinstance(frame, dict):
+            continue
+        direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "").strip()
+        if direction == continuation_side:
+            senior_support += 1
+        elif direction in ("LONG", "SHORT"):
+            return False
+    if senior_support < 1:
+        return False
+    mtf = report.get("indicator_context_mtf")
+    structure_events = mtf.get("structure_events", []) if isinstance(mtf, dict) else []
+    if isinstance(structure_events, list):
+        opposite_event = "BEARISH" if continuation_side == "LONG" else "BULLISH"
+        for item in structure_events:
+            event_text = (str(item.get("event") or item.get("type") or item).upper()
+                          if isinstance(item, dict) else str(item).upper())
+            if opposite_event in event_text and any(token in event_text for token in ("CHOCH", "MSS", "BOS")):
+                return False
+    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    event = str(structure.get("event") or "").upper()
+    if any(token in event for token in ("CHOCH", "MSS", "BOS")) and (
+        ("BEARISH" in event and continuation_side == "LONG")
+        or ("BULLISH" in event and continuation_side == "SHORT")):
+        return False
+    return True
+
+
 def evaluate_signal_quality(report: dict) -> dict:
     reasons, warnings = [], []
     for field in ("warnings", "core_warnings", "technical_contract_warnings"):
@@ -5488,11 +5568,22 @@ def evaluate_signal_quality(report: dict) -> dict:
     structure_events = mtf_indicator_context.get("structure_events") if isinstance(mtf_indicator_context.get("structure_events"), list) else []
     final_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
     early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+    validated_pullback = _validated_countertrend_pullback(report, final_side, early_event)
     if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
-        reasons.append(
-            f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
-            "новый сценарий блокируется до исчезновения противоположного импульса. NO TRADE."
-        )
+        if validated_pullback:
+            report["pullback_entry_context"] = {
+                "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+                "continuation_direction": final_side,
+                "countermove_1m": early_event.get("direction"),
+                "stage": early_event.get("stage"),
+                "note": "1m counter-move retained as entry-timing context; not treated as trade direction.",
+            }
+            warnings.append("1m opposite move classified as a possible corrective pullback; structural limit zone still requires separate validation.")
+        else:
+            reasons.append(
+                f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
+                "нет подтверждённой коррекционной классификации — сценарий блокируется. NO TRADE."
+            )
     # Strong-impulse quality gate: BOTH closed primary frames (5m and 15m)
     # must confirm Trend, Momentum and Participation in the candidate direction.
     # Missing or neutral evidence fails closed; weak counter-moves are not signals.
@@ -6721,13 +6812,24 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # timeframe pivots are more relevant to profit targets than isolated 1m noise.
         mtf_supports, mtf_resistances = [], []
         mtf_swing_highs, mtf_swing_lows, mtf_fib_extensions = [], [], []
+        # Keep confirmed 1m pivots separately for entry timing only. They are
+        # deliberately excluded from directional votes and senior objectives.
+        pullback_swing_highs_1m, pullback_swing_lows_1m = [], []
         for tf, item, _lv, _sv, _w in usable:
+            structure_item = item.get("market_structure") if isinstance(item.get("market_structure"), dict) else {}
+            if tf == 1:
+                pullback_swing_highs_1m.extend(
+                    x for x in (structure_item.get("swing_highs") or []) if valid_number(x) and x > 0
+                )
+                pullback_swing_lows_1m.extend(
+                    x for x in (structure_item.get("swing_lows") or []) if valid_number(x) and x > 0
+                )
+                continue
             if tf < 5:
                 continue
             mtf_supports.extend(x for x in (item.get("support_levels") or []) if valid_number(x) and x > 0)
             mtf_resistances.extend(x for x in (item.get("resistance_levels") or []) if valid_number(x) and x > 0)
             if tf >= 15:
-                structure_item = item.get("market_structure") if isinstance(item.get("market_structure"), dict) else {}
                 mtf_swing_highs.extend(x for x in (structure_item.get("swing_highs") or []) if valid_number(x) and x > 0)
                 mtf_swing_lows.extend(x for x in (structure_item.get("swing_lows") or []) if valid_number(x) and x > 0)
                 fib_item = item.get("fibonacci")
@@ -6737,6 +6839,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         base["mtf_structural_levels"] = {
             "supports": sorted(set(mtf_supports)), "resistances": sorted(set(mtf_resistances)),
             "swing_highs": sorted(set(mtf_swing_highs)), "swing_lows": sorted(set(mtf_swing_lows)),
+            "swing_highs_1m": sorted(set(pullback_swing_highs_1m)),
+            "swing_lows_1m": sorted(set(pullback_swing_lows_1m)),
             "fibonacci_extensions": sorted(set(mtf_fib_extensions)),
             "source_timeframes": [timeframe_label_from_minutes(tf) for tf, *_ in usable if tf >= 5],
         }
