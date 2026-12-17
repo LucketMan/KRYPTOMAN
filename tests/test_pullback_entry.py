@@ -103,3 +103,30 @@ def test_entry_approach_telegram_includes_price_and_zone():
 def test_senior_bias_suffix_is_normalized_and_counts_as_support():
     report, event = _report("LONG")
     assert _validated_countertrend_pullback(report, "LONG", event)
+
+
+def test_confirmed_forecast_target_precedes_generic_1m_pivot_candidates():
+    report = {
+        "pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+        "swing_lows_1m": [99.2, 98.8],
+        "impulse_forecast_state": {
+            "status": "CONFIRMED", "trade_direction": "LONG",
+            "entry_zone_mid": 99.35, "entry_zone_low": 99.30, "entry_zone_high": 99.40,
+        },
+    }
+    candidates = _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
+    assert candidates[0][1] == 99.35
+    assert candidates[0][2] == "1M_IMPULSE_FORECAST_TARGET"
+
+
+def test_forecast_target_is_not_used_for_opposite_trade_direction():
+    report = {
+        "pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+        "swing_lows_1m": [99.2],
+        "impulse_forecast_state": {
+            "status": "CONFIRMED", "trade_direction": "SHORT",
+            "entry_zone_mid": 100.8, "entry_zone_low": 100.7, "entry_zone_high": 100.9,
+        },
+    }
+    candidates = _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
+    assert all(item[2] != "1M_IMPULSE_FORECAST_TARGET" for item in candidates)
