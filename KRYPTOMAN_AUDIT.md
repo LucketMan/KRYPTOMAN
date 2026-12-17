@@ -462,7 +462,7 @@ The new task requires a complete pre-entry lifecycle, not merely the older 1m pi
 2. Calculate a structural target range and invalidation using local confirmed support/resistance/swing/liquidity levels and ATR buffers.
 3. Before target touch, persist and send one deduplicated PREPARED ENTRY ZONE; send one ENTRY ZONE APPROACHING event on entering the approach buffer.
 4. Zone touch arms the pullback watcher but does not confirm entry. The touch candle is excluded; one subsequent closed 1m candle must show a directional body and close beyond the touch candle's high (LONG) or low (SHORT) and beyond the prepared zone.
-5. The final LONG/SHORT signal is blocked until that matching forecast state is CONFIRMED and every existing MTF, 4/5, Participation, structure, financial, target and risk gate passes.
+5. HISTORICAL / SUPERSEDED by the 17 December 2026 timing-only rule: this earlier implementation blocked final LONG/SHORT until the matching 1m forecast reached CONFIRMED. Current behaviour must not require 1m CONFIRMED; independent MTF, 4/5, Participation, structure, financial, target and risk gates approve direction.
 6. Invalidation break, changed impulse, material target/invalidation revision, loss of senior MTF support or expiry cancels the pending zone.
 
 Implementation started in isolated branch `feat/1m-impulse-forecast-entry`: added `impulse_forecast.py`, integrated the lifecycle into the existing MAIN scan, added Telegram prepared/approach event cards and LONG CONFIRMED / SHORT CONFIRMED final card labels, and added focused lifecycle tests. No parallel scanner, private Bybit access or order execution was introduced.
@@ -499,7 +499,7 @@ The 1m state machine now checks fresh Last Price before the same-closed-candle e
 
 ## 1m / senior MTF separation
 
-The active early-warning record is no longer a last-stage veto. An unvalidated 1m counter-move is retained as a warning and cannot reverse or suppress the senior MTF direction; it only prevents creation of a prepared zone from that unvalidated observation. The final signal still requires a valid forecast lifecycle and all existing MTF, structure, cost and risk gates. A regression test checks that the removed veto is not reintroduced.
+The active early-warning record is no longer a last-stage veto. An unvalidated 1m counter-move is retained as a warning and cannot reverse or suppress the senior MTF direction; it only prevents creation of a prepared zone from that unvalidated observation. HISTORICAL / SUPERSEDED: the final signal previously required a valid 1m forecast lifecycle. Current direction approval is independent of 1m forecast/pullback state and still requires all existing MTF, structure, cost and risk gates. A regression test checks that the removed veto is not reintroduced.
 
 
 ## Current scalping/Fibonacci policy amendment — 17 December 2026
