@@ -349,7 +349,11 @@ DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families; each 
 # overwrites any supplied module/archive/database.
 RUNTIME_STATE_PATH = Path(__file__).resolve().with_name("kryptoman_runtime_state.json")
 RUNTIME_STATE_LOCK = threading.RLock()
-RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {}, "pending_reversal_scans": {}, "decision_history": {}}
+RUNTIME_STATE: dict[str, Any] = {
+    "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+    "pending_reversal_scans": {}, "decision_history": {},
+    "impulse_forecast_statistics": {},
+}
 _RUNTIME_STATE_COMMITTED: Optional[dict[str, Any]] = None
 RUNTIME_STATE_LOADED = False
 RUNTIME_STATE_LOAD_ERROR: Optional[str] = None
@@ -425,10 +429,14 @@ def _load_runtime_state() -> dict[str, Any]:
                     decision_history = raw.get("decision_history", {})
                     if not isinstance(decision_history, dict):
                         decision_history = {}
+                    forecast_statistics = raw.get("impulse_forecast_statistics", {})
+                    if not isinstance(forecast_statistics, dict):
+                        forecast_statistics = {}
                     RUNTIME_STATE = {"schema_version": 1, "scenarios": raw["scenarios"],
                                      "positions": raw["positions"], "alerted": raw["alerted"],
                                      "pending_reversal_scans": pending_reversals,
-                                     "decision_history": decision_history}
+                                     "decision_history": decision_history,
+                                     "impulse_forecast_statistics": forecast_statistics}
                 else:
                     RUNTIME_STATE_LOAD_ERROR = "Unsupported or malformed runtime-state schema"
                     print("RUNTIME STATE WARNING: unsupported schema; existing state file is read-only")
