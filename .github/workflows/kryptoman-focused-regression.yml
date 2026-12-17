@@ -19,10 +19,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Run Participation regressions and DECISIONS self-tests
+      - name: Compile and run focused trading regressions
         shell: bash
         run: |
           python --version
+          python -m compileall -q main.py telegram.py decisions.py impulse_forecast.py
           python - <<'PY'
           import importlib.util
           from pathlib import Path
@@ -33,17 +34,24 @@ jobs:
           if not result.get("ok"):
               raise SystemExit("DECISIONS self-tests failed")
 
-          path = Path("tests/test_participation_trade_flow.py")
-          spec = importlib.util.spec_from_file_location("participation_regression", path)
-          module = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(module)
-          tests = [
-              getattr(module, name)
-              for name in dir(module)
-              if name.startswith("test_") and callable(getattr(module, name))
-          ]
-          for test in tests:
-              test()
-              print("PASS", test.__name__)
-          print(f"PASS: {len(tests)} Participation regression tests")
+          test_paths = (
+              Path("tests/test_participation_trade_flow.py"),
+              Path("tests/test_pullback_entry.py"),
+              Path("tests/test_impulse_forecast_lifecycle.py"),
+          )
+          count = 0
+          for index, path in enumerate(test_paths):
+              spec = importlib.util.spec_from_file_location(f"focused_regression_{index}", path)
+              module = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(module)
+              tests = [
+                  getattr(module, name)
+                  for name in dir(module)
+                  if name.startswith("test_") and callable(getattr(module, name))
+              ]
+              for test in tests:
+                  test()
+                  count += 1
+                  print("PASS", path, test.__name__)
+          print(f"PASS: {count} focused regression tests")
           PY
