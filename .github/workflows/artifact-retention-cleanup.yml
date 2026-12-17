@@ -58,3 +58,24 @@ jobs:
             }
             core.info(`KRYPTOMAN_ARTIFACTS_DELETED=${deleted}`);
             core.info("Other repository artifacts and workflow run logs were not touched.");
+
+      - name: Cancel superseded queued Codespaces apply runs
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const branch = await github.rest.repos.getBranch({ owner, repo, branch: "main" });
+            const currentSha = branch.data.commit.sha;
+            const runs = await github.paginate(
+              github.rest.actions.listWorkflowRuns,
+              { owner, repo, workflow_id: "codespace-apply.yml", branch: "main", per_page: 100 }
+            );
+            let cancelled = 0;
+            for (const run of runs) {
+              if (run.status !== "queued" || run.head_sha === currentSha) continue;
+              await github.rest.actions.cancelWorkflowRun({ owner, repo, run_id: run.id });
+              cancelled++;
+              core.info("CANCELLED superseded queued apply run " + run.id + " sha=" + run.head_sha);
+            }
+            core.info("SUPERSEDED_QUEUED_APPLY_RUNS_CANCELLED=" + cancelled);
+            core.info("In-progress runs are not cancelled; they may be finishing a safe source guard.")
