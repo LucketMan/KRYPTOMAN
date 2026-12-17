@@ -57,3 +57,16 @@ def test_fibonacci_does_not_create_forecast_without_structural_target():
     assert build_impulse_forecast(
         report, "LONG", {"direction": "SHORT", "signature": "counter-pulse-3"}
     ) is None
+
+
+def test_fibonacci_forecast_diagnostics_are_visible_in_prepared_telegram_message():
+    from telegram import _format_operational_event
+    message = _format_operational_event("SCANNER", "PREPARED_ENTRY_ZONE", {
+        "scenario_id": "fib-test", "symbol": "TESTUSDT", "direction": "LONG",
+        "impulse_direction": "SHORT", "impulse_target_low": 98.8, "impulse_target_high": 99.0,
+        "entry_zone_low": 98.8, "entry_zone_high": 99.0, "invalidation_price": 97.9,
+        "fibonacci_selected_ratio": 0.618, "fibonacci_selected_price": 98.9,
+        "fibonacci_extension_context_levels": [{"ratio": 1.272, "price": 103.1}, {"ratio": 1.618, "price": 104.5}],
+    })
+    assert "Fibonacci Confluence: 0.618 · 98.9" in message
+    assert "Fibonacci Extension (контекст): 1.272: 103.1 / 1.618: 104.5" in message
