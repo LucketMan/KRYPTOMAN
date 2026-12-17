@@ -24,7 +24,7 @@ This file separates code present, focused-tested, documentation-only requirement
 - No valid swings/confluence means structural forecast fallback; no Fib vote.
 - Extensions 1.272 and 1.618 are diagnostic context only, not direction, forecast target, TP or signal.
 - Telegram PREPARED ENTRY ZONE displays selected retracement confluence and extension context when available.
-- Focused tests cover confluence, no-swing fallback, missing structural target, context-only extensions and Telegram visibility. Codespace full audit and Position Risk/Reversal regression are green on current HEAD d14e6a15adf605bfad568dc8c70eae9bc19aff2a. Full pytest: 314 passed, 10 skipped, 14 subtests; compile, undefined-name check, master MD/TXT audit, MAIN import, tracked hash audit and exact SHA parity PASS. Focused-regression workflow 50146650688 is pending; the comprehensive Codespace suite already passed on exact HEAD.
+- Focused tests cover confluence, no-swing fallback, missing structural target, context-only extensions and Telegram visibility. Codespace full audit and Position Risk/Reversal regression are green on current HEAD d14e6a15adf605bfad568dc8c70eae9bc19aff2a. Full pytest на финальном SHA: 314 passed, 10 skipped, 14 subtests; compile, undefined-name check, master MD/TXT audit, MAIN import, tracked hash audit and exact SHA parity PASS. Focused-regression workflow 50146650688 is pending; the comprehensive Codespace suite already passed on exact HEAD.
 
 ## Required final spec — status matrix
 | Requirement | Status at this branch | Evidence / next validation |
