@@ -222,3 +222,8 @@ Focused regression and Codespaces hash-parity execution are pending. This branch
 - After a closed 1m pullback confirms, MAIN transfers the forecast zone reference into the existing pullback-entry context; the existing entry/SL/TP, fee, net-RR, family, MTF and risk gates remain authoritative.
 - Added regression coverage for the warning fading after target touch. The current workflow compiles runtime modules and runs all three focused test modules, but the latest successful run predates this workflow update. A new green run is required.
 - Codespaces root parity is NOT VERIFIED: the Actions runner checked out into its _work directory, not the live project root. PR #54 remains draft/unmerged; main is unchanged.
+
+
+### Invalidation and forecast accuracy — 17 December 2026
+
+The invalidation geometry is mirrored correctly: LONG invalidation is below the projected lower target; SHORT invalidation is above the projected upper target. A normal pullback toward the prepared zone cannot trip invalidation. The state machine now records target-reached and pullback-confirmed lifecycle events; MAIN persists per-symbol forecast counts, target-hit rate, pullback-confirmation rate and cancellation-reason counts. These metrics describe forecast behavior only and do not establish profitability.
