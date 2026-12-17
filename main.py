@@ -32,6 +32,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
+from impulse_forecast import build_impulse_forecast, advance_impulse_forecast
 
 
 def _load_local_env_file() -> None:
@@ -5729,6 +5730,14 @@ def evaluate_signal_quality(report: dict) -> dict:
     market_regime, regime_reason = _classify_primary_market_regime(alignment, final_side)
     if market_regime == "SIDEWAYS":
         reasons.append("SIDEWAYS / NO TRADE: " + regime_reason + ".")
+    if unified_final_scope and final_side:
+        forecast_state = report.get("impulse_forecast_state")
+        if (not isinstance(forecast_state, dict)
+                or forecast_state.get("status") != "CONFIRMED"
+                or forecast_state.get("trade_direction") != final_side):
+            reasons.append(
+                "NO TRADE: 1m impulse forecast must reach its structural target and confirm a closed-candle pullback before final LONG/SHORT."
+            )
     if report.get("analysis_role") == "MAIN_AGGREGATED" and isinstance(report.get("symbol"), str):
         try:
             _update_sideways_watch_state(report["symbol"], market_regime == "SIDEWAYS")
@@ -6437,6 +6446,110 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
                   f"{notify.get('direction')} | {notify.get('stage')} | telegram=DISABLED")
     return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": 0,
             "warnings_logged": logged_count, "telegram_suppressed": True}
+
+
+
+def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list[dict]) -> dict:
+    """Advance the 1m forecast/zone/pullback lifecycle inside the existing MAIN scan."""
+    one_minute = {
+        str(item.get("symbol") or "").upper(): item
+        for item in timeframe_reports
+        if isinstance(item, dict) and item.get("timeframe_minutes") == 1
+    }
+    prepared = approaching = cancelled = confirmed = 0
+    for report in unified_reports:
+        if not isinstance(report, dict):
+            continue
+        symbol = str(report.get("symbol") or "").upper()
+        timing = one_minute.get(symbol)
+        if not symbol or not isinstance(timing, dict):
+            continue
+        event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        raw_direction = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
+        trade_direction = raw_direction if raw_direction in ("LONG", "SHORT") else None
+        valid_context = bool(
+            trade_direction
+            and event
+            and _validated_countertrend_pullback(report, trade_direction, event)
+        )
+        forecast = (
+            build_impulse_forecast(timing, trade_direction, event)
+            if valid_context and trade_direction else None
+        )
+        runtime = _load_runtime_state()
+        state = runtime.setdefault("decision_history", {}).get(symbol, {})
+        previous = state.get("impulse_forecast_state", {}) if isinstance(state, dict) else {}
+        state_event = event if valid_context else None
+        if isinstance(previous, dict) and previous.get("status") in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK") and not valid_context:
+            # Loss of higher-timeframe support or a changed 1m context invalidates
+            # the pending preparation. Do not silently leave a stale limit zone live.
+            state_event = {"direction": "LONG" if previous.get("impulse_direction") == "SHORT" else "SHORT"}
+        updated, transitions = advance_impulse_forecast(previous, forecast, timing, state_event)
+        with RUNTIME_STATE_LOCK:
+            history_map = runtime.setdefault("decision_history", {})
+            history = history_map.setdefault(symbol, {})
+            if updated != previous:
+                history["impulse_forecast_state"] = copy.deepcopy(updated)
+                try:
+                    _save_runtime_state()
+                except Exception as exc:
+                    report.setdefault("warnings", []).append(
+                        f"1m impulse forecast state persistence failed: {type(exc).__name__}: {exc}"
+                    )
+                    transitions = []
+        report["impulse_forecast_state"] = copy.deepcopy(updated)
+        for transition in transitions:
+            status = transition.get("status")
+            event_type = {
+                "PREPARED_ENTRY_ZONE": "PREPARED_ENTRY_ZONE",
+                "ENTRY_ZONE_APPROACHING": "ENTRY_ZONE_APPROACHING",
+                "CANCELLED": "SCENARIO_CANCELLED",
+            }.get(status)
+            if status == "PULLBACK_CONFIRMED":
+                confirmed += 1
+                continue
+            if not event_type:
+                continue
+            forecast_id = str(transition.get("forecast_id") or f"{symbol}:{status}")
+            dedupe_key = f"impulse-forecast:{forecast_id}:{status}"
+            payload = {
+                "scenario_id": forecast_id,
+                "symbol": symbol,
+                "direction": transition.get("direction"),
+                "impulse_direction": transition.get("impulse_direction"),
+                "impulse_target_low": transition.get("impulse_target_low"),
+                "impulse_target_high": transition.get("impulse_target_high"),
+                "entry_zone_low": transition.get("entry_zone_low"),
+                "entry_zone_high": transition.get("entry_zone_high"),
+                "invalidation_price": transition.get("invalidation_price"),
+                "current_price": transition.get("current_price"),
+                "status": status,
+                "reason": transition.get("reason"),
+                "details": "1m forecast only; no order was placed. The user prepares and executes any order manually.",
+                "event_id": dedupe_key,
+                "occurred_at": utc_now(),
+            }
+            if _queue_telegram_operational_event("SCANNER", event_type, payload, dedupe_key):
+                if status == "PREPARED_ENTRY_ZONE":
+                    prepared += 1
+                elif status == "ENTRY_ZONE_APPROACHING":
+                    approaching += 1
+                elif status == "CANCELLED":
+                    cancelled += 1
+        if updated.get("status") == "CONFIRMED":
+            report["pullback_confirmation"] = {
+                "status": "CONFIRMED",
+                "direction": updated.get("trade_direction"),
+                "forecast_id": updated.get("forecast_id"),
+                "confirmed_candle_timestamp": updated.get("confirmed_candle_timestamp"),
+            }
+    return {
+        "symbols_checked": len(one_minute),
+        "prepared": prepared,
+        "approaching": approaching,
+        "cancelled": cancelled,
+        "pullback_confirmed": confirmed,
+    }
 
 
 def _temporal_confirmation_step(prior: dict, candidate: Optional[str], candle_timestamp: Any,
@@ -7644,7 +7757,12 @@ def _run_market_scan_impl() -> None:
               f"symbols_checked={early_warning_summary.get('symbols_checked')} | "
               f"warnings_queued={early_warning_summary.get('warnings_queued')} | warnings_logged={early_warning_summary.get('warnings_logged', 0)}")
     raw_timeframe_report_count = len(market_reports)
-    market_reports = build_unified_symbol_reports(market_reports)
+    timeframe_reports = market_reports
+    market_reports = build_unified_symbol_reports(timeframe_reports)
+    impulse_forecast_summary = _emit_impulse_forecasts(timeframe_reports, market_reports)
+    print("1m IMPULSE FORECAST: " + " | ".join(
+        f"{key}={value}" for key, value in impulse_forecast_summary.items()
+    ))
     for item in market_reports:
         apply_mtf_gate(item)
         _append_market_audit_record({
