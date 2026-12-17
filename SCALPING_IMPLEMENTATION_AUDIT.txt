@@ -1,0 +1,65 @@
+KRYPTOMAN — АУДИТ РЕАЛИЗАЦИИ ФИНАЛЬНОЙ СКАЛЬПИНГОВОЙ СПЕЦИФИКАЦИИ
+Дата: 17.12.2026
+Repo: LucketMan/KRYPTOMAN
+Branch: feat/fibonacci-entry-forecast-upgrade
+PR: #56 — ОТКРЫТ, НЕ СЛИТ
+HEAD на момент аудита: d27e5eaeb11f549c83d208417cc1f485c7fc3df8
+Основа main: f516c9c62ead8dae5ba22257a661780a06594075
+
+СТАТУС
+Документ разделяет реализованный код, проверенные тестами функции, требования только в спецификации и рыночную валидацию, которая ещё не проведена. Наличие требования в MD/TXT не означает, что оно реализовано в коде.
+
+СУЩЕСТВУЮЩАЯ АРХИТЕКТУРА И БЕЗОПАСНОСТЬ
+- Сохраняется единая детерминированная Python-логика и существующий 1m forecast lifecycle; параллельный движок не создаётся.
+- 1m прогнозирует встречный импульс и предварительную зону, но LONG/SHORT подтверждается существующими MTF, структурными, семейными, pullback и risk gates.
+- В lifecycle есть PREPARED, APPROACHING, WAITING_FOR_PULLBACK и терминальные CONFIRMED/CANCELLED/EXPIRED.
+- Достижение зоны само по себе не подтверждает вход; требуется последующая закрытая 1m свеча pullback.
+- Пользователь вручную управляет сделками. Нет API исполнения ордеров, доступа к кошельку, LLM-торговых решений, автоматического выбора размера позиции или плеча.
+- Политика 5m/15m, структурная проверка 30m, две закрытые свечи 5m и 4/5 семейств покрыты существующими регрессионными/spec-тестами. Live-качество данных ещё не проверено.
+
+FIBONACCI — ДОБАВЛЕНО В PR #56
+- Retracement 0.382, 0.500, 0.618, 0.786 берётся из переданных swing low/high.
+- Диапазон swing должен быть от 0.50 ATR до 12 ATR; кандидат должен быть на стороне ожидаемого встречного импульса и не дальше 0.30 ATR от уже выбранной структурной/ликвидностной цели.
+- Структура остаётся первичной; подходящий Fib-уровень смешивается с исходной целью. Fibonacci не создаёт направление или цель самостоятельно.
+- Без подходящих swing/confluence используется исходный структурный прогноз, без Fib-голоса.
+- Extension 1.272 и 1.618 — только диагностический контекст, не направление, forecast target, TP или сигнал.
+- Telegram PREPARED ENTRY ZONE показывает выбранный Retracement Confluence и Extension context, если значения рассчитаны.
+- Фокусные тесты покрывают confluence, отсутствие swing, отсутствие структурной цели, context-only extensions и Telegram-диагностику. На SHA 17f52fe344a81bfc1d000e2d1ca6743fc4f57b77 GitHub focused regression и position-risk regression прошли. Последующие документационные коммиты требуют свежей проверки exact HEAD.
+
+МАТРИЦА ОСТАЛЬНЫХ ТРЕБОВАНИЙ
+- 4H/2H глобальный контекст без автоматического veto: политика описана/в предыдущей ветке; live replay не проведён.
+- 1H risk context и контртрендовые проверки: реализованы в предыдущей ветке; live replay не проведён.
+- 30M блокирует только подтверждённая противоположная BOS/CHoCH/MSS структура: политика/код ранее добавлены; live replay не проведён.
+- 15M обязательное совпадение, 5M основной direction, две закрытые 5M свечи: существующий код и тесты; проверить обработку реальных закрытий.
+- 1M counter-impulse forecast, prepared zone, expiry/invalidation: существующий lifecycle; recovery после рестарта/разрыва требует live теста.
+- EMA20/50/200, ADX/DI, RSI/MACD, ATR/VWAP/BB, структура и участие: действующий indicator/family engine; не считать каждый индикатор независимым голосом.
+- Supertrend только при доказанной пользе, Stochastic необязателен: не добавлять unvalidated голоса.
+- Классификатор режима TREND/RANGE/COMPRESSION/EXPANSION/CHOP: не подтверждён как реализованный; требуется детерминированная закрытая свечная модель и тесты.
+- Полный Impulse Quality composite (ATR body/close, follow-through, RVOL, ускорение, исчерпанное пространство): частично покрыт прежними gates, но полный composite не подтверждён; провести аудит полей и добавить недостающее без дублирования голосов.
+- False-breakout acceptance/failed-retest фильтр: полнота не подтверждена; нужны тесты wick/close/retest.
+- Комиссии, slippage, funding в R/R: risk gates есть, актуальная account-rate/slippage модель не проверена.
+- Net TP2 R/R >=1.50, структурные TP1/2/3: существующие gates; нужен market replay и тесты близких встречных зон/реального касания TP.
+- Setup Quality Score 0–100: реализация и калибровка не подтверждены; делать после аудита признаков, только диагностически, hard gates имеют приоритет.
+- Telegram allowlist, one-time approach, confirmed/cancel: существующая lifecycle/Telegram логика; delivery/restart reliability не проверена live.
+- Chronological walk-forward/OOS, сравнение old/new, комиссии/slippage, MFE/MAE, TP1-before-SL, ложные прогнозы: не проведено; обязательно до заявлений об улучшении точности.
+- Codespace exact SHA, full pytest, import и MD/TXT audit: ожидают последнего workflow; синхронизация подтверждается только hash-matched success.
+- 24/7 стабильность, Supabase/restart, свежий Bybit/Telegram shadow mode: не завершены; production-ready не заявлять.
+
+ЗАПРЕТЫ
+- 1m не выбирает направление и не обходит MTF/structure gates.
+- Не ослаблять обязательные 5m/15m фильтры и две закрытые 5m свечи.
+- Не считать коррелированные индикаторы независимыми подтверждениями.
+- Не принуждать фиксированные TP проценты или Fib extensions как цели.
+- Zone touch не равен confirmed entry; бот не подразумевает исполнение сделки.
+- Не заявлять улучшение точности/прибыльности без chronological out-of-sample и shadow-mode данных.
+- При sync/maintenance сохранять секреты, SQLite/Supabase state, логи, 1.txt, artifacts, venv и runner data.
+
+ПОРЯДОК ДАЛЬНЕЙШЕЙ РАБОТЫ
+1. Аудировать report fields и существующий scoring; найти дубли индикаторов, поведение stale/missing data.
+2. Реализовать только недостающие regime/impulse-quality/false-breakout diagnostics в существующем MAIN/decision path, с hard-gate тестами.
+3. Проверить costs, TP-touch, active-zone conflict/expiry/restart.
+4. Обновить MASTER MD/TXT и другие документы по фактической реализации.
+5. Exact-HEAD GitHub regression, Codespace sync/hash, полный pytest/compile/import и MD/TXT audit.
+6. Chronological walk-forward и live shadow mode; затем оценивать изменение точности.
+
+ИТОГ: PR #56 добавляет Fibonacci confluence и Telegram диагностику. Финальная спецификация ещё не полностью реализована и не проверена на рынке. Нельзя заявлять production readiness или прибыльность.
