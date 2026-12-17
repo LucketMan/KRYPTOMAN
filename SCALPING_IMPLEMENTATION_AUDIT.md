@@ -59,7 +59,7 @@ Do not use git clean, blanket file deletion or destructive reset. Preserve .env/
 No production-ready, accuracy-improved or profitable claim until chronological out-of-sample backtest and controlled live shadow/soak evidence are recorded.
 
 ## 1m timing gate separation — code implemented; exact-head regression passed
-On branch `fix/decouple-1m-direction-gate`, the final hard rejection requiring `impulse_forecast_state.status == CONFIRMED` has been changed to a timing warning. 1m remains unable to choose direction; its forecast/pullback lifecycle remains available for entry timing. The 5m/15m, two-closed-5m, 4/5 family, 30m structure, regime, false-breakout, financial scenario, fees/slippage and risk/reward gates are unchanged. Regression and exact Codespaces sync must pass before runtime activation.
+On branch `fix/decouple-1m-direction-gate`, the final hard rejection requiring `impulse_forecast_state.status == CONFIRMED` has been changed to a timing warning. 1m remains unable to choose direction; its forecast/pullback lifecycle remains available for entry timing. The 5m/15m, two-closed-5m, 4/5 family, 30m structure, regime, false-breakout, financial scenario, fees/slippage and risk/reward gates are unchanged. Exact code-head focused regression passed (316 passed, 10 skipped, 14 subtests); Codespaces exact-HEAD sync, tracked-file hash parity, compile/import and master MD/TXT audit passed on the code head. A fresh sync was also completed after the documentation update; see the latest exact-HEAD verification below.
 
 
 ## Current 1m direction/timing contract — 17 December 2026
