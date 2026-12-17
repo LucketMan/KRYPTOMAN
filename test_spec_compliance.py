@@ -360,10 +360,25 @@ class SpecComplianceTests(unittest.TestCase):
                                 "volume": 260.0 if index == 259 else 100.0 + (index % 11) * 3.0,
                                 "turnover": close * 100.0})
             report = main.analyze_market(candles, "BTCUSDT", timeframe)
+            # Directional Participation requires actual validated aggressor flow.
+            # Supply a deterministic READY flow fixture only on the same short
+            # windows for which MAIN attaches the public Bybit trade snapshot.
+            if timeframe in ("1", "5", "15"):
+                report["microstructure"] = {"trade_flow": {
+                    "status": "READY", "direction": "LONG",
+                    "volume_delta_pct": 0.25, "trade_count": 24,
+                    "age_ms": 1000, "window_ms": 60_000 if timeframe == "1" else 300_000,
+                }}
             main._apply_decisions_preliminary(report, {}, {}, whale_report={})
             self.assertTrue(required_fields.issubset(report.keys()), timeframe)
             families = report["decisions_report"]["family_directions"]
-            self.assertGreaterEqual(sum(value == "LONG" for value in families.values()), 4, timeframe)
+            aligned_long = sum(value == "LONG" for value in families.values())
+            if timeframe in ("1", "5", "15"):
+                self.assertGreaterEqual(aligned_long, 4, timeframe)
+                self.assertEqual(families.get("participation"), "LONG", timeframe)
+            else:
+                self.assertGreaterEqual(aligned_long, 3, timeframe)
+                self.assertNotIn("participation", families, timeframe)
             self.assertNotIn("orderbook", families)
             if timeframe == "D":
                 self.assertEqual(report["vwap_method"], "ROLLING_20D")
@@ -1713,7 +1728,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
             trade_flow_direction="LONG", trade_flow_delta_pct=0.25), 110.0, required_votes=4)
         self.assertNotIn("participation", result.family_directions)
         self.assertEqual(result.participation_diagnostics.get("status"), "AVAILABLE_NEUTRAL")
-        self.assertTrue(any("disagree" in x for x in result.warnings))
+        self.assertTrue(any("conflicts" in x and "withheld" in x for x in result.warnings))
 
     def test_neutral_trade_flow_does_not_vote(self):
         result = decisions.analyze_decision(self._technical(
