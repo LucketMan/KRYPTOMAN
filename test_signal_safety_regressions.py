@@ -156,7 +156,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             }},
         }
 
-    def test_opposite_early_market_warning_blocks_new_signal(self):
+    def test_opposite_early_market_warning_is_context_not_mtf_direction_veto(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report["early_market_warning"] = {
             "direction": "SHORT", "stage": "DEVELOPING REVERSAL",
@@ -166,9 +166,13 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                              "reasons": [], "warnings": []}
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
-        self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
-                            for reason in result["signal_reasons"]))
+        # Other quality gates may still reject this synthetic candidate;
+        # the 1m observation itself must remain a warning, not a veto reason.
+        self.assertFalse(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
+                             or "сценарий блокируется" in reason.lower()
+                             for reason in result["signal_reasons"]))
+        self.assertTrue(any("MTF-направление этим наблюдением не отменяется" in warning
+                            for warning in result["signal_warnings"]))
 
     def test_opposing_primary_market_structure_blocks_candidate(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
@@ -410,8 +414,8 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         ):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
-        self.assertEqual(result["market_regime"], "SIDEWAYS")
-        self.assertTrue(any("SIDEWAYS / NO TRADE" in reason for reason in result["signal_reasons"]))
+        self.assertEqual(result["market_regime"], "VOLATILITY_COMPRESSION")
+        self.assertTrue(any("VOLATILITY_COMPRESSION / NO TRADE" in reason for reason in result["signal_reasons"]))
 
     def test_sideways_universe_cooldown_and_periodic_recheck(self):
         history = {
@@ -559,21 +563,8 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(event["direction"], "LONG")
         self.assertIn("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE", event["evidence"])
 
-    def test_active_opposite_early_warning_is_a_final_signal_dispatch_veto(self):
-        state = {
-            "decision_history": {
-                "BTCUSDT": {
-                    "early_market_warning_state": {
-                        "stage": "DEVELOPING REVERSAL", "direction": "LONG",
-                        "clear_count": 0,
-                    }
-                }
-            }
-        }
-        self.assertTrue(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
-        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "LONG"))
-        state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["clear_count"] = 2
-        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
+    def test_legacy_active_1m_warning_dispatch_veto_helper_is_removed(self):
+        self.assertFalse(hasattr(main, "_active_early_market_warning_opposes"))
 
 if __name__ == "__main__":
     unittest.main()
@@ -745,3 +736,86 @@ class CoherentNoTradeStateRegressionTests(unittest.TestCase):
         self.assertEqual(report["profitability_scenario"]["scenario_status"], "REJECTED")
         self.assertFalse(any("FINAL_APPROVAL_CONTRACT_REJECTED" in reason
                              for reason in report.get("signal_reasons", [])))
+
+
+class RegimeImpulseFalseBreakoutDiagnosticsTests(unittest.TestCase):
+    def _frame(self, **updates):
+        frame = {
+            "adx": 15.0, "bollinger_state": "SQUEEZE", "volume_ratio": 0.8,
+            "family_directions": {"trend": "LONG", "momentum": "SHORT",
+                                  "volatility_location": "NEUTRAL", "market_structure": "NEUTRAL",
+                                  "participation": "NEUTRAL"},
+            "structure_event": "NONE", "keltner_direction": "NEUTRAL",
+            "keltner_expanding": False,
+            "price_action_context": {"candle_body_ratio": 0.20,
+                                     "upper_wick_ratio": 0.60, "lower_wick_ratio": 0.10,
+                                     "last_closed_candle_direction": "SHORT",
+                                     "three_bar_speed_atr": -0.10,
+                                     "three_bar_acceleration_atr": -0.05},
+        }
+        frame.update(updates)
+        return frame
+
+    def _alignment(self, five=None, fifteen=None):
+        return {"timeframes": {"5m": five or self._frame(), "15m": fifteen or self._frame()}}
+
+    def test_market_regime_classifies_volatility_compression(self):
+        regime, reason = main._classify_primary_market_regime(self._alignment(), "LONG")
+        self.assertEqual(regime, "VOLATILITY_COMPRESSION")
+        self.assertIn("Bollinger squeeze", reason)
+
+    def test_market_regime_classifies_confirmed_expansion(self):
+        five = self._frame(adx=28.0, bollinger_state="CONFIRMED_BREAKOUT_UP",
+                           keltner_direction="LONG", keltner_expanding=True,
+                           family_directions={"trend": "LONG", "momentum": "LONG",
+                                             "volatility_location": "LONG", "market_structure": "LONG",
+                                             "participation": "LONG"})
+        fifteen = self._frame(adx=27.0, bollinger_state="CONFIRMED_BREAKOUT_UP",
+                              keltner_direction="LONG", keltner_expanding=True,
+                              family_directions={"trend": "LONG", "momentum": "LONG",
+                                                "volatility_location": "LONG", "market_structure": "LONG",
+                                                "participation": "LONG"})
+        regime, _ = main._classify_primary_market_regime(self._alignment(five, fifteen), "LONG")
+        self.assertEqual(regime, "VOLATILITY_EXPANSION")
+
+    def test_market_regime_classifies_trending(self):
+        five = self._frame(adx=30.0, bollinger_state="ABOVE_MIDDLE")
+        fifteen = self._frame(adx=28.0, bollinger_state="ABOVE_MIDDLE")
+        regime, _ = main._classify_primary_market_regime(self._alignment(five, fifteen), "LONG")
+        self.assertEqual(regime, "TRENDING")
+
+    def test_market_regime_classifies_choppy_without_breakout(self):
+        five = self._frame(bollinger_state="ABOVE_MIDDLE")
+        fifteen = self._frame(bollinger_state="BELOW_MIDDLE",
+                              family_directions={"trend": "LONG", "momentum": "SHORT",
+                                                "volatility_location": "LONG", "market_structure": "SHORT",
+                                                "participation": "NEUTRAL"})
+        regime, _ = main._classify_primary_market_regime(self._alignment(five, fifteen), "LONG")
+        self.assertEqual(regime, "CHOPPY_CHAOTIC")
+
+    def test_false_breakout_requires_full_rejection_pattern(self):
+        five = self._frame(bollinger_state="CONFIRMED_BREAKOUT_UP",
+                           family_directions={"trend": "LONG", "momentum": "SHORT",
+                                             "volatility_location": "NEUTRAL", "market_structure": "NEUTRAL",
+                                             "participation": "NEUTRAL"})
+        result = main._detect_primary_false_breakout(self._alignment(five, self._frame()), "LONG")
+        self.assertTrue(result["detected"])
+        self.assertIn("5m", [item["timeframe"] for item in result["frames"]])
+
+    def test_false_breakout_does_not_flag_without_rejection_wick(self):
+        five = self._frame(bollinger_state="CONFIRMED_BREAKOUT_UP",
+                           price_action_context={"candle_body_ratio": 0.70,
+                                                "upper_wick_ratio": 0.10,
+                                                "lower_wick_ratio": 0.10,
+                                                "last_closed_candle_direction": "LONG"})
+        result = main._detect_primary_false_breakout(self._alignment(five, self._frame()), "LONG")
+        self.assertFalse(result["detected"])
+
+    def test_quality_score_is_diagnostic_and_never_approval_threshold(self):
+        report = {"direction": "LONG BIAS", "multi_timeframe_alignment": self._alignment()}
+        score = main._calculate_internal_setup_quality_score(report, "RANGING", {})
+        self.assertGreaterEqual(score["score"], 0.0)
+        self.assertLessEqual(score["score"], 100.0)
+        self.assertFalse(score["calibrated"])
+        self.assertEqual(score["decision_effect"], "DIAGNOSTIC_ONLY_HARD_GATES_OVERRIDE")
+        self.assertIn("uncalibrated", score["warning"].lower())

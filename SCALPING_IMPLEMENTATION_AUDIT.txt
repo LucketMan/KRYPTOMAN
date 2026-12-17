@@ -1,0 +1,119 @@
+KRYPTOMAN — ТЕКУЩИЙ АУДИТ РЕАЛИЗАЦИИ И СПЕЦИФИКАЦИИ
+
+Дата аудита: 17.12.2026
+Репозиторий: LucketMan/KRYPTOMAN
+Ветка: feat/fibonacci-entry-forecast-upgrade
+PR #56: OPEN / DRAFT / НЕ СЛИТ
+Изменённый код HEAD: a0d29c64eae807981c056f493183875f91daa6b4 (двухэтапное подтверждение 1m pullback; проверка workflow ожидается)
+Основа main: f516c9c62ead8dae5ba22257a661780a06594075
+
+ПРАВДА О СТАТУСЕ
+Аудит разделяет наличие кода, регрессионные тесты, проверку документации и рыночную валидацию. Успешные unit/regression тесты не доказывают точность сигналов или прибыльность. Используется существующий детерминированный движок KRYPTOMAN; параллельный движок не создаётся.
+
+МАТРИЦА ТРЕБОВАНИЙ
+
+1. Bybit USDT Perpetual, публичные данные, детерминированный Python, без LLM для торговых решений, исполнения ордеров, wallet/private trading API, автоматического размера/плеча
+Статус: архитектура и safety-тесты запрещают; сделки пользователь ведёт вручную.
+Проверка: тесты пройдены; отдельно проверить scopes секретов в deployment.
+
+2. 4H/2H глобальная структура, уровни, ликвидность и пространство как контекст, без автоматического veto направления
+Статус: MTF reports; 1H/2H/4H в countertrend validation — контекст.
+Проверка: регрессии; live market replay не проведён.
+
+3. 1H риск-контекст и встречные зоны
+Статус: MTF контекст/risk reporting.
+Проверка: live replay и калибровка не проведены.
+
+4. 30M BOS/CHoCH/MSS
+Статус: подтверждённая противоположная BOS/CHoCH/MSS структура блокирует; одно направление — только контекст.
+Проверка: регрессии есть; семантика реального feed требует shadow mode.
+
+5. 15M обязательный фильтр направления/структуры, 5M основное направление, две последовательные закрытые 5M свечи
+Статус: существующий decision pipeline и hard gates.
+Проверка: регрессии пройдены; тайминг закрытия свечей проверить в shadow mode.
+
+6. 1M не определяет LONG/SHORT самостоятельно; только встречный импульс, предварительная зона, exhaustion/pullback timing
+Статус: существующая state machine; финальный сигнал требует MTF/structure/family/risk.
+Проверка: lifecycle тесты пройдены; restart/disconnect и live data не проверены.
+
+7. Forecast → zone → one-time approach → exhaustion/pullback → full filters → confirmed
+Статус: PREPARED/APPROACHING/WAITING_FOR_PULLBACK/CONFIRMED; касание зоны не подтверждает сделку.
+Проверка: lifecycle/dedupe/expiry тесты; production delivery recovery не проверена.
+
+8. Fibonacci Retracement 0.382/0.500/0.618/0.786 по переданным подтверждённым swing anchors
+Статус: добавлено в PR #56; ограничения ATR и расстояния до существующей структурной цели; Fib уточняет, но не создаёт направление/цель.
+Проверка: focused tests прошли; историческая эффективность не измерена.
+
+9. Fibonacci Extension 1.272/1.618
+Статус: только контекстная диагностика, не направление, forecast target, TP или сигнал.
+Проверка: focused tests прошли.
+
+10. EMA20/50/200, ADX/DI, RSI/MACD, ATR/VWAP/BB, структура и participation
+Статус: существующий indicator/family engine; пять независимых семейств, требуется четыре; коррелированные индикаторы не считаются отдельными семействами.
+Проверка: регрессии пройдены; исследование вклада/корреляции ещё не сделано.
+
+11. Supertrend / Stochastic
+Статус: Supertrend присутствует как вспомогательный контекст, не считается отдельным голосом одновременно с семейством. Stochastic необязателен и не является обязательным hard gate.
+Проверка: полезность дополнительного predictive value не доказана; оставить неавторитетными до тестов.
+
+12. Order Book, OI, Funding, News, Blockchain, Whale Data
+Статус: контекст/risk; опциональные источники не создают направление самостоятельно; отсутствие данных не является голосом.
+Проверка: доступность, свежесть и качество live feed нуждаются в shadow validation.
+
+13. Market Regime
+Статус: существующий MAIN classifier выдаёт TRENDING, TRANSITIONAL, RANGING, SIDEWAYS, VOLATILITY_COMPRESSION, VOLATILITY_EXPANSION, CHOPPY_CHAOTIC, UNKNOWN по закрытым 5M/15M diagnostics.
+Проверка: offline tests пройдены; историческая калибровка режимов не проведена.
+
+14. Impulse Quality
+Статус: закрытые 5M/15M price-action diagnostics; внутренний heuristic использует body, speed/acceleration и RVOL; прежние 1M impulse gates сохранены.
+Проверка: регрессии пройдены; полная exhaustion/available-room composite и OOS calibration не подтверждены.
+
+15. False Breakout
+Статус: консервативный hard rejection для confirmed BB breakout + противоположное закрытие + rejection wick + слабое тело + слабое участие/follow-through + отсутствие соответствующего BOS/MSS.
+Проверка: positive/negative pattern tests пройдены; это не полный multi-candle failed-retest classifier.
+
+16. Entry/SL/TP1/2/3 и расходы
+Статус: структурные/liquidity уровни, ATR stop, минимальные ориентиры движения 0.30/0.50/1.00% (не искусственные цели), Net TP2 R/R минимум 1.50; taker fee/slippage constants; funding неизвестен, если не передан.
+Проверка: unit checks; фактический fee tier, динамический slippage/funding и порядок касания уровней требуют replay.
+
+17. Setup Quality Score 0–100
+Статус: некалиброванная диагностика компонентов/missing inputs/false-breakout; не разрешает/запрещает сигнал и не заменяет hard gates.
+Проверка: diagnostic-only contract test пройден; калибровка намеренно не включена.
+
+18. Zone expiry/invalidation/recalculation/conflict/dedupe
+Статус: lifecycle expiry/invalidation, one-time approach, state persistence/cancel events.
+Проверка: unit tests; multiple symbols/restart/live Telegram delivery нуждаются в soak.
+
+19. Telegram: разрешённые сообщения, без NO TRADE/raw 1M/weak/conflicting/repeat alerts
+Статус: formatter и lifecycle ограничивают operational event flow; внутренние diagnostics не предназначены для пользовательских alerts.
+Проверка: formatter/focused regression пройдены; live delivery, queue recovery и точный runtime channel audit не завершены.
+
+20. Chronological backtest, independent OOS, old-vs-new, fee/slippage, win rate, expectancy, PF, net profit, DD, TP1-before-SL, MFE/MAE, forecast-zone accuracy
+Статус: НЕ ПРОВЕДЕНО.
+Требование: обязательно до заявления об улучшении точности/прибыльности.
+
+21. 24/7 soak, Bybit shadow mode, Telegram, Supabase/restart recovery
+Статус: НЕ ПРОВЕДЕНО.
+Требование: release validation обязательна.
+
+ИЗВЕСТНЫЕ ОГРАНИЧЕНИЯ
+- Порог regime и Setup Quality Score — heuristic, не калиброваны; Score только диагностика.
+- False-breakout detector — консервативный rejection pattern, не полный multi-candle failed-retest. В 1m lifecycle теперь требуется закрытая свеча exhaustion/rejection, затем отдельная закрытая свеча, пробивающая экстремум этого этапа; одиночная сильная свеча отскока не подтверждает вход. Это более строгая детерминированная эвристика, но не статистически валидированная модель входа.
+- Impulse quality пока не имеет валидированной полной модели exhaustion/доступного пространства.
+- Fee/slippage assumptions — константы; реальные tier и instrument-specific costs не измерены.
+- Chronological walk-forward и live shadow mode не завершены.
+- Автотесты не доказывают прибыльность, своевременность прогноза, качество Bybit feed, надёжность Telegram или 24/7 работу.
+
+ПРОВЕРКА HEAD
+На source HEAD 73a3aa5f67ddbff7ae1041b9e1872e1b8d3d69c0:
+- Codespace sync/full audit workflow 50148122135: SUCCESS.
+- Focused regression 50148134547: SUCCESS.
+- Position Risk/Reversal regression 50148134563: SUCCESS.
+- Предыдущий exact-head Codespace suite: 314 passed, 10 skipped, 14 subtests; compile/import, MD/TXT audit и tracked-file hash parity PASS. Новые документационные commits обязаны пройти fresh workflows; до этого exact-head validation не заявлять.
+- PR #56 открыт, draft, не слит. Не сливать без прямого разрешения пользователя.
+
+СОХРАНЕНИЕ
+Не использовать git clean, массовое удаление или destructive reset. Сохранять .env/secrets, Supabase/SQLite/runtime state, runner, logs, 1.txt, artifacts, backups и virtualenv. Удалять только generated caches, если maintenance workflow явно проверяет безопасный scope.
+
+RELEASE GATE
+Нельзя заявлять production-ready, повышение точности или прибыльность до chronological out-of-sample backtest и controlled live shadow/soak evidence.

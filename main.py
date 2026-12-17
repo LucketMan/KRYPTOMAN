@@ -32,6 +32,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
+from impulse_forecast import build_impulse_forecast, advance_impulse_forecast, update_forecast_statistics
 
 
 def _load_local_env_file() -> None:
@@ -348,7 +349,11 @@ DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families; each 
 # overwrites any supplied module/archive/database.
 RUNTIME_STATE_PATH = Path(__file__).resolve().with_name("kryptoman_runtime_state.json")
 RUNTIME_STATE_LOCK = threading.RLock()
-RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {}, "pending_reversal_scans": {}, "decision_history": {}}
+RUNTIME_STATE: dict[str, Any] = {
+    "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+    "pending_reversal_scans": {}, "decision_history": {},
+    "impulse_forecast_statistics": {},
+}
 _RUNTIME_STATE_COMMITTED: Optional[dict[str, Any]] = None
 RUNTIME_STATE_LOADED = False
 RUNTIME_STATE_LOAD_ERROR: Optional[str] = None
@@ -424,10 +429,14 @@ def _load_runtime_state() -> dict[str, Any]:
                     decision_history = raw.get("decision_history", {})
                     if not isinstance(decision_history, dict):
                         decision_history = {}
+                    forecast_statistics = raw.get("impulse_forecast_statistics", {})
+                    if not isinstance(forecast_statistics, dict):
+                        forecast_statistics = {}
                     RUNTIME_STATE = {"schema_version": 1, "scenarios": raw["scenarios"],
                                      "positions": raw["positions"], "alerted": raw["alerted"],
                                      "pending_reversal_scans": pending_reversals,
-                                     "decision_history": decision_history}
+                                     "decision_history": decision_history,
+                                     "impulse_forecast_statistics": forecast_statistics}
                 else:
                     RUNTIME_STATE_LOAD_ERROR = "Unsupported or malformed runtime-state schema"
                     print("RUNTIME STATE WARNING: unsupported schema; existing state file is read-only")
@@ -785,11 +794,11 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Enforce four-of-five family consensus, 5m/15m/30m agreement,
-    two-frame 1h/2h/4h support (including 1h or 4h), and opposing-CHoCH vetoes.
-    1m and 1d remain context only.
+    """Scalping policy: 5m sets direction, 15m must confirm; 30m checks structure.
+    1h is a risk context (countertrend is allowed with stricter final quality),
+    2h/4h are context only. 1m/1d never vote for direction.
     """
-    weights = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
+    weights = {1: 0.0, 5: 1.0, 15: 1.0, 30: 0.0, 60: 0.0, 120: 0.0, 240: 0.0, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
     for raw_tf, item in (frame_reports or {}).items():
@@ -806,11 +815,16 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             continue
         if decision.get("status") in {"INVALID_INPUT", "INVALID_CONFIGURATION", "STALE_DATA", "INSUFFICIENT_DATA", "INVALID_REPORT_STATE"}:
             continue
-        usable[tf] = {"item": item, "decision": decision, "long": long_score,
-                      "short": short_score, "direction": ("LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN
-                      else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN else "NEUTRAL")}
-    directional_tfs = (5, 15, 30, 60, 120, 240)
-    family_tfs = {tf: usable[tf] for tf in directional_tfs if tf in usable}
+        usable[tf] = {
+            "item": item, "decision": decision, "long": long_score, "short": short_score,
+            "direction": ("LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN
+                          else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN else "NEUTRAL")
+        }
+
+    # Only the two primary execution frames contribute directional scores and
+    # five-family votes. 30m is mandatory for structural inspection, not a vote.
+    primary_tfs = (5, 15)
+    family_tfs = {tf: usable[tf] for tf in primary_tfs if tf in usable}
     coverage = len(usable)
     required_coverage = _MTF_REQUIRED_TIMEFRAMES.issubset(usable)
     total_weight = sum(weights[tf] for tf in family_tfs)
@@ -818,94 +832,144 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     short_score = sum(row["short"] * weights[tf] for tf, row in family_tfs.items()) / total_weight if total_weight else 0.0
     total = long_score + short_score
     dominance = max(long_score, short_score) / total if total > 0 else 0.0
+
     family_aggregate = {}
     for family in family_keys:
-        long_rows = [tf for tf, row in family_tfs.items() if row["decision"].get("family_directions", {}).get(family) == "LONG"]
-        short_rows = [tf for tf, row in family_tfs.items() if row["decision"].get("family_directions", {}).get(family) == "SHORT"]
-        long_weight = sum(weights[tf] for tf in long_rows)
-        short_weight = sum(weights[tf] for tf in short_rows)
-        winner = "LONG" if long_weight > short_weight else "SHORT" if short_weight > long_weight else "NEUTRAL"
+        long_rows = [tf for tf, row in family_tfs.items()
+                     if row["decision"].get("family_directions", {}).get(family) == "LONG"]
+        short_rows = [tf for tf, row in family_tfs.items()
+                      if row["decision"].get("family_directions", {}).get(family) == "SHORT"]
+        winner = "LONG" if len(long_rows) == 2 else "SHORT" if len(short_rows) == 2 else "NEUTRAL"
         winning_rows = long_rows if winner == "LONG" else short_rows if winner == "SHORT" else []
-        qualifying = len(winning_rows) >= 2 and any(tf >= 15 for tf in winning_rows)
+        qualifying = set(winning_rows) == {5, 15}
         family_aggregate[family] = {
             "direction": winner if qualifying else "NEUTRAL",
             "raw_direction": winner,
-            "long_weight": round(long_weight, 4), "short_weight": round(short_weight, 4),
+            "long_weight": round(sum(weights[tf] for tf in long_rows), 4),
+            "short_weight": round(sum(weights[tf] for tf in short_rows), 4),
             "frames_with_evidence": len(long_rows) + len(short_rows),
-            "winning_frames": sorted(winning_rows), "qualifying": qualifying,
+            "winning_frames": sorted(winning_rows),
+            "qualifying": qualifying,
         }
+
     family_long_votes = sum(v["direction"] == "LONG" for v in family_aggregate.values())
     family_short_votes = sum(v["direction"] == "SHORT" for v in family_aggregate.values())
-    weighted_side = ("LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN and dominance >= DECISION_MIN_CONFIDENCE
-                     else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN and dominance >= DECISION_MIN_CONFIDENCE
-                     else "NEUTRAL")
-    candidate = weighted_side if ((weighted_side == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES)
-                                  or (weighted_side == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)) else "NEUTRAL"
+    weighted_side = (
+        "LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN and dominance >= DECISION_MIN_CONFIDENCE
+        else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN and dominance >= DECISION_MIN_CONFIDENCE
+        else "NEUTRAL"
+    )
+    candidate = weighted_side if (
+        (weighted_side == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES)
+        or (weighted_side == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)
+    ) else "NEUTRAL"
+
+    primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in primary_tfs}
+    primary_sides_present = all(primary_directions.get(tf) in ("LONG", "SHORT") for tf in primary_tfs)
+    primary_direction_disagreement = (
+        primary_sides_present and primary_directions.get(5) != primary_directions.get(15)
+    )
+    execution_conflict = primary_direction_disagreement or (
+        candidate != "NEUTRAL" and any(primary_directions.get(tf) != candidate for tf in primary_tfs)
+    )
+    opposite_side = "SHORT" if candidate == "LONG" else "LONG"
+    opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
+    primary_opposite_choch_frames = [
+        tf for tf in primary_tfs if tf in usable
+        and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event
+    ]
+
+    # 30m is a structural safety check. A directional score alone does not
+    # veto a scalp; a confirmed opposite BOS/CHoCH/MSS does.
+    thirty_event = str(
+        (usable.get(30, {}).get("item", {}).get("market_structure") or {}).get("event") or ""
+    ).upper()
+    opposite_structure_token = "BEARISH" if candidate == "LONG" else "BULLISH"
+    thirty_opposite_structure_frames = []
+    if (candidate != "NEUTRAL" and opposite_structure_token in thirty_event
+            and any(token in thirty_event for token in ("CHOCH", "MSS", "BOS"))):
+        thirty_opposite_structure_frames.append(30)
+
+    senior_opposite_choch_frames = [
+        tf for tf in (60, 120, 240) if tf in usable
+        and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event
+    ]
+    blocking_structure_frames = (
+        (primary_opposite_choch_frames if len(primary_opposite_choch_frames) == 2 else [])
+        + thirty_opposite_structure_frames
+    )
+    # Keep higher-frame CHoCH visible in diagnostics, but it is context only.
+    opposite_choch_frames = sorted(set(
+        blocking_structure_frames + senior_opposite_choch_frames
+    ))
+    opposite_choch_block = candidate != "NEUTRAL" and (
+        len(primary_opposite_choch_frames) == 2 or bool(thirty_opposite_structure_frames)
+    )
+
     higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
-    # Require two senior frames (1h/2h/4h) to support the candidate, including
-    # 1h or 4h. A majority of senior frames against the candidate is a hard veto.
-    # Keep the published 1h/4h support diagnostics stable; 2h may add a
-    # confirming senior vote but cannot replace 1h or 4h as the anchor.
-    support_frames = [tf for tf in (60, 240) if tf in usable and usable[tf]["direction"] == candidate]
-    senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable
-                             and usable[tf]["direction"] == candidate]
-    higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable
-                              and candidate != "NEUTRAL"
-                              and usable[tf]["direction"] == ("SHORT" if candidate == "LONG" else "LONG")]
-    senior_coverage = len(higher) >= 2
-    higher_support = (candidate != "NEUTRAL" and senior_coverage and len(senior_support_frames) >= 2
-                      and bool(support_frames))
-    higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
-    primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
-    execution_conflict = candidate != "NEUTRAL" and any(value != candidate for value in primary_directions.values())
-    opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
-    primary_opposite_choch_frames = [tf for tf in (5, 15) if tf in usable
-                                     and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
-    higher_opposite_choch_frames = [tf for tf in (30, 60, 120, 240) if tf in usable
-                                    and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
-    opposite_choch_frames = sorted(primary_opposite_choch_frames + higher_opposite_choch_frames)
-    opposite_choch_block = candidate != "NEUTRAL" and (
-        len(primary_opposite_choch_frames) == 2 or bool(higher_opposite_choch_frames)
+    support_frames = [tf for tf in (60, 240) if higher.get(tf) == candidate and candidate != "NEUTRAL"]
+    senior_support_frames = [tf for tf, side in higher.items() if side == candidate and candidate != "NEUTRAL"]
+    higher_opposing_frames = [
+        tf for tf, side in higher.items()
+        if candidate != "NEUTRAL" and side == opposite_side
+    ]
+    senior_coverage = bool(higher)
+    higher_support = bool(support_frames)  # 1h/4h support diagnostic only; never a required gate
+    higher_majority_opposition = len(higher_opposing_frames) >= 2  # diagnostic only; never a veto
+    one_hour_countertrend = (
+        candidate != "NEUTRAL" and usable.get(60, {}).get("direction") == opposite_side
     )
-    hard_higher_conflict = candidate != "NEUTRAL" and (not higher_support or higher_majority_opposition)
-    opposite_side = "SHORT" if candidate == "LONG" else "LONG"
-    context_opposite_frames = [tf for tf, row in usable.items()
-                               if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
-    context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
-    context_conflict = execution_conflict or hard_higher_conflict or opposite_choch_block
-    if not required_coverage or execution_conflict or hard_higher_conflict or opposite_choch_block:
+
+    context_opposite_frames = [
+        tf for tf, row in usable.items()
+        if tf in (30, 60, 120, 240) and row["direction"] == opposite_side
+    ]
+    context_disagrees = candidate != "NEUTRAL" and bool(
+        context_opposite_frames or senior_opposite_choch_frames or thirty_opposite_structure_frames
+    )
+    context_conflict = execution_conflict or opposite_choch_block
+    if not required_coverage or execution_conflict or opposite_choch_block:
         direction = "NEUTRAL"
     else:
         direction = candidate
-    frame_directions = {tf: row["direction"] for tf, row in family_tfs.items()}
-    return {"direction": direction, "candidate": candidate, "coverage": coverage,
-            "required_coverage": required_coverage,
-            "required_timeframes": sorted(_MTF_REQUIRED_TIMEFRAMES),
-            "missing_required_timeframes": sorted(_MTF_REQUIRED_TIMEFRAMES - set(usable)),
-            "daily_context_available": 1440 in usable,
-            "timing_frame_direction": usable.get(1, {}).get("direction"),
-            "daily_context_direction": usable.get(1440, {}).get("direction"),
-            "directional_frames": sorted(family_tfs), "complete": required_coverage,
-            "family_aggregate": family_aggregate,
-            "family_long_votes": family_long_votes, "family_short_votes": family_short_votes,
-            "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
-            "dominance": round(dominance, 8), "higher_context": higher,
-            "higher_context_side": higher_side, "higher_context_counts": higher_counts,
-            "senior_coverage": senior_coverage, "senior_support_frames": senior_support_frames,
-            "higher_majority_opposition": higher_majority_opposition,
-            "higher_opposing_frames": higher_opposing_frames,
-            "hard_higher_conflict": hard_higher_conflict, "higher_support": higher_support,
-            "higher_support_frames": support_frames, "opposite_choch_block": opposite_choch_block,
-            "opposite_choch_frames": opposite_choch_frames,
-            "primary_opposite_choch_frames": primary_opposite_choch_frames,
-            "higher_opposite_choch_frames": higher_opposite_choch_frames,
-            "opposite_choch_context_only": False,
-            "primary_directions": primary_directions, "execution_conflict": execution_conflict,
-            "context_conflict": context_conflict, "context_support_frames": support_frames,
-            "context_disagrees": context_disagrees, "context_opposite_frames": context_opposite_frames,
-            "frame_directions": frame_directions, "weights": weights}
+
+    frame_directions = {
+        tf: row["direction"] for tf, row in usable.items() if tf in (5, 15, 30, 60, 120, 240)
+    }
+    return {
+        "direction": direction, "candidate": candidate, "coverage": coverage,
+        "required_coverage": required_coverage,
+        "required_timeframes": sorted(_MTF_REQUIRED_TIMEFRAMES),
+        "missing_required_timeframes": sorted(_MTF_REQUIRED_TIMEFRAMES - set(usable)),
+        "daily_context_available": 1440 in usable,
+        "timing_frame_direction": usable.get(1, {}).get("direction"),
+        "daily_context_direction": usable.get(1440, {}).get("direction"),
+        "directional_frames": sorted(family_tfs), "complete": required_coverage,
+        "family_aggregate": family_aggregate,
+        "family_long_votes": family_long_votes, "family_short_votes": family_short_votes,
+        "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
+        "dominance": round(dominance, 8), "higher_context": higher,
+        "higher_context_side": higher_side, "higher_context_counts": higher_counts,
+        "senior_coverage": senior_coverage, "senior_support_frames": senior_support_frames,
+        "higher_majority_opposition": higher_majority_opposition,
+        "higher_opposing_frames": higher_opposing_frames,
+        "hard_higher_conflict": False, "higher_support": higher_support,
+        "higher_support_frames": support_frames, "opposite_choch_block": opposite_choch_block,
+        "opposite_choch_frames": opposite_choch_frames,
+        "primary_opposite_choch_frames": primary_opposite_choch_frames,
+        "higher_opposite_choch_frames": senior_opposite_choch_frames,
+        "senior_opposite_choch_frames": senior_opposite_choch_frames,
+        "thirty_opposite_structure_frames": thirty_opposite_structure_frames,
+        "one_hour_countertrend": one_hour_countertrend,
+        "opposite_choch_context_only": True,
+        "primary_directions": primary_directions, "execution_conflict": execution_conflict,
+        "context_conflict": context_conflict, "context_support_frames": support_frames,
+        "context_disagrees": context_disagrees, "context_opposite_frames": context_opposite_frames,
+        "frame_directions": frame_directions, "weights": weights,
+    }
+
 
 def _decision_frame_evidence(decision: dict) -> tuple[float, float, str]:
     """Return raw per-frame DECISIONS evidence for the shared MTF evaluator.
@@ -969,8 +1033,10 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
                     continue
                 technical = analyze_market(candles, symbol, tf)
                 technical["microstructure"] = microstructure_component.analyze_microstructure(
-                    candles, trade_flow_snapshot.get("trades", []) if tf == "5" else [],
+                    candles,
+                    trade_flow_snapshot.get("trades", []) if tf in ("1", "5", "15") else [],
                     now_ms=trade_flow_snapshot.get("server_time_ms"),
+                    trade_flow_window_ms=60_000 if tf == "1" else 300_000,
                 )
                 technical["microstructure"]["trade_flow"]["collector_error"] = trade_flow_snapshot.get("error")
                 technical["last_closed_candle_timestamp"] = candles[-1].get("timestamp") if candles else None
@@ -2104,6 +2170,13 @@ def replay_pending_operational_events() -> dict:
         if not isinstance(item, dict) or item.get("signal_approved") is not True or item.get("final_approved") is not True:
             continue
         event_type = scenario_event_map.get(item.get("lifecycle_status"))
+        scenario_snapshot = item.get("scenario") if isinstance(item.get("scenario"), dict) else {}
+        pullback_snapshot = scenario_snapshot.get("pullback_entry_context") if isinstance(scenario_snapshot.get("pullback_entry_context"), dict) else {}
+        if (event_type == "ENTRY_APPROACH" and item.get("entry_approach_notified") is True
+                and pullback_snapshot.get("forecast_id")):
+            # The 1m forecast lifecycle already owns PREPARED/APPROACHING notices.
+            # Do not reconstruct a duplicate legacy ENTRY_APPROACH after restart.
+            event_type = None
         if not event_type and item.get("entry_confirmation_state") == "CONFIRMED":
             event_type = "ENTRY_CONDITION_CONFIRMED"
         if not event_type:
@@ -2291,29 +2364,6 @@ def _supersede_active_preentry_scenarios(state: dict, symbol: str, timeframe: st
     return superseded
 
 
-def _active_early_market_warning_opposes(state: dict, symbol: str, direction: str) -> bool:
-    """Fail closed when a persisted 1m opposite-side warning is still active."""
-    if not isinstance(state, dict):
-        return False
-    history_map = state.get("decision_history")
-    history = history_map.get(str(symbol or "").upper()) if isinstance(history_map, dict) else None
-    warning = history.get("early_market_warning_state") if isinstance(history, dict) else None
-    if not isinstance(warning, dict):
-        return False
-    stage = str(warning.get("stage") or "IDLE").upper()
-    try:
-        clear_count = int(warning.get("clear_count", 0) or 0)
-    except (TypeError, ValueError, OverflowError):
-        clear_count = 0
-    warning_direction = str(warning.get("direction") or "").upper()
-    return (
-        stage not in ("IDLE", "CANCELLED")
-        and clear_count < 2
-        and warning_direction in ("LONG", "SHORT")
-        and warning_direction != str(direction or "").upper()
-    )
-
-
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -2349,23 +2399,6 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
-    # Last fail-safe before Telegram delivery: do not send a normal entry if
-    # the latest persisted 1m warning still points strongly the other way.
-    # Position-linked reversal scans are handled separately and remain eligible.
-    if not reversal_position_id and _active_early_market_warning_opposes(
-        state, symbol, report_direction
-    ):
-        with RUNTIME_STATE_LOCK:
-            warning_state = copy.deepcopy(
-                (state.get("decision_history", {}).get(symbol, {}) or {}).get("early_market_warning_state", {})
-            )
-        print(
-            f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | "
-            f"reason=ACTIVE_OPPOSITE_1M_EARLY_WARNING | "
-            f"candidate={report_direction} | warning={warning_state.get('direction')} "
-            f"stage={warning_state.get('stage')} clear_count={warning_state.get('clear_count')}"
-        )
-        return "ACTIVE_OPPOSITE_EARLY_MARKET_WARNING"
     # A matched reversal scenario is explicitly tied to the still-open source
     # position. Ordinary entry scenarios remain blocked for every open symbol.
     if reversal_position_id:
@@ -2419,6 +2452,8 @@ def _record_scenario(report: dict) -> str:
                     "entry_confirmation_state": "WAITING_FOR_RETEST",
                     "entry_retest_timestamp": None,
                     "entry_last_processed_candle_timestamp": None,
+                    "entry_approach_notified": scenario.get("entry_approach_notified") is True,
+                    "entry_approach_status": scenario.get("entry_approach_status"),
                     "entry_confirmation_notified": False,
                     "signal_approved": report.get("signal_approved"),
                     "final_approved": report.get("final_approved"), "updated_at": now}
@@ -2442,6 +2477,11 @@ def _record_scenario(report: dict) -> str:
                           "entry_condition_confirmed_price", "entry_retest_candle_close"):
                 if field in existing:
                     snapshot[field] = existing[field]
+        if scenario.get("entry_approach_notified") is True:
+            # Forecast lifecycle already emitted the one-shot preparation/approach
+            # notices; suppress the legacy scenario approach alert as well.
+            snapshot["entry_approach_notified"] = True
+            snapshot["entry_approach_status"] = scenario.get("entry_approach_status") or "FORECAST_LIFECYCLE_HANDLED"
         state["scenarios"][scenario_id] = snapshot
         alert_key = f"scenario:{scenario_id}"
         prior_alert = state["alerted"].get(alert_key)
@@ -4880,6 +4920,7 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             f"{available}; EMA200 requires at least {MIN_CANDLES_REQUIRED}. "
             "No indicator values were fabricated."
         )
+    opens = [c["open"] for c in candles]
     closes = [c["close"] for c in candles]
     latest, previous, price = candles[-1], candles[-2], closes[-1]
     warnings: list[str] = []
@@ -5018,6 +5059,50 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
         elif price < previous["close"] and latest["close"] < latest["open"]:
             supplemental_short_score += 0.25
     atr_pct = atr / price if price > 0 else None
+    price_action_context = {}
+    if timeframe == "1":
+        price_action_context = {
+            "three_bar_speed_atr": None,
+            "three_bar_acceleration_atr": None,
+            "candle_body_ratio": None,
+            "upper_wick_ratio": None,
+            "lower_wick_ratio": None,
+            "last_closed_candle_direction": "NEUTRAL",
+            "bullish_candles_last3": 0,
+            "bearish_candles_last3": 0,
+        }
+        if len(opens) >= 3 and len(closes) >= 3:
+            price_action_context["bullish_candles_last3"] = sum(
+                1 for open_value, close_value in zip(opens[-3:], closes[-3:])
+                if safe_float(close_value) is not None and safe_float(open_value) is not None
+                and safe_float(close_value) > safe_float(open_value)
+            )
+            price_action_context["bearish_candles_last3"] = sum(
+                1 for open_value, close_value in zip(opens[-3:], closes[-3:])
+                if safe_float(close_value) is not None and safe_float(open_value) is not None
+                and safe_float(close_value) < safe_float(open_value)
+            )
+        if atr > 0 and len(closes) >= 7:
+            current_speed = (closes[-1] - closes[-4]) / atr
+            previous_speed = (closes[-4] - closes[-7]) / atr
+            price_action_context["three_bar_speed_atr"] = round(current_speed, 6)
+            price_action_context["three_bar_acceleration_atr"] = round(
+                current_speed - previous_speed, 6
+            )
+        last_high, last_low = safe_float(latest.get("high")), safe_float(latest.get("low"))
+        last_open, last_close = safe_float(latest.get("open")), safe_float(latest.get("close"))
+        if None not in (last_high, last_low, last_open, last_close) and last_high >= last_low:
+            price_action_context["last_closed_candle_direction"] = "LONG" if last_close > last_open else "SHORT" if last_close < last_open else "NEUTRAL"
+            candle_range = last_high - last_low
+            if candle_range > 0:
+                body = abs(last_close - last_open)
+                upper_wick = last_high - max(last_open, last_close)
+                lower_wick = min(last_open, last_close) - last_low
+                price_action_context.update({
+                    "candle_body_ratio": round(max(0.0, min(1.0, body / candle_range)), 6),
+                    "upper_wick_ratio": round(max(0.0, min(1.0, upper_wick / candle_range)), 6),
+                    "lower_wick_ratio": round(max(0.0, min(1.0, lower_wick / candle_range)), 6),
+                })
     difference = long_score - short_score
     direction = "LONG BIAS" if difference >= 2 else "SHORT BIAS" if difference <= -2 else "NEUTRAL"
     return {"timestamp_utc": utc_now(), "symbol": symbol, "timeframe": timeframe,
@@ -5032,6 +5117,7 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             "support_levels": supports, "resistance_levels": resistances, "fibonacci": fibonacci,
             "bollinger_context": bollinger_context, "fibonacci_context": fibonacci_context,
             "market_structure": market_structure, "atr_pct": atr_pct,
+            "price_action_context": price_action_context,
             "indicator_family_scores": {
                 "trend_confirmation": {
                     "long": round((0.40 if supertrend_direction == "LONG" else 0.0) + (0.20 if adx_direction == "LONG" and adx is not None and adx >= ADX_MODERATE_THRESHOLD else 0.0), 4),
@@ -5074,7 +5160,16 @@ def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr
             candidates.append((price - level, level, "1M_PULLBACK_SWING"))
         elif not is_long and level > price and level - price <= maximum_distance:
             candidates.append((level - price, level, "1M_PULLBACK_SWING"))
-    # Deduplicate exact prices; closest valid confirmed pivot is preferred.
+    forecast = report.get("impulse_forecast_state")
+    if (isinstance(forecast, dict) and forecast.get("status") == "CONFIRMED"
+            and forecast.get("trade_direction") == ("LONG" if is_long else "SHORT")):
+        forecast_level = safe_float(forecast.get("entry_zone_mid"))
+        if forecast_level is not None and forecast_level > 0:
+            if is_long and forecast_level < price and price - forecast_level <= maximum_distance:
+                candidates.append((-1.0, forecast_level, "1M_IMPULSE_FORECAST_TARGET"))
+            elif not is_long and forecast_level > price and forecast_level - price <= maximum_distance:
+                candidates.append((-1.0, forecast_level, "1M_IMPULSE_FORECAST_TARGET"))
+    # The confirmed forecast target takes precedence over generic pivot candidates.
     return sorted({(distance, level, basis) for distance, level, basis in candidates}, key=lambda item: item[0])
 
 
@@ -5130,8 +5225,31 @@ def calculate_profitability_scenario(report: dict) -> dict:
         result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance или Fibonacci структуре")
         return result
     _, entry, entry_basis = min(candidates, key=lambda item: item[0])
-    zone_half = atr * ENTRY_ZONE_ATR_WIDTH / 2.0
-    entry_low, entry_high = entry - zone_half, entry + zone_half
+    forecast_state = report.get("impulse_forecast_state")
+    forecast_confirmed = (
+        isinstance(forecast_state, dict)
+        and forecast_state.get("status") == "CONFIRMED"
+        and forecast_state.get("trade_direction") == ("LONG" if is_long else "SHORT")
+    )
+    if forecast_confirmed:
+        if entry_basis != "1M_IMPULSE_FORECAST_TARGET":
+            result["reasons"].append(
+                "Подтверждённая 1m forecast-зона недоступна как валидный Entry; fallback на другую зону запрещён"
+            )
+            return result
+        forecast_low = safe_float(forecast_state.get("entry_zone_low"))
+        forecast_high = safe_float(forecast_state.get("entry_zone_high"))
+        forecast_mid = safe_float(forecast_state.get("entry_zone_mid"))
+        if (forecast_low is None or forecast_high is None or forecast_mid is None
+                or forecast_low <= 0 or forecast_high <= forecast_low
+                or not forecast_low <= forecast_mid <= forecast_high):
+            result["reasons"].append("Подтверждённая 1m forecast-зона имеет некорректные границы")
+            return result
+        entry = forecast_mid
+        entry_low, entry_high = forecast_low, forecast_high
+    else:
+        zone_half = atr * ENTRY_ZONE_ATR_WIDTH / 2.0
+        entry_low, entry_high = entry - zone_half, entry + zone_half
     if entry_low <= 0:
         result["reasons"].append("Entry zone содержит недопустимую цену"); return result
     structure_context = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
@@ -5347,11 +5465,21 @@ def calculate_profitability_scenario(report: dict) -> dict:
     confirmation = _build_entry_confirmation(direction, entry_low, entry_high)
     invalidation = (f"Отмена LONG: цена закрепляется ниже {stop:.8g} или теряется поддержка" if is_long
                     else f"Отмена SHORT: цена закрепляется выше {stop:.8g} или пробивается сопротивление")
+    forecast_invalidation = safe_float(forecast_state.get("invalidation_price")) if forecast_confirmed else None
+    if forecast_invalidation is not None:
+        invalidation += f"; отмена 1m forecast при пробое {forecast_invalidation:.8g}"
+    forecast_approach_buffer = safe_float(forecast_state.get("approach_buffer")) if forecast_confirmed else None
+    entry_approach_buffer = (
+        forecast_approach_buffer if forecast_approach_buffer is not None and forecast_approach_buffer > 0
+        else max(entry_high - entry_low, atr * ENTRY_APPROACH_ATR_BUFFER_MULTIPLIER)
+    )
     in_entry_zone = entry_low <= price <= entry_high
     initial_entry_state = "ENTRY_ZONE_ACTIVE" if in_entry_zone else "WAITING_FOR_ENTRY"
     result.update({"scenario_created": True, "entry_state": initial_entry_state, "entry_price": entry,
                    "entry_zone_low": entry_low, "entry_zone_high": entry_high,
-                   "entry_approach_buffer": max(entry_high - entry_low, atr * ENTRY_APPROACH_ATR_BUFFER_MULTIPLIER),
+                   "entry_approach_buffer": entry_approach_buffer,
+                   "entry_approach_notified": bool(forecast_confirmed),
+                   "entry_approach_status": "FORECAST_LIFECYCLE_HANDLED" if forecast_confirmed else None,
                    "entry_zone_basis": entry_basis, "entry_type": ("PULLBACK_LIMIT_ZONE" if isinstance(report.get("pullback_entry_context"), dict) else "STRUCTURAL_ENTRY_ZONE"), "pullback_entry_context": copy.deepcopy(report.get("pullback_entry_context")) if isinstance(report.get("pullback_entry_context"), dict) else None, "tick_size": tick_size, "qty_step": contract.get("qty_step"),
                    "entry_confirmation": confirmation, "invalidation_condition": invalidation,
                    "stop_loss": stop, "take_profit": tp3, "take_profit_1": tp1,
@@ -5384,7 +5512,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
 
 # ------------------------------ SIGNAL QUALITY ------------------------------
 def _classify_primary_market_regime(alignment: dict, candidate_side: Optional[str] = None) -> tuple[str, str]:
-    """Classify 5m/15m regime; raw volume spikes alone do not prove participation."""
+    """Conservative closed 5m/15m regime classifier; never uses 1m for direction."""
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
     if not isinstance(frames, dict) or not all(isinstance(frames.get(tf), dict) for tf in ("5m", "15m")):
         return "UNKNOWN", "Primary 5m/15m diagnostics unavailable"
@@ -5394,7 +5522,8 @@ def _classify_primary_market_regime(alignment: dict, candidate_side: Optional[st
     compressed = [str(frame.get("bollinger_state") or "").upper() == "SQUEEZE" for frame in primary]
     low_volume = [safe_float(frame.get("volume_ratio")) is not None and safe_float(frame.get("volume_ratio")) < 1.2 for frame in primary]
     structure_events = [str(frame.get("structure_event") or "NONE").upper() for frame in primary]
-    confirmed_structure = any(event in {"BOS_BULLISH", "BOS_BEARISH", "CHOCH_BULLISH", "CHOCH_BEARISH"} for event in structure_events)
+    event_set = {"BOS_BULLISH", "BOS_BEARISH", "CHOCH_BULLISH", "CHOCH_BEARISH", "MSS_BULLISH", "MSS_BEARISH"}
+    confirmed_structure = any(event in event_set for event in structure_events)
     confirmed_breakout = any(
         str(frame.get("bollinger_state") or "").upper() in {"CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN"}
         or (str(frame.get("keltner_direction") or "NEUTRAL").upper() in {"LONG", "SHORT"} and frame.get("keltner_expanding") is True)
@@ -5402,13 +5531,124 @@ def _classify_primary_market_regime(alignment: dict, candidate_side: Optional[st
     participation = [str((frame.get("family_directions") or {}).get("participation") or "NEUTRAL").upper() for frame in primary]
     side = str(candidate_side or "").upper()
     support_count = sum(value == side for value in participation) if side in {"LONG", "SHORT"} else 0
-    if all(weak_adx) and (any(compressed) or any(low_volume)) and not confirmed_structure and not confirmed_breakout and support_count < 2:
-        return "SIDEWAYS", "Both primary frames have weak ADX and compression/low activity without confirmed structure/breakout or participation on both frames"
+    expansion_count = sum(
+        frame.get("keltner_expanding") is True
+        or str(frame.get("bollinger_state") or "").upper() in {"CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN"}
+        for frame in primary
+    )
+    directional_events = [event for event in structure_events if event in event_set]
+    opposing_events = len(directional_events) == 2 and directional_events[0] != directional_events[1]
+    wick_dominance = []
+    for frame in primary:
+        action = frame.get("price_action_context") if isinstance(frame.get("price_action_context"), dict) else {}
+        body = safe_float(action.get("candle_body_ratio"))
+        upper = safe_float(action.get("upper_wick_ratio"))
+        lower = safe_float(action.get("lower_wick_ratio"))
+        wick_dominance.append(body is not None and max(upper or 0.0, lower or 0.0) >= 0.55 and body <= 0.30)
+    family_conflicts = sum(
+        1 for frame in primary
+        if isinstance(frame.get("family_directions"), dict)
+        and len({str(v).upper() for v in frame["family_directions"].values() if str(v).upper() in {"LONG", "SHORT"}}) > 1
+    )
+    if all(weak_adx) and any(compressed) and not confirmed_structure and not confirmed_breakout:
+        return "VOLATILITY_COMPRESSION", "Weak ADX with Bollinger squeeze and no confirmed structural breakout on closed 5m/15m"
+    if expansion_count == 2 and confirmed_breakout and support_count >= 1:
+        return "VOLATILITY_EXPANSION", "Both primary frames show volatility expansion with breakout/participation context"
     if side in {"LONG", "SHORT"} and all(value is not None and value >= ADX_TREND_THRESHOLD for value in adx_values):
         return "TRENDING", "Primary 5m/15m trend strength supports the candidate"
+    if all(weak_adx) and (any(low_volume) or opposing_events) and sum(wick_dominance) >= 1 and family_conflicts >= 1 and not confirmed_structure and not confirmed_breakout:
+        return "CHOPPY_CHAOTIC", "Weak ADX, unstable candle wicks, mixed structure/families and low participation indicate noisy primary market"
+    if all(weak_adx) and (any(compressed) or any(low_volume)) and not confirmed_structure and not confirmed_breakout and support_count < 2:
+        return "SIDEWAYS", "Both primary frames have weak ADX and compression/low activity without confirmed structure/breakout or participation on both frames"
     if confirmed_structure or confirmed_breakout or any(value is not None and value >= ADX_MODERATE_THRESHOLD for value in adx_values):
         return "TRANSITIONAL", "Primary frames show movement without a fully established trend"
     return "RANGING", "Primary frames do not show a sufficiently strong directional regime"
+
+
+def _detect_primary_false_breakout(alignment: dict, candidate_side: Optional[str] = None) -> dict:
+    """Flag a closed 5m/15m breakout with rejection candle and absent follow-through."""
+    frames = alignment.get("timeframes") if isinstance(alignment, dict) else {}
+    frames = frames if isinstance(frames, dict) else {}
+    findings = []
+    for tf in ("5m", "15m"):
+        frame = frames.get(tf)
+        if not isinstance(frame, dict):
+            continue
+        breakout_state = str(frame.get("bollinger_state") or "").upper()
+        breakout_side = "LONG" if breakout_state == "CONFIRMED_BREAKOUT_UP" else "SHORT" if breakout_state == "CONFIRMED_BREAKOUT_DOWN" else None
+        if breakout_side is None:
+            continue
+        action = frame.get("price_action_context") if isinstance(frame.get("price_action_context"), dict) else {}
+        candle_side = str(action.get("last_closed_candle_direction") or "NEUTRAL").upper()
+        body = safe_float(action.get("candle_body_ratio"))
+        upper = safe_float(action.get("upper_wick_ratio"))
+        lower = safe_float(action.get("lower_wick_ratio"))
+        rejection_wick = (breakout_side == "LONG" and (upper or 0.0) >= 0.55) or (breakout_side == "SHORT" and (lower or 0.0) >= 0.55)
+        opposing_close = candle_side in {"LONG", "SHORT"} and candle_side != breakout_side
+        weak_body = body is not None and body <= 0.35
+        volume = safe_float(frame.get("volume_ratio"))
+        participation = str((frame.get("family_directions") or {}).get("participation") or "NEUTRAL").upper()
+        weak_followthrough = (volume is not None and volume < 1.0) or participation != breakout_side
+        structure_event = str(frame.get("structure_event") or "NONE").upper()
+        structural_followthrough = structure_event in {
+            "BOS_BULLISH" if breakout_side == "LONG" else "BOS_BEARISH",
+            "MSS_BULLISH" if breakout_side == "LONG" else "MSS_BEARISH",
+        }
+        if opposing_close and rejection_wick and weak_body and weak_followthrough and not structural_followthrough:
+            findings.append({"timeframe": tf, "breakout_direction": breakout_side,
+                             "candle_direction": candle_side, "volume_ratio": volume,
+                             "reason": "breakout close rejected by opposite candle/wick; body and participation lack follow-through"})
+    return {"detected": bool(findings), "frames": findings,
+            "status": "REJECTED_BREAKOUT" if findings else "NO_CONFIRMED_FALSE_BREAKOUT",
+            "decision_effect": "HARD_GATE_ONLY_WHEN_FULL_REJECTION_PATTERN_CONFIRMED"}
+
+
+def _calculate_internal_setup_quality_score(report: dict, market_regime: str, scenario: dict, false_breakout: Optional[dict] = None) -> dict:
+    """Uncalibrated 0-100 diagnostic score. It never approves or vetoes a setup."""
+    alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
+    frames = alignment.get("timeframes") if isinstance(alignment.get("timeframes"), dict) else {}
+    side = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
+    primary = [frames.get(tf) for tf in ("5m", "15m")]
+    valid = [frame for frame in primary if isinstance(frame, dict)]
+    components = {}
+    components["mtf_alignment"] = 20.0 if len(valid) == 2 and all(str(frame.get("direction") or "").upper().replace(" BIAS", "").strip() == side for frame in valid) else 0.0
+    family_support = []
+    structure_support = []
+    impulse_points = []
+    for frame in valid:
+        family_map = frame.get("family_directions") if isinstance(frame.get("family_directions"), dict) else {}
+        family_support.append(sum(str(value).upper() == side for value in family_map.values()))
+        event = str(frame.get("structure_event") or "").upper()
+        structure_support.append(event.endswith("BULLISH") if side == "LONG" else event.endswith("BEARISH") if side == "SHORT" else False)
+        action = frame.get("price_action_context") if isinstance(frame.get("price_action_context"), dict) else {}
+        body = safe_float(action.get("candle_body_ratio"))
+        speed = safe_float(action.get("three_bar_speed_atr"))
+        acceleration = safe_float(action.get("three_bar_acceleration_atr"))
+        volume = safe_float(frame.get("volume_ratio"))
+        aligned_speed = speed is not None and ((side == "LONG" and speed > 0) or (side == "SHORT" and speed < 0))
+        aligned_accel = acceleration is not None and ((side == "LONG" and acceleration > 0) or (side == "SHORT" and acceleration < 0))
+        impulse_points.append((5.0 if body is not None and body >= 0.50 else 0.0) + (5.0 if aligned_speed and aligned_accel else 0.0) + (5.0 if volume is not None and volume >= 1.2 else 0.0))
+    components["independent_family_alignment"] = min(20.0, sum(family_support) * 2.0) if valid else 0.0
+    components["structure"] = min(10.0, sum(structure_support) * 5.0)
+    components["impulse_quality"] = min(15.0, sum(impulse_points) / max(1, len(impulse_points)))
+    forecast = report.get("impulse_forecast_state") if isinstance(report.get("impulse_forecast_state"), dict) else {}
+    components["forecast_pullback"] = 10.0 if forecast.get("status") == "CONFIRMED" and forecast.get("trade_direction") == side else 0.0
+    components["market_regime"] = 5.0 if market_regime in {"TRENDING", "VOLATILITY_EXPANSION", "TRANSITIONAL"} else 0.0
+    rr = safe_float(scenario.get("net_reward_to_risk_tp2")) if isinstance(scenario, dict) else None
+    components["net_rr"] = min(10.0, max(0.0, (rr or 0.0) / 1.5 * 10.0))
+    spread_pct = safe_float(report.get("spread_pct"))
+    components["liquidity_spread"] = 5.0 if spread_pct is not None and spread_pct <= 0.10 else 0.0
+    components["false_breakout_risk_penalty"] = -10.0 if isinstance(false_breakout, dict) and false_breakout.get("detected") else 0.0
+    score = round(max(0.0, min(100.0, sum(components.values()))), 1)
+    missing = [key for key, present in {
+        "primary_frames": len(valid) == 2,
+        "spread_pct": spread_pct is not None,
+        "net_rr_tp2": rr is not None,
+    }.items() if not present]
+    return {"score": score, "calibrated": False, "decision_effect": "DIAGNOSTIC_ONLY_HARD_GATES_OVERRIDE",
+            "components": {key: round(value, 1) for key, value in components.items()},
+            "missing_inputs": missing,
+            "warning": "Heuristic and uncalibrated; not a probability and not a signal approval threshold."}
 
 
 def _update_sideways_watch_state(symbol: str, is_sideways: bool, now_epoch: Optional[float] = None, cooldown_seconds: int = 300) -> None:
@@ -5460,7 +5700,12 @@ def _prioritize_ranked_symbols(ranked_symbols: list[str], top_n: int, decision_h
 
 
 def _validated_countertrend_pullback(report: dict, continuation_side: Optional[str], early_event: Optional[dict]) -> bool:
-    """Conservative classifier: 1m counter-move is timing context only if closed MTF structure stays aligned."""
+    """Validate a 1m counter-move against the 5m/15m scalp thesis.
+
+    5m and 15m must agree. 30m may be neutral or directionally mixed, but a
+    confirmed opposite BOS/CHoCH/MSS blocks the setup. 1h/2h/4h are context
+    only and cannot veto the 1m preparation lifecycle.
+    """
     if continuation_side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
         return False
     if early_event.get("direction") not in ("LONG", "SHORT") or early_event.get("direction") == continuation_side:
@@ -5469,40 +5714,24 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
     if not isinstance(frames, dict):
         return False
-    for tf in ("5m", "15m", "30m"):
+    for tf in ("5m", "15m"):
         frame = frames.get(tf)
         if not isinstance(frame, dict):
             return False
-        direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "")
+        direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "").strip()
         if direction != continuation_side:
             return False
-    senior_support = 0
-    for tf in ("1h", "2h", "4h"):
-        frame = frames.get(tf)
-        if not isinstance(frame, dict):
-            continue
-        direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "").strip()
-        if direction == continuation_side:
-            senior_support += 1
-        elif direction in ("LONG", "SHORT"):
-            return False
-    if senior_support < 1:
+
+    frame_30m = frames.get("30m")
+    if not isinstance(frame_30m, dict):
         return False
-    mtf = report.get("indicator_context_mtf")
-    structure_events = mtf.get("structure_events", []) if isinstance(mtf, dict) else []
-    if isinstance(structure_events, list):
-        opposite_event = "BEARISH" if continuation_side == "LONG" else "BULLISH"
-        for item in structure_events:
-            event_text = (str(item.get("event") or item.get("type") or item).upper()
-                          if isinstance(item, dict) else str(item).upper())
-            if opposite_event in event_text and any(token in event_text for token in ("CHOCH", "MSS", "BOS")):
-                return False
-    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
-    event = str(structure.get("event") or "").upper()
-    if any(token in event for token in ("CHOCH", "MSS", "BOS")) and (
-        ("BEARISH" in event and continuation_side == "LONG")
-        or ("BULLISH" in event and continuation_side == "SHORT")):
+    event_30m = str(frame_30m.get("structure_event") or frame_30m.get("event") or "").upper()
+    opposite_structure = "BEARISH" if continuation_side == "LONG" else "BULLISH"
+    if opposite_structure in event_30m and any(token in event_30m for token in ("CHOCH", "MSS", "BOS")):
         return False
+
+    # 1h/2h/4h direction and structure are risk/context diagnostics only.
+    # Their disagreement cannot prevent a prepared 1m forecast zone.
     return True
 
 
@@ -5568,8 +5797,30 @@ def evaluate_signal_quality(report: dict) -> dict:
     structure_events = mtf_indicator_context.get("structure_events") if isinstance(mtf_indicator_context.get("structure_events"), list) else []
     final_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
     early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+    forecast_state = report.get("impulse_forecast_state")
+    forecast_confirmed = (
+        isinstance(forecast_state, dict)
+        and forecast_state.get("status") == "CONFIRMED"
+        and forecast_state.get("trade_direction") == final_side
+    )
     validated_pullback = _validated_countertrend_pullback(report, final_side, early_event)
-    if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
+    if forecast_confirmed:
+        # Keep the forecast identity on the final entry context. This exact
+        # context is also used after restart to suppress the legacy duplicate
+        # ENTRY_APPROACH alert.
+        report["pullback_entry_context"] = {
+            "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+            "continuation_direction": final_side,
+            "countermove_1m": forecast_state.get("impulse_direction"),
+            "stage": "PULLBACK_CONFIRMED",
+            "forecast_id": forecast_state.get("forecast_id"),
+            "forecast_target_price": forecast_state.get("entry_zone_mid"),
+            "forecast_zone_low": forecast_state.get("entry_zone_low"),
+            "forecast_zone_high": forecast_state.get("entry_zone_high"),
+            "note": "The matching 1m forecast target and later closed-candle pullback are confirmed; existing MAIN quality and risk gates remain mandatory.",
+        }
+        validated_pullback = True
+    elif final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
         if validated_pullback:
             report["pullback_entry_context"] = {
                 "status": "CANDIDATE_CORRECTIVE_PULLBACK",
@@ -5580,9 +5831,14 @@ def evaluate_signal_quality(report: dict) -> dict:
             }
             warnings.append("1m opposite move classified as a possible corrective pullback; structural limit zone still requires separate validation.")
         else:
-            reasons.append(
-                f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
-                "нет подтверждённой коррекционной классификации — сценарий блокируется. NO TRADE."
+            # A 1m observation that is not validated as a corrective pullback
+            # must not veto the direction already established by the senior MTF
+            # consensus. It simply cannot create a prepared entry zone; the
+            # final entry still waits for the separate confirmed forecast gate.
+            warnings.append(
+                f"1m встречное движение ({early_event.get('direction')}, {early_event.get('stage')}) "
+                "не подтверждено как коррекция: подготовленная 1m-зона не создаётся; "
+                "MTF-направление этим наблюдением не отменяется."
             )
     # Strong-impulse quality gate: BOTH closed primary frames (5m and 15m)
     # must confirm Trend, Momentum and Participation in the candidate direction.
@@ -5676,6 +5932,24 @@ def evaluate_signal_quality(report: dict) -> dict:
                     f"NO TRADE: {primary_tf} trend/momentum does not confirm {final_side} "
                     f"({', '.join(missing_families)})."
                 )
+        # Countertrend 1h is allowed under the approved scalping policy.
+        # Keep the existing 4/5 family floor on BOTH closed 5m and 15m frames.
+        # 1h is risk context, not a reason to add an artificial 5/5 direction gate.
+        # The rest of the final pipeline enforces confirmed 5m/15m structure,
+        # 1m forecast and pullback, 30m structural safety, space and net-R/R.
+        one_hour_frame = alignment_frames.get("1h") if isinstance(alignment_frames, dict) else None
+        one_hour_direction = (
+            str(one_hour_frame.get("direction") or one_hour_frame.get("bias") or "")
+            .upper().replace(" BIAS", "").strip()
+            if isinstance(one_hour_frame, dict) else "UNAVAILABLE"
+        )
+        one_hour_countertrend = one_hour_direction in ("LONG", "SHORT") and one_hour_direction != final_side
+        if one_hour_countertrend:
+            warnings.append(
+                f"1h shows {one_hour_direction} against {final_side}; retain the 4/5 family floor and enforce enhanced "
+                "5m/15m structure, confirmed impulse/pullback, opposing-zone room and net-R/R checks."
+            )
+
         # Countertrend reversal veto: do not let a lagging bearish/bullish
         # family score override a fresh, synchronized impulse on BOTH closed
         # primary frames. Price/EMA and MACD must agree; at least one of
@@ -5720,21 +5994,33 @@ def evaluate_signal_quality(report: dict) -> dict:
     opposing_choch = ("CHOCH_BEARISH" if final_side == "LONG" else "CHOCH_BULLISH") if final_side else None
     opposing_choch_count = sum(1 for event in structure_events if event == opposing_choch) if opposing_choch else 0
     mtf_indicator_context["opposite_choch_count"] = opposing_choch_count
-    mtf_indicator_context["structure_conflict"] = opposing_choch_count >= 2
-    if mtf_indicator_context.get("structure_conflict") is True:
-        reasons.append("Market structure CHoCH opposes the final candidate direction on both primary 5m and 15m frames")
+    structure_conflict = mtf_indicator_context.get("structure_conflict") is True
+    if structure_conflict:
+        reasons.append("Opposite confirmed structure on 30m or a paired opposite CHoCH on both primary 5m/15m frames blocks the scalp scenario")
     elif mtf_indicator_context.get("senior_opposite_choch_frames"):
-        warnings.append("Higher-timeframe CHoCH opposes the scalp direction; treat as elevated context risk, not an automatic veto")
+        warnings.append("1h/2h/4h CHoCH opposes the scalp direction; it is context/risk only and does not automatically veto the entry")
     alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
     market_regime, regime_reason = _classify_primary_market_regime(alignment, final_side)
-    if market_regime == "SIDEWAYS":
-        reasons.append("SIDEWAYS / NO TRADE: " + regime_reason + ".")
+    false_breakout_diagnostics = _detect_primary_false_breakout(alignment, final_side)
+    if false_breakout_diagnostics.get("detected"):
+        reasons.append("FALSE BREAKOUT / NO TRADE: closed primary candle rejection with weak follow-through: " + ", ".join(item["timeframe"] for item in false_breakout_diagnostics["frames"]) + ".")
+    if market_regime in {"SIDEWAYS", "VOLATILITY_COMPRESSION", "CHOPPY_CHAOTIC"}:
+        reasons.append(market_regime + " / NO TRADE: " + regime_reason + ".")
+    if unified_final_scope and final_side:
+        forecast_state = report.get("impulse_forecast_state")
+        if (not isinstance(forecast_state, dict)
+                or forecast_state.get("status") != "CONFIRMED"
+                or forecast_state.get("trade_direction") != final_side):
+            reasons.append(
+                "NO TRADE: 1m impulse forecast must reach its structural target and confirm a closed-candle pullback before final LONG/SHORT."
+            )
     if report.get("analysis_role") == "MAIN_AGGREGATED" and isinstance(report.get("symbol"), str):
         try:
             _update_sideways_watch_state(report["symbol"], market_regime == "SIDEWAYS")
         except Exception as state_exc:
             warnings.append(f"Sideways watchlist persistence unavailable: {type(state_exc).__name__}")
     scenario = calculate_profitability_scenario(report)
+    internal_quality_score = _calculate_internal_setup_quality_score(report, market_regime, scenario, false_breakout_diagnostics)
     reasons.extend(scenario.get("reasons", []) if isinstance(scenario.get("reasons"), list) else [])
     warnings.extend(scenario.get("warnings", []) if isinstance(scenario.get("warnings"), list) else [])
     reasons, warnings = unique_messages(reasons), unique_messages(warnings)
@@ -5750,6 +6036,8 @@ def evaluate_signal_quality(report: dict) -> dict:
         )
     return {"signal_status": "CANDIDATE" if approved else "REJECTED", "signal_approved": approved,
             "market_regime": market_regime, "market_regime_reason": regime_reason,
+            "false_breakout_diagnostics": false_breakout_diagnostics,
+            "internal_setup_quality_score": internal_quality_score,
             "signal_message": "Кандидат прошёл основные проверки; это не разрешение на торговлю." if approved else "Кандидат не прошёл основные проверки.",
             "signal_reasons": reasons, "signal_warnings": warnings, "profitability_scenario": scenario}
 
@@ -6256,13 +6544,56 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     candle = report.get("last_closed_candle") if isinstance(report.get("last_closed_candle"), dict) else {}
     candle_open, candle_close = safe_float(candle.get("open")), safe_float(candle.get("close"))
     candle_side = "LONG" if candle_close is not None and candle_open is not None and candle_close > candle_open else ("SHORT" if candle_close is not None and candle_open is not None and candle_close < candle_open else "NEUTRAL")
+    price_action = report.get("price_action_context") if isinstance(report.get("price_action_context"), dict) else {}
+    speed = safe_float(price_action.get("three_bar_speed_atr"))
+    acceleration = safe_float(price_action.get("three_bar_acceleration_atr"))
+    body_ratio = safe_float(price_action.get("candle_body_ratio"))
+    upper_wick_ratio = safe_float(price_action.get("upper_wick_ratio"))
+    lower_wick_ratio = safe_float(price_action.get("lower_wick_ratio"))
+    speed_confirms = (
+        side == "LONG" and speed is not None and acceleration is not None
+        and speed >= 0.15 and acceleration >= 0.05
+    ) or (
+        side == "SHORT" and speed is not None and acceleration is not None
+        and speed <= -0.15 and acceleration <= -0.05
+    )
+    if speed_confirms:
+        evidence.append("PRICE_SPEED_ACCELERATION_ATR_CONFLUENCE")
+        event_families.add("momentum")
+    candle_shape_confirms = (
+        side == "LONG" and candle_side == "LONG" and body_ratio is not None
+        and body_ratio >= 0.55 and upper_wick_ratio is not None and upper_wick_ratio <= 0.25
+    ) or (
+        side == "SHORT" and candle_side == "SHORT" and body_ratio is not None
+        and body_ratio >= 0.55 and lower_wick_ratio is not None and lower_wick_ratio <= 0.25
+    )
+    if candle_shape_confirms:
+        evidence.append("CANDLE_BODY_WICK_IMPULSE_CONFIRMATION")
+        event_families.add("momentum")
+    sequence_count = safe_float(
+        price_action.get("bullish_candles_last3" if side == "LONG" else "bearish_candles_last3")
+    )
+    if sequence_count is not None and sequence_count >= 2:
+        evidence.append("DIRECTIONAL_THREE_CANDLE_SEQUENCE")
+        event_families.add("momentum")
+    orderbook = report.get("orderbook_report") if isinstance(report.get("orderbook_report"), dict) else {}
+    orderbook_validity = orderbook.get("signal_validity") if isinstance(orderbook.get("signal_validity"), dict) else {}
+    orderbook_signals = orderbook.get("signals") if isinstance(orderbook.get("signals"), dict) else {}
+    orderbook_liquidity = orderbook_signals.get("liquidity") if isinstance(orderbook_signals.get("liquidity"), dict) else {}
+    depth_imbalance = safe_float(orderbook_liquidity.get("imbalance"))
+    if orderbook.get("analysis_ready") is True and orderbook_validity.get("liquidity") is True and orderbook_liquidity.get("depth_signal_valid") is True:
+        if (side == "LONG" and depth_imbalance is not None and depth_imbalance >= 0.15) or (
+            side == "SHORT" and depth_imbalance is not None and depth_imbalance <= -0.15
+        ):
+            evidence.append("ORDERBOOK_DEPTH_IMBALANCE_CONFLUENCE")
     if volume_ratio is not None and volume_ratio >= 1.5 and candle_side == side:
         evidence.append(f"DIRECTIONAL_VOLUME_SPIKE_{volume_ratio:.2f}X")
         event_families.add("participation")
 
     # Catch a strong independent-family momentum turn even when a fresh
-    # structure/liquidity/Keltner event has not printed yet. 1m remains a
-    # veto-only timing input: it can block the opposite entry, never create one.
+    # structure/liquidity/Keltner event has not printed yet. This event only
+    # seeds the structural impulse forecast; it cannot independently authorize
+    # a final LONG/SHORT or bypass the senior MTF and final quality gates.
     rsi = safe_float(report.get("rsi14"))
     macd_hist = safe_float(report.get("macd_histogram"))
     momentum_agrees = (
@@ -6439,6 +6770,214 @@ def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
             "warnings_logged": logged_count, "telegram_suppressed": True}
 
 
+
+def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list[dict]) -> dict:
+    """Advance the 1m forecast/zone/pullback lifecycle inside the existing MAIN scan."""
+    one_minute = {
+        str(item.get("symbol") or "").upper(): item
+        for item in timeframe_reports
+        if isinstance(item, dict) and item.get("timeframe_minutes") == 1
+    }
+    prepared = approaching = cancelled = confirmed = 0
+    for report in unified_reports:
+        if not isinstance(report, dict):
+            continue
+        symbol = str(report.get("symbol") or "").upper()
+        timing = one_minute.get(symbol)
+        if not symbol:
+            continue
+        runtime = _load_runtime_state()
+        state = runtime.setdefault("decision_history", {}).get(symbol, {})
+        previous = state.get("impulse_forecast_state", {}) if isinstance(state, dict) else {}
+        previous = previous if isinstance(previous, dict) else {}
+        active_previous = previous.get("status") in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK")
+        timing_ready = (
+            isinstance(timing, dict)
+            and timing.get("core_validation_passed") is True
+            and timing.get("core_technical_contract_passed") is True
+            and safe_float(timing.get("price")) is not None
+            and safe_float(timing.get("price")) > 0
+        )
+        if not timing_ready:
+            if active_previous:
+                updated = copy.deepcopy(previous)
+                updated["status"] = "CANCELLED"
+                updated["cancel_reason"] = "1M_DATA_UNAVAILABLE_OR_STALE"
+                with RUNTIME_STATE_LOCK:
+                    history = RUNTIME_STATE.setdefault("decision_history", {}).setdefault(symbol, {})
+                    history["impulse_forecast_state"] = copy.deepcopy(updated)
+                    statistics_root = RUNTIME_STATE.setdefault("impulse_forecast_statistics", {})
+                    previous_statistics = statistics_root.get(symbol, {})
+                    updated_statistics = update_forecast_statistics(
+                        previous_statistics,
+                        [{"status": "CANCELLED", "reason": "1M_DATA_UNAVAILABLE_OR_STALE"}],
+                    )
+                    statistics_root[symbol] = updated_statistics
+                    try:
+                        _save_runtime_state()
+                    except Exception as exc:
+                        report.setdefault("warnings", []).append(
+                            f"1m forecast cancellation/statistics persistence failed: {type(exc).__name__}: {exc}"
+                        )
+                        continue
+                report["impulse_forecast_state"] = copy.deepcopy(updated)
+                report["impulse_forecast_statistics"] = copy.deepcopy(updated_statistics)
+                forecast_id = str(updated.get("forecast_id") or f"{symbol}:1M_DATA_UNAVAILABLE")
+                dedupe_key = f"impulse-forecast:{forecast_id}:CANCELLED"
+                _queue_telegram_operational_event("SCANNER", "SCENARIO_CANCELLED", {
+                    "scenario_id": forecast_id, "symbol": symbol,
+                    "direction": updated.get("trade_direction"),
+                    "impulse_direction": updated.get("impulse_direction"),
+                    "entry_zone_low": updated.get("entry_zone_low"),
+                    "entry_zone_high": updated.get("entry_zone_high"),
+                    "invalidation_price": updated.get("invalidation_price"),
+                    "reason": "1M_DATA_UNAVAILABLE_OR_STALE",
+                    "details": "1m forecast cancelled because fresh validated timing data is unavailable. No order was placed.",
+                    "event_id": dedupe_key, "occurred_at": utc_now(),
+                }, dedupe_key)
+                cancelled += 1
+            continue
+        event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        raw_direction = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
+        trade_direction = raw_direction if raw_direction in ("LONG", "SHORT") else None
+        if active_previous:
+            continuation_side = str(previous.get("trade_direction") or "").upper()
+            expected_impulse = str(previous.get("impulse_direction") or "").upper()
+            structural_context_valid = (
+                continuation_side in ("LONG", "SHORT")
+                and expected_impulse in ("LONG", "SHORT")
+                and _validated_countertrend_pullback(
+                    report, continuation_side, {"direction": expected_impulse}
+                )
+            )
+            event_direction = str(event.get("direction") or "").upper() if isinstance(event, dict) else None
+            event_unchanged = event_direction in (None, expected_impulse)
+            valid_context = structural_context_valid and event_unchanged
+            # The impulse event is expected to fade when its target is reached.
+            # Its disappearance alone must NOT cancel a zone while waiting for
+            # the post-touch pullback. Only a changed impulse or MTF invalidation
+            # cancels the prepared scenario.
+            if event_direction is not None and event_direction != expected_impulse:
+                state_event = event
+            elif not structural_context_valid:
+                state_event = {"direction": "LONG" if expected_impulse == "SHORT" else "SHORT"}
+            else:
+                state_event = event if event_direction is not None else None
+        else:
+            valid_context = bool(
+                trade_direction
+                and event
+                and _validated_countertrend_pullback(report, trade_direction, event)
+            )
+            state_event = event if valid_context else None
+        forecast = (
+            build_impulse_forecast(timing, trade_direction, event)
+            if valid_context and trade_direction and isinstance(event, dict) else None
+        )
+        updated, transitions = advance_impulse_forecast(previous, forecast, timing, state_event)
+        with RUNTIME_STATE_LOCK:
+            history_map = runtime.setdefault("decision_history", {})
+            history = history_map.setdefault(symbol, {})
+            persistence_ok = True
+            if updated != previous:
+                history["impulse_forecast_state"] = copy.deepcopy(updated)
+                try:
+                    _save_runtime_state()
+                except Exception as exc:
+                    persistence_ok = False
+                    report.setdefault("warnings", []).append(
+                        f"1m impulse forecast state persistence failed: {type(exc).__name__}: {exc}"
+                    )
+                    transitions = []
+            if not persistence_ok:
+                # A non-persisted preparation must never authorize a final signal.
+                report["impulse_forecast_state"] = {}
+            else:
+                report["impulse_forecast_state"] = copy.deepcopy(updated)
+            statistics_root = runtime.setdefault("impulse_forecast_statistics", {})
+            previous_statistics = statistics_root.get(symbol, {})
+            updated_statistics = update_forecast_statistics(previous_statistics, transitions)
+            if updated_statistics != previous_statistics:
+                statistics_root[symbol] = updated_statistics
+                try:
+                    _save_runtime_state()
+                except Exception as stats_exc:
+                    report.setdefault("warnings", []).append(
+                        f"1m forecast statistics persistence failed: {type(stats_exc).__name__}: {stats_exc}"
+                    )
+            report["impulse_forecast_statistics"] = copy.deepcopy(
+                statistics_root.get(symbol, updated_statistics)
+            )
+        for transition in transitions:
+            status = transition.get("status")
+            event_type = {
+                "PREPARED_ENTRY_ZONE": "PREPARED_ENTRY_ZONE",
+                "ENTRY_ZONE_APPROACHING": "ENTRY_ZONE_APPROACHING",
+                "CANCELLED": "SCENARIO_CANCELLED",
+            }.get(status)
+            if status == "PULLBACK_CONFIRMED":
+                confirmed += 1
+                continue
+            if not event_type:
+                continue
+            forecast_id = str(transition.get("forecast_id") or f"{symbol}:{status}")
+            dedupe_key = f"impulse-forecast:{forecast_id}:{status}"
+            payload = {
+                "scenario_id": forecast_id,
+                "symbol": symbol,
+                "direction": transition.get("direction"),
+                "impulse_direction": transition.get("impulse_direction"),
+                "impulse_target_low": transition.get("impulse_target_low"),
+                "impulse_target_high": transition.get("impulse_target_high"),
+                "entry_zone_low": transition.get("entry_zone_low"),
+                "entry_zone_high": transition.get("entry_zone_high"),
+                "invalidation_price": transition.get("invalidation_price"),
+                "current_price": transition.get("current_price"),
+                "fibonacci_retracement_levels": transition.get("fibonacci_retracement_levels", []),
+                "fibonacci_extension_context_levels": transition.get("fibonacci_extension_context_levels", []),
+                "fibonacci_selected_ratio": transition.get("fibonacci_selected_ratio"),
+                "fibonacci_selected_price": transition.get("fibonacci_selected_price"),
+                "fibonacci_confluence_used": transition.get("fibonacci_confluence_used", False),
+                "status": status,
+                "reason": transition.get("reason"),
+                "details": "1m forecast only; no order was placed. The user prepares and executes any order manually.",
+                "event_id": dedupe_key,
+                "occurred_at": utc_now(),
+            }
+            if _queue_telegram_operational_event("SCANNER", event_type, payload, dedupe_key):
+                if status == "PREPARED_ENTRY_ZONE":
+                    prepared += 1
+                elif status == "ENTRY_ZONE_APPROACHING":
+                    approaching += 1
+                elif status == "CANCELLED":
+                    cancelled += 1
+        if updated.get("status") == "CONFIRMED":
+            report["pullback_confirmation"] = {
+                "status": "CONFIRMED",
+                "direction": updated.get("trade_direction"),
+                "forecast_id": updated.get("forecast_id"),
+                "confirmed_candle_timestamp": updated.get("confirmed_candle_timestamp"),
+            }
+            report["pullback_entry_context"] = {
+                "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+                "continuation_direction": updated.get("trade_direction"),
+                "countermove_1m": updated.get("impulse_direction"),
+                "stage": "PULLBACK_CONFIRMED",
+                "forecast_id": updated.get("forecast_id"),
+                "forecast_target_price": updated.get("entry_zone_mid"),
+                "forecast_zone_low": updated.get("entry_zone_low"),
+                "forecast_zone_high": updated.get("entry_zone_high"),
+                "note": "The 1m impulse target was reached and a later closed candle confirmed the counter-pullback. Existing MAIN quality, risk, SL and structural TP gates still apply.",
+            }
+    return {
+        "symbols_checked": len(one_minute),
+        "prepared": prepared,
+        "approaching": approaching,
+        "cancelled": cancelled,
+        "pullback_confirmed": confirmed,
+    }
+
+
 def _temporal_confirmation_step(prior: dict, candidate: Optional[str], candle_timestamp: Any,
                                 required: int = 2, interval_seconds: int = 300) -> tuple[dict, str, int]:
     """Advance confirmation only on new, contiguous closed candles of the same direction.
@@ -6599,9 +7138,9 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     return {"passed": sum(checks.values()), "failed": len(checks)-sum(checks.values()), "checks": checks}
 
 
-_MTF_WEIGHTS = {1: 0.10, 5: 1.00, 15: 1.00, 30: 0.80, 60: 0.90, 120: 0.80, 240: 0.70, 1440: 0.0}
-# Mandatory intraday alignment: 5m + 15m + 30m; at least 1h or 4h must support.
-# 1m is timing-only; 1d is context-only and never votes.
+_MTF_WEIGHTS = {1: 0.0, 5: 1.0, 15: 1.0, 30: 0.0, 60: 0.0, 120: 0.0, 240: 0.0, 1440: 0.0}
+# 5m sets the scalp direction; 15m must confirm. 30m is mandatory structure-only.
+# 1h is risk context; 2h/4h are global context. 1m is forecast/entry timing only.
 _MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30})
 
 
@@ -6746,7 +7285,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+                "Shared MTF evaluator withheld candidate: 5m/15m agreement, 4-of-5 primary family consensus, required 30m structure check, or primary/30m structural veto failed."
             )
         direction = raw_direction
         temporal_status = "NO_CANDIDATE"
@@ -6886,6 +7425,12 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                 "price": item.get("price"),
                 "ema20": item.get("ema20"),
                 "ema50": item.get("ema50"),
+                "atr14": item.get("atr14"),
+                "atr_pct": item.get("atr_pct"),
+                "price_action_context": item.get("price_action_context") if isinstance(item.get("price_action_context"), dict) else {},
+                "bollinger_upper": item.get("bollinger_upper"),
+                "bollinger_middle": item.get("bollinger_middle"),
+                "bollinger_lower": item.get("bollinger_lower"),
                 "family_directions": family_map,
                 "participation_diagnostics": decision_frame.get("participation_diagnostics"),
                 "supporting_families": supporting_families,
@@ -6987,10 +7532,13 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "higher_context_support_frames": mtf_consensus.get("context_support_frames", []),
             "opposite_choch_block": mtf_consensus.get("opposite_choch_block", False),
             "opposite_choch_frames": mtf_consensus.get("opposite_choch_frames", []),
+            "thirty_opposite_structure_frames": mtf_consensus.get("thirty_opposite_structure_frames", []),
+            "senior_opposite_choch_frames": mtf_consensus.get("senior_opposite_choch_frames", []),
+            "one_hour_countertrend": mtf_consensus.get("one_hour_countertrend", False),
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
-            "reason": "5m/15m/30m — обязательное intraday-подтверждение; 1h или 4h должны поддерживать направление; противоположный CHoCH на 30m/1h/2h/4h блокирует сценарий; 1m — тайминг, 1d — только контекст без голосования и veto.",
+            "reason": "5m задаёт направление, 15m обязательно подтверждает; 30m — обязательная структурная проверка, нейтральность допустима; 1h — дополнительный фильтр риска, контртренд допускается только при усиленном качестве; 2h/4h — контекст без veto; 1m — прогноз импульса и точка входа.",
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,
@@ -7022,29 +7570,39 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         all_structure_events = [frame_details[name].get("structure_event") for name in directional_frames]
         primary_structure_events = [frame_details[name].get("structure_event")
                                     for name in ("5m", "15m") if name in frame_details]
-        veto_structure_frames = ("30m", "1h", "2h", "4h")
-        senior_veto_structure_events = [frame_details[name].get("structure_event")
-                                        for name in veto_structure_frames if name in frame_details]
+        structural_check_frames = ("30m",)
+        context_structure_frames = ("1h", "2h", "4h")
+        structural_check_events = [frame_details[name].get("structure_event")
+                                   for name in structural_check_frames if name in frame_details]
+        context_structure_events = [frame_details[name].get("structure_event")
+                                    for name in context_structure_frames if name in frame_details]
         candidate_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
         opposite_choch = ("CHOCH_BEARISH" if candidate_side == "LONG" else "CHOCH_BULLISH") if candidate_side else None
+        opposite_structure_token = "BEARISH" if candidate_side == "LONG" else "BULLISH" if candidate_side == "SHORT" else None
+        opposite_structure_frames = [
+            name for name in structural_check_frames if name in frame_details
+            and opposite_structure_token
+            and opposite_structure_token in str(frame_details[name].get("structure_event") or "").upper()
+            and any(token in str(frame_details[name].get("structure_event") or "").upper()
+                    for token in ("CHOCH", "MSS", "BOS"))
+        ]
         opposite_choch_count = sum(1 for event in all_structure_events if event == opposite_choch)
         primary_opposite_choch_count = sum(1 for event in primary_structure_events if event == opposite_choch)
-        senior_opposite_choch_frames = [name for name in veto_structure_frames
+        senior_opposite_choch_frames = [name for name in context_structure_frames
                                         if name in frame_details
                                         and frame_details[name].get("structure_event") == opposite_choch]
         base["indicator_context_mtf"] = {
             "bollinger_squeezes": sum(1 for data in frame_details.values() if data.get("bollinger_state") == "SQUEEZE"),
             "bollinger_confirmed_breakouts": sum(1 for data in frame_details.values() if data.get("bollinger_state") in ("CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN")),
             "fibonacci_reactions": sum(1 for data in frame_details.values() if data.get("fibonacci_reaction") is True),
-            # Either 5m+15m opposite CHoCH together or any 30m/1h/2h/4h
-            # opposite CHoCH blocks a new scenario.
-            "structure_events": primary_structure_events + senior_veto_structure_events,
+            "structure_events": primary_structure_events + structural_check_events + context_structure_events,
             "all_structure_events": all_structure_events,
             "opposite_choch_count": opposite_choch_count,
             "primary_opposite_choch_count": primary_opposite_choch_count,
             "senior_opposite_choch_frames": senior_opposite_choch_frames,
-            "structure_conflict": primary_opposite_choch_count >= 2 or bool(senior_opposite_choch_frames),
-            "interpretation": "5M_15M_PAIR_AND_30M_1H_2H_4H_OPPOSING_CHOCH_VETO",
+            "thirty_opposite_structure_frames": opposite_structure_frames,
+            "structure_conflict": primary_opposite_choch_count >= 2 or bool(opposite_structure_frames),
+            "interpretation": "5M_15M_DIRECTION_PAIR_AND_30M_OPPOSITE_STRUCTURE_VETO; 1H_2H_4H_CONTEXT_ONLY",
         }
         base["mtf_coverage_complete"] = enough_coverage
         base["mtf_required_coverage"] = len(available_timeframes & required_timeframes)
@@ -7478,8 +8036,10 @@ def _run_market_scan_impl() -> None:
                     continue
                 report = analyze_market(candles, symbol, timeframe)
                 report["microstructure"] = microstructure_component.analyze_microstructure(
-                    candles, trade_flow_snapshot.get("trades", []) if timeframe == "5" else [],
+                    candles,
+                    trade_flow_snapshot.get("trades", []) if timeframe in ("1", "5", "15") else [],
                     now_ms=trade_flow_snapshot.get("server_time_ms"),
+                    trade_flow_window_ms=60_000 if timeframe == "1" else 300_000,
                 )
                 report["microstructure"]["trade_flow"]["collector_error"] = trade_flow_snapshot.get("error")
                 # Preserve the timestamp of the last fully closed and validated
@@ -7644,7 +8204,12 @@ def _run_market_scan_impl() -> None:
               f"symbols_checked={early_warning_summary.get('symbols_checked')} | "
               f"warnings_queued={early_warning_summary.get('warnings_queued')} | warnings_logged={early_warning_summary.get('warnings_logged', 0)}")
     raw_timeframe_report_count = len(market_reports)
-    market_reports = build_unified_symbol_reports(market_reports)
+    timeframe_reports = market_reports
+    market_reports = build_unified_symbol_reports(timeframe_reports)
+    impulse_forecast_summary = _emit_impulse_forecasts(timeframe_reports, market_reports)
+    print("1m IMPULSE FORECAST: " + " | ".join(
+        f"{key}={value}" for key, value in impulse_forecast_summary.items()
+    ))
     for item in market_reports:
         apply_mtf_gate(item)
         _append_market_audit_record({

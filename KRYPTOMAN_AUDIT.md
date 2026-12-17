@@ -1,12 +1,8 @@
-## CURRENT REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
+> Canonical sources: MASTER_TRADING_SPEC.md/.txt are the only trading specification; SCALPING_IMPLEMENTATION_AUDIT.md/.txt are the only current verification/status record. Keep this document implementation-, operations- or history-specific; do not copy the full rules or dated status snapshots. No parallel engine.
 
-- Current repository main HEAD: `816578c853f7eaca10cf899af6ea7e957c998562`. This commit corrects the documentation audit workflow only; trading/runtime code is unchanged from the already merged and regression-tested runtime commit `770166931be88864a28cb0743ee5ebf569330691`.
-- Runtime source was applied to Codespaces at `770166931be88864a28cb0743ee5ebf569330691`; that apply/finalize and regression workflow passed, including compile, 258 passed / 10 skipped / 14 subtests, and main import.
-- The latest documentation/audit-workflow commits still need to complete their own Apply → Finalize → Full Audit chain. Do not claim Codespaces HEAD equals `816578c` until the fresh hash audit confirms it.
-- A full audit on `7701669` found a false failure in the MD/TXT parity checker: it compared English Markdown headings against the Russian TXT edition literally. The checker has been made language-aware; the new audit must pass before declaring complete.
-- Fresh public Bybit dry-run and historical signal-quality replay remain separate verification gates. Offline tests and source synchronization do not prove profitability, Telegram delivery, or production reliability.
+KRYPTOMAN current repository status, exact HEAD, CI/Codespace evidence and open release gates are maintained only in SCALPING_IMPLEMENTATION_AUDIT.md/.txt. The sole normative trading specification is MASTER_TRADING_SPEC.md and its plain-text counterpart MASTER_TRADING_SPEC.txt. This document contains implementation, operational or historical details and must not override those sources.
 
-# KRYPTOMAN source audit — 16 December 2026
+# KRYPTOMAN source audit — 16 December 2026 (HISTORICAL INCIDENT REVIEW; current branch status is in SCALPING_IMPLEMENTATION_AUDIT.md/.txt)
 
 ## Scope
 Reviewed the live working source branch `fix/position-risk-reversal` in `LucketMan/KRYPTOMAN`. The audit covered actual-fill confirmation, TP target geometry and event generation, position-monitor persistence, post-entry technical assessment, reversal-state progression, Telegram system-event routing, the unified MTF decision gate, controlling specifications, regression tests and the CI workflow.
@@ -40,7 +36,7 @@ Correction:
 - Added an explicit safe interpretation for the pending state. The monitor can remain pending while waiting for fully post-entry 5m/15m candles.
 
 ## Signal-quality and MTF review
-The unified scanner continues to require the configured 4-of-5 technical-family consensus, primary 5m/15m/30m agreement, 1h-or-4h support, opposing-CHoCH vetoes, mandatory timeframe coverage, and two distinct contiguous completed 5m closes. The 1m frame remains timing/context only and the daily frame remains context only. Deterministic regression tests verify these gates, but they do not establish historical predictive accuracy or guarantee profitable signals.
+The unified scanner continues to require the configured 4-of-5 technical-family consensus, primary 5m/15m/30m agreement, 1h-or-4h support, opposing-CHoCH vetoes, mandatory timeframe coverage, and two distinct contiguous completed 5m closes. Before entry, 1m separately forecasts the counter-direction impulse, prepares the structural opposite-side entry zone, and confirms the later pullback; it does not vote in the five-family MTF direction consensus. After a user-confirmed fill, position reversal warnings still require new closed 5m/15m evidence. The daily frame remains context only. Deterministic regression tests do not establish historical predictive accuracy or guarantee profitable signals.
 
 ## Verification
 - Python compilation of `main.py`, `emergency_risk.py`, and `telegram.py`: **PASS**.
@@ -191,7 +187,7 @@ This is a quality filter, not a forecast guarantee. It deliberately reduces sign
 - Repository inventory: 58 tracked tree entries. Live workspace inventory: 657 safe-to-list files after excluding secrets and selected runner internals.
 - Reference comparison: 0 missing files; 1 differing file (`.github/workflows/full-codespaces-audit.yml`), which had been edited immediately before this audit. The workspace Git checkout reported `main...origin/main [behind 3]`; this is a commit-history difference and must not be repaired with a blind hard reset.
 - Python compile passed; MAIN import passed; root regression suite passed: 239 passed, 10 skipped, 14 subtests. Master Markdown/TXT specs both have 111 lines.
-- 601 untracked/extra workspace files were identified. They are predominantly Runner binaries and diagnostics, local databases, logs, lock/runtime state, `один.txt` and generated manifests. They were preserved because the audit cannot safely classify them as disposable. Duplicate content mostly belongs to Runner support files, logs and lock files.
+- 601 untracked/extra workspace files were identified. They are predominantly Runner binaries and diagnostics, local databases, logs, lock/runtime state, `temporary operator log` and generated manifests. They were preserved because the audit cannot safely classify them as disposable. Duplicate content mostly belongs to Runner support files, logs and lock files.
 - Added `_diag/` to `.gitignore` so Runner diagnostics are not accidentally committed. A follow-up apply is required after the README, ignore rule and apply-workflow trigger updates to make the repository and workspace content match again.
 - No live bot process was started or stopped; no database, user log, secret or Runner component was deleted.
 
@@ -300,11 +296,11 @@ The signal-quality function could return a rejected candidate while leaving its 
 - Full audit workflow run [49857326805](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857326805) inspected the live workspace on runner `codespaces-696613`. At audit time, every tracked source file from GitHub was present (MISSING 0); only the audit workflow file differed because it had just been edited to launch the audit. The workspace Git branch was three commits behind and 17 tracked paths reflected newer copied source; this was a Git metadata lag, not missing source.
 - Live compilation passed; `main.py` imported successfully; offline tests passed: **246 passed, 10 skipped, 14 subtests**.
 - The master Markdown/TXT copies were compared: both had 120 lines and matching counts for LONG, SHORT, NO TRADE, TP1-TP3, required timeframe names, Last Price and reversal terms. Their presentation differs only where Markdown formatting is used.
-- The live workspace contained local runtime state, SQLite databases, news archive, logs, runner binaries/diagnostics and the operator's `1.txt` log (about 5.3 MB). These were preserved, not treated as source files or deleted. Generated Python/test caches were safely removed by the audit workflow.
-- Git finalization run [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889) created a pre-finalization backup, moved Codespaces `main` to commit `6a8f478a7b7e0b4152795e9bf9dca71b2a95a042`, and confirmed a clean tracked working tree. The three local files `1.txt`, `CODESPACES_APPLIED_FIX_MANIFEST.txt` and `KRYPTOMAN_CODESPACE_VERIFICATION.txt` remained untracked and were preserved.
+- The live workspace contained local runtime state, SQLite databases, news archive, logs, runner binaries/diagnostics and the operator's `temporary operator log` log (about 5.3 MB). These were preserved, not treated as source files or deleted. Generated Python/test caches were safely removed by the audit workflow.
+- Git finalization run [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889) created a pre-finalization backup, moved Codespaces `main` to commit `6a8f478a7b7e0b4152795e9bf9dca71b2a95a042`, and confirmed a clean tracked working tree. The three local files `temporary operator log`, `CODESPACES_APPLIED_FIX_MANIFEST.txt` and `KRYPTOMAN_CODESPACE_VERIFICATION.txt` remained untracked and were preserved.
 - Read-only live checks passed: Telegram bot identity/private destination; Supabase PostgreSQL connection, required `knowledge_memory` and `market_observations` columns, and read permissions. No database data was changed.
 - The final post-sync compile and regression suite passed again: **246 passed, 10 skipped, 14 subtests**. No bot process was started and no exchange orders were placed.
-- Local Codespaces logs, generated reports and `1.txt` are now ignored by Git to prevent accidental commits. No runtime database, market log or user diagnostic file was deleted.
+- Local Codespaces logs, generated reports and `temporary operator log` are now ignored by Git to prevent accidental commits. No runtime database, market log or user diagnostic file was deleted.
 
 **Release status remains NOT PRODUCTION-CERTIFIED.** Historical QQQUSDT replay, predictive signal-quality statistics, controlled live Telegram/Bybit incident replay and sustained 24/7 soak remain outstanding. Offline checks and configuration preflights do not prove profitable signals.
 
@@ -381,7 +377,7 @@ Codespaces finalization run 50009253567 completed successfully: the live workspa
 Post-sync compileall and offline regression suite passed: 257 passed, 10 skipped, 14 subtests. Read-only Telegram identity/private-destination and Supabase connection/schema/read-permission preflights passed without sending a Telegram message or modifying database data.
 The full live audit run 50009342516 is still QUEUED. Fresh Codespaces snapshot runs 50009595335 and 50010255406 are also QUEUED; no new artifact has yet been produced after the latest synchronization.
 Last available snapshot: run 49876269607, artifact 17036288057, captured 16 December 2026. Its source compiles and its offline unittest suite passes: 262 passed, 10 skipped. Comparing the snapshot's 42 shared tracked source/test/document files against current main gives 28 exact Git-blob matches and 14 differences, with no missing shared paths. This proves that artifact is older than current main and must not be used as the current live-workspace hash audit.
-The old snapshot contains separate operator logs 1.txt and один.txt. Both were preserved; neither is source code or a proven disposable duplicate. No credential, runner, service, database, backup or user-log files were deleted during this audit.
+The old snapshot contains separate operator logs operator diagnostic logs. Both were preserved; neither is source code or a proven disposable duplicate. No credential, runner, service, database, backup or user-log files were deleted during this audit.
 Master trading spec Markdown/TXT copies carry the same policy and current-status text; TXT numbered sections use explicit РАЗДЕЛ/ПОДРАЗДЕЛ labels for the audit validator. No filter was loosened and no trading thresholds were changed as a result of offline tests.
 Still NOT VERIFIED: full current Codespaces safe-file inventory/hash parity from a fresh artifact, historical QQQUSDT loss replay, predictive signal-quality and TP1-before-SL statistics, controlled live Telegram/Bybit incident replay, fresh market validation (the hosted attempt failed before analysis with Bybit HTTP 403), 24/7 soak, and legacy Order Book score equivalence.
 No real-money execution or production certification is approved. Do not start MAIN until remaining release gates are complete.
@@ -403,11 +399,11 @@ The trading/runtime source baseline audited here is commit 383c6d6d4e3f70d96dc19
 ## CURRENT AUDIT UPDATE — 17 DECEMBER 2026 (FRESH CODESPACE CAPTURE + FIXES)
 
 - Fresh Codespaces snapshot run 50013782568 succeeded; artifact 17095518973 (18.2 MB, 71 files). It captured live Codespace HEAD 239af35672120bcc5c02f63a6907e1fbe4281c5a while origin/main was 847f1565b9559a173abf5668037840ef60cd2f3b; workspace was 9 commits behind and had modified workflow/docs plus untracked artifacts. Exact parity with current main is NOT VERIFIED.
-- The first snapshot artifact (run 50013236151, 44.8 MB, 332 files) included Codespaces host/runtime bin contents. Snapshot workflow was corrected to exclude root bin and now rebuilds its destination from scratch. A further privacy fix excludes runtime data/logs/backups/artifacts, SQLite/DB/lock/log files, 1.txt/один.txt and runtime state from the public snapshot branch. These exclusions preserve the files in live Codespace; they only prevent publishing local runtime/user data. Cleanup snapshot run 50014372298 is queued, so removal from the public snapshot branch is not yet verified.
-- Log 1.txt audit found a QQQUSDT SHORT candidate at 631.26 approved despite a LONG market-structure family on closed 5m and a warning that structure did not confirm the direction; the tracked position later reported SL_HIT at 632.51. Runtime gate added: opposing market-structure family on either closed primary 5m/15m frame blocks the new candidate (NO TRADE). A targeted regression reproducing this conflict was added.
+- The first snapshot artifact (run 50013236151, 44.8 MB, 332 files) included Codespaces host/runtime bin contents. Snapshot workflow was corrected to exclude root bin and now rebuilds its destination from scratch. A further privacy fix excludes runtime data/logs/backups/artifacts, SQLite/DB/lock/log files, operator diagnostic logs and runtime state from the public snapshot branch. These exclusions preserve the files in live Codespace; they only prevent publishing local runtime/user data. Cleanup snapshot run 50014372298 is queued, so removal from the public snapshot branch is not yet verified.
+- Log temporary operator log audit found a QQQUSDT SHORT candidate at 631.26 approved despite a LONG market-structure family on closed 5m and a warning that structure did not confirm the direction; the tracked position later reported SL_HIT at 632.51. Runtime gate added: opposing market-structure family on either closed primary 5m/15m frame blocks the new candidate (NO TRADE). A targeted regression reproducing this conflict was added.
 - Structural Stop Loss minimum was widened from 0.35 ATR to 0.75 ATR while keeping the stop anchored to a real structural invalidation pivot. This addresses stops placed too close to ordinary candle noise without loosening entry/confirmation filters.
 - Regression runs 50014214930 and 50014231012 completed SUCCESS on the updated runtime. The captured older Codespace source separately passed compileall and 267 unittest cases, with 10 optional skips. Full current main test-suite and live Codespace hash parity still await the latest apply/audit workflow.
-- 1.txt contains early/developing observation records; these are local diagnostics, not proof of Telegram delivery. Telegram gateway regression tests cover suppression of early/developing/conflicting reversal events.
+- temporary operator log contains early/developing observation records; these are local diagnostics, not proof of Telegram delivery. Telegram gateway regression tests cover suppression of early/developing/conflicting reversal events.
 - NOT VERIFIED: current Codespace exact file/hash parity after sync, full audit on the latest applied commit, fresh live-market validation (current hosted dry-run still in progress; prior attempt returned Bybit HTTP 403), historical QQQUSDT replay beyond the logged event, measured signal quality/TP1-before-SL statistics, controlled live Telegram/Bybit incident replay, 24/7 soak, and Order Book legacy-score equivalence. No production certification; no real-money operation.
 
 This update supersedes earlier 17 December entries that cite older commits, queued run IDs, or claim no new snapshot was available.
@@ -417,19 +413,19 @@ This update supersedes earlier 17 December entries that cite older commits, queu
 
 - Fresh Codespaces snapshot run 50013782568 completed successfully; artifact 17095518973 (18.2 MB, 71 files). It captured live Codespace HEAD 239af35672120bcc5c02f63a6907e1fbe4281c5a while origin/main was 847f1565b9559a173abf5668037840ef60cd2f3b. Workspace was 9 commits behind and had modified audit/spec/README/workflow files plus untracked artifacts. Exact Codespaces-to-current-main parity is NOT VERIFIED.
 - Snapshot code compiles; offline tests in the captured workspace pass: 257 passed, 10 skipped, 14 subtests. This is a test of the captured older workspace, not current main and not live trading quality.
-- Snapshot artifact still contains operator log 1.txt and local data/ SQLite files. Do not publish or treat this artifact as a clean source-only snapshot. Later workflow changes exclude root bin, runtime data/logs/backups/artifacts and user logs/state; a new snapshot after those commits is still required to confirm exclusions.
+- Snapshot artifact still contains operator log temporary operator log and local data/ SQLite files. Do not publish or treat this artifact as a clean source-only snapshot. Later workflow changes exclude root bin, runtime data/logs/backups/artifacts and user logs/state; a new snapshot after those commits is still required to confirm exclusions.
 - Current GitHub main includes the runtime changes in main.py: minimum structural stop buffer widened from 0.35 ATR to 0.75 ATR, and an opposing market-structure family on closed 5m or 15m is a hard NO TRADE veto. Regression tests were added. Position-risk regression run 50014231012 on commit fc8fa397 completed successfully. These changes do not certify profitability.
 - Multiple Codespaces apply/audit/snapshot runs remain queued on the self-hosted runner. No current live workspace sync, exact safe-file hash parity, current-main full audit, historical QQQUSDT replay, live Telegram/Supabase check, 24/7 soak, or production readiness is confirmed. Do not start MAIN as a production trading service until release gates pass.
 - This status supersedes earlier queued-run snapshots/status notes above; historical audit records remain for traceability.
 
 ---
 
-CURRENT VERIFIED STATUS — 17 DECEMBER 2026
+HISTORICAL VERIFIED STATUS — 17 DECEMBER 2026 (baseline bf061c12; superseded by later repository state)
 
 Canonical repository: LucketMan/KRYPTOMAN, branch main.
-Current source commit: bf061c12af0939d02f2bf53a83bf5711c8da9810.
+Source commit in that historical audit: bf061c12af0939d02f2bf53a83bf5711c8da9810.
 Codespaces Apply run 50024129698 and Finalize run 50024403331 completed successfully on this commit. Full live Codespaces audit run 50024403302 completed successfully on the same commit.
-Live Codespaces HEAD and reference main HEAD both equal bf061c12af0939d02f2bf53a83bf5711c8da9810. Safe tracked-source comparison: MISSING 0, DIFFERENT 0; SOURCE_HASH_COMPARISON=PASS; TRACKED_WORKTREE=CLEAN. Twenty-four extra untracked/local runtime files were preserved; they include SQLite databases, runtime state, market/news archives, logs, artifacts and Runner templates. They are not repository-source discrepancies and were not deleted.
+At the time of that historical audit, live Codespaces HEAD and reference main HEAD both equalled bf061c12af0939d02f2bf53a83bf5711c8da9810. Safe tracked-source comparison: MISSING 0, DIFFERENT 0; SOURCE_HASH_COMPARISON=PASS; TRACKED_WORKTREE=CLEAN. Twenty-four extra untracked/local runtime files were preserved; they include SQLite databases, runtime state, market/news archives, logs, artifacts and Runner templates. They are not repository-source discrepancies and were not deleted.
 Python compileall passed. Main-module import passed. Offline regression suite: 258 passed, 10 skipped, 14 subtests passed. Master trading specification Markdown/TXT alignment, numbered sections and current-status parity passed.
 Fresh source-only Codespaces snapshot artifact: run 50024403302, artifact 17101088232, 668,374 bytes, 59 tracked source files. Runtime data, databases, logs, artifacts, secrets and Runner internals were excluded from the artifact and preserved in the live workspace.
 Runner maintenance completed successfully. No project caches, stale workspaces or old diagnostic logs needed removal during this audit; zero bytes were removed by that run.
@@ -438,9 +434,9 @@ NOT VERIFIED / RELEASE GATES: historical QQQUSDT loss replay against complete po
 Offline tests and a clean source sync do not prove profitability or production reliability. No production certification or real-money trading approval is claimed. Do not start MAIN as a production trading service until the remaining release gates are completed.
 
 
-## CURRENT CODESPACES AUDIT UPDATE — 17 DECEMBER 2026 (14:36 CET)
+## HISTORICAL CODESPACES AUDIT SNAPSHOT — 17 DECEMBER 2026 (14:36 CET)
 
-Latest repository main: `7fde37746566bb8cf6db816315a29a462b952991` (`docs: remove stale deployment notes and align audit references`). GitHub Apply run `50025840006` completed successfully on this exact SHA using self-hosted Runner `codespaces-696613`. Its logs confirm that 59 safe tracked project files were applied in place, live Codespaces Git HEAD was set to this SHA, core Python modules compiled, and the offline suite passed: 258 passed, 10 skipped, 14 subtests passed. The workflow did not start or stop MAIN. It preserved .git, secrets, Supabase/database data, project logs/artifacts, virtual environments, Runner installation and caches; no full-project backup was created. Only regenerable project caches were removed.
+Repository main at the time of that historical snapshot: `7fde37746566bb8cf6db816315a29a462b952991` (`docs: remove stale deployment notes and align audit references`). GitHub Apply run `50025840006` completed successfully on this exact SHA using self-hosted Runner `codespaces-696613`. Its logs confirm that 59 safe tracked project files were applied in place, live Codespaces Git HEAD was set to this SHA, core Python modules compiled, and the offline suite passed: 258 passed, 10 skipped, 14 subtests passed. The workflow did not start or stop MAIN. It preserved .git, secrets, Supabase/database data, project logs/artifacts, virtual environments, Runner installation and caches; no full-project backup was created. Only regenerable project caches were removed.
 
 The automatic Finalize, Full Audit and Fresh Market Validation workflows for this SHA were SKIPPED because this Apply run did not invoke the Finalize workflow. Therefore, a fresh live-workspace file inventory/hash audit and latest-SHA market validation have not yet been completed by those workflows. Do not label the full Codespaces audit as PASS solely from Apply.
 
@@ -456,3 +452,60 @@ The feature branch now carries confirmed 1m swing pivots from the actual timefra
 The existing one-shot scenario lifecycle alert ENTRY_APPROACH now includes current price and entry-zone bounds/reference price in the Telegram compact message. The runtime already tracks approach-notified state durably, and confirmed-position monitoring already emits one-shot TP1/TP2/TP3 crossing events after a fresh Last Price is observed on the unhit side. These are market-price observations, not proof of Bybit order fill or closure. No private API or order execution was added.
 
 Regression coverage was extended in the existing pullback test module for the real MTF 1m pivot keys and Telegram approach-alert details. This change was merged to main at commit 770166931be88864a28cb0743ee5ebf569330691 on 17 Dec 2026. Regression workflow and Codespaces Apply/synchronization workflows completed successfully for that exact merge SHA. The fresh public-market dry-run is being validated separately; do not treat source sync or regression tests as proof of profitability or production reliability. Do not start MAIN as a production service solely on these results.
+
+
+## 17 December 2026 — 1m impulse forecast feature branch update
+
+The new task requires a complete pre-entry lifecycle, not merely the older 1m pivot-based pullback candidate:
+
+1. Detect a counter-direction 1m impulse using the existing validated market report.
+2. Calculate a structural target range and invalidation using local confirmed support/resistance/swing/liquidity levels and ATR buffers.
+3. Before target touch, persist and send one deduplicated PREPARED ENTRY ZONE; send one ENTRY ZONE APPROACHING event on entering the approach buffer.
+4. Zone touch arms the pullback watcher but does not confirm entry. The touch candle is excluded; one subsequent closed 1m candle must show a directional body and close beyond the touch candle's high (LONG) or low (SHORT) and beyond the prepared zone.
+5. The final LONG/SHORT signal is blocked until that matching forecast state is CONFIRMED and every existing MTF, 4/5, Participation, structure, financial, target and risk gate passes.
+6. Invalidation break, changed impulse, material target/invalidation revision, loss of senior MTF support or expiry cancels the pending zone.
+
+Implementation started in isolated branch `feat/1m-impulse-forecast-entry`: added `impulse_forecast.py`, integrated the lifecycle into the existing MAIN scan, added Telegram prepared/approach event cards and LONG CONFIRMED / SHORT CONFIRMED final card labels, and added focused lifecycle tests. No parallel scanner, private Bybit access or order execution was introduced.
+
+IMPORTANT VERIFICATION STATUS: the first Participation-only Action run failed because a test incorrectly expected four non-Participation families to be rejected; the assertion was corrected to verify that the required vote count remains 4 and no Participation vote is synthesized. The workflow was expanded to compile MAIN/Telegram and run Participation, existing pullback and new impulse lifecycle regressions. Its result must be checked before declaring this branch verified. The current feature branch is not merged. Codespaces exact source/hash parity for the new HEAD is NOT VERIFIED. Do not claim the live Codespace contains these changes until Apply → Finalize → Full Audit confirms it. No profitability or production-readiness claim is made.
+
+
+## 17 December 2026 — 1m impulse lifecycle code review update
+
+The first integration pass exposed a lifecycle edge case: the original 1m early-warning event can naturally disappear when the forecast impulse reaches its target. Treating that disappearance as an automatic cancellation would prevent the bot from observing the intended post-target pullback. MAIN now preserves an active watcher while the 5m/15m/30m and senior continuation context remains valid; a changed impulse direction or MTF conflict still cancels it. Missing/invalid 1m timing data or unavailable current price cancels an active zone rather than leaving it live indefinitely.
+
+A second integration gap was closed: after the first subsequent closed 1m candle confirms the directional pullback beyond the touch candle's high (LONG) or low (SHORT) and beyond the prepared zone, MAIN transfers the forecast entry-zone reference into the existing pullback-entry context so the established entry calculator can use it. No alternate entry engine was added. The existing final family, MTF, structural SL/TP, fee/net-RR and risk gates remain mandatory. The final scenario preserves the exact prepared 1m zone bounds/midpoint and 1m approach buffer (no 5m-ATR re-sizing), carries forecast invalidation alongside structural SL, and suppresses/replay-blocks the legacy duplicate ENTRY_APPROACH alert.
+
+Fresh recent-trade aggressor flow is now supplied to 1m, 5m and 15m microstructure analysis with 60-second / 300-second windows respectively. The 1m flow is context for the existing event classifier; Participation remains one family and requires validated flow.
+
+Regression file tests/test_impulse_forecast_lifecycle.py now includes a case where the impulse warning fades after the zone is touched but the subsequent pullback is still confirmed. The Action workflow has been expanded to compile the runtime modules and run all three focused test modules. The last successful Action run #19 executed only the old Participation test path; it is not evidence that the updated lifecycle suite passed. A fresh run is required.
+
+The self-hosted Action runner name codespaces-696613 is confirmed, but its log shows checkout under /workspaces/KRYPTOMAN/_work/KRYPTOMAN/KRYPTOMAN. This does not prove exact source/hash parity in the user's live /workspaces/KRYPTOMAN project root. Apply → Finalize → Full Audit remains pending. PR #55 is draft/unmerged; main remains unchanged.
+
+
+## 17 December 2026 — live-price 1m lifecycle guard
+
+The 1m state machine now checks fresh Last Price before the same-closed-candle early return. This prevents a live price entering the prepared zone or breaking invalidation from being ignored until the next candle close. A live touch only arms WAITING_FOR_PULLBACK; the touch candle is excluded; the first post-touch closed 1m candle must confirm follow-through beyond the touch candle's high (LONG) or low (SHORT). A live approach can issue the one-shot approaching notice before candle close. Mirrored same-candle LONG/SHORT tests cover approach, touch and invalidation. The previous full regression run passed 268 tests on commit 4882cf2; these latest intrabar changes require a fresh run before they can be called verified.
+
+
+## 17 December 2026 — 1m forecast branch status (latest audit note)
+
+- The authoritative three-stage 1m lifecycle is documented in both MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt: forecast → prepared opposite entry zone → live touch → later closed-candle pullback confirmation.
+- Existing MAIN pipeline integration uses validated 1m reports; higher timeframes remain context/risk and the existing 4/5-family and final structural risk gates are not weakened. No auto-execution, private exchange endpoint, sizing or leverage logic is added.
+- Fresh Last Price checks now process approach/touch/invalidation before closed-candle deduplication. A touch only arms WAITING_FOR_PULLBACK; the touch candle itself is excluded, and the first subsequent closed 1m candle must show a directional body and close beyond the touch candle's high (LONG) or low (SHORT), as well as beyond the prepared zone. Per-symbol forecast accuracy/cancellation statistics are persisted.
+- Latest lifecycle tests include LONG/SHORT mirror paths, unreached/expired zones, invalidation, changed impulse, touch without reversal, intrabar approach/touch, Telegram payload, and stats persistence across reload.
+- Verification boundary: focused regression run #259 passed 308 tests (10 skipped, 14 subtests) on code commit ee35f64; DECISIONS self-tests passed. Position Risk and Reversal rerun #318 is pending. The last confirmed live Codespaces sync was 4e41d1e (compile and exact HEAD passed; full pytest was not run); the current sync workflow must verify the latest HEAD and complete full pytest/MD-TXT audit. PR #55 remains draft/unmerged; main is untouched. No production certification.
+
+
+## 1m / senior MTF separation
+
+The active early-warning record is no longer a last-stage veto. An unvalidated 1m counter-move is retained as a warning and cannot reverse or suppress the senior MTF direction; it only prevents creation of a prepared zone from that unvalidated observation. The final signal still requires a valid forecast lifecycle and all existing MTF, structure, cost and risk gates. A regression test checks that the removed veto is not reintroduced.
+
+
+## Current scalping/Fibonacci policy amendment — 17 December 2026
+The only governing trading rules are in MASTER_TRADING_SPEC.md; MASTER_TRADING_SPEC.txt is its plain-text counterpart. Current implementation gaps and validation status are tracked in SCALPING_IMPLEMENTATION_AUDIT.md.
+
+
+Fibonacci Extension context levels 1.272 and 1.618 are also exposed by the existing forecast when confirmed swing anchors and ATR validity checks are available. They are diagnostic potential objective/context references only: they cannot create a trade direction, forecast target, TP, or signal on their own. Structural/liquidity target selection and all entry confirmation/risk gates retain priority.
+
+Telegram PREPARED ENTRY ZONE now carries Fibonacci diagnostics when available: selected Retracement Confluence ratio/price and Extension 1.272/1.618 context prices. Missing confluence is omitted rather than presented as a signal. Extension values are explicitly context-only; structure and mandatory pullback/MTF/risk validation remain authoritative.

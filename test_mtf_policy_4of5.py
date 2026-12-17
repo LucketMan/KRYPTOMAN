@@ -5,8 +5,11 @@ import main
 FAMILIES = ("trend", "momentum", "volatility_location", "market_structure", "participation")
 
 
-def frame(direction="LONG", votes=4, event="NONE"):
-    family = {name: (direction if i < votes else "NEUTRAL") for i, name in enumerate(FAMILIES)}
+def frame(direction="LONG", votes=5, event="NONE"):
+    family = {
+        name: (direction if direction in ("LONG", "SHORT") and i < votes else "NEUTRAL")
+        for i, name in enumerate(FAMILIES)
+    }
     return {
         "decisions_report": {
             "score_long": 4.0 if direction == "LONG" else 0.0,
@@ -17,88 +20,89 @@ def frame(direction="LONG", votes=4, event="NONE"):
     }
 
 
-def frames(votes=4):
+def frames(votes=5):
     return {
-        5: frame(votes=votes), 15: frame(votes=votes), 30: frame(votes=votes),
-        60: frame(votes=votes), 240: frame(votes=votes),
+        1: frame(direction="SHORT", votes=5),
+        5: frame(direction="LONG", votes=votes),
+        15: frame(direction="LONG", votes=votes),
+        30: frame(direction="NEUTRAL", votes=0),
+        60: frame(direction="SHORT", votes=5),
+        120: frame(direction="SHORT", votes=5),
+        240: frame(direction="SHORT", votes=5),
     }
 
 
 class MTFPolicyFourOfFiveTests(unittest.TestCase):
-    def test_four_of_five_families_and_two_frames_with_1h_support_pass(self):
-        result = main._evaluate_mtf_family_consensus(frames())
+    def test_primary_5m_15m_and_four_of_five_families_pass_with_neutral_30m(self):
+        result = main._evaluate_mtf_family_consensus(frames(votes=4))
         self.assertEqual(main.DECISION_REQUIRED_VOTES, 4)
         self.assertEqual(result["family_long_votes"], 4)
         self.assertEqual(result["direction"], "LONG")
+        self.assertTrue(result["one_hour_countertrend"])
 
     def test_three_of_five_families_fail_closed(self):
         result = main._evaluate_mtf_family_consensus(frames(votes=3))
         self.assertEqual(result["family_long_votes"], 3)
         self.assertEqual(result["direction"], "NEUTRAL")
 
-    def test_daily_context_cannot_veto_intraday_candidate(self):
+    def test_30m_opposite_direction_without_confirmed_structure_is_context_not_veto(self):
         data = frames()
-        data[1440] = frame(direction="SHORT", votes=5)
+        data[30] = frame(direction="SHORT", votes=5, event="NONE")
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "LONG")
-        self.assertEqual(result["daily_context_direction"], "SHORT")
+        self.assertFalse(result["opposite_choch_block"])
 
-    def test_30m_directional_conflict_blocks_candidate(self):
+    def test_30m_opposite_confirmed_structure_blocks(self):
         data = frames()
-        data[30] = frame(direction="SHORT", votes=5)
+        data[30] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
+        result = main._evaluate_mtf_family_consensus(data)
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["opposite_choch_block"])
+        self.assertEqual(result["thirty_opposite_structure_frames"], [30])
+
+    def test_5m_and_15m_must_agree(self):
+        data = frames()
+        data[15] = frame(direction="SHORT", votes=5)
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertTrue(result["execution_conflict"])
 
-    def test_requires_two_senior_frames_including_1h_or_4h(self):
-        data = {5: frame(), 15: frame(), 30: frame(), 240: frame()}
-        result = main._evaluate_mtf_family_consensus(data)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["hard_higher_conflict"])
-        data[60] = frame()
+    def test_1h_opposition_and_2h_4h_opposition_do_not_veto(self):
+        data = frames()
+        data[60] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
+        data[120] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
+        data[240] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["opposite_choch_block"])
+        self.assertFalse(result["hard_higher_conflict"])
+        self.assertTrue(result["one_hour_countertrend"])
 
-    def test_opposing_higher_timeframe_choch_blocks_candidate(self):
+    def test_missing_30m_structural_snapshot_fails_closed(self):
         data = frames()
-        data[240] = frame(event="CHOCH_BEARISH")
+        del data[30]
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["opposite_choch_block"])
+        self.assertFalse(result["required_coverage"])
+        self.assertEqual(result["missing_required_timeframes"], [30])
 
-    def test_opposing_1h_choch_blocks_candidate(self):
+    def test_opposing_choch_on_both_primary_frames_blocks(self):
         data = frames()
-        data[60] = frame(event="CHOCH_BEARISH")
-        result = main._evaluate_mtf_family_consensus(data)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["opposite_choch_block"])
-        self.assertEqual(result["opposite_choch_frames"], [60])
-
-    def test_opposing_5m_and_15m_choch_pair_blocks_candidate(self):
-        data = frames()
-        data[5] = frame(event="CHOCH_BEARISH")
-        data[15] = frame(event="CHOCH_BEARISH")
+        data[5] = frame(direction="LONG", votes=5, event="CHOCH_BEARISH")
+        data[15] = frame(direction="LONG", votes=5, event="CHOCH_BEARISH")
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertTrue(result["opposite_choch_block"])
         self.assertEqual(result["primary_opposite_choch_frames"], [5, 15])
 
-    def test_2h_alone_does_not_satisfy_senior_support(self):
-        data = {5: frame(), 15: frame(), 30: frame(), 120: frame()}
-        result = main._evaluate_mtf_family_consensus(data)
-        self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertFalse(result["higher_support"])
-        self.assertTrue(result["hard_higher_conflict"])
-
-    def test_two_senior_frames_against_candidate_veto_signal(self):
+    def test_1m_and_1d_never_vote_or_veto(self):
         data = frames()
-        data[60] = frame(direction="SHORT", votes=5)
-        data[240] = frame(direction="SHORT", votes=5)
+        data[1] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
+        data[1440] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
         result = main._evaluate_mtf_family_consensus(data)
-        self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["higher_majority_opposition"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertEqual(result["timing_frame_direction"], "SHORT")
+        self.assertEqual(result["daily_context_direction"], "SHORT")
 
 
 if __name__ == "__main__":

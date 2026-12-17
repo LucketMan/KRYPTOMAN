@@ -451,24 +451,31 @@ def _safe_list_copy(value: Any) -> list[str]:
         return []
 
 
-def _safe_dict_copy(value: Any) -> dict[str, str]:
-    """Copy only exact-string pairs from built-in dict storage.
+def _safe_dict_copy(value: Any) -> dict[str, Any]:
+    """Copy bounded JSON-safe diagnostic pairs from built-in dict storage.
 
     Do not call ``dict.copy(value)`` here. Although it is a built-in
     descriptor, CPython's dict-copy path for a dict subclass may consult the
     subclass' ``keys`` and ``__getitem__`` methods. Iterating ``dict.items``
     directly reads the underlying key/value pairs without invoking those
     overrides, hashing keys, or comparing attacker-controlled key objects.
-    The output is a fresh exact ``dict`` containing only exact ``str`` keys
-    and values, so later JSON serialization does not execute input hooks.
+    Preserve only exact built-in scalar values and lists of exact strings;
+    this keeps boolean availability flags and invalid-field diagnostics while
+    excluding custom objects and executable container protocols.
     """
     if not issubclass(type(value), dict):
         return {}
     try:
-        output: dict[str, str] = {}
+        output: dict[str, Any] = {}
         for key, item in dict.items(value):
-            if type(key) is str and type(item) is str:
+            if type(key) is not str:
+                continue
+            if type(item) in (str, bool, int) or item is None:
                 output[key] = item
+            elif type(item) is float and math.isfinite(item):
+                output[key] = item
+            elif type(item) is list and all(type(entry) is str for entry in item):
+                output[key] = list(item)
         return output
     except Exception:
         return {}
@@ -1364,25 +1371,32 @@ def analyze_decision(
     if fib_dir in ("LONG", "SHORT") and (fib_score is None or fib_score <= 0):
         result.warnings.append("Fibonacci level has no validated reaction score; ignored")
 
-    # 5) PARTICIPATION family: volume confirms price direction but cannot
-    # independently invent a side without a directional candle.
+    # 5) PARTICIPATION family: only fresh, validated Bybit aggressor prints
+    # may establish buyer/seller direction. OHLCV volume and candle colour are
+    # contextual corroboration only; they must never be used as a fallback
+    # directional vote when trade flow is missing, stale or insufficient.
     flow_confirmed = (trade_flow_dir in ("LONG", "SHORT")
                       and trade_flow_delta_pct is not None
                       and abs(trade_flow_delta_pct) >= 0.10)
-    participation_direction = trade_flow_dir if flow_confirmed else volume_dir
+    participation_direction = trade_flow_dir if flow_confirmed else "NEUTRAL"
     if flow_confirmed:
-        result.evidence.append("Recent Bybit aggressor trade-flow delta confirms participation direction")
-    if (volume_ratio is not None and volume_ratio >= 1.2 and volume_dir in ("LONG", "SHORT")) or flow_confirmed:
-        if flow_confirmed and (volume_dir in ("LONG", "SHORT") and volume_dir != trade_flow_dir):
-            result.warnings.append("Candle volume and recent trade-flow delta disagree; participation family withheld")
-        elif participation_direction in ("LONG", "SHORT"):
-            participation_weight = (min(1.0, 0.55 + min(0.45, (volume_ratio - 1.2) * 0.25))
-                                    if volume_ratio is not None and volume_ratio >= 1.2 and volume_dir == participation_direction
-                                    else min(0.85, 0.55 + min(0.30, abs(trade_flow_delta_pct or 0.0))))
-            add_family(participation_direction, participation_weight,
-                       f"PARTICIPATION family {participation_direction}: candle volume + aggressor trade-flow delta")
-    elif volume_ratio is not None and volume_ratio < 1.0:
-        result.warnings.append("Below-average volume: participation confirmation unavailable")
+        result.evidence.append("Fresh Bybit aggressor trade-flow delta confirms participation direction")
+        if volume_dir in ("LONG", "SHORT") and volume_dir != trade_flow_dir:
+            result.warnings.append(
+                "Candle direction conflicts with fresh aggressor trade flow; participation vote withheld"
+            )
+        else:
+            participation_weight = min(
+                0.85, 0.55 + min(0.30, abs(trade_flow_delta_pct))
+            )
+            add_family(
+                participation_direction, participation_weight,
+                f"PARTICIPATION family {participation_direction}: validated Bybit aggressor trade flow"
+            )
+    else:
+        result.warnings.append(
+            "Aggressor trade flow unavailable/insufficient; candle volume is context only and cannot cast a directional participation vote"
+        )
 
     # Keep family_directions directional-only for compatibility and vote
     # accounting. This separate diagnostic object records whether participation
@@ -1559,6 +1573,7 @@ def run_unified_self_tests() -> dict[str, Any]:
         "supertrend_direction": "LONG", "bollinger_direction": "LONG",
         "fibonacci_direction": "LONG", "structure_direction": "LONG",
         "volume_direction": "LONG", "stochastic_state": "NEUTRAL",
+        "trade_flow_direction": "LONG", "trade_flow_delta_pct": 0.25,
     }
 
     def check(name: str, condition: bool) -> None:
@@ -1594,7 +1609,8 @@ def run_unified_self_tests() -> dict[str, Any]:
               and report["required_votes"] == 4
               and report["direction"] == "NEUTRAL")
 
-        aligned_four = dict(mixed_three, volume_direction="SHORT")
+        aligned_four = dict(mixed_three, volume_direction="SHORT",
+                            trade_flow_direction="SHORT", trade_flow_delta_pct=-0.25)
         report = analyze_decision(aligned_four, 112.0).to_report()
         check("four same-direction families can pass despite one opposing family",
               report["approved"] is True and report["directional_votes"] == 4
@@ -1637,7 +1653,8 @@ def run_unified_self_tests() -> dict[str, Any]:
               report_no_bb["directional_votes"] == report_full["directional_votes"]
               and abs(report_full["score_long"] - report_no_bb["score_long"] - 0.55) < 1e-9)
 
-        no_volume = dict(full, volume_direction="NEUTRAL", volume_ratio=0.9)
+        no_volume = dict(full, volume_direction="NEUTRAL", volume_ratio=0.9,
+                         trade_flow_direction="NEUTRAL", trade_flow_delta_pct=None)
         report = analyze_decision(no_volume, 112.0).to_report()
         check("volume magnitude without directional participation is not a vote",
               report["directional_votes"] == 4)
@@ -1650,7 +1667,8 @@ def run_unified_self_tests() -> dict[str, Any]:
 
         opposing = dict(full, supertrend_direction="SHORT", bollinger_direction="SHORT",
                         fibonacci_direction="SHORT", structure_direction="SHORT",
-                        volume_direction="SHORT", rsi=40.0, macd_histogram=-1.2,
+                        volume_direction="SHORT", trade_flow_direction="SHORT",
+                        trade_flow_delta_pct=-0.25, rsi=40.0, macd_histogram=-1.2,
                         plus_di=10.0, minus_di=40.0)
         report = analyze_decision(opposing, 98.0).to_report()
         check("opposite evidence approves SHORT with independently aligned families",
