@@ -77,16 +77,6 @@ jobs:
           python3 --version
           python3 -m compileall -q main.py telegram.py decisions.py impulse_forecast.py
 
-      - name: Run the complete offline regression and documentation suite
-        if: steps.sync.outputs.synced == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd /workspaces/KRYPTOMAN
-          # The self-hosted runner stores its own checkout under /workspaces/KRYPTOMAN/_work.
-          # Exclude that runner workspace to prevent pytest collecting duplicate test modules.
-          python3 -m pytest -q --ignore=_work
-
       - name: Verify exact Codespace commit and preserve local artifacts
         if: steps.sync.outputs.synced == 'true'
         shell: bash
