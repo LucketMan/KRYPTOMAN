@@ -413,22 +413,58 @@ def advance_impulse_forecast(
         state["pullback_wait_candles"] = int(state.get("pullback_wait_candles", 0) or 0) + 1
         after_touch = timestamp > (_timestamp(state.get("zone_touched_timestamp")) or timestamp)
         confirmed = False
-        # The touch candle itself is excluded. One subsequent closed 1m
-        # candle must show a directional body and break away from the prior
-        # candle/forecast zone before the final direction can be confirmed.
-        if (after_touch and state["pullback_wait_candles"] >= 1
-                and previous_high is not None and previous_low is not None):
+        # A touch is not an entry. Require a two-step closed-candle sequence:
+        # (1) rejection/exhaustion at the zone, then (2) directional break of
+        # that rejection candle. This reduces one-candle bounce/whipsaw entries.
+        if after_touch and previous_high is not None and previous_low is not None:
+            candle_range = high - low
+            lower_wick = min(open_price, close) - low
+            upper_wick = high - max(open_price, close)
+            close_location = (close - low) / candle_range if candle_range > 0 else 0.5
             if direction == "LONG":
-                confirmed = close > open_price and close > previous_high and (
-                    target_high is None or close > target_high
+                exhaustion = (
+                    candle_range > 0
+                    and lower_wick / candle_range >= 0.20
+                    and close_location >= 0.55
+                    and close >= open_price
                 )
+                if state.get("pullback_exhaustion_timestamp") is None:
+                    if exhaustion:
+                        state["pullback_exhaustion_timestamp"] = timestamp
+                        state["pullback_exhaustion_high"] = high
+                        state["pullback_exhaustion_low"] = low
+                        state["pullback_exhaustion_close"] = close
+                else:
+                    exhaustion_high = _num(state.get("pullback_exhaustion_high"))
+                    confirmed = (
+                        close > open_price and exhaustion_high is not None
+                        and close > exhaustion_high
+                        and (target_high is None or close > target_high)
+                    )
             elif direction == "SHORT":
-                confirmed = close < open_price and close < previous_low and (
-                    target_low is None or close < target_low
+                exhaustion = (
+                    candle_range > 0
+                    and upper_wick / candle_range >= 0.20
+                    and close_location <= 0.45
+                    and close <= open_price
                 )
+                if state.get("pullback_exhaustion_timestamp") is None:
+                    if exhaustion:
+                        state["pullback_exhaustion_timestamp"] = timestamp
+                        state["pullback_exhaustion_high"] = high
+                        state["pullback_exhaustion_low"] = low
+                        state["pullback_exhaustion_close"] = close
+                else:
+                    exhaustion_low = _num(state.get("pullback_exhaustion_low"))
+                    confirmed = (
+                        close < open_price and exhaustion_low is not None
+                        and close < exhaustion_low
+                        and (target_low is None or close < target_low)
+                    )
         if confirmed:
             state["status"] = "CONFIRMED"
             state["confirmed_candle_timestamp"] = timestamp
+            state["pullback_confirmation_basis"] = "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK"
             events.append(_event(state, "PULLBACK_CONFIRMED"))
         elif int(state.get("pullback_wait_candles", 0) or 0) > MAX_PULLBACK_WAIT_CANDLES:
             state["status"] = "CANCELLED"
