@@ -1,14 +1,21 @@
+> **CURRENT POLICY AUDIT — 17 DECEMBER 2026**
+> Repository `LucketMan/KRYPTOMAN`; branch `fix/scalping-rules-final-alignment`; PR #55 is unmerged. This policy audit aligns the current documentation with the user's scalping rules. The updated commit requires exact-HEAD CI and Codespaces verification; it is not yet certified live-synced, production-ready, or profitable.
+> **Normative rules:** 5m sets short-term direction on closed candles; two consecutive closed 5m candles confirm. 15m must be valid and agree; neutral/missing/opposite blocks. 30m structural control: neutral allowed, strong confirmed opposing BOS/CHoCH/MSS requires wait/cancel. 1h risk context, not a directional veto; opposing 1h permits countertrend only with 4/5 families on each primary frame, enhanced 5m/15m structure, confirmed 1m impulse/pullback, clear space to opposing zone, and TP2 Net R/R >=1.50 after costs. 2h/4h context only, no automatic veto. 1m forecasts counter-impulse, prepares zone/invalidation, then waits for zone touch and a later closed-candle pullback; never votes direction or emits final signal alone. Invalid/missing data is never confirmation. No thresholds weakened.
+> Structural Entry/SL/TP1/2/3; 0.30%/0.50%/1.00% are guides only when structure allows; no artificial TP. Telegram statuses only: PREPARED ENTRY ZONE, one-time ENTRY ZONE APPROACHING, LONG CONFIRMED, SHORT CONFIRMED, and CANCELLED for a previously sent zone. No NO TRADE, raw 1m alerts, developing reversals, weak/conflicting signals or duplicates. Manual execution only; no exchange orders, wallet access, automated sizing/leverage, or automatic closing. Older status blocks are historical, not current verification.
+
+---
+
 
 
 > **LATEST REPOSITORY STATUS — 17 DECEMBER 2026 (PR #55, NOT YET MERGED OR VERIFIED IN CODESPACES)**
-> Current review branch: `fix/scalping-rules-final-alignment`; HEAD `6337479401a9dbb5b1cc79c77a2bbde7743415eb`. It includes current `main` at `f516c9c62ead8dae5ba22257a661780a06594075` (0 commits behind). PR #55 is open/draft. This revision aligns the 1h countertrend policy with the master requirement: keep 4/5 families on each closed 5m and 15m frame, require strengthened structure/impulse-pullback/room/Net R/R checks, and do not add a 5/5 gate. No CI run is recorded for this exact SHA; Codespaces exact-HEAD sync, full regression, MD/TXT audit and import check remain unverified. Historical snapshots below are archival, not proof for this revision. Release gates remain open: historical/out-of-sample signal quality, controlled Telegram delivery, current read-only Supabase/restart check, Order Book equivalence review and sustained 24/7 soak. Do not claim production readiness or profitability.
+> Current review branch: `fix/scalping-rules-final-alignment`; HEAD `878e665bbcacc64fbfc9aa6f8b8bf424212e1d15`. It includes current `main` at `f516c9c62ead8dae5ba22257a661780a06594075` (0 commits behind). PR #55 is open/draft. This revision aligns the 1h countertrend policy with the master requirement: keep 4/5 families on each closed 5m and 15m frame, require strengthened structure/impulse-pullback/room/Net R/R checks, and do not add a 5/5 gate. No CI run is recorded for this exact SHA; Codespaces exact-HEAD sync, full regression, MD/TXT audit and import check remain unverified. Historical snapshots below are archival, not proof for this revision. Release gates remain open: historical/out-of-sample signal quality, controlled Telegram delivery, current read-only Supabase/restart check, Order Book equivalence review and sustained 24/7 soak. Do not claim production readiness or profitability.
 KRYPTOMAN AUDIT — ТЕКУЩЕЕ ДОПОЛНЕНИЕ 17.12.2026
 Нормативный источник: MASTER_TRADING_SPEC.md/.txt. Все более ранние MTF-описания ниже — исторический архив, не действующие правила.
 - 5m задаёт направление; 15m обязательно подтверждает.
 - 30m — обязательная структурная проверка: нейтральность допустима; подтверждённый противоположный BOS/CHoCH/MSS блокирует.
 - 1h — риск-контекст; противоположное направление допускается при 4/5 семейств на каждом 5m/15m кадре плюс усиленных структурных и риск-фильтрах и прохождении остальных risk gates.
 - 2h/4h — контекст без обязательной поддержки и автоматического veto; 1m — прогноз импульса и точка входа.
-- Рабочая ветка feat/scalping-timeframe-policy (также PR #54 head ref feat/1m-impulse-forecast-entry). Последний известный HEAD 501c65d7fab01c24f39aaaf431cf8aac1ae7614a: regression исправляет одну ошибку ожидания диагностического поля. Последний Position Risk and Reversal и Codespaces sync завершились успешно; focused regression ещё выполняется. Новый exact-HEAD полный аудит ещё не завершён; production-ready не заявляется.
+- Рабочая ветка fix/scalping-rules-final-alignment (также PR #55 head ref feat/1m-impulse-forecast-entry). Последний известный HEAD 501c65d7fab01c24f39aaaf431cf8aac1ae7614a: regression исправляет одну ошибку ожидания диагностического поля. Последний Position Risk and Reversal и Codespaces sync завершились успешно; focused regression ещё выполняется. Новый exact-HEAD полный аудит ещё не завершён; production-ready не заявляется.
 ---
 
 KRYPTOMAN AUDIT — АКТУАЛЬНОЕ ДОПОЛНЕНИЕ 17.12.2026
@@ -24,7 +31,7 @@ KRYPTOMAN AUDIT — АКТУАЛЬНОЕ ДОПОЛНЕНИЕ 17.12.2026
 - Codespaces audit: 66 tracked files, missing 0, different 0; 13 tracked MD/TXT documents inventoried. Existing untracked runtime files, `temporary operator log`, `artifacts/`, logs, SQLite/state files, Runner files and secrets were preserved.
 - Live Codespaces checks: Python 3.14.2; compileall PASS; pytest 308 passed, 10 skipped, 14 subtests passed; master MD/TXT section/anchor audit PASS; `import main` PASS; tracked worktree clean.
 - GitHub Actions on this baseline: focused regression run ID `50115702131` SUCCESS; position-risk regression run ID `50115702024` SUCCESS.
-- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. PR #54 is OPEN, DRAFT and UNMERGED.
+- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. PR #55 is OPEN, DRAFT and UNMERGED.
 - Remaining release gates: out-of-sample predictive-quality evaluation, controlled Telegram delivery, fresh read-only Supabase verification, Order Book legacy-score equivalence review and sustained 24/7 soak. Passing tests and synchronization do not prove profitability or production readiness.
 - No automatic exchange orders, wallet access, automatic sizing/leverage, or automatic position closing.
 - Normative rule: `MASTER_TRADING_SPEC.md` and `MASTER_TRADING_SPEC.txt` are the sole controlling trading specification. Other documents may describe implementation, operations, tests or historical evidence, but must not add, weaken or contradict trading requirements. Older dated status snapshots below are historical and superseded.
@@ -41,7 +48,7 @@ KRYPTOMAN AUDIT — АКТУАЛЬНОЕ ДОПОЛНЕНИЕ 17.12.2026
 - Codespaces self-hosted sync/audit run #233 (`50115136516`) completed SUCCESS on this exact HEAD. Its steps passed: exact feature checkout, safe fast-forward of `/workspaces/KRYPTOMAN`, Python compilation, tracked-file hash/inventory audit, full regression plus master MD/TXT audit, safe cache/runner maintenance, and final exact-HEAD/artifact-preservation verification.
 - Codespaces audit compared 66 tracked files; the workflow's hash/inventory step completed successfully. Existing user artifacts and runtime data are preserved; no project files were deleted as part of this status update.
 - GitHub Actions focused regression run #272 (`50115147899`) and Position Risk and Reversal run #331 (`50115147712`) both completed SUCCESS on this exact HEAD.
-- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. PR #54 remains OPEN, DRAFT and UNMERGED.
+- `main` remains unchanged at `f516c9c62ead8dae5ba22257a661780a06594075`. PR #55 remains OPEN, DRAFT and UNMERGED.
 - Release gates still open: historical/out-of-sample predictive performance, controlled live Telegram delivery, fresh read-only Supabase connectivity, legacy Order Book score-equivalence review, and sustained 24/7 soak. Green CI and source synchronization do not establish profitability or production readiness.
 - No exchange order execution, wallet access, automatic position sizing, leverage selection, or automatic position closing is permitted.
 
@@ -49,7 +56,7 @@ KRYPTOMAN AUDIT — АКТУАЛЬНОЕ ДОПОЛНЕНИЕ 17.12.2026
 
 ## АКТУАЛЬНЫЙ СТАТУС — 17 ДЕКАБРЯ 2026
 
-- Репозиторий: LucketMan/KRYPTOMAN. Рабочая ветка: feat/1m-impulse-forecast-entry. PR #54 остаётся Draft и НЕ объединён. main не изменён: f516c9c62ead8dae5ba22257a661780a06594075.
+- Репозиторий: LucketMan/KRYPTOMAN. Рабочая ветка: feat/1m-impulse-forecast-entry. PR #55 остаётся Draft и НЕ объединён. main не изменён: f516c9c62ead8dae5ba22257a661780a06594075.
 - Последний проверенный runtime/source HEAD: 93d236cb9f586e4c614e1308e53447da6d8183e4. После него были только документационные коммиты; торговый Python-код не менялся.
 - GitHub Actions на проверенном HEAD 288486f2: focused regression run #270 — 308 passed, 10 skipped, 14 subtests passed; Position Risk and Reversal run #329 — 272 tests passed, 10 skipped. Python compile и Ruff undefined-name checks прошли; DECISIONS self-tests прошли.
 - Последний завершённый live Codespaces audit: sync run #231 (ID 50114456299) на HEAD 288486f211983cea1401a2713f56003cc8864cb5 — SUCCESS. 66 tracked files: MISSING 0, DIFFERENT 0; compileall, import main, полный pytest 308 passed / 10 skipped / 14 subtests и MD/TXT section-anchor audit прошли. Существующие temporary operator log, artifacts/, логи, runtime state, SQLite, secrets и Runner-файлы сохранены.
@@ -536,7 +543,7 @@ Fresh recent-trade aggressor flow is now supplied to 1m, 5m and 15m microstructu
 
 Regression file tests/test_impulse_forecast_lifecycle.py now includes a case where the impulse warning fades after the zone is touched but the subsequent pullback is still confirmed. The Action workflow has been expanded to compile the runtime modules and run all three focused test modules. The last successful Action run #19 executed only the old Participation test path; it is not evidence that the updated lifecycle suite passed. A fresh run is required.
 
-The self-hosted Action runner name codespaces-696613 is confirmed, but its log shows checkout under /workspaces/KRYPTOMAN/_work/KRYPTOMAN/KRYPTOMAN. This does not prove exact source/hash parity in the user's live /workspaces/KRYPTOMAN project root. Apply → Finalize → Full Audit remains pending. PR #54 is draft/unmerged; main remains unchanged.
+The self-hosted Action runner name codespaces-696613 is confirmed, but its log shows checkout under /workspaces/KRYPTOMAN/_work/KRYPTOMAN/KRYPTOMAN. This does not prove exact source/hash parity in the user's live /workspaces/KRYPTOMAN project root. Apply → Finalize → Full Audit remains pending. PR #55 is draft/unmerged; main remains unchanged.
 
 
 ## 17 December 2026 — live-price 1m lifecycle guard
@@ -550,7 +557,7 @@ The 1m state machine now checks fresh Last Price before the same-closed-candle e
 - Existing MAIN pipeline integration uses validated 1m reports; higher timeframes remain context/risk and the existing 4/5-family and final structural risk gates are not weakened. No auto-execution, private exchange endpoint, sizing or leverage logic is added.
 - Fresh Last Price checks now process approach/touch/invalidation before closed-candle deduplication. A touch only arms WAITING_FOR_PULLBACK; the touch candle itself is excluded, and the first subsequent closed 1m candle must show a directional body and close beyond the touch candle's high (LONG) or low (SHORT), as well as beyond the prepared zone. Per-symbol forecast accuracy/cancellation statistics are persisted.
 - Latest lifecycle tests include LONG/SHORT mirror paths, unreached/expired zones, invalidation, changed impulse, touch without reversal, intrabar approach/touch, Telegram payload, and stats persistence across reload.
-- Verification boundary: focused regression run #259 passed 308 tests (10 skipped, 14 subtests) on code commit ee35f64; DECISIONS self-tests passed. Position Risk and Reversal rerun #318 is pending. The last confirmed live Codespaces sync was 4e41d1e (compile and exact HEAD passed; full pytest was not run); the current sync workflow must verify the latest HEAD and complete full pytest/MD-TXT audit. PR #54 remains draft/unmerged; main is untouched. No production certification.
+- Verification boundary: focused regression run #259 passed 308 tests (10 skipped, 14 subtests) on code commit ee35f64; DECISIONS self-tests passed. Position Risk and Reversal rerun #318 is pending. The last confirmed live Codespaces sync was 4e41d1e (compile and exact HEAD passed; full pytest was not run); the current sync workflow must verify the latest HEAD and complete full pytest/MD-TXT audit. PR #55 remains draft/unmerged; main is untouched. No production certification.
 
 
 ## 1m / senior MTF separation
