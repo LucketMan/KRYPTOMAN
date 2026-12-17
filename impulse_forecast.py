@@ -259,10 +259,11 @@ def advance_impulse_forecast(
         cancel_reason = "INVALIDATION_BROKEN"
     elif cancel_reason is None and direction == "SHORT" and invalidation is not None and low <= invalidation:
         cancel_reason = "INVALIDATION_BROKEN"
-    elif cancel_reason is None and isinstance(impulse_event, dict) and impulse_event.get("direction") in {"LONG", "SHORT"}:
-        if impulse_event.get("direction") != state.get("impulse_direction"):
-            cancel_reason = "IMPULSE_DIRECTION_CHANGED"
-    elif cancel_reason is None and state["age_candles"] > MAX_FORECAST_CANDLES:
+    if (cancel_reason is None and isinstance(impulse_event, dict)
+            and impulse_event.get("direction") in {"LONG", "SHORT"}
+            and impulse_event.get("direction") != state.get("impulse_direction")):
+        cancel_reason = "IMPULSE_DIRECTION_CHANGED"
+    if cancel_reason is None and state["age_candles"] > MAX_FORECAST_CANDLES:
         cancel_reason = "FORECAST_EXPIRED"
 
     if cancel_reason:
