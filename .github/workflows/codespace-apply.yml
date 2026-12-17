@@ -196,3 +196,8 @@ jobs:
           set +e
           rm -rf -- "$GITHUB_WORKSPACE/_kryptoman_apply_source"
           echo "Removed temporary apply checkout; live KRYPTOMAN source/data untouched."
+
+      - name: Run conservative runner storage maintenance
+        if: always()
+        shell: bash
+        run: python3 /workspaces/KRYPTOMAN/tools/runner_maintenance.py
