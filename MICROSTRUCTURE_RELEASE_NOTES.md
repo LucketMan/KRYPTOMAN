@@ -21,3 +21,10 @@
 ## 17 December 2026 — 1m impulse forecast inputs
 
 The feature branch uses the existing 1m validated market report, confirmed local swing/support/resistance levels, liquidity context and ATR noise buffers to calculate a counter-direction impulse target and invalidation. Volume, VWAP, candle body/wicks, price speed and available trade-flow/order-book data are corroborating context; no single indicator can create a forecast. A missing structural target or invalidation fails closed. The helper is integrated into MAIN and does not add a separate scanner or directional family vote. Regression and Codespaces parity remain pending.
+
+
+## 17 December 2026 — 1m / 5m / 15m recent aggressor-flow integration
+
+The existing recent-trade snapshot is now passed into microstructure analysis for 1m, 5m and 15m. The 1m Participation window is 60 seconds; 5m and 15m use a 300-second window. Freshness and minimum-trade validation remain enforced by analyze_trade_flow; missing/stale/insufficient flow contributes no directional Participation vote. Candle volume and colour remain context only. This supplies the 1m impulse classifier with short-window trade-flow context without adding a sixth family or allowing Order Book to vote directionally.
+
+The 1m forecast lifecycle remains isolated in feature branch feat/1m-impulse-forecast-entry. Full lifecycle tests and exact live Codespaces hash parity are still pending a fresh Action run and Apply → Finalize → Full Audit chain.
