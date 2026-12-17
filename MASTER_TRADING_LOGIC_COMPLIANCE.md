@@ -1,6 +1,6 @@
 KRYPTOMAN — MASTER TRADING LOGIC COMPLIANCE
 Дата: 17.12.2026
-Единственный нормативный источник: MASTER_TRADING_SPEC.md и MASTER_TRADING_SPEC.txt (побайтно одинаковые).
+Единственный нормативный источник: MASTER_TRADING_SPEC.md и MASTER_TRADING_SPEC.txt (одинаковые требования и статусы; формат заголовков адаптирован к MD/TXT).
 
 Требование: 1M forecast → prepared zone → zone touch → pullback confirmation → final gates.
 Статус: Реализован в существующем MAIN pipeline и impulse_forecast.py; lifecycle tests существуют. Поведение подтверждалось тестами, но live predictive quality не доказана.
@@ -28,8 +28,8 @@ KRYPTOMAN — MASTER TRADING LOGIC COMPLIANCE
 АКТУАЛЬНЫЙ СТАТУС ДОКУМЕНТАЦИОННОГО ОБНОВЛЕНИЯ — 17.12.2026
 Репозиторий: LucketMan/KRYPTOMAN
 Рабочая ветка: feat/1m-impulse-forecast-entry
-Родительский HEAD: 295493019088d1a991fc62f7335a294305e3fcdd
-На родительском HEAD Codespaces sync run #255 (GitHub Actions run 50116945344) завершился SUCCESS: live /workspaces/KRYPTOMAN был переведён на точный SHA 295493019088d1a991fc62f7335a294305e3fcdd; 66 tracked files — MISSING 0, DIFFERENT 0; Python 3.14.2; compileall PASS; pytest 308 passed, 10 skipped, 14 subtests passed; MASTER_SPEC_MD_TXT_AUDIT PASS; import main PASS. Существующие untracked файлы, 1.txt, artifacts/, логи, SQLite/runtime state, Runner и secrets сохранены; cleanup удалил 0 байт.
+Последний проверенный HEAD до статусного обновления: be1833bc02a853236cb4683a148785060bd9152c
+На родительском HEAD Codespaces sync run #257 (GitHub Actions run 50118287181) завершился SUCCESS: live /workspaces/KRYPTOMAN был переведён на точный SHA be1833bc02a853236cb4683a148785060bd9152c; 66 tracked files — MISSING 0, DIFFERENT 0; Python 3.14.2; compileall PASS; pytest 308 passed, 10 skipped, 14 subtests passed; MASTER_SPEC_MD_TXT_AUDIT PASS; import main PASS. Существующие untracked файлы, 1.txt, artifacts/, логи, SQLite/runtime state, Runner и secrets сохранены; cleanup удалил 0 байт.
 Это проверка родительского коммита, а не будущего коммита документации. После этого изменения необходимо повторно запустить Codespaces Apply/Sync + Full Audit и подтвердить точный новый HEAD. PR #54 остаётся Draft/open/unmerged; main остаётся на f516c9c62ead8dae5ba22257a661780a06594075.
 Непройденные release gates: свежая контролируемая Telegram delivery; актуальная read-only Supabase проверка; out-of-sample/историческая оценка прогнозов и сигналов; Order Book legacy-score equivalence review; длительный 24/7 soak. Нельзя объявлять production-ready или прибыльность до закрытия этих проверок.
 Ниже сохранённые старые статусы являются историческими записями. Они не заменяют этот статус и не изменяют нормативные требования MASTER TRADING SPEC.
