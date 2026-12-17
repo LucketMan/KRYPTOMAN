@@ -11,6 +11,7 @@ on:
     workflows:
       - Finalize KRYPTOMAN Codespaces Git sync
       - Apply verified KRYPTOMAN source to Codespaces
+      - Fresh full Codespaces snapshot artifact
     types:
       - completed
 
