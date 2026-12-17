@@ -2,7 +2,7 @@
 
 - Trading requirements are controlled only by MASTER_TRADING_SPEC.md and its plain-text counterpart MASTER_TRADING_SPEC.txt.
 - Current code, test, PR and Codespace verification status is centralized in SCALPING_IMPLEMENTATION_AUDIT.md/.txt. Do not copy dated status snapshots into README or other operational docs.
-- PR #56 feature branch remains draft/unmerged unless the repository state explicitly changes. Tests and sync evidence apply only to the exact SHA named in the audit.
+- PR #56 feature branch remains draft/unmerged unless the repository state explicitly changes. Exact current verified SHA is f1e237963550928ba991865173beb1be7463f766; full Codespace sync/audit and 314-test suite are green. Current evidence and remaining market validation gates are recorded only in SCALPING_IMPLEMENTATION_AUDIT.md/.txt.
 - This project remains deterministic Python analysis only: manual user execution, no private exchange trading API, no LLM trading decisions, no automatic sizing or leverage selection.
 
 
