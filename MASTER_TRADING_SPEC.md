@@ -251,7 +251,7 @@ This update supersedes earlier 17 December entries that cite older commits, queu
 
 ## CURRENT AUDIT STATUS — 17 DECEMBER 2026
 
-Audited runtime/source baseline: bf061c12af0939d02f2bf53a83bf5711c8da9810. The documentation-only synchronization commits follow that runtime baseline; they do not change Python source, tests, trading logic or thresholds.
+Audited runtime/source baseline: bf061c12af0939d02f2bf53a83bf5711c8da9810. Subsequent commits contain documentation and CI-workflow maintenance only; Python runtime source, tests, trading logic and thresholds are unchanged from this audited baseline.
 Codespaces Apply run 50024129698 and Finalize run 50024403331 completed successfully on the audited baseline. Full live Codespaces audit run 50024403302 completed successfully.
 Live Codespaces HEAD and reference main HEAD both matched the audited baseline. Safe tracked-source comparison: MISSING 0, DIFFERENT 0; SOURCE_HASH_COMPARISON=PASS; TRACKED_WORKTREE=CLEAN. Twenty-four extra untracked/local runtime files were preserved, including SQLite databases, runtime state, market/news archives, logs, artifacts and Runner templates. They are local runtime data, not source discrepancies, and were not deleted.
 Python compileall passed. Main-module import passed. Offline regression suite: 258 passed, 10 skipped, 14 subtests passed. Master trading specification Markdown/TXT alignment, numbered sections and current-status parity passed on the audited baseline.
