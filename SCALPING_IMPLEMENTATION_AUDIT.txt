@@ -75,7 +75,7 @@ FIBONACCI — ДОБАВЛЕНО В PR #56
 
 
 АКТУАЛЬНАЯ ПРОВЕРКА 17.12.2026
-- PR #56 OPEN/UNMERGED; HEAD перед этим обновлением 74d377469da392c4f071840a8d57a4e48b994c73.
-- Последние успешные focused regression, Position Risk/Reversal regression и Codespace sync относятся к 30342dc6b854d4080723dcd01d9a48fded4940a5, а не текущему HEAD.
-- Sync для 74d3774... отменён; exact-HEAD тесты и Codespace parity не подтверждены.
+- PR #56 OPEN/UNMERGED; Проверенный HEAD перед этим обновлением 62b7eba53097573d67a1e4cd695737331ffd8298.
+- Codespace full audit и Position Risk/Reversal regression успешны на текущем HEAD 62b7eba53097573d67a1e4cd695737331ffd8298. Codespace pytest: 314 passed, 10 skipped, 14 subtests; compile, undefined-name, MAIN import, master MD/TXT audit и exact SHA parity PASS. Focused regression workflow пока pending.
+- Codespace sync/audit run 50146335298 завершён SUCCESS на exact HEAD; Position Risk/Reversal run 50146342323 SUCCESS на том же SHA.
 - Market replay, исторический/OOS прогноз, Telegram live delivery, restart recovery, Supabase и 24/7 soak остаются release gates.
