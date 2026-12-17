@@ -128,3 +128,5 @@ Code integration is under test on branch feat/fibonacci-entry-forecast-upgrade. 
 
 
 FIBONACCI EXTENSION CONTEXT: Levels 1.272 and 1.618 are exposed as potential objective/context references only when confirmed swing anchors and ATR validation are available. They cannot independently create trade direction, forecast target, TP or signal. Structure/liquidity and all entry/risk gates remain primary.
+
+Telegram PREPARED ENTRY ZONE показывает Fibonacci-диагностику, если она рассчитана: выбранный коэффициент/цена Retracement Confluence и цены Extension 1.272/1.618 как контекст. При отсутствии confluence поле не выдумывается. Extension — только контекст; структура и обязательные pullback/MTF/risk фильтры остаются главными.
