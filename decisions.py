@@ -1364,25 +1364,32 @@ def analyze_decision(
     if fib_dir in ("LONG", "SHORT") and (fib_score is None or fib_score <= 0):
         result.warnings.append("Fibonacci level has no validated reaction score; ignored")
 
-    # 5) PARTICIPATION family: volume confirms price direction but cannot
-    # independently invent a side without a directional candle.
+    # 5) PARTICIPATION family: only fresh, validated Bybit aggressor prints
+    # may establish buyer/seller direction. OHLCV volume and candle colour are
+    # contextual corroboration only; they must never be used as a fallback
+    # directional vote when trade flow is missing, stale or insufficient.
     flow_confirmed = (trade_flow_dir in ("LONG", "SHORT")
                       and trade_flow_delta_pct is not None
                       and abs(trade_flow_delta_pct) >= 0.10)
-    participation_direction = trade_flow_dir if flow_confirmed else volume_dir
+    participation_direction = trade_flow_dir if flow_confirmed else "NEUTRAL"
     if flow_confirmed:
-        result.evidence.append("Recent Bybit aggressor trade-flow delta confirms participation direction")
-    if (volume_ratio is not None and volume_ratio >= 1.2 and volume_dir in ("LONG", "SHORT")) or flow_confirmed:
-        if flow_confirmed and (volume_dir in ("LONG", "SHORT") and volume_dir != trade_flow_dir):
-            result.warnings.append("Candle volume and recent trade-flow delta disagree; participation family withheld")
-        elif participation_direction in ("LONG", "SHORT"):
-            participation_weight = (min(1.0, 0.55 + min(0.45, (volume_ratio - 1.2) * 0.25))
-                                    if volume_ratio is not None and volume_ratio >= 1.2 and volume_dir == participation_direction
-                                    else min(0.85, 0.55 + min(0.30, abs(trade_flow_delta_pct or 0.0))))
-            add_family(participation_direction, participation_weight,
-                       f"PARTICIPATION family {participation_direction}: candle volume + aggressor trade-flow delta")
-    elif volume_ratio is not None and volume_ratio < 1.0:
-        result.warnings.append("Below-average volume: participation confirmation unavailable")
+        result.evidence.append("Fresh Bybit aggressor trade-flow delta confirms participation direction")
+        if volume_dir in ("LONG", "SHORT") and volume_dir != trade_flow_dir:
+            result.warnings.append(
+                "Candle direction conflicts with fresh aggressor trade flow; participation vote withheld"
+            )
+        else:
+            participation_weight = min(
+                0.85, 0.55 + min(0.30, abs(trade_flow_delta_pct))
+            )
+            add_family(
+                participation_direction, participation_weight,
+                f"PARTICIPATION family {participation_direction}: validated Bybit aggressor trade flow"
+            )
+    else:
+        result.warnings.append(
+            "Aggressor trade flow unavailable/insufficient; candle volume is context only and cannot cast a directional participation vote"
+        )
 
     # Keep family_directions directional-only for compatibility and vote
     # accounting. This separate diagnostic object records whether participation
