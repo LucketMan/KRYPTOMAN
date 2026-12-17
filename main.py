@@ -6473,16 +6473,54 @@ def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list
             continue
         symbol = str(report.get("symbol") or "").upper()
         timing = one_minute.get(symbol)
-        if not symbol or not isinstance(timing, dict):
+        if not symbol:
             continue
-        event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
-        raw_direction = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
-        trade_direction = raw_direction if raw_direction in ("LONG", "SHORT") else None
         runtime = _load_runtime_state()
         state = runtime.setdefault("decision_history", {}).get(symbol, {})
         previous = state.get("impulse_forecast_state", {}) if isinstance(state, dict) else {}
         previous = previous if isinstance(previous, dict) else {}
         active_previous = previous.get("status") in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK")
+        timing_ready = (
+            isinstance(timing, dict)
+            and timing.get("core_validation_passed") is True
+            and timing.get("core_technical_contract_passed") is True
+            and safe_float(timing.get("price")) is not None
+            and safe_float(timing.get("price")) > 0
+        )
+        if not timing_ready:
+            if active_previous:
+                updated = copy.deepcopy(previous)
+                updated["status"] = "CANCELLED"
+                updated["cancel_reason"] = "1M_DATA_UNAVAILABLE_OR_STALE"
+                with RUNTIME_STATE_LOCK:
+                    history = RUNTIME_STATE.setdefault("decision_history", {}).setdefault(symbol, {})
+                    history["impulse_forecast_state"] = copy.deepcopy(updated)
+                    try:
+                        _save_runtime_state()
+                    except Exception as exc:
+                        report.setdefault("warnings", []).append(
+                            f"1m forecast cancellation persistence failed: {type(exc).__name__}: {exc}"
+                        )
+                        continue
+                report["impulse_forecast_state"] = copy.deepcopy(updated)
+                forecast_id = str(updated.get("forecast_id") or f"{symbol}:1M_DATA_UNAVAILABLE")
+                dedupe_key = f"impulse-forecast:{forecast_id}:CANCELLED"
+                _queue_telegram_operational_event("SCANNER", "SCENARIO_CANCELLED", {
+                    "scenario_id": forecast_id, "symbol": symbol,
+                    "direction": updated.get("trade_direction"),
+                    "impulse_direction": updated.get("impulse_direction"),
+                    "entry_zone_low": updated.get("entry_zone_low"),
+                    "entry_zone_high": updated.get("entry_zone_high"),
+                    "invalidation_price": updated.get("invalidation_price"),
+                    "reason": "1M_DATA_UNAVAILABLE_OR_STALE",
+                    "details": "1m forecast cancelled because fresh validated timing data is unavailable. No order was placed.",
+                    "event_id": dedupe_key, "occurred_at": utc_now(),
+                }, dedupe_key)
+                cancelled += 1
+            continue
+        event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        raw_direction = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
+        trade_direction = raw_direction if raw_direction in ("LONG", "SHORT") else None
         if active_previous:
             continuation_side = str(previous.get("trade_direction") or "").upper()
             expected_impulse = str(previous.get("impulse_direction") or "").upper()
