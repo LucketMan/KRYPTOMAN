@@ -288,7 +288,7 @@ PR #54 remains draft and unmerged. Repository main HEAD remains f516c9c62ead8dae
 | Live monitoring | Fresh Last Price checks approach, touch and invalidation before closed-candle deduplication. Touch only arms WAITING_FOR_PULLBACK. |
 | Pullback confirmation | The touch candle is excluded; the first subsequent closed 1m candle must show directional follow-through beyond the touch candle's high (LONG) or low (SHORT). Final MTF, 4/5, temporal, risk, structural SL/TP and Net RR gates remain unchanged. |
 | Telegram and statistics | Prepared/approaching/cancelled events are formatted; per-symbol target/pullback/cancellation statistics persist. User execution remains manual. |
-| Latest verification | Latest Position Risk and Reversal regression run #306: 270 passed, 10 skipped on branch commit 18a618e; focused run #247: 305 passed, 10 skipped, 14 subtests. Current Codespaces exact root SHA and full live pytest/doc audit remain pending; PR #54 draft/unmerged; main unchanged. |
+| Latest verification | Focused regression run #259 on code commit ee35f64: 308 passed, 10 skipped, 14 subtests; DECISIONS self-tests passed. Position Risk and Reversal rerun #318 pending. Last confirmed Codespaces sync: 4e41d1e (compile/hash passed, full pytest not run); current exact root SHA and full live pytest/doc audit remain pending. PR #54 draft/unmerged; main unchanged. |
 
 
 | Requirement | Current branch implementation / evidence |
