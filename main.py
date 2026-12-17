@@ -5565,6 +5565,44 @@ def _classify_primary_market_regime(alignment: dict, candidate_side: Optional[st
     return "RANGING", "Primary frames do not show a sufficiently strong directional regime"
 
 
+def _detect_primary_false_breakout(alignment: dict, candidate_side: Optional[str] = None) -> dict:
+    """Flag a closed 5m/15m breakout with rejection candle and absent follow-through."""
+    frames = alignment.get("timeframes") if isinstance(alignment, dict) else {}
+    frames = frames if isinstance(frames, dict) else {}
+    findings = []
+    for tf in ("5m", "15m"):
+        frame = frames.get(tf)
+        if not isinstance(frame, dict):
+            continue
+        breakout_state = str(frame.get("bollinger_state") or "").upper()
+        breakout_side = "LONG" if breakout_state == "CONFIRMED_BREAKOUT_UP" else "SHORT" if breakout_state == "CONFIRMED_BREAKOUT_DOWN" else None
+        if breakout_side is None:
+            continue
+        action = frame.get("price_action_context") if isinstance(frame.get("price_action_context"), dict) else {}
+        candle_side = str(action.get("last_closed_candle_direction") or "NEUTRAL").upper()
+        body = safe_float(action.get("candle_body_ratio"))
+        upper = safe_float(action.get("upper_wick_ratio"))
+        lower = safe_float(action.get("lower_wick_ratio"))
+        rejection_wick = (breakout_side == "LONG" and (upper or 0.0) >= 0.55) or (breakout_side == "SHORT" and (lower or 0.0) >= 0.55)
+        opposing_close = candle_side in {"LONG", "SHORT"} and candle_side != breakout_side
+        weak_body = body is not None and body <= 0.35
+        volume = safe_float(frame.get("volume_ratio"))
+        participation = str((frame.get("family_directions") or {}).get("participation") or "NEUTRAL").upper()
+        weak_followthrough = (volume is not None and volume < 1.0) or participation != breakout_side
+        structure_event = str(frame.get("structure_event") or "NONE").upper()
+        structural_followthrough = structure_event in {
+            "BOS_BULLISH" if breakout_side == "LONG" else "BOS_BEARISH",
+            "MSS_BULLISH" if breakout_side == "LONG" else "MSS_BEARISH",
+        }
+        if opposing_close and rejection_wick and weak_body and weak_followthrough and not structural_followthrough:
+            findings.append({"timeframe": tf, "breakout_direction": breakout_side,
+                             "candle_direction": candle_side, "volume_ratio": volume,
+                             "reason": "breakout close rejected by opposite candle/wick; body and participation lack follow-through"})
+    return {"detected": bool(findings), "frames": findings,
+            "status": "REJECTED_BREAKOUT" if findings else "NO_CONFIRMED_FALSE_BREAKOUT",
+            "decision_effect": "HARD_GATE_ONLY_WHEN_FULL_REJECTION_PATTERN_CONFIRMED"}
+
+
 def _calculate_internal_setup_quality_score(report: dict, market_regime: str, scenario: dict) -> dict:
     """Uncalibrated 0-100 diagnostic score. It never approves or vetoes a setup."""
     alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
@@ -5962,6 +6000,9 @@ def evaluate_signal_quality(report: dict) -> dict:
         warnings.append("1h/2h/4h CHoCH opposes the scalp direction; it is context/risk only and does not automatically veto the entry")
     alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
     market_regime, regime_reason = _classify_primary_market_regime(alignment, final_side)
+    false_breakout_diagnostics = _detect_primary_false_breakout(alignment, final_side)
+    if false_breakout_diagnostics.get("detected"):
+        reasons.append("FALSE BREAKOUT / NO TRADE: closed primary candle rejection with weak follow-through: " + ", ".join(item["timeframe"] for item in false_breakout_diagnostics["frames"]) + ".")
     if market_regime in {"SIDEWAYS", "VOLATILITY_COMPRESSION", "CHOPPY_CHAOTIC"}:
         reasons.append(market_regime + " / NO TRADE: " + regime_reason + ".")
     if unified_final_scope and final_side:
@@ -5994,6 +6035,7 @@ def evaluate_signal_quality(report: dict) -> dict:
         )
     return {"signal_status": "CANDIDATE" if approved else "REJECTED", "signal_approved": approved,
             "market_regime": market_regime, "market_regime_reason": regime_reason,
+            "false_breakout_diagnostics": false_breakout_diagnostics,
             "internal_setup_quality_score": internal_quality_score,
             "signal_message": "Кандидат прошёл основные проверки; это не разрешение на торговлю." if approved else "Кандидат не прошёл основные проверки.",
             "signal_reasons": reasons, "signal_warnings": warnings, "profitability_scenario": scenario}
