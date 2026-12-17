@@ -12,7 +12,12 @@ import time
 from pathlib import Path
 
 PROJECT = Path(os.environ.get("KRYPTOMAN_ROOT", "/workspaces/KRYPTOMAN")).resolve()
-WORKSPACE = Path(os.environ.get("RUNNER_WORKSPACE", "")).resolve() if os.environ.get("RUNNER_WORKSPACE") else None
+_workspace_env = Path(os.environ["RUNNER_WORKSPACE"]).resolve() if os.environ.get("RUNNER_WORKSPACE") else None
+# Only treat a directory literally named _work as the runner workspace root.
+# If GitHub changes the environment layout, skip workspace deletion entirely.
+WORKSPACE = None
+if _workspace_env:
+    WORKSPACE = next((p for p in (_workspace_env, *_workspace_env.parents) if p.name == "_work"), None)
 CURRENT = Path(os.environ.get("GITHUB_WORKSPACE", "")).resolve() if os.environ.get("GITHUB_WORKSPACE") else None
 RUNNER_TEMP = Path(os.environ.get("RUNNER_TEMP", "")).resolve() if os.environ.get("RUNNER_TEMP") else None
 RUNNER_ROOT = WORKSPACE.parent if WORKSPACE else None
