@@ -75,9 +75,9 @@ FIBONACCI — ДОБАВЛЕНО В PR #56
 
 
 АКТУАЛЬНАЯ ПРОВЕРКА 17.12.2026
-- PR #56 OPEN/DRAFT/UNMERGED. Последний проверенный HEAD: 62b7eba53097573d67a1e4cd695737331ffd8298.
-- Codespace sync/audit run 50146335298: SUCCESS на exact SHA; tracked-file hashes совпали; Python compile, undefined-name check, MAIN import и master MD/TXT section/anchor audit PASS.
-- Полный Codespace pytest: 314 passed, 10 skipped, 14 subtests passed. Position Risk/Reversal regression run 50146342323: SUCCESS на том же SHA.
-- Отдельный focused-regression workflow 50146342335 на этом SHA пока pending; полный pytest на Codespace уже прошёл. Если focused workflow завершится, результат обновить только по факту.
+- PR #56 OPEN/DRAFT/UNMERGED. Финальный branch HEAD d14e6a15adf605bfad568dc8c70eae9bc19aff2a.
+- Codespace sync/audit run 50146640741: SUCCESS на exact SHA; tracked-file hashes совпали; Python compile, undefined-name check, MAIN import и master MD/TXT section/anchor audit PASS.
+- Полный Codespace pytest: 314 passed, 10 skipped, 14 subtests passed. Position Risk/Reversal regression run 50146342323: SUCCESS на code SHA 62b7eba53097573d67a1e4cd695737331ffd8298; latest branch changes were documentation-only.
+- Отдельный focused-regression workflow 50146342335 отменён из-за concurrency; полный pytest на Codespace уже прошёл и включает focused regression tests.
 - Codespace сохранил untracked '-' и artifacts/; tracked worktree чистый. Cache/runner maintenance прошла безопасно; secrets, runtime data, 1.txt, logs и artifacts не удалялись.
 - Market replay, исторический/OOS прогноз, live Telegram delivery, restart recovery, Supabase verification и 24/7 soak остаются release gates. Accuracy/profitability claim не делается.
