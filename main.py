@@ -5818,10 +5818,11 @@ def evaluate_signal_quality(report: dict) -> dict:
                     f"NO TRADE: {primary_tf} trend/momentum does not confirm {final_side} "
                     f"({', '.join(missing_families)})."
                 )
-        # A countertrend scalp against 1h is allowed, but only with the
-        # strongest primary-frame quality: all five independent families must
-        # align on BOTH closed 5m and 15m frames. The 1h conflict is risk context,
-        # not a directional veto.
+        # Countertrend 1h is allowed under the approved scalping policy.
+        # Keep the existing 4/5 family floor on BOTH closed 5m and 15m frames.
+        # 1h is risk context, not a reason to add an artificial 5/5 direction gate.
+        # The rest of the final pipeline enforces confirmed 5m/15m structure,
+        # 1m forecast and pullback, 30m structural safety, space and net-R/R.
         one_hour_frame = alignment_frames.get("1h") if isinstance(alignment_frames, dict) else None
         one_hour_direction = (
             str(one_hour_frame.get("direction") or one_hour_frame.get("bias") or "")
@@ -5830,21 +5831,9 @@ def evaluate_signal_quality(report: dict) -> dict:
         )
         one_hour_countertrend = one_hour_direction in ("LONG", "SHORT") and one_hour_direction != final_side
         if one_hour_countertrend:
-            for primary_tf in ("5m", "15m"):
-                frame = alignment_frames.get(primary_tf) if isinstance(alignment_frames, dict) else None
-                family_map = frame.get("family_directions") if isinstance(frame, dict) else {}
-                family_map = family_map if isinstance(family_map, dict) else {}
-                missing_or_opposite = [
-                    family for family in ("trend", "momentum", "volatility_location", "market_structure", "participation")
-                    if str(family_map.get(family) or "").upper() != final_side
-                ]
-                if missing_or_opposite:
-                    reasons.append(
-                        f"NO TRADE: 1h is countertrend; enhanced {primary_tf} gate requires all 5 families "
-                        f"to confirm {final_side} ({', '.join(missing_or_opposite)})."
-                    )
             warnings.append(
-                f"1h shows {one_hour_direction} against {final_side}; countertrend scalp is evaluated with enhanced 5/5 primary-frame confirmation."
+                f"1h shows {one_hour_direction} against {final_side}; retain the 4/5 family floor and enforce enhanced "
+                "5m/15m structure, confirmed impulse/pullback, opposing-zone room and net-R/R checks."
             )
 
         # Countertrend reversal veto: do not let a lagging bearish/bullish
