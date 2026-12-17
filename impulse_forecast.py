@@ -223,6 +223,36 @@ def advance_impulse_forecast(
             events.append(_event(state, "CANCELLED", "INVALIDATION_BROKEN"))
             return state, events
     prior_timestamp = _timestamp(state.get("last_candle_timestamp"))
+    if stage_before_update in {"PREPARED", "APPROACHING"} and current_price is not None:
+        direction = state.get("trade_direction")
+        target_low = _num(state.get("entry_zone_low"))
+        target_high = _num(state.get("entry_zone_high"))
+        approach_buffer = _num(state.get("approach_buffer")) or 0.0
+        live_touched = (
+            direction == "LONG" and target_high is not None and current_price <= target_high
+        ) or (
+            direction == "SHORT" and target_low is not None and current_price >= target_low
+        )
+        if live_touched:
+            state["status"] = "WAITING_FOR_PULLBACK"
+            state["zone_touched_timestamp"] = timestamp
+            state["pullback_wait_candles"] = 0
+            state["current_price"] = current_price
+            events.append(_event(state, "IMPULSE_TARGET_REACHED"))
+        elif stage_before_update == "PREPARED":
+            live_approaching = (
+                direction == "LONG" and target_high is not None
+                and current_price > target_high
+                and current_price - target_high <= approach_buffer
+            ) or (
+                direction == "SHORT" and target_low is not None
+                and current_price < target_low
+                and target_low - current_price <= approach_buffer
+            )
+            if live_approaching:
+                state["status"] = "APPROACHING"
+                state["current_price"] = current_price
+                events.append(_event(state, "ENTRY_ZONE_APPROACHING"))
     if prior_timestamp is not None and timestamp <= prior_timestamp:
         return state, events
 
