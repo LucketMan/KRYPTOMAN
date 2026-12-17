@@ -5075,7 +5075,16 @@ def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr
             candidates.append((price - level, level, "1M_PULLBACK_SWING"))
         elif not is_long and level > price and level - price <= maximum_distance:
             candidates.append((level - price, level, "1M_PULLBACK_SWING"))
-    # Deduplicate exact prices; closest valid confirmed pivot is preferred.
+    forecast = report.get("impulse_forecast_state")
+    if (isinstance(forecast, dict) and forecast.get("status") == "CONFIRMED"
+            and forecast.get("trade_direction") == ("LONG" if is_long else "SHORT")):
+        forecast_level = safe_float(forecast.get("entry_zone_mid"))
+        if forecast_level is not None and forecast_level > 0:
+            if is_long and forecast_level < price and price - forecast_level <= maximum_distance:
+                candidates.append((-1.0, forecast_level, "1M_IMPULSE_FORECAST_TARGET"))
+            elif not is_long and forecast_level > price and forecast_level - price <= maximum_distance:
+                candidates.append((-1.0, forecast_level, "1M_IMPULSE_FORECAST_TARGET"))
+    # The confirmed forecast target takes precedence over generic pivot candidates.
     return sorted({(distance, level, basis) for distance, level, basis in candidates}, key=lambda item: item[0])
 
 
