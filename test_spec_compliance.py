@@ -364,11 +364,19 @@ class SpecComplianceTests(unittest.TestCase):
             # Supply a deterministic READY flow fixture only on the same short
             # windows for which MAIN attaches the public Bybit trade snapshot.
             if timeframe in ("1", "5", "15"):
-                report["microstructure"] = {"trade_flow": {
-                    "status": "READY", "direction": "LONG",
-                    "volume_delta_pct": 0.25, "trade_count": 24,
-                    "age_ms": 1000, "window_ms": 60_000 if timeframe == "1" else 300_000,
-                }}
+                # Use the real trade-flow parser and valid public-print-shaped
+                # rows so the fixture exercises freshness/window validation too.
+                from microstructure import analyze_trade_flow
+                now_ms = candles[-1]["timestamp"]
+                window_ms = 60_000 if timeframe == "1" else 300_000
+                trades = [
+                    {"side": "Buy" if index < 20 else "Sell",
+                     "size": "1.0", "time": now_ms - 1000 - index * 500}
+                    for index in range(24)
+                ]
+                report["microstructure"] = {"trade_flow": analyze_trade_flow(
+                    trades, now_ms=now_ms, window_ms=window_ms,
+                )}
             main._apply_decisions_preliminary(report, {}, {}, whale_report={})
             self.assertTrue(required_fields.issubset(report.keys()), timeframe)
             decision_report = report["decisions_report"]
