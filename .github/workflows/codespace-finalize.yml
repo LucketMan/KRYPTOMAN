@@ -49,6 +49,10 @@ jobs:
               ".github/workflows/import-source.yml",
               ".github/workflows/kryptoman-ci.yml",
               ".github/workflows/supabase-check.yml",
+              ".github/workflows/codespace-snapshot.yml",
+              ".github/workflows/fresh-codespace-snapshot.yml",
+              "SNAPSHOT_SOURCE_STATUS.txt",
+              "KRYPTOMAN_CODESPACE_VERIFICATION.txt",
           ]
           for rel in obsolete:
               path = root / rel
