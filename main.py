@@ -2429,6 +2429,8 @@ def _record_scenario(report: dict) -> str:
                     "entry_confirmation_state": "WAITING_FOR_RETEST",
                     "entry_retest_timestamp": None,
                     "entry_last_processed_candle_timestamp": None,
+                    "entry_approach_notified": scenario.get("entry_approach_notified") is True,
+                    "entry_approach_status": scenario.get("entry_approach_status"),
                     "entry_confirmation_notified": False,
                     "signal_approved": report.get("signal_approved"),
                     "final_approved": report.get("final_approved"), "updated_at": now}
@@ -2452,6 +2454,11 @@ def _record_scenario(report: dict) -> str:
                           "entry_condition_confirmed_price", "entry_retest_candle_close"):
                 if field in existing:
                     snapshot[field] = existing[field]
+        if scenario.get("entry_approach_notified") is True:
+            # Forecast lifecycle already emitted the one-shot preparation/approach
+            # notices; suppress the legacy scenario approach alert as well.
+            snapshot["entry_approach_notified"] = True
+            snapshot["entry_approach_status"] = scenario.get("entry_approach_status") or "FORECAST_LIFECYCLE_HANDLED"
         state["scenarios"][scenario_id] = snapshot
         alert_key = f"scenario:{scenario_id}"
         prior_alert = state["alerted"].get(alert_key)
