@@ -308,3 +308,11 @@ RELEASE GATES STILL OPEN: fresh safe-file/hash audit against this exact SHA; his
 
 ДОПОЛНЕНИЕ К РАСЧЁТУ ЗОНЫ ОТКАТА
 Если встречное движение 1m прошло консервативную классификацию коррекции, существующий расчёт entry может добавить подтверждённые локальные swing-low/pullback-low/support уровни 1m для LONG или swing-high/pullback-high/resistance уровни 1m для SHORT. Уровень должен быть со стороны отката от текущей цены и в ограниченном диапазоне: максимум 2.5 ATR или 0.10% цены. Предпочитать ближайший подходящий уровень; сохранять существующие S/R и Fibonacci кандидаты, структурные SL/TP, комиссии, net R/R и проверки свежести. Если подходящего подтверждённого pivot нет, искусственную лимитную цену не создавать.
+
+## Telegram entry-zone and take-profit lifecycle alerts (17 Dec 2026)
+
+- An approved, active scenario sends one deduplicated Telegram alert when price first enters its configured approach buffer, or touches the entry zone first. The alert includes symbol/direction, current price, entry-zone bounds/reference price, and clarifies that the user places the order manually.
+- The scenario lifecycle persists the one-shot approach-notified state across restarts. It does not emit a new approach alert every scan. Existing scenario expiry, invalidation, supersession, and TP1-before-entry protections remain active.
+- After the user manually confirms a position and supplies the actual fill, position monitoring sends TP1/TP2/TP3 notifications only after the target is armed by a fresh Last Price observed on its unhit side and a subsequent crossing. Each target is marked hit and alerted once. Price reaching a target does not prove that an exchange order or position was filled/closed.
+- The bot has no private exchange order status, so it reports observed market-price milestones only. It never submits, cancels, modifies, or closes an exchange order.
+- Tests must cover one-shot approach alerts with current price/zone details, mirrored pullback pivot retrieval, target arming/crossing, duplicate suppression, scenario invalidation/expiry, and manual-entry boundaries.
