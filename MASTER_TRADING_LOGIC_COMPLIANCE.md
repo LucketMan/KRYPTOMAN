@@ -1,3 +1,5 @@
+> Canonical sources: MASTER_TRADING_SPEC.md/.txt are the only trading specification; SCALPING_IMPLEMENTATION_AUDIT.md/.txt are the only current verification/status record. Keep this document implementation-, operations- or history-specific; do not copy the full rules or dated status snapshots. No parallel engine.
+
 KRYPTOMAN current repository status, exact HEAD, CI/Codespace evidence and open release gates are maintained only in SCALPING_IMPLEMENTATION_AUDIT.md/.txt. The sole normative trading specification is MASTER_TRADING_SPEC.md and its plain-text counterpart MASTER_TRADING_SPEC.txt. This document contains implementation, operational or historical details and must not override those sources.
 
 KRYPTOMAN — MASTER TRADING LOGIC COMPLIANCE
@@ -15,7 +17,7 @@ KRYPTOMAN — MASTER TRADING LOGIC COMPLIANCE
 
 РЕАЛИЗАЦИЯ И ПРОВЕРКИ
 1. Динамический Bybit USDT Perpetual universe до 10 контрактов: сканер/отбор существуют; live устойчивость и качество требуют отдельной валидации.
-2. MTF: новая политика реализована в ветке fix/scalping-rules-final-alignment; обязательные кадры 5m/15m/30m, 1h/2h/4h не голосуют за направление.
+2. MTF: актуальная политика реализована в существующей ветке feat/fibonacci-entry-forecast-upgrade; обязательные кадры 5m/15m/30m, 1h/2h/4h не голосуют за направление.
 3. 1m forecast: helper интегрирован в существующий MAIN pipeline через impulse_forecast.py; отдельного scanner/trading engine нет.
 4. Prepared zone: структурная цель, зона и invalidation; lifecycle/dedupe предусмотрены.
 5. Pullback: touch candle исключена; последующая закрытая 1m свеча подтверждает откат.
