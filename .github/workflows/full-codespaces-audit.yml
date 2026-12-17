@@ -181,7 +181,7 @@ jobs:
                   md_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",x,re.M))
                   # Plain TXT headings use explicit labels to distinguish headings from numbered list items.
                   txt_sections=set(re.findall(r"^(?:РАЗДЕЛ|ПОДРАЗДЕЛ)\s+(\d+(?:\.\d+)?)\.",y,re.M))
-                  status_marker="CURRENT AUDIT STATUS — 16 DECEMBER 2026"
+                  status_marker="CURRENT AUDIT STATUS — 17 DECEMBER 2026"
                   status_missing=status_marker not in x or status_marker not in y
                   def normalized_status(source):
                       start=source.rfind(status_marker)
