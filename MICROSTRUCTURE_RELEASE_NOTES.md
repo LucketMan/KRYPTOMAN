@@ -8,3 +8,11 @@
 - Structural stop/target geometry retains noise buffers, minimum distances and net reward/risk checks.
 - Order Book source code and WebSocket collector are active for the dynamically selected universe. Fresh, synchronized, symbol-matched depth imbalance is passed into bounded RISK context only; DECISIONS does not count it as a family or directional vote. The exact equivalence to the legacy scoring implementation still awaits comparison with the user's reference example. A missing/stale book cannot independently create LONG/SHORT or veto an otherwise valid technical setup.
 - No private exchange endpoints or order execution.
+
+## 17 December 2026 — Participation vote integrity
+
+- DECISIONS now requires fresh Bybit aggressor trade-flow delta for a directional Participation vote.
+- OHLCV candle direction and volume magnitude are context only; no fallback directional vote is allowed when trade flow is unavailable.
+- Conflicting candle direction withholds the Participation vote.
+- The 4/5 family threshold and all MTF gates are unchanged.
+- Regression tests: tests/test_participation_trade_flow.py.
