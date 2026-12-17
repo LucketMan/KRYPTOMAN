@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/1m-impulse-forecast-entry
+      - fix/scalping-rules-final-alignment
 
 concurrency:
   group: kryptoman-codespace-apply
@@ -29,7 +30,7 @@ jobs:
         shell: bash
         env:
           EXPECTED_SHA: ${{ github.sha }}
-          FEATURE_BRANCH: feat/1m-impulse-forecast-entry
+          FEATURE_BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           TARGET="/workspaces/KRYPTOMAN"
