@@ -225,6 +225,11 @@ def _event(state: dict, status: str, reason: str | None = None) -> dict:
         "entry_zone_high": state.get("entry_zone_high"),
         "invalidation_price": state.get("invalidation_price"),
         "target_basis": state.get("target_basis"),
+        "fibonacci_retracement_levels": state.get("fibonacci_retracement_levels", []),
+        "fibonacci_extension_context_levels": state.get("fibonacci_extension_context_levels", []),
+        "fibonacci_selected_ratio": state.get("fibonacci_selected_ratio"),
+        "fibonacci_selected_price": state.get("fibonacci_selected_price"),
+        "fibonacci_confluence_used": state.get("fibonacci_confluence_used", False),
     }
 
 
