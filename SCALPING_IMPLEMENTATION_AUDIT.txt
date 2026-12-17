@@ -5,7 +5,6 @@ KRYPTOMAN — ТЕКУЩИЙ АУДИТ РЕАЛИЗАЦИИ И СПЕЦИФИК
 Ветка: fix/decouple-1m-direction-gate
 PR #57: OPEN / DRAFT / НЕ СЛИТ (base: feat/fibonacci-entry-forecast-upgrade)
 Изменённый код HEAD: c33d952142970baba89416794dbd96fbc71363f3 (1m timing-only direction-gate fix; последующие commits меняли только документацию)
-Текущий documentation branch HEAD: aa48a8326da9f45ca2edbbcb417c7b634b28db7f
 PR base SHA: e9593a40749ed3435ee711fb8f9d550417c1f1a6; GitHub main остаётся более старой базовой веткой.
 
 ПРАВДА О СТАТУСЕ
