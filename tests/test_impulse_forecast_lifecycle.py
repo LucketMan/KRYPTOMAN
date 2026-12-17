@@ -80,6 +80,18 @@ def test_invalidation_break_cancels_prepared_zone():
     assert events[-1]["reason"] == "INVALIDATION_BROKEN"
 
 
+def test_impulse_warning_may_fade_after_target_without_cancelling_pullback_wait():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
+    state, _ = advance_impulse_forecast(state, forecast, touched, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    rebound, _ = _report("LONG", ts=180, price=99.3, open_=99.0, high=99.4, low=98.95, close=99.3)
+    state, events = advance_impulse_forecast(state, None, rebound, None)
+    assert state["status"] == "CONFIRMED"
+    assert events[-1]["status"] == "PULLBACK_CONFIRMED"
+
+
 def test_zone_touch_without_reversal_does_not_confirm_entry():
     report, event, forecast = _forecast("LONG")
     state, _ = advance_impulse_forecast({}, forecast, report, event)
