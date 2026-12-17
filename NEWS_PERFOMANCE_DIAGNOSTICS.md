@@ -54,3 +54,7 @@ The NEWS module uses public, unauthenticated sources and deterministic processin
 The inherited diagnostic notes identified slow sequential community-source requests and repeated consent/redirect resolution as latency risks. The current module includes bounded request behavior, caching/circuit-breaker handling and background refresh integration in MAIN.
 
 A live improvement claim must be based on a fresh KRYPTOMAN runtime report. Historical KRYPTONITE timings are not evidence of current KRYPTOMAN performance.
+
+
+## Current scalping/Fibonacci policy amendment — 17 December 2026
+The governing requirements are the current MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt plus SIGNAL_ACCURACY_UPGRADE_SPEC.md/.txt. The existing deterministic 1m forecast lifecycle remains the single implementation. Fibonacci retracement 0.382/0.500/0.618/0.786 is now optional confluence refinement against an already selected confirmed structure/liquidity target (maximum separation 0.30 ATR); it never creates direction or target independently. Forecast records levels and confluence usage. Missing/ambiguous swings leave the structural forecast unchanged. No zone touch alone confirms a trade; closed-candle pullback and mandatory MTF/risk gates remain. New branch: feat/fibonacci-entry-forecast-upgrade. This change is under regression and market replay validation; do not claim profitability or predictive improvement until out-of-sample results are measured.
