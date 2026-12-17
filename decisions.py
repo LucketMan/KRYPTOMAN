@@ -451,24 +451,31 @@ def _safe_list_copy(value: Any) -> list[str]:
         return []
 
 
-def _safe_dict_copy(value: Any) -> dict[str, str]:
-    """Copy only exact-string pairs from built-in dict storage.
+def _safe_dict_copy(value: Any) -> dict[str, Any]:
+    """Copy bounded JSON-safe diagnostic pairs from built-in dict storage.
 
     Do not call ``dict.copy(value)`` here. Although it is a built-in
     descriptor, CPython's dict-copy path for a dict subclass may consult the
     subclass' ``keys`` and ``__getitem__`` methods. Iterating ``dict.items``
     directly reads the underlying key/value pairs without invoking those
     overrides, hashing keys, or comparing attacker-controlled key objects.
-    The output is a fresh exact ``dict`` containing only exact ``str`` keys
-    and values, so later JSON serialization does not execute input hooks.
+    Preserve only exact built-in scalar values and lists of exact strings;
+    this keeps boolean availability flags and invalid-field diagnostics while
+    excluding custom objects and executable container protocols.
     """
     if not issubclass(type(value), dict):
         return {}
     try:
-        output: dict[str, str] = {}
+        output: dict[str, Any] = {}
         for key, item in dict.items(value):
-            if type(key) is str and type(item) is str:
+            if type(key) is not str:
+                continue
+            if type(item) in (str, bool, int) or item is None:
                 output[key] = item
+            elif type(item) is float and math.isfinite(item):
+                output[key] = item
+            elif type(item) is list and all(type(entry) is str for entry in item):
+                output[key] = list(item)
         return output
     except Exception:
         return {}
