@@ -1,10 +1,10 @@
-ТЕКУЩИЙ СТАТУС РЕПОЗИТОРИЯ И CODESPACES — 17.12.2026
+ТЕКУЩИЙ СТАТУС FEATURE BRANCH / CODESPACES — 17.12.2026
 
-- Текущий main HEAD: 816578c853f7eaca10cf899af6ea7e957c998562. Этот коммит исправляет только workflow аудита документации; торговый/runtime-код не менялся относительно уже объединённого и протестированного коммита 770166931be88864a28cb0743ee5ebf569330691.
-- Runtime-код был применён в Codespaces на 770166931be88864a28cb0743ee5ebf569330691; Apply/Finalize и regression workflow завершились успешно: компиляция, 258 passed / 10 skipped / 14 subtests, импорт main.
-- Последние коммиты документации и workflow аудита должны пройти собственную цепочку Apply → Finalize → Full Audit. Не утверждать, что HEAD Codespaces равен 816578c, пока свежая проверка хешей этого не подтвердит.
-- Полный аудит на 7701669 выявил ошибку проверки парности MD/TXT: английские заголовки Markdown сравнивались буквально с русским TXT. Проверка исправлена с учётом языков; перед окончательным статусом требуется новый успешный аудит.
-- Свежий публичный Bybit dry-run и историческая оценка качества сигналов остаются отдельными проверками. Офлайн-тесты и синхронизация исходников не доказывают прибыльность, доставку Telegram или production-надежность.
+- Проверенный HEAD репозитория main: f516c9c62ead8dae5ba22257a661780a06594075. Текущая разработка 1m impulse изолирована в ветке feat/1m-impulse-forecast-entry и черновом PR #54; в main она НЕ объединена.
+- В feature branch находятся исправление Participation (направление только по проверенному потоку агрессивных сделок) и новый жизненный цикл 1m impulse forecast, встроенный в существующий main.py, с Telegram-событиями PREPARED ENTRY ZONE / ENTRY ZONE APPROACHING / CANCELLED и последующим прохождением действующих финальных фильтров LONG/SHORT.
+- Последний успешный Action run #19 проверил старую версию workflow только для Participation на коммите da8e686. Он НЕ запускал новые тесты жизненного цикла 1m. Workflow после этого расширен: компиляция runtime-модулей и запуск тестов Participation, pullback-entry и impulse-lifecycle. Нужен новый запуск на текущем HEAD ветки до заявления о PASS.
+- Имя Runner codespaces-696613 подтверждено, но checkout Actions расположен в /workspaces/KRYPTOMAN/_work/KRYPTOMAN/KRYPTOMAN, а не в корне пользовательского проекта /workspaces/KRYPTOMAN. Точный HEAD живого Codespaces и совпадение хешей исходников feature branch НЕ ПРОВЕРЕНЫ.
+- Автоматического слияния нет. Публичный Bybit dry-run, исторический replay качества сигналов, доставка Telegram и длительная проверка 24/7 остаются отдельными этапами. Офлайн-тесты не доказывают прибыльность или production-надежность.
 
 KRYPTOMAN AI — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
