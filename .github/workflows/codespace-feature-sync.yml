@@ -25,6 +25,7 @@ jobs:
           persist-credentials: false
 
       - name: Safely fast-forward the live Codespace to this feature branch
+        id: sync
         shell: bash
         env:
           EXPECTED_SHA: ${{ github.sha }}
@@ -39,6 +40,7 @@ jobs:
           REMOTE_SHA="$(git ls-remote https://github.com/LucketMan/KRYPTOMAN.git "refs/heads/$FEATURE_BRANCH" | awk '{print $1}')"
           if [ "$REMOTE_SHA" != "$SOURCE_SHA" ]; then
             echo "Skipping superseded feature commit $SOURCE_SHA; branch is now $REMOTE_SHA"
+            echo "synced=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -63,9 +65,11 @@ jobs:
           test "$ACTUAL_SHA" = "$SOURCE_SHA"
           echo "CODESPACE_BRANCH=$FEATURE_BRANCH"
           echo "CODESPACE_HEAD=$ACTUAL_SHA"
+          echo "synced=true" >> "$GITHUB_OUTPUT"
           echo "Tracked source synchronized. No git clean, no deletion of untracked files, no secret/database/log/artifact changes."
 
       - name: Compile the synchronized feature source
+        if: steps.sync.outputs.synced == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -74,13 +78,17 @@ jobs:
           python3 -m compileall -q main.py telegram.py decisions.py impulse_forecast.py
 
       - name: Run the complete offline regression and documentation suite
+        if: steps.sync.outputs.synced == 'true'
         shell: bash
         run: |
           set -euo pipefail
           cd /workspaces/KRYPTOMAN
-          python3 -m pytest -q
+          # The self-hosted runner stores its own checkout under /workspaces/KRYPTOMAN/_work.
+          # Exclude that runner workspace to prevent pytest collecting duplicate test modules.
+          python3 -m pytest -q --ignore=_work
 
       - name: Verify exact Codespace commit and preserve local artifacts
+        if: steps.sync.outputs.synced == 'true'
         shell: bash
         env:
           EXPECTED_SHA: ${{ github.sha }}
