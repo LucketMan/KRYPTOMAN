@@ -343,3 +343,13 @@ This section is the controlling pre-entry timing workflow and supersedes any old
 - Telegram states: `PREPARED ENTRY ZONE`, `ENTRY ZONE APPROACHING`, `CANCELLED`; final approved trade cards are `LONG CONFIRMED` / `SHORT CONFIRMED` and retain structural Entry, SL and TP1/TP2/TP3.
 - Tests: mirrored LONG/SHORT complete paths; not reached/expiry; invalidation; touch without pullback; changed impulse direction; deduplication/persistence; Telegram payload; and full final-gate preservation.
 - Implementation boundary: deterministic helper `impulse_forecast.py` is called by the existing MAIN scan. It is not a parallel scanner or trade engine. No private exchange access, automatic order execution, position sizing or leverage selection is added. Feature-branch validation and Codespaces hash parity must pass before release.
+
+
+### Runtime integration update — 17 December 2026
+
+- The existing Bybit recent-trade collector now supplies fresh aggressor-flow context to the 1m, 5m and 15m analyses. The 1m window is 60 seconds; 5m and 15m use a 300-second recent-flow window. Participation still counts as one family only and only validated aggressor flow may vote.
+- When the forecast target is touched, the state machine enters WAITING_FOR_PULLBACK. The disappearance of the original 1m impulse warning alone does not cancel the expected completion/pullback sequence; the watcher continues while senior MTF structure remains valid. A changed impulse direction, senior MTF conflict, invalidation break, material target/invalidation revision, or missing/stale 1m timing data cancels the prepared zone.
+- Once a later closed 1m candle confirms the pullback, MAIN transfers the forecast entry-zone reference into the existing pullback-entry context. The existing profitability/entry builder can then use that structural forecast target; final LONG/SHORT still requires every existing family, MTF, structural SL/TP, fee/net-RR and risk check.
+- The final Telegram trade card is sent only through the existing approved-scenario path and is labelled LONG CONFIRMED or SHORT CONFIRMED. A prepared zone, zone touch, or internal pullback state is not represented as an order fill.
+- The focused workflow has been expanded to compile MAIN/Telegram/DECISIONS/impulse_forecast and execute the Participation, pullback-entry and impulse-lifecycle test modules. The last successful Action run predates this expanded workflow, so a new green run is still required.
+- The Actions runner checkout is a separate _work directory. It does not establish exact source/hash parity of the user's live /workspaces/KRYPTOMAN project root. Codespaces Apply → Finalize → Full Audit remains a release gate.
