@@ -32,7 +32,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
-from impulse_forecast import build_impulse_forecast, advance_impulse_forecast
+from impulse_forecast import build_impulse_forecast, advance_impulse_forecast, update_forecast_statistics
 
 
 def _load_local_env_file() -> None:
@@ -6575,6 +6575,20 @@ def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list
                 report["impulse_forecast_state"] = {}
             else:
                 report["impulse_forecast_state"] = copy.deepcopy(updated)
+            statistics_root = runtime.setdefault("impulse_forecast_statistics", {})
+            previous_statistics = statistics_root.get(symbol, {})
+            updated_statistics = update_forecast_statistics(previous_statistics, transitions)
+            if updated_statistics != previous_statistics:
+                statistics_root[symbol] = updated_statistics
+                try:
+                    _save_runtime_state()
+                except Exception as stats_exc:
+                    report.setdefault("warnings", []).append(
+                        f"1m forecast statistics persistence failed: {type(stats_exc).__name__}: {stats_exc}"
+                    )
+            report["impulse_forecast_statistics"] = copy.deepcopy(
+                statistics_root.get(symbol, updated_statistics)
+            )
         for transition in transitions:
             status = transition.get("status")
             event_type = {
