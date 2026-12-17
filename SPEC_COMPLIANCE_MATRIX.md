@@ -260,7 +260,7 @@ Regression coverage was extended in the existing pullback test module for the re
 | 1m aggressor-flow context | MAIN supplies the existing public recent-trade snapshot to 1m (60s), 5m and 15m (300s) microstructure windows; the DECISIONS Participation family still accepts only fresh validated aggressor flow. |
 | Warning fade after target | Active watcher survives disappearance of the original 1m warning after target touch while senior MTF context remains valid; changed impulse or MTF conflict cancels. A dedicated regression covers warning fade followed by a confirmed pullback. |
 | Stale 1m timing feed | Missing/invalid 1m timing report or unavailable current price cancels an active prepared zone and queues a deduplicated cancellation event. |
-| Final entry integration | CONFIRMED forecast zone is copied into existing pullback-entry context; existing MAIN final quality, structural SL/TP, fees, net-RR and risk gates remain unchanged. |
+| Final entry integration | CONFIRMED forecast zone is copied into existing pullback-entry context; exact prepared 1m low/high/midpoint and 1m approach buffer are preserved (no 5m-ATR re-sizing); forecast invalidation accompanies structural SL; legacy duplicate ENTRY_APPROACH is suppressed; existing final quality, structural SL/TP, fees, net-RR and risk gates remain unchanged. |
 | Action regression | Workflow now compiles runtime files and executes Participation, pullback-entry and impulse-lifecycle tests. Latest green run #19 predates this workflow update; fresh run pending. |
 | Codespaces exact parity | NOT VERIFIED for the current feature branch. The self-hosted runner's checkout path is under _work and does not prove the user's live project-root source hashes. |
 
