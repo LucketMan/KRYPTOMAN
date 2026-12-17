@@ -126,3 +126,40 @@ Code integration is under test on branch feat/fibonacci-entry-forecast-upgrade. 
 FIBONACCI EXTENSION CONTEXT: Levels 1.272 and 1.618 are exposed as potential objective/context references only when confirmed swing anchors and ATR validation are available. They cannot independently create trade direction, forecast target, TP or signal. Structure/liquidity and all entry/risk gates remain primary.
 
 Telegram PREPARED ENTRY ZONE показывает Fibonacci-диагностику, если она рассчитана: выбранный коэффициент/цена Retracement Confluence и цены Extension 1.272/1.618 как контекст. При отсутствии confluence поле не выдумывается. Extension — только контекст; структура и обязательные pullback/MTF/risk фильтры остаются главными.
+
+РАЗДЕЛ 20. ФИНАЛЬНЫЙ СКАЛЬПИНГОВЫЙ АНАЛИЗ, ИНДИКАТОРЫ И ENTRY FORECAST — 17.12.2026
+Раздел уточняет окончательную пользовательскую спецификацию. Он не означает, что все улучшения уже реализованы или подтверждены рыночной статистикой.
+
+РОЛИ ТАЙМФРЕЙМОВ
+- 4H/2H: глобальная структура, крупные S/R, ликвидность и пространство; только контекст, без автоматического veto валидного короткого скальпа.
+- 1H: среднесрочный контекст, риск контртренда и близкие встречные зоны; риск-контекст, не самостоятельное направление.
+- 30M: структурный контроль BOS/CHoCH/MSS; нейтральность допустима; сильная подтверждённая противоположная структура требует WAIT/отмены.
+- 15M: обязательное подтверждение направления и структуры.
+- 5M: основной таймфрейм направления скальпа. Финальное подтверждение требует две последовательно закрытые свечи 5M.
+- 1M: прогноз встречного импульса, предварительная Entry Zone, exhaustion, pullback confirmation и тайминг; не выбирает LONG/SHORT самостоятельно.
+
+НАБОР ИНДИКАТОРОВ И НЕЗАВИСИМОСТЬ ПОДТВЕРЖДЕНИЙ
+- TREND: EMA20/50/200 и ADX+DI. Supertrend необязателен и допускается только после контролируемого доказательства пользы; EMA/ADX/Supertrend не считать независимыми коррелированными голосами.
+- MOMENTUM: RSI и MACD. Stochastic — необязательный тайминг, только если тесты докажут дополнительную пользу. Не учитывать RSI/MACD как независимые голоса, когда они отражают один momentum.
+- VOLATILITY/LOCATION: ATR, VWAP, Bollinger Bands. ATR нормализует волатильность и стоп-дистанции; VWAP/Bollinger — контекст/локация, не самостоятельный сигнал разворота.
+- STRUCTURE: HH/HL/LH/LL, BOS, CHoCH, MSS, S/R и подтверждённые swing high/low; структура цены важнее одиночных индикаторов.
+- PARTICIPATION: Volume, Relative Volume, buyer/seller activity, глубина стакана, spread, liquidity. Order Book/OI/Funding/News/Blockchain/Whale Data — контекст/риск, не самостоятельное направление.
+- Не давать несколько семейных голосов коррелированным метрикам. Отсутствующие/невалидные/устаревшие данные не являются подтверждением.
+
+FIBONACCI И ПОСЛЕДОВАТЕЛЬНОСТЬ ПРОГНОЗА
+Retracement 0.382/0.500/0.618/0.786 и Extensions 1.272/1.618 строятся только по подтверждённым значимым swing импульсам. Fibonacci — необязательная confluence/location, не направление, независимая цель, гарантированный разворот или обязательный vote. Сопоставлять со структурой, S/R, VWAP, ликвидностью и участием; избегать случайных локальных swings и look-ahead. Реализация текущей ветки уточняет только заранее выбранную структурную/ликвидностную цель, если Fib не дальше 0.30 ATR и находится на стороне ожидаемого встречного импульса. Extensions остаются только контекстом. Статистическая польза не доказана.
+Обязательная цепочка: 1M IMPULSE FORECAST → FIBONACCI/STRUCTURAL ENTRY ZONE → ZONE APPROACH → IMPULSE EXHAUSTION → CLOSED-CANDLE PULLBACK CONFIRMATION → FULL MTF/STRUCTURE/FAMILY/RISK FILTERS → LONG/SHORT CONFIRMED.
+LONG заранее готовит зону ниже текущей цены после прогноза встречного импульса вниз; SHORT — выше цены после прогноза встречного импульса вверх. Одно касание зоны не подтверждает вход.
+
+РЕЖИМ, КАЧЕСТВО ИМПУЛЬСА И FALSE BREAKOUT
+Режимы: TRENDING, RANGING, VOLATILITY COMPRESSION, VOLATILITY EXPANSION, CHOPPY/CHAOTIC. В range требовать более сильную структуру границ и достаточное пространство; в хаосе/резком расширении spread блокировать слабые сетапы. Использовать закрытые свечи и нормализованные признаки; regime не отменяет hard gates.
+Качество импульса оценивает тело/закрытие свечи относительно ATR, multi-candle displacement/follow-through, ускорение/затухание, relative volume/participation, уже использованное пространство до цели и встречную ликвидность. Одна свеча или всплеск объёма недостаточны.
+False breakout фильтр отличает прокол wick от закрытого принятия уровня, проверяет удержание/retest и возврат в диапазон, структуру, участие и пространство до встречной зоны. Прокол уровня не является сигналом.
+
+ENTRY, РАСХОДЫ, QUALITY SCORE И TELEGRAM
+У каждого сценария есть предварительная зона, reference price, ожидаемый встречный импульс, expiry, invalidation и условия пересчёта/отмены. Отклонять устаревшие зоны, погоню за ценой, чрезмерный spread/slippage и недостаточное пространство до TP. SL ставится за структурной invalidation с шумовым/ATR буфером. TP1/TP2/TP3 — структурные/ликвидностные; 0.30%/0.50%/1.00% только ориентиры, не обязательные цели. Net TP2 R/R >=1.50 после заданных комиссий и консервативного slippage. TP считается достигнутым только при фактическом касании наблюдаемой ценой.
+Внутренний Setup Quality Score 0–100 может суммировать MTF, структуру, импульс/pullback, режим, Fib confluence, пространство, ликвидность/spread, net R/R и fakeout risk. До out-of-sample калибровки score только диагностический; hard gates имеют приоритет.
+Telegram allowlist: PREPARED ENTRY ZONE; одноразовое ENTRY ZONE APPROACHING; LONG CONFIRMED; SHORT CONFIRMED; CANCELLED только для ранее отправленной зоны. Запрещены NO TRADE, сырые 1M предупреждения, слабые/конфликтные/developing сигналы и дубли. Сообщения отличают прогнозируемую зону от подтверждённого входа и не подразумевают исполнение сделки.
+
+ВАЛИДАЦИЯ И СТАТУС РЕАЛИЗАЦИИ
+Текущий PR #56 добавляет Fib confluence, extension context diagnostics и Telegram display с focused regression tests. Существующий 1M lifecycle и MTF hard gates сохранены. Полный regime classifier, измеренный composite качества импульса и false-breakout, калиброванный score и chronological walk-forward/out-of-sample рыночная оценка ещё не сертифицированы. Не заявлять улучшение точности или прибыльность до сравнения baseline и upgrade с комиссиями, funding, spread/slippage, TP1-before-SL, expectancy, PF, drawdown, MFE/MAE, ошибкой прогноза зоны, cancel/false forecast rate и shadow-mode результатами.
