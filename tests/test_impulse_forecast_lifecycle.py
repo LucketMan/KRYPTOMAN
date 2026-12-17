@@ -267,3 +267,51 @@ def test_prepared_zone_and_cancelled_telegram_payloads_are_explicit():
         "reason": "INVALIDATION_BROKEN",
     })
     assert "CANCELLED" in cancelled
+
+
+def test_forecast_accuracy_statistics_survive_runtime_state_reload(tmp_path):
+    import copy
+    import main
+
+    original = {
+        "path": main.RUNTIME_STATE_PATH,
+        "state": copy.deepcopy(main.RUNTIME_STATE),
+        "loaded": main.RUNTIME_STATE_LOADED,
+        "load_error": main.RUNTIME_STATE_LOAD_ERROR,
+        "committed": copy.deepcopy(main._RUNTIME_STATE_COMMITTED),
+    }
+    try:
+        main.RUNTIME_STATE_PATH = tmp_path / "kryptoman_runtime_state.json"
+        main.RUNTIME_STATE = {
+            "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+            "pending_reversal_scans": {}, "decision_history": {},
+            "impulse_forecast_statistics": {
+                "TESTUSDT": {
+                    "forecasts_prepared": 2, "targets_reached": 1,
+                    "pullbacks_confirmed": 1, "target_hit_rate": 0.5,
+                    "pullback_confirmation_rate_after_target": 1.0,
+                }
+            },
+        }
+        main.RUNTIME_STATE_LOADED = True
+        main.RUNTIME_STATE_LOAD_ERROR = None
+        main._RUNTIME_STATE_COMMITTED = copy.deepcopy(main.RUNTIME_STATE)
+        main._save_runtime_state()
+
+        main.RUNTIME_STATE = {
+            "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+            "pending_reversal_scans": {}, "decision_history": {},
+            "impulse_forecast_statistics": {},
+        }
+        main.RUNTIME_STATE_LOADED = False
+        main.RUNTIME_STATE_LOAD_ERROR = None
+        main._RUNTIME_STATE_COMMITTED = None
+        loaded = main._load_runtime_state()
+        assert loaded["impulse_forecast_statistics"]["TESTUSDT"]["target_hit_rate"] == 0.5
+        assert loaded["impulse_forecast_statistics"]["TESTUSDT"]["pullback_confirmation_rate_after_target"] == 1.0
+    finally:
+        main.RUNTIME_STATE_PATH = original["path"]
+        main.RUNTIME_STATE = original["state"]
+        main.RUNTIME_STATE_LOADED = original["loaded"]
+        main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
+        main._RUNTIME_STATE_COMMITTED = original["committed"]
