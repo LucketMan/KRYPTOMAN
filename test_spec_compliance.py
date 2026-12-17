@@ -21,6 +21,41 @@ import orderbook
 import news
 
 
+    def test_mtf_accepts_four_of_five_families_on_both_primary_frames(self):
+        frames = self._frames()
+        for tf in (5, 15):
+            frames[tf]["decisions_report"]["family_directions"]["participation"] = "NEUTRAL"
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "LONG")
+        self.assertEqual(result["family_long_votes"], 4)
+        self.assertEqual(result["family_required_votes"], 4)
+
+    def test_neutral_30m_is_structural_context_not_directional_veto(self):
+        frames = self._frames()
+        frames[30]["decisions_report"]["score_long"] = 4.0
+        frames[30]["decisions_report"]["score_short"] = 4.0
+        frames[30]["decisions_report"]["family_directions"] = {
+            family: "NEUTRAL" for family in self.FAMILIES
+        }
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "LONG")
+        self.assertTrue(result["required_coverage"])
+        self.assertFalse(result["opposite_choch_block"])
+
+    def test_opposing_1h_2h_and_4h_directional_context_does_not_auto_veto(self):
+        frames = self._frames()
+        for tf in (60, 120, 240):
+            frames[tf]["decisions_report"]["score_long"] = 1.0
+            frames[tf]["decisions_report"]["score_short"] = 8.0
+            frames[tf]["decisions_report"]["family_directions"] = {
+                family: "SHORT" for family in self.FAMILIES
+            }
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["candidate"], "LONG")
+        self.assertEqual(result["direction"], "LONG")
+        self.assertTrue(result["one_hour_countertrend"])
+        self.assertFalse(result["hard_higher_conflict"])
+
 class SpecComplianceTests(unittest.TestCase):
     TIMEFRAMES = (5, 15, 30, 60, 120, 240, 1440)
     FAMILIES = ("trend", "momentum", "volatility_location", "market_structure", "participation")
