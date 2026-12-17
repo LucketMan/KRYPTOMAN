@@ -170,6 +170,19 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
                             for reason in result["signal_reasons"]))
 
+    def test_opposing_primary_market_structure_blocks_candidate(self):
+        report = self._quality_report_with_primary_participation("LONG", "LONG")
+        report["multi_timeframe_alignment"]["timeframes"]["5m"]["family_directions"]["market_structure"] = "SHORT"
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
+        self.assertFalse(result["signal_approved"])
+        self.assertFalse(result["profitability_scenario"]["approved"])
+        self.assertTrue(any("market-structure family opposes the candidate" in reason
+                            for reason in result["signal_reasons"]))
+
     def test_synchronized_bullish_primary_impulse_blocks_countertrend_short(self):
         report = self._quality_report_with_primary_participation("SHORT", "SHORT")
         report["direction"] = "SHORT BIAS"
