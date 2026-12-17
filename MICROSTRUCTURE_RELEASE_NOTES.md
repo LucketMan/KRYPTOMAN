@@ -103,3 +103,7 @@ Verification updated 17 December 2026: on branch HEAD 93d236cb9f586e4c614e1308e5
 - 1h is a risk context. Opposite 1h does not automatically veto, but retains the 4/5 family floor on both 5m and 15m and requires enhanced structure, confirmed impulse/pullback, room and net-R/R checks.
 - 2h/4h are context only and have no automatic veto. 1m remains forecast/entry timing only.
 - This policy change is in fix/scalping-rules-final-alignment and remains subject to full regression and Codespaces audit.
+
+
+## Current scalping/Fibonacci policy amendment — 17 December 2026
+The governing requirements are the current MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt plus SIGNAL_ACCURACY_UPGRADE_SPEC.md/.txt. The existing deterministic 1m forecast lifecycle remains the single implementation. Fibonacci retracement 0.382/0.500/0.618/0.786 is now optional confluence refinement against an already selected confirmed structure/liquidity target (maximum separation 0.30 ATR); it never creates direction or target independently. Forecast records levels and confluence usage. Missing/ambiguous swings leave the structural forecast unchanged. No zone touch alone confirms a trade; closed-candle pullback and mandatory MTF/risk gates remain. New branch: feat/fibonacci-entry-forecast-upgrade. This change is under regression and market replay validation; do not claim profitability or predictive improvement until out-of-sample results are measured.
