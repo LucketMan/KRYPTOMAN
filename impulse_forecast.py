@@ -126,10 +126,11 @@ def build_impulse_forecast(
     zone_low, zone_high = target - half_width, target + half_width
     if zone_low <= 0 or zone_high <= zone_low:
         return None
-    # A forecast sent after price has already touched the zone is not "prepared".
-    if candle_low <= zone_high and trade_direction == "LONG":
+    # A forecast sent after the closed candle OR live Last Price has touched
+    # the zone is not "prepared" and must not arrive late.
+    if trade_direction == "LONG" and (candle_low <= zone_high or price <= zone_high):
         return None
-    if candle_high >= zone_low and trade_direction == "SHORT":
+    if trade_direction == "SHORT" and (candle_high >= zone_low or price >= zone_low):
         return None
 
     symbol = str(report.get("symbol") or "").upper()
@@ -264,9 +265,11 @@ def advance_impulse_forecast(
         elif (revised_invalidation is not None and old_invalidation is not None
                 and abs(revised_invalidation - old_invalidation) > tolerance):
             cancel_reason = "FORECAST_INVALIDATION_REVISED"
-    if cancel_reason is None and direction == "LONG" and invalidation is not None and low <= invalidation:
+    if (cancel_reason is None and direction == "LONG" and invalidation is not None
+            and (low <= invalidation or current_price <= invalidation)):
         cancel_reason = "INVALIDATION_BROKEN"
-    elif cancel_reason is None and direction == "SHORT" and invalidation is not None and high >= invalidation:
+    elif (cancel_reason is None and direction == "SHORT" and invalidation is not None
+            and (high >= invalidation or current_price >= invalidation)):
         cancel_reason = "INVALIDATION_BROKEN"
     if (cancel_reason is None and isinstance(impulse_event, dict)
             and impulse_event.get("direction") in {"LONG", "SHORT"}
