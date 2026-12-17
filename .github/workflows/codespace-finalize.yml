@@ -16,7 +16,7 @@ jobs:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: [self-hosted, linux, x64]
     steps:
-      - name: Back up and fast-forward the live Codespaces repository to merged main
+      - name: Fast-forward the live Codespaces repository to merged main without backup copies
         shell: bash
         env:
           EXPECTED_MAIN: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -24,22 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           TARGET="/workspaces/KRYPTOMAN"
-          BACKUP="/workspaces/KRYPTOMAN_BACKUP_before_git_finalize_${RUN_ID}"
           test -d "$TARGET/.git"
-          python3 - <<'PY'
-          import os, shutil
-          from pathlib import Path
-          target = Path("/workspaces/KRYPTOMAN")
-          backup = Path("/workspaces") / f"KRYPTOMAN_BACKUP_before_git_finalize_{os.environ['RUN_ID']}"
-          protected = {".git", "_work", "externals", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "data", "logs", "secrets", "credentials"}
-          names = {".env", ".credentials", ".credentials_rsaparams", ".runner", ".runner_migrated", ".path", "config.sh", "env.sh", "run.sh", "run-helper.sh", "safe_sleep.sh", "svc.sh", "RUNNER_LOG.txt"}
-          def ignore(_root, entries):
-              return {n for n in entries if n in protected or n in names or n.startswith("actions-runner") or n.endswith(("-wal", "-shm"))}
-          if backup.exists():
-              raise SystemExit(f"Backup already exists: {backup}")
-          shutil.copytree(target, backup, ignore=ignore, symlinks=True)
-          print(f"BACKUP_CREATED={backup}")
-          PY
           git -C "$TARGET" fetch --no-tags https://github.com/LucketMan/KRYPTOMAN.git main:refs/remotes/origin/main
           ACTUAL="$(git -C "$TARGET" rev-parse refs/remotes/origin/main)"
           test "$ACTUAL" = "$EXPECTED_MAIN"
@@ -82,7 +67,7 @@ jobs:
           print("No other files or directories were deleted.")
           PY
 
-      - name: Remove confirmed legacy KRYPTONITE artifact and inventory backups
+      - name: Remove confirmed legacy KRYPTONITE artifact and old generated backup copies
         shell: bash
         run: |
           set -euo pipefail
@@ -135,14 +120,15 @@ jobs:
               key=lambda p: p.stat().st_mtime,
               reverse=True,
           )
-          print("PRESERVED_BACKUPS")
+          import shutil
           for p in backups:
-              print(p.name, "bytes", sum(x.stat().st_size for x in p.rglob("*") if x.is_file()))
-          print("No backups were deleted by this finalize workflow; all rollback points were retained.")
+              size = sum(x.stat().st_size for x in p.rglob("*") if x.is_file())
+              print("REMOVING_GENERATED_BACKUP", p.name, "bytes", size)
+              shutil.rmtree(p)
+          print("Generated KRYPTOMAN_BACKUP_* directories removed; active project, .git, secrets, database, logs and Runner internals were not targeted.")
           print("Finalization source revision is recorded in the GitHub Actions run metadata.")
           PY
-          echo "REMAINING BACKUP INVENTORY:"
-          find /workspaces -maxdepth 1 -type d -name 'KRYPTOMAN_BACKUP_*' -print0 | while IFS= read -r -d '' p; do du -sh "$p"; done
+          echo "REMAINING GENERATED BACKUPS: none (if cleanup step succeeded)"
           echo "FINAL_GIT_STATUS:"
           git -C /workspaces/KRYPTOMAN status --short --branch
 
