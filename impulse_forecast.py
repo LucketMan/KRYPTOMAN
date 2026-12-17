@@ -93,22 +93,31 @@ def build_impulse_forecast(
 
     if trade_direction == "LONG":
         target_levels = [x for x in supports + swing_lows + ([swept] if swept else []) if x < price]
-        invalidation_origins = [x for x in resistances + swing_highs + [candle_high] if x > price]
     else:
         target_levels = [x for x in resistances + swing_highs + ([swept] if swept else []) if x > price]
-        invalidation_origins = [x for x in supports + swing_lows + [candle_low] if x < price]
-    if not target_levels or not invalidation_origins:
+    if not target_levels:
         return None
 
     target = max(target_levels) if trade_direction == "LONG" else min(target_levels)
     distance = abs(price - target)
     if distance < 0.35 * atr or distance > 3.0 * atr:
         return None
-    origin = min(invalidation_origins) if trade_direction == "LONG" else max(invalidation_origins)
-    buffer = 0.10 * atr
-    invalidation = origin + buffer if trade_direction == "LONG" else origin - buffer
-    if (trade_direction == "LONG" and invalidation <= price) or (
-        trade_direction == "SHORT" and invalidation >= price
+    # Invalidation must sit BEYOND the projected impulse target, not on the
+    # side of current price that the expected pullback will travel toward.
+    if trade_direction == "LONG":
+        deeper_structure = [x for x in supports + swing_lows if x < target]
+        origin = max(deeper_structure) if deeper_structure else target
+        invalidation = origin - 0.10 * atr
+        if invalidation >= target:
+            return None
+    else:
+        higher_structure = [x for x in resistances + swing_highs if x > target]
+        origin = min(higher_structure) if higher_structure else target
+        invalidation = origin + 0.10 * atr
+        if invalidation <= target:
+            return None
+    if (trade_direction == "LONG" and invalidation >= price) or (
+        trade_direction == "SHORT" and invalidation <= price
     ):
         return None
 
@@ -255,9 +264,9 @@ def advance_impulse_forecast(
         elif (revised_invalidation is not None and old_invalidation is not None
                 and abs(revised_invalidation - old_invalidation) > tolerance):
             cancel_reason = "FORECAST_INVALIDATION_REVISED"
-    if cancel_reason is None and direction == "LONG" and invalidation is not None and high >= invalidation:
+    if cancel_reason is None and direction == "LONG" and invalidation is not None and low <= invalidation:
         cancel_reason = "INVALIDATION_BROKEN"
-    elif cancel_reason is None and direction == "SHORT" and invalidation is not None and low <= invalidation:
+    elif cancel_reason is None and direction == "SHORT" and invalidation is not None and high >= invalidation:
         cancel_reason = "INVALIDATION_BROKEN"
     if (cancel_reason is None and isinstance(impulse_event, dict)
             and impulse_event.get("direction") in {"LONG", "SHORT"}
