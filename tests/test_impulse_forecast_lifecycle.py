@@ -1,4 +1,4 @@
-from impulse_forecast import build_impulse_forecast, advance_impulse_forecast
+from impulse_forecast import build_impulse_forecast, advance_impulse_forecast, update_forecast_statistics
 
 
 def _report(side="LONG", ts=60, price=100.0, open_=99.9, high=100.2, low=99.8, close=100.0):
@@ -198,3 +198,30 @@ def test_missing_structural_target_does_not_fabricate_forecast():
     report["support_levels"] = []
     report["market_structure"]["swing_lows"] = []
     assert build_impulse_forecast(report, "LONG", event) is None
+
+
+def test_forecast_statistics_track_target_hit_and_pullback_accuracy():
+    stats = update_forecast_statistics({}, [
+        {"status": "PREPARED_ENTRY_ZONE"},
+        {"status": "ENTRY_ZONE_APPROACHING"},
+        {"status": "IMPULSE_TARGET_REACHED"},
+        {"status": "PULLBACK_CONFIRMED"},
+    ])
+    assert stats["forecasts_prepared"] == 1
+    assert stats["targets_reached"] == 1
+    assert stats["pullbacks_confirmed"] == 1
+    assert stats["target_hit_rate"] == 1.0
+    assert stats["pullback_confirmation_rate_after_target"] == 1.0
+
+
+def test_forecast_statistics_classify_cancel_reasons():
+    stats = update_forecast_statistics({}, [
+        {"status": "CANCELLED", "reason": "INVALIDATION_BROKEN"},
+        {"status": "CANCELLED", "reason": "FORECAST_EXPIRED"},
+        {"status": "CANCELLED", "reason": "IMPULSE_DIRECTION_CHANGED"},
+    ])
+    assert stats["cancelled"] == 3
+    assert stats["invalidated"] == 1
+    assert stats["expired"] == 1
+    assert stats["direction_changed"] == 1
+
