@@ -567,3 +567,7 @@ The 1m state machine now checks fresh Last Price before the same-closed-candle e
 ## 1m / senior MTF separation
 
 The active early-warning record is no longer a last-stage veto. An unvalidated 1m counter-move is retained as a warning and cannot reverse or suppress the senior MTF direction; it only prevents creation of a prepared zone from that unvalidated observation. The final signal still requires a valid forecast lifecycle and all existing MTF, structure, cost and risk gates. A regression test checks that the removed veto is not reintroduced.
+
+
+## Current scalping/Fibonacci policy amendment — 17 December 2026
+The governing requirements are the current MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt plus SIGNAL_ACCURACY_UPGRADE_SPEC.md/.txt. The existing deterministic 1m forecast lifecycle remains the single implementation. Fibonacci retracement 0.382/0.500/0.618/0.786 is now optional confluence refinement against an already selected confirmed structure/liquidity target (maximum separation 0.30 ATR); it never creates direction or target independently. Forecast records levels and confluence usage. Missing/ambiguous swings leave the structural forecast unchanged. No zone touch alone confirms a trade; closed-candle pullback and mandatory MTF/risk gates remain. New branch: feat/fibonacci-entry-forecast-upgrade. This change is under regression and market replay validation; do not claim profitability or predictive improvement until out-of-sample results are measured.
