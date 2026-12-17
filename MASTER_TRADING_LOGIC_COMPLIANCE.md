@@ -8,7 +8,7 @@
 
 # KRYPTOMAN — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
 
-**Controlling specification:** 16 December 2026  
+**Controlling specification:** 17 December 2026  
 **Market:** Bybit USDT Perpetual · **Mode:** 24/7  
 **Internal decision output:** LONG / SHORT / NO TRADE. **Telegram trade cards:** LONG / SHORT only; NO TRADE and unqualified candidates remain internal and are never sent.
 
