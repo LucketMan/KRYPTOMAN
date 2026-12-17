@@ -202,13 +202,32 @@ def advance_impulse_forecast(
     timestamp = _timestamp(report.get("last_closed_candle_timestamp") or candle.get("timestamp"))
     if timestamp is None:
         return state, events
+    current_price = _num(report.get("price"))
+    stage_before_update = state.get("status")
+    if stage_before_update in ACTIVE_STAGES and current_price is not None:
+        live_invalidation = _num(state.get("invalidation_price"))
+        live_direction = state.get("trade_direction")
+        live_broken = (
+            live_direction == "LONG" and live_invalidation is not None
+            and current_price <= live_invalidation
+        ) or (
+            live_direction == "SHORT" and live_invalidation is not None
+            and current_price >= live_invalidation
+        )
+        if live_broken:
+            state["current_price"] = current_price
+            state["status"] = "CANCELLED"
+            state["cancel_reason"] = "INVALIDATION_BROKEN"
+            state["last_invalidation_price"] = current_price
+            state["last_candle_timestamp"] = timestamp
+            events.append(_event(state, "CANCELLED", "INVALIDATION_BROKEN"))
+            return state, events
     prior_timestamp = _timestamp(state.get("last_candle_timestamp"))
     if prior_timestamp is not None and timestamp <= prior_timestamp:
         return state, events
 
     high, low = _num(candle.get("high")), _num(candle.get("low"))
-    open_price, close = _num(candle.get("open")), _num(candle.get("close"))
-    current_price = _num(report.get("price"))
+    open_price, close = _num(candle.get("close")), _num(candle.get("close"))
     if None in (high, low, open_price, close, current_price) or high < low:
         return state, events
 
