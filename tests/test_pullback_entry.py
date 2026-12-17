@@ -75,3 +75,25 @@ def test_pullback_entry_does_not_invent_distant_level():
     report = {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
               "swing_lows_1m": [95.0]}
     assert not _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
+
+
+def test_pullback_entry_reads_real_mtf_structural_levels_1m_keys():
+    report = {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+              "mtf_structural_levels": {"swing_lows_1m": [99.15, 98.7],
+                                         "swing_highs_1m": [100.85, 101.3]}}
+    long_candidates = _pullback_entry_candidates(report, is_long=True, price=100.0, atr=0.5)
+    short_candidates = _pullback_entry_candidates(report, is_long=False, price=100.0, atr=0.5)
+    assert long_candidates and long_candidates[0][1] == 99.15
+    assert short_candidates and short_candidates[0][1] == 100.85
+
+
+def test_entry_approach_telegram_includes_price_and_zone():
+    from telegram import _format_operational_event
+    message = _format_operational_event("SCANNER", "ENTRY_APPROACH", {
+        "scenario_id": "scenario-test", "symbol": "TESTUSDT", "direction": "LONG BIAS",
+        "approach_status": "APPROACHING", "current_price": 0.2350,
+        "entry_zone_low": 0.2329, "entry_zone_high": 0.2332,
+    })
+    assert "Цена подошла к зоне входа" in message
+    assert "Текущая цена: 0.235" in message
+    assert "Лимитная зона: 0.2329–0.2332" in message
