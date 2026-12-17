@@ -277,3 +277,15 @@ PR #54 remains draft and unmerged. Repository main HEAD remains f516c9c62ead8dae
 | Requirement | Current branch implementation / evidence |
 |---|---|
 | Intrabar zone lifecycle | Fresh live Last Price is checked before closed-candle deduplication: approach notice is one-shot, zone touch arms WAITING_FOR_PULLBACK only, and live invalidation cancels immediately. Closed-candle OHLC remains a second check. Same-candle LONG/SHORT tests cover these paths. |
+
+
+## 17 December 2026 — latest 1m lifecycle status
+
+| Requirement | Current branch implementation / verification |
+|---|---|
+| Forecast before target | Existing MAIN pipeline calls impulse_forecast.py from validated 1m reports; structural/liquidity target and ATR range required. |
+| Opposite prepared zone | LONG forecasts a downward 1m impulse and prepares LONG; SHORT forecasts upward impulse and prepares SHORT. Missing target/invalidation fails closed. |
+| Live monitoring | Fresh Last Price checks approach, touch and invalidation before closed-candle deduplication. Touch only arms WAITING_FOR_PULLBACK. |
+| Pullback confirmation | A later closed 1m candle must confirm directional rebound/fall; final existing MTF, 4/5, temporal, risk, structural SL/TP and Net RR gates remain unchanged. |
+| Telegram and statistics | Prepared/approaching/cancelled events are formatted; per-symbol target/pullback/cancellation statistics persist. User execution remains manual. |
+| Latest verification | Last confirmed full regression: 268 passed, 10 skipped on earlier commit 4882cf2. Newest intrabar and stats-reload tests await a fresh run. Codespaces exact root SHA parity is not verified; PR #54 draft/unmerged; main unchanged. |
