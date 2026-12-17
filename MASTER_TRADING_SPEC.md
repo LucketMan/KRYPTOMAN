@@ -319,3 +319,11 @@ When a countertrend 1m move passes the conservative continuation classifier, the
 - After the user manually confirms a position and supplies the actual fill, position monitoring sends TP1/TP2/TP3 notifications only after the target is armed by a fresh Last Price observed on its unhit side and a subsequent crossing. Each target is marked hit and alerted once. Price reaching a target does not prove that an exchange order or position was filled/closed.
 - The bot has no private exchange order status, so it reports observed market-price milestones only. It never submits, cancels, modifies, or closes an exchange order.
 - Tests must cover one-shot approach alerts with current price/zone details, mirrored pullback pivot retrieval, target arming/crossing, duplicate suppression, scenario invalidation/expiry, and manual-entry boundaries.
+
+## Participation evidence integrity — 17 December 2026
+
+Directional Participation votes require fresh, validated Bybit public aggressor trade prints (side=Buy/Sell) and a signed trade-flow delta. OHLCV volume magnitude, candle colour, or close-versus-previous-close may be used only as context; they must never substitute for missing, stale, or insufficient trade-flow data.
+
+If fresh aggressor flow and candle direction conflict, Participation is withheld for that frame. If trade flow is unavailable, Participation remains neutral/unavailable and contributes no directional family vote. This does not lower the existing four-of-five independent-family requirement, alter the 5m/15m/30m execution alignment, or weaken structural and higher-timeframe risk gates. Missing Participation is not bearish or bullish evidence.
+
+Regression coverage: tests/test_participation_trade_flow.py verifies flow-only direction, no OHLCV fallback, conflict withholding, unavailable-flow behavior, and preservation of the four-of-five threshold.
