@@ -376,3 +376,8 @@ This lifecycle is part of the existing MAIN scan and existing scenario/risk pipe
 ## Verification update — 17 December 2026
 
 Fresh Actions run on feature HEAD b5a16f96be4b3e357326cb9b21b1d37c32106075: focused regression passed with 302 tests, 10 optional skips and 14 subtests; DECISIONS self-tests passed. The position-risk/reversal regression also completed successfully. The self-hosted sync workflow fast-forwarded the live /workspaces/KRYPTOMAN project to this exact SHA, compileall passed, VERIFIED_CODESPACE_HEAD matched, tracked worktree was clean, and the pre-existing untracked artifacts/ directory was preserved. This verifies source/docs parity at this SHA, not live market performance, Telegram delivery, profitability or production readiness. PR #54 remains draft/unmerged; main remains unchanged.
+
+
+### 1m observation is not a senior-MTF veto
+
+A 1m counter-move that does not pass the corrective-pullback validation must not reverse or veto the direction established by the senior MTF consensus, and it must not suppress a Telegram signal solely because of an active early-warning record. It only means that no PREPARED ENTRY ZONE is created from that unvalidated observation. The final entry remains gated by the separate valid 1m forecast → zone touch → closed-candle pullback confirmation lifecycle and every existing MTF, family, structure, cost and risk rule.
