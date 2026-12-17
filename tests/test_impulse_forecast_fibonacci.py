@@ -32,6 +32,8 @@ def test_fibonacci_only_refines_existing_structure_target_as_confluence():
     assert result["fibonacci_confluence_used"] is True
     assert result["fibonacci_selected_ratio"] == 0.786
     assert result["fibonacci_selected_price"] < 100.0
+    assert [item["ratio"] for item in result["fibonacci_extension_context_levels"]] == [1.272, 1.618]
+    assert result["fibonacci_extensions_are_context_only"] is True
     assert result["entry_zone_low"] < result["entry_zone_mid"] < result["entry_zone_high"]
     assert result["target_basis"].startswith("1M_CONFIRMED_STRUCTURE_AND_LIQUIDITY")
 
