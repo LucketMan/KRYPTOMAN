@@ -5051,7 +5051,20 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             "candle_body_ratio": None,
             "upper_wick_ratio": None,
             "lower_wick_ratio": None,
+            "bullish_candles_last3": 0,
+            "bearish_candles_last3": 0,
         }
+        if len(opens) >= 3 and len(closes) >= 3:
+            price_action_context["bullish_candles_last3"] = sum(
+                1 for open_value, close_value in zip(opens[-3:], closes[-3:])
+                if safe_float(close_value) is not None and safe_float(open_value) is not None
+                and safe_float(close_value) > safe_float(open_value)
+            )
+            price_action_context["bearish_candles_last3"] = sum(
+                1 for open_value, close_value in zip(opens[-3:], closes[-3:])
+                if safe_float(close_value) is not None and safe_float(open_value) is not None
+                and safe_float(close_value) < safe_float(open_value)
+            )
         if atr > 0 and len(closes) >= 7:
             current_speed = (closes[-1] - closes[-4]) / atr
             previous_speed = (closes[-4] - closes[-7]) / atr
@@ -6408,6 +6421,13 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     )
     if candle_shape_confirms:
         evidence.append("CANDLE_BODY_WICK_IMPULSE_CONFIRMATION")
+        event_families.add("momentum")
+    sequence_count = safe_float(
+        price_action.get("bullish_candles_last3" if side == "LONG" else "bearish_candles_last3")
+    )
+    if sequence_count is not None and sequence_count >= 2:
+        evidence.append("DIRECTIONAL_THREE_CANDLE_SEQUENCE")
+        event_families.add("momentum")
     orderbook = report.get("orderbook_report") if isinstance(report.get("orderbook_report"), dict) else {}
     orderbook_validity = orderbook.get("signal_validity") if isinstance(orderbook.get("signal_validity"), dict) else {}
     orderbook_signals = orderbook.get("signals") if isinstance(orderbook.get("signals"), dict) else {}
