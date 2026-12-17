@@ -865,8 +865,12 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     ) else "NEUTRAL"
 
     primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in primary_tfs}
-    execution_conflict = candidate != "NEUTRAL" and any(
-        primary_directions.get(tf) != candidate for tf in primary_tfs
+    primary_sides_present = all(primary_directions.get(tf) in ("LONG", "SHORT") for tf in primary_tfs)
+    primary_direction_disagreement = (
+        primary_sides_present and primary_directions.get(5) != primary_directions.get(15)
+    )
+    execution_conflict = primary_direction_disagreement or (
+        candidate != "NEUTRAL" and any(primary_directions.get(tf) != candidate for tf in primary_tfs)
     )
     opposite_side = "SHORT" if candidate == "LONG" else "LONG"
     opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
@@ -890,10 +894,14 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         tf for tf in (60, 120, 240) if tf in usable
         and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event
     ]
-    opposite_choch_frames = sorted(
+    blocking_structure_frames = (
         (primary_opposite_choch_frames if len(primary_opposite_choch_frames) == 2 else [])
         + thirty_opposite_structure_frames
     )
+    # Keep higher-frame CHoCH visible in diagnostics, but it is context only.
+    opposite_choch_frames = sorted(set(
+        blocking_structure_frames + senior_opposite_choch_frames
+    ))
     opposite_choch_block = candidate != "NEUTRAL" and (
         len(primary_opposite_choch_frames) == 2 or bool(thirty_opposite_structure_frames)
     )
@@ -901,14 +909,14 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
-    support_frames = [tf for tf, side in higher.items() if side == candidate and candidate != "NEUTRAL"]
-    senior_support_frames = list(support_frames)
+    support_frames = [tf for tf in (60, 240) if higher.get(tf) == candidate and candidate != "NEUTRAL"]
+    senior_support_frames = [tf for tf, side in higher.items() if side == candidate and candidate != "NEUTRAL"]
     higher_opposing_frames = [
         tf for tf, side in higher.items()
         if candidate != "NEUTRAL" and side == opposite_side
     ]
     senior_coverage = bool(higher)
-    higher_support = bool(support_frames)  # diagnostic only; never a required gate
+    higher_support = bool(support_frames)  # 1h/4h support diagnostic only; never a required gate
     higher_majority_opposition = len(higher_opposing_frames) >= 2  # diagnostic only; never a veto
     one_hour_countertrend = (
         candidate != "NEUTRAL" and usable.get(60, {}).get("direction") == opposite_side
