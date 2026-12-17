@@ -1,7 +1,7 @@
 ## FEATURE BRANCH / CODESPACES STATUS — 17 DECEMBER 2026 (LIVE STATUS)
 
 - Repository `main` remains unchanged at baseline `f516c9c62ead8dae5ba22257a661780a06594075`. All 1m forecast work remains isolated in `feat/1m-impulse-forecast-entry`; PR #54 is draft/open and NOT merged.
-- The current runtime implementation includes the 1m forecast lifecycle, ATR-normalized speed/acceleration, candle body/wick and three-candle sequence evidence, live zone/invalidation checks, exact prepared-zone continuity, one later closed 1m candle confirms the post-touch pullback, flow-only Participation and per-symbol forecast statistics.
+- The current runtime implementation includes the 1m forecast lifecycle, ATR-normalized speed/acceleration, candle body/wick and three-candle sequence evidence, live zone/invalidation checks, exact prepared-zone continuity, two post-touch closed 1m candles are required: the first is provisional and the second confirms follow-through, flow-only Participation and per-symbol forecast statistics.
 - Latest full Position Risk and Reversal regression run #281 on code commit `4e41d1e`: **270 tests passed, 10 skipped**. Core compilation and Ruff undefined-name checks passed. Subsequent commits in this documentation revision are docs/workflow-only; offline tests do not prove profitability or production reliability.
 - The last exact live Codespaces fast-forward verified HEAD `b5a16f96` and compiled the source, but that older sync did not run the full pytest suite. Runtime code has advanced since then. The current sync workflow now includes full pytest, MAIN import and MD/TXT audit; verify its latest run reports the exact current branch HEAD before claiming Codespaces parity.
 - `main`, user secrets, runtime state and untracked market-validation artifacts are not to be overwritten or deleted. Public Bybit dry-run, historical signal-quality replay, Telegram delivery and 24/7 soak remain separate release gates.
@@ -465,7 +465,7 @@ The new task requires a complete pre-entry lifecycle, not merely the older 1m pi
 1. Detect a counter-direction 1m impulse using the existing validated market report.
 2. Calculate a structural target range and invalidation using local confirmed support/resistance/swing/liquidity levels and ATR buffers.
 3. Before target touch, persist and send one deduplicated PREPARED ENTRY ZONE; send one ENTRY ZONE APPROACHING event on entering the approach buffer.
-4. Zone touch arms the pullback watcher but does not confirm entry. A later closed 1m candle must confirm a break away from the zone.
+4. Zone touch arms the pullback watcher but does not confirm entry. The first post-touch closed 1m candle is provisional; the second must close beyond the first post-touch candle's high (LONG) or low (SHORT).
 5. The final LONG/SHORT signal is blocked until that matching forecast state is CONFIRMED and every existing MTF, 4/5, Participation, structure, financial, target and risk gate passes.
 6. Invalidation break, changed impulse, material target/invalidation revision, loss of senior MTF support or expiry cancels the pending zone.
 
@@ -478,7 +478,7 @@ IMPORTANT VERIFICATION STATUS: the first Participation-only Action run failed be
 
 The first integration pass exposed a lifecycle edge case: the original 1m early-warning event can naturally disappear when the forecast impulse reaches its target. Treating that disappearance as an automatic cancellation would prevent the bot from observing the intended post-target pullback. MAIN now preserves an active watcher while the 5m/15m/30m and senior continuation context remains valid; a changed impulse direction or MTF conflict still cancels it. Missing/invalid 1m timing data or unavailable current price cancels an active zone rather than leaving it live indefinitely.
 
-A second integration gap was closed: after the later closed 1m candle confirms the pullback, MAIN transfers the forecast entry-zone reference into the existing pullback-entry context so the established entry calculator can use it. No alternate entry engine was added. The existing final family, MTF, structural SL/TP, fee/net-RR and risk gates remain mandatory. The final scenario preserves the exact prepared 1m zone bounds/midpoint and 1m approach buffer (no 5m-ATR re-sizing), carries forecast invalidation alongside structural SL, and suppresses/replay-blocks the legacy duplicate ENTRY_APPROACH alert.
+A second integration gap was closed: after two post-touch closed 1m candles confirm the pullback (the first provisional, the second confirming follow-through), MAIN transfers the forecast entry-zone reference into the existing pullback-entry context so the established entry calculator can use it. No alternate entry engine was added. The existing final family, MTF, structural SL/TP, fee/net-RR and risk gates remain mandatory. The final scenario preserves the exact prepared 1m zone bounds/midpoint and 1m approach buffer (no 5m-ATR re-sizing), carries forecast invalidation alongside structural SL, and suppresses/replay-blocks the legacy duplicate ENTRY_APPROACH alert.
 
 Fresh recent-trade aggressor flow is now supplied to 1m, 5m and 15m microstructure analysis with 60-second / 300-second windows respectively. The 1m flow is context for the existing event classifier; Participation remains one family and requires validated flow.
 
