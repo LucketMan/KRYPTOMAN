@@ -165,3 +165,44 @@ def test_final_signal_quality_preserves_forecast_identity_for_restart_deduplicat
     assert forecast_branch < generic_branch
     assert '"forecast_id": forecast_state.get("forecast_id")' in source
 
+
+
+def test_1m_impulse_warning_uses_speed_acceleration_candle_shape_and_sequence():
+    report = {
+        "timeframe_minutes": 1,
+        "symbol": "TESTUSDT",
+        "price": 99.5,
+        "rsi14": 40.0,
+        "macd_histogram": -0.12,
+        "volume_ratio": 1.6,
+        "last_closed_candle_timestamp": 120000,
+        "last_closed_candle": {
+            "open": 100.0, "high": 100.1, "low": 99.4, "close": 99.5,
+        },
+        "market_structure": {"event": "BOS_BEARISH"},
+        "microstructure": {"liquidity": {}, "keltner": {}},
+        "price_action_context": {
+            "three_bar_speed_atr": -0.42,
+            "three_bar_acceleration_atr": -0.08,
+            "candle_body_ratio": 0.62,
+            "upper_wick_ratio": 0.08,
+            "lower_wick_ratio": 0.12,
+            "bullish_candles_last3": 0,
+            "bearish_candles_last3": 3,
+        },
+        "decisions_report": {
+            "family_directions": {
+                "trend": "SHORT", "momentum": "SHORT", "market_structure": "SHORT",
+            },
+            "score_long": 0.2,
+            "score_short": 2.0,
+        },
+    }
+    event = main._build_early_market_warning(report)
+    assert event is not None
+    assert event["direction"] == "SHORT"
+    assert "PRICE_SPEED_ACCELERATION_ATR_CONFLUENCE" in event["evidence"]
+    assert "CANDLE_BODY_WICK_IMPULSE_CONFIRMATION" in event["evidence"]
+    assert "DIRECTIONAL_THREE_CANDLE_SEQUENCE" in event["evidence"]
+
+
