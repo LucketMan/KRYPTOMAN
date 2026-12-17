@@ -191,3 +191,13 @@ Repository audit/workflow revision: de598570428eab2081dca729bf55be7e604925f1 (PR
 - Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain NOT VERIFIED. Production certification remains withheld.
 
 Earlier dated status blocks are historical records. This is the current authoritative status until a newer verified update supersedes it.
+
+## CURRENT AUDIT STATUS — 17 DECEMBER 2026
+
+Canonical GitHub main commit: 3e918b1ee1f776bfd092432accefa053f7f4bbe6.
+Codespaces apply run 49885717168 completed successfully and applied 55 project files from that exact commit. Codespaces Git HEAD matches main; branch main tracks origin/main; tracked working tree is clean. A backup was created at /workspaces/KRYPTOMAN_BACKUP_before_sync_49885717168. The separate untracked artifacts/ directory was preserved.
+Codespaces compileall passed for core Python modules and tools. Offline test suite: 257 passed, 10 skipped, 14 subtests passed. No KRYPTOMAN process or service was found; the workflow did not start or stop the bot.
+The full live audit still needs to confirm source hashes, complete safe-file inventory, main-module import, Markdown/TXT section and current-status parity, generated-cache cleanup, and post-audit Git status. A successful apply/test run alone is not the full audit.
+Historical self-hosted Bybit dry run 49876774398 passed pipeline invariants on older runtime revision 4696fde: 30 reports across 3 cycles, 2 final dry-run approvals, 28 rejected/NO TRADE, 0 reported violations; Telegram and exchange orders were disabled. This is not a profitability test and predates the latest runtime source. Hosted run 49882198035 failed before analysis with public Bybit HTTP 403; fixed-list fallback remains prohibited.
+The QQQUSDT SHORT loss requires complete historical replay before changing trading thresholds. Predictive performance, TP1-before-SL statistics, live Telegram/Bybit incident replay, current Telegram/Supabase credential preflight, controlled Telegram delivery, and sustained 24/7 stability remain NOT VERIFIED. Legacy Order Book score equivalence also remains pending the user's reference implementation.
+No real-money execution or production certification is approved. Do not start MAIN until remaining release gates are complete.
