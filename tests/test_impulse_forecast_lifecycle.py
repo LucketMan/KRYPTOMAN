@@ -178,7 +178,7 @@ def test_live_price_already_inside_zone_does_not_create_late_prepared_alert():
 def test_live_price_breaking_long_invalidation_cancels_even_before_candle_close():
     report, event, forecast = _forecast("LONG")
     state, _ = advance_impulse_forecast({}, forecast, report, event)
-    live_break, _ = _report("LONG", ts=120, price=98.75, open_=99.0, high=99.1, low=98.9, close=98.95)
+    live_break, _ = _report("LONG", ts=60, price=98.75, open_=99.0, high=99.1, low=98.9, close=98.95)
     state, events = advance_impulse_forecast(state, forecast, live_break, event)
     assert state["status"] == "CANCELLED"
     assert events[-1]["reason"] == "INVALIDATION_BROKEN"
@@ -187,7 +187,7 @@ def test_live_price_breaking_long_invalidation_cancels_even_before_candle_close(
 def test_live_price_breaking_short_invalidation_cancels_even_before_candle_close():
     report, event, forecast = _forecast("SHORT")
     state, _ = advance_impulse_forecast({}, forecast, report, event)
-    live_break, _ = _report("SHORT", ts=120, price=101.3, open_=101.0, high=101.1, low=100.9, close=101.05)
+    live_break, _ = _report("SHORT", ts=60, price=101.3, open_=101.0, high=101.1, low=100.9, close=101.05)
     state, events = advance_impulse_forecast(state, forecast, live_break, event)
     assert state["status"] == "CANCELLED"
     assert events[-1]["reason"] == "INVALIDATION_BROKEN"
