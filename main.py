@@ -767,6 +767,23 @@ def _queue_reversal_scan_for_position(position: dict) -> dict:
             "expected_direction": expected}
 
 
+def _decision_family_map_with_diagnostics(decision: dict) -> dict:
+    """Return directional family votes plus explicit neutral available participation."""
+    if not isinstance(decision, dict):
+        return {}
+    raw_families = decision.get("family_directions")
+    family_map = dict(raw_families) if isinstance(raw_families, dict) else {}
+    participation = decision.get("participation_diagnostics")
+    if (
+        "participation" not in family_map
+        and isinstance(participation, dict)
+        and participation.get("status") == "AVAILABLE_NEUTRAL"
+        and participation.get("direction") == "NEUTRAL"
+    ):
+        family_map["participation"] = "NEUTRAL"
+    return family_map
+
+
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     """Enforce four-of-five family consensus, 5m/15m/30m agreement,
     two-frame 1h/2h/4h support (including 1h or 4h), and opposing-CHoCH vetoes.
@@ -6479,6 +6496,57 @@ _MTF_WEIGHTS = {1: 0.10, 5: 1.00, 15: 1.00, 30: 0.80, 60: 0.90, 120: 0.80, 240: 
 _MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30})
 
 
+_PRELIMINARY_ONLY_WARNING_MARKERS = (
+    "preliminary technical signal only; final decision belongs to main.py",
+    "snapshot remains watch/no trade",
+    "insufficient directional technical evidence:",
+    "only 3/5 independent technical families align",
+    "shared mtf evaluator withheld candidate:",
+    "mtf: критическое противоречие между 5m и старшими таймфреймами",
+    "mtf: единого направленного преимущества недостаточно",
+    "main did not retain an approved unified technical direction after mtf/temporal gates",
+    "higher-timeframe direction conflicts with this timeframe;",
+    "early/developing:",
+)
+
+
+def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings,
+                                   direction, mtf_status, temporal_status):
+    """Separate timeframe-local preliminary warnings from the unified final warning set."""
+    preliminary = unique_messages([
+        str(item) for item in (preliminary_warnings or [])
+        if isinstance(item, str) and item.strip()
+    ])
+    final_decision = [
+        str(item) for item in (final_decision_warnings or [])
+        if isinstance(item, str) and item.strip()
+    ]
+    # Keep DECISIONS' preliminary-only notices in the diagnostic field even
+    # when they are intentionally removed from the final approved warning set.
+    preliminary = unique_messages(preliminary + [
+        item for item in final_decision
+        if any(marker in item.casefold() for marker in _PRELIMINARY_ONLY_WARNING_MARKERS)
+    ])
+    final = list(preliminary)
+    if (
+        direction in ("LONG BIAS", "SHORT BIAS")
+        and mtf_status in ("ALIGNED", "PARTIAL")
+        and temporal_status == "CONFIRMED"
+    ):
+        # DECISIONS warnings are generated from preliminary timeframe snapshots
+        # too. Filter the preliminary-only markers from BOTH sources; otherwise
+        # the generic "final decision belongs to MAIN" notice is reintroduced
+        # after MTF aggregation and leaks into approved final signal cards.
+        final = [
+            item for item in final + final_decision
+            if not any(marker in item.casefold() for marker in _PRELIMINARY_ONLY_WARNING_MARKERS)
+        ]
+    else:
+        final.extend(final_decision)
+    final = unique_messages(final)
+    return preliminary, final
+
+
 def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
     """Collapse timeframe-level analyses into exactly one scenario candidate per symbol.
 
@@ -6678,7 +6746,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             score_direction = ("LONG BIAS" if frame_difference >= MIN_DIRECTIONAL_SCORE_MARGIN else
                                "SHORT BIAS" if frame_difference <= -MIN_DIRECTIONAL_SCORE_MARGIN else "NEUTRAL")
             decision_frame = item.get("decisions_report") if isinstance(item.get("decisions_report"), dict) else {}
-            family_map = decision_frame.get("family_directions") if isinstance(decision_frame.get("family_directions"), dict) else {}
+            family_map = _decision_family_map_with_diagnostics(decision_frame)
             supporting_families = sorted(name for name, value in family_map.items()
                                           if str(value).upper() == candidate_side_for_display) if candidate_side_for_display else []
             opposing_families = sorted(name for name, value in family_map.items()
@@ -6697,6 +6765,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                 "ema20": item.get("ema20"),
                 "ema50": item.get("ema50"),
                 "family_directions": family_map,
+                "participation_diagnostics": decision_frame.get("participation_diagnostics"),
                 "supporting_families": supporting_families,
                 "opposing_families": opposing_families,
                 "score_long": round(long_value, 4),
@@ -6859,7 +6928,13 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         base["mtf_required_coverage"] = len(available_timeframes & required_timeframes)
         base["mtf_required_timeframes"] = sorted(required_timeframes)
         base["mtf_daily_context_available"] = 1440 in available_timeframes
-        base["warnings"] = unique_messages(list(base.get("warnings", [])) + (
+        preliminary_warnings, unified_warnings = _finalize_unified_warning_sets(
+            base.get("warnings", []), decision.get("warnings", []),
+            direction, mtf_status, temporal_status,
+        )
+        base["preliminary_warnings"] = preliminary_warnings
+        base["warning_scope"] = "UNIFIED_MTF_DECISION"
+        base["warnings"] = unique_messages(unified_warnings + (
             [f"MTF: обязательные intraday таймфреймы {len(available_timeframes & required_timeframes)}/{len(required_timeframes)}; 1d — необязательный контекст."]
             if not enough_coverage else
             ([f"MTF: дневной контекст 1d недоступен; решение принято по {len(required_timeframes)} обязательным intraday таймфреймам."]

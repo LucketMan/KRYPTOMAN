@@ -13,6 +13,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Five independent technical families | Implemented in `decisions.py`; caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; total 10. |
 | Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
 | Strong primary impulse | Both closed 5m and 15m must independently align Trend, Momentum and Participation with the candidate; otherwise NO TRADE. |
+| Neutral vs missing participation | Valid but weak volume/trade-flow diagnostics are explicitly recorded as NEUTRAL (no vote); genuinely missing/invalid inputs remain absent and fail closed. |
 | Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |
 | 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
 | Senior trend support | Strengthened: at least two of 1h/2h/4h must support the candidate, including 1h or 4h; two senior frames opposing the candidate hard-veto it. |
@@ -90,3 +91,65 @@ The strong-opposite 1m veto and post-entry TP confirmation safeguards were prese
 - Post-sync compile and tests: **246 passed, 10 skipped, 14 subtests**. Main import: PASS.
 - Telegram live identity and Supabase connectivity/schema/read permissions: PASS (read-only; no DB writes).
 - Historical QQQUSDT replay, historical performance statistics and 24/7 soak remain NOT VERIFIED. Release remains NOT PRODUCTION-CERTIFIED.
+
+
+## Latest verification — 16 December 2026 (PR #23)
+
+- Neutral-vs-missing participation handling: **PASS in regression**. Valid weak/non-directional participation is explicitly NEUTRAL, adds no vote and cannot satisfy the 5m/15m same-side gate. Missing/invalid inputs remain absent and fail closed.
+- PR #23 is merged to main at `7ed7c533970ca01ef604dea450faa18407215570`.
+- GitHub Actions run [49876190354](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876190354): compile passed, undefined-name check passed, 263 tests passed, 10 optional tests skipped.
+- Codespaces apply run [49876324319](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876324319) is pending; deployment is not yet verified.
+- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification remains withheld.
+
+Earlier run IDs and counts in this matrix are retained as historical records; this block is the latest regression status.
+
+
+## Current verification and workspace status — 16 December 2026
+
+- Neutral-vs-missing participation handling: **PASS in regression**. Neutral adds no vote and cannot satisfy the 5m/15m same-side gate; missing/invalid inputs remain absent and fail closed.
+- Canonical main: `cf5253a8160d206fbd8e3a2ce6024116af879e88`; PR #23 and PR #26 merged.
+- Regression evidence: compilation passed, undefined-name check passed, 263 tests passed, 10 optional blockchain tests skipped; documentation PR regression passed.
+- Three-cycle validation reporting was improved in commit `daca42f88514da8739438befd16dc626660d481d`, including distinct closed 5m candle verification, without changing trading gates.
+- Codespaces apply run 49876962362 is queued. Live workspace file inventory, MD/TXT comparison, sync manifest and local test results remain **NOT VERIFIED**.
+- Historical QQQUSDT replay, out-of-sample predictive performance, live Telegram/Bybit event replay and 24/7 soak remain **NOT VERIFIED**. Production certification remains withheld.
+
+
+## Fresh live-market validation — 16 December 2026
+
+- Run 49874298976: **FAIL (validation/reporting)**. Three scan cycles produced 30 reports; validator incorrectly flagged the same symbols appearing in different cycles and aggregate candidate totals did not reconcile with per-cycle counts.
+- Trading safety during this run: **PASS for suppression** — zero approved signals, zero Telegram notifications, zero exchange orders.
+- Source correction in commit `daca42f88514da8739438befd16dc626660d481d` fixes per-cycle counts and requires distinct closed 5m timestamps.
+- Revalidation run 49876774398 is queued. Live-market validation remains **NOT VERIFIED** until the new report is reviewed.
+
+
+## Latest MTF and validation status — 16 December 2026
+
+- Preliminary warning scope: **PASS in regression**. Preliminary timeframe-local WATCH/NO TRADE/DEVELOPING warnings are stored separately and cannot contradict a confirmed unified MTF decision; substantive volume/source/senior-context warnings remain.
+- MTF timeframe coverage labels: **PASS in regression**. Numeric configuration values are normalized to labels before coverage comparison.
+- PR #28, PR #29 and PR #30 are merged into main `4696fde34947c1a0f5838ebfab0247840b4f55b4`.
+- Latest main regression 49878242427 is in progress; fresh three-cycle validation 49878242401 is queued.
+- Run 49874298976: **FAIL (report validation)** due cross-cycle duplicate counting and inconsistent aggregate candidate totals. Zero signals were approved; no Telegram messages or exchange orders were sent.
+- Current Codespaces apply has not completed; run 49878650342 targets current main but remains queued. Live workspace verification remains **NOT VERIFIED**.
+
+
+## Current authoritative verification — 16 December 2026
+
+- Repository audit/workflow revision: `de598570428eab2081dca729bf55be7e604925f1` (PR #43 merged). Runtime source revision: `e936f153f28b784f3a2c2bcc18666c7188aa485c`; preliminary-warning diagnostics only, no trading-gate changes.
+- Regression: **PASS** — main run `49882198197` and PR #43 run `49882704231`; both passed compilation and undefined-name checks with 267 tests passed, 10 skipped.
+- Self-hosted fresh Bybit validation `49876774398`: **PASS for pipeline invariants** on prior runtime revision `4696fde` — 3 cycles × 10 symbols, 30 unified reports, 3 distinct closed 5m timestamps, 2 final approvals, 28 rejected/NO TRADE, zero violations. Telegram and orders disabled. This is not a profitability test and predates `e936f15`.
+- Hosted Bybit validation `49882198035`: **FAIL / external access** — public dynamic-universe request returned HTTP 403 in all 3 cycles before symbol analysis; zero reports. Fixed-symbol fallback remains prohibited.
+- Codespaces apply `49883657468` is queued for repository revision `de598570`. Finalization, live hash audit, complete workspace inventory, post-sync tests and final Git status remain pending. A new self-hosted market validation is configured after finalization.
+- Snapshot `49876269607` copied 49 safe files but its manifest records old revision `080d5565e9435614287e40bcd62e868d9417025e`; the snapshot branch is stale and must not be merged into main.
+- Main contains 55 tracked files, 9 Markdown documents and 1 master-spec TXT. Master MD/TXT numbered sections and required trading concepts match; full Codespaces audit enforces parity.
+- Historical QQQUSDT log confirms an approved/delivered SHORT later reached SL_HIT; an opposing long/short-ratio warning was non-blocking. Full replay remains incomplete; no threshold change is justified from one trade.
+- Historical QQQUSDT replay, predictive performance, live Telegram/Bybit incident replay and 24/7 soak remain **NOT VERIFIED**. Production certification withheld.
+
+## CURRENT AUDIT STATUS — 17 DECEMBER 2026
+
+Canonical GitHub main commit: 3e918b1ee1f776bfd092432accefa053f7f4bbe6.
+Codespaces apply run 49885717168 completed successfully and applied 55 project files from that exact commit. Codespaces Git HEAD matches main; branch main tracks origin/main; tracked working tree is clean. A backup was created at /workspaces/KRYPTOMAN_BACKUP_before_sync_49885717168. The separate untracked artifacts/ directory was preserved.
+Codespaces compileall passed for core Python modules and tools. Offline test suite: 257 passed, 10 skipped, 14 subtests passed. No KRYPTOMAN process or service was found; the workflow did not start or stop the bot.
+The full live audit still needs to confirm source hashes, complete safe-file inventory, main-module import, Markdown/TXT section and current-status parity, generated-cache cleanup, and post-audit Git status. A successful apply/test run alone is not the full audit.
+Historical self-hosted Bybit dry run 49876774398 passed pipeline invariants on older runtime revision 4696fde: 30 reports across 3 cycles, 2 final dry-run approvals, 28 rejected/NO TRADE, 0 reported violations; Telegram and exchange orders were disabled. This is not a profitability test and predates the latest runtime source. Hosted run 49882198035 failed before analysis with public Bybit HTTP 403; fixed-list fallback remains prohibited.
+The QQQUSDT SHORT loss requires complete historical replay before changing trading thresholds. Predictive performance, TP1-before-SL statistics, live Telegram/Bybit incident replay, current Telegram/Supabase credential preflight, controlled Telegram delivery, and sustained 24/7 stability remain NOT VERIFIED. Legacy Order Book score equivalence also remains pending the user's reference implementation.
+No real-money execution or production certification is approved. Do not start MAIN until remaining release gates are complete.

@@ -74,3 +74,34 @@ On 16 December 2026, Codespaces apply run [49847270591](https://github.com/Lucke
 ## Latest live preflight — 16 December 2026
 
 Codespaces finalization run [49857780889](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49857780889) confirmed Telegram bot identity and private destination (**PASS**) and Supabase PostgreSQL connectivity, required memory/market-observation columns and read permissions (**PASS**). Checks were read-only: no Telegram message was sent and no database data was changed. The same run synchronized Codespaces `main`, then compiled the source and passed 246 tests (10 skipped; 14 subtests). No KRYPTOMAN process was started. Historical signal replay and a controlled Telegram delivery test remain separate release gates.
+
+
+## Current deployment boundary — 16 December 2026
+
+The last fully documented Codespaces finalization was run 49857780889, which synchronized the workspace to commit 6a8f478a7b7e0b4152795e9bf9dca71b2a95a042 and passed read-only Telegram/Supabase preflights. That is a historical deployment record, not proof that the latest source is present.
+
+The current repository main is cf5253a8160d206fbd8e3a2ce6024116af879e88. Codespaces apply run 49876962362 is queued. Do not start MAIN or claim that current Telegram/Supabase runtime configuration was revalidated until the current apply/finalization checks complete. No credentials or secret values are included in audit reports.
+
+
+## Latest source deployment boundary — 16 December 2026
+
+The last fully documented Codespaces finalization (run 49857780889) synchronized the workspace to commit 6a8f478a7b7e0b4152795e9bf9dca71b2a95a042 and passed read-only Telegram/Supabase preflights. That is a historical record only.
+
+Current main is 4696fde34947c1a0f5838ebfab0247840b4f55b4. The queued apply run 49878650342 targets current main but has not yet completed. Do not start MAIN or claim current Telegram/Supabase runtime verification until the latest apply/finalization checks complete. No credentials or secret values are included in audit reports.
+
+
+## Current source deployment and credential verification boundary — 16 December 2026
+
+Repository audit/workflow revision is `de598570428eab2081dca729bf55be7e604925f1`; runtime source revision is `e936f153f28b784f3a2c2bcc18666c7188aa485c`. Regression run `49882198197` passed (267 tests, 10 skipped). Current Codespaces apply run `49883657468` is queued; no claim is made that the latest source or current Telegram/Supabase configuration has been verified in the live workspace.
+
+After apply and finalization complete, the workflow repeats read-only Telegram identity/configuration and Supabase connectivity/schema checks. Do not print secret values, send test messages, modify database records, or start MAIN as part of synchronization. Historical Telegram/Bybit event replay and a controlled delivery test remain separate release gates.
+
+## CURRENT AUDIT STATUS — 17 DECEMBER 2026
+
+Canonical GitHub main commit: 3e918b1ee1f776bfd092432accefa053f7f4bbe6.
+Codespaces apply run 49885717168 completed successfully and applied 55 project files from that exact commit. Codespaces Git HEAD matches main; branch main tracks origin/main; tracked working tree is clean. A backup was created at /workspaces/KRYPTOMAN_BACKUP_before_sync_49885717168. The separate untracked artifacts/ directory was preserved.
+Codespaces compileall passed for core Python modules and tools. Offline test suite: 257 passed, 10 skipped, 14 subtests passed. No KRYPTOMAN process or service was found; the workflow did not start or stop the bot.
+The full live audit still needs to confirm source hashes, complete safe-file inventory, main-module import, Markdown/TXT section and current-status parity, generated-cache cleanup, and post-audit Git status. A successful apply/test run alone is not the full audit.
+Historical self-hosted Bybit dry run 49876774398 passed pipeline invariants on older runtime revision 4696fde: 30 reports across 3 cycles, 2 final dry-run approvals, 28 rejected/NO TRADE, 0 reported violations; Telegram and exchange orders were disabled. This is not a profitability test and predates the latest runtime source. Hosted run 49882198035 failed before analysis with public Bybit HTTP 403; fixed-list fallback remains prohibited.
+The QQQUSDT SHORT loss requires complete historical replay before changing trading thresholds. Predictive performance, TP1-before-SL statistics, live Telegram/Bybit incident replay, current Telegram/Supabase credential preflight, controlled Telegram delivery, and sustained 24/7 stability remain NOT VERIFIED. Legacy Order Book score equivalence also remains pending the user's reference implementation.
+No real-money execution or production certification is approved. Do not start MAIN until remaining release gates are complete.

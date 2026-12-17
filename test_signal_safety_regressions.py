@@ -1,9 +1,85 @@
 import unittest
 import main
 import telegram
+import decisions
+from tools.fresh_market_validation import normalize_timeframe_label
 from unittest.mock import patch
 
 class SignalSafetyRegressionTests(unittest.TestCase):
+    def test_fresh_validation_normalizes_numeric_timeframes_to_mtf_labels(self):
+        configured = ("1", "5", "15", "30", "60", "120", "240", "D")
+        self.assertEqual(
+            [normalize_timeframe_label(value) for value in configured],
+            ["1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"],
+        )
+
+    def test_unified_approved_report_does_not_keep_stale_preliminary_no_trade_warnings(self):
+        preliminary = [
+            "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+            "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE.",
+            "EARLY/DEVELOPING: SHORT BIAS detected, temporal sequence is DEVELOPING (1/2).",
+            "Объём не подтверждает импульс",
+            "orderbook received; handled only by MAIN secondary/context policy",
+        ]
+        original, final = main._finalize_unified_warning_sets(
+            preliminary,
+            [
+                "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+                "Final MTF consensus confirms SHORT.",
+            ],
+            "SHORT BIAS", "ALIGNED", "CONFIRMED",
+        )
+        self.assertIn(preliminary[1], original)
+        self.assertIn(preliminary[0], original)
+        self.assertNotIn(preliminary[1], final)
+        self.assertNotIn(preliminary[0], final)
+        self.assertFalse(any("EARLY/DEVELOPING" in item for item in final))
+        self.assertFalse(any("Preliminary technical signal only" in item for item in final))
+        self.assertIn("Объём не подтверждает импульс", final)
+        self.assertIn("orderbook received; handled only by MAIN secondary/context policy", final)
+        self.assertIn("Final MTF consensus confirms SHORT.", final)
+
+    def test_partial_mtf_with_confirmed_temporal_state_filters_only_preliminary_warnings(self):
+        preliminary = [
+            "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+            "EARLY/DEVELOPING: LONG BIAS detected, temporal sequence is DEVELOPING (1/2).",
+            "Volume participation is weak; keep this substantive warning.",
+        ]
+        _, final = main._finalize_unified_warning_sets(
+            preliminary,
+            ["Higher timeframe context is partial."],
+            "LONG BIAS", "PARTIAL", "CONFIRMED",
+        )
+        self.assertFalse(any("Preliminary technical signal only" in item for item in final))
+        self.assertFalse(any("EARLY/DEVELOPING" in item for item in final))
+        self.assertIn("Volume participation is weak; keep this substantive warning.", final)
+        self.assertIn("Higher timeframe context is partial.", final)
+
+    def test_neutral_unified_report_preserves_preliminary_warning_context(self):
+        warning = "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE."
+        _, final = main._finalize_unified_warning_sets(
+            [warning], [], "NEUTRAL", "NO_CANDIDATE", "DEVELOPING",
+        )
+        self.assertIn(warning, final)
+
+    def test_participation_diagnostics_distinguish_neutral_from_missing(self):
+        report = decisions.run_unified_self_tests()
+        self.assertTrue(report["ok"], report["failed"])
+        self.assertIn(
+            "available low-volume participation is explicit neutral without adding a directional vote",
+            report["passed"],
+        )
+        available_neutral = {
+            "family_directions": {"trend": "SHORT", "momentum": "SHORT"},
+            "participation_diagnostics": {"status": "AVAILABLE_NEUTRAL", "direction": "NEUTRAL"},
+        }
+        missing = {
+            "family_directions": {"trend": "SHORT", "momentum": "SHORT"},
+            "participation_diagnostics": {"status": "MISSING", "direction": None},
+        }
+        self.assertEqual(main._decision_family_map_with_diagnostics(available_neutral)["participation"], "NEUTRAL")
+        self.assertNotIn("participation", main._decision_family_map_with_diagnostics(missing))
+
     def test_support_resistance_are_relative_to_market_price(self):
         # Construct deterministic pivots: lows and highs both occur above
         # current price after a breakdown, so neither may be labelled support.

@@ -24,6 +24,24 @@ def finite_positive(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
 
 
+def normalize_timeframe_label(value):
+    """Normalize MAIN's numeric minute settings to the labels used in MTF reports."""
+    raw = str(value).strip().lower()
+    if raw in ("d", "1d", "1440"):
+        return "1d"
+    if raw.endswith(("m", "h")):
+        return raw
+    try:
+        minutes = int(raw)
+    except (TypeError, ValueError):
+        return raw
+    if minutes < 60:
+        return f"{minutes}m"
+    if minutes % 60 == 0:
+        return f"{minutes // 60}h"
+    return f"{minutes}m"
+
+
 def wait_for_next_5m_close():
     """Wait until the next completed 5m candle is available, with a small API-settlement buffer."""
     now = time.time()
@@ -31,6 +49,13 @@ def wait_for_next_5m_close():
     delay = max(0.0, next_close - now)
     print(f"WAITING_FOR_NEXT_5M_CLOSE_SECONDS={delay:.1f}", flush=True)
     time.sleep(delay)
+
+
+def closed_5m_timestamp(report):
+    alignment = report.get("multi_timeframe_alignment") if isinstance(report, dict) else None
+    frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
+    frame = frames.get("5m") if isinstance(frames, dict) else None
+    return frame.get("last_closed_candle_timestamp") if isinstance(frame, dict) else None
 
 
 def main() -> int:
@@ -115,9 +140,14 @@ def main() -> int:
         cycle_counts.append({
             "cycle": cycle,
             "reports": len(cycle_rows),
+            "symbols": sorted({str(r.get("symbol")) for r in cycle_rows if r.get("symbol")}),
             "candidate_directions": sum(r.get("direction") in ("LONG BIAS", "SHORT BIAS") for r in cycle_rows),
             "signal_approved": sum(r.get("signal_approved") is True for r in cycle_rows),
             "final_approved": sum(r.get("final_approved") is True for r in cycle_rows),
+            "closed_5m_timestamps": sorted({
+                str(timestamp) for r in cycle_rows
+                if (timestamp := closed_5m_timestamp(r)) is not None
+            }),
             "temporal_states": {
                 str(r.get("symbol")): {
                     "status": (r.get("multi_timeframe_alignment") or {}).get("temporal_confirmation"),
@@ -168,8 +198,11 @@ def main() -> int:
             "timeframe_coverage": {
                 "available": sorted(str(k) for k in alignment_frames),
                 "count": len(alignment_frames),
-                "expected": len(app.ANALYSIS_TIMEFRAMES),
-                "missing": sorted(set(str(k) for k in app.ANALYSIS_TIMEFRAMES) - set(str(k) for k in alignment_frames)),
+                "expected": len({normalize_timeframe_label(tf) for tf in app.ANALYSIS_TIMEFRAMES}),
+                "missing": sorted(
+                    {normalize_timeframe_label(tf) for tf in app.ANALYSIS_TIMEFRAMES}
+                    - {str(k) for k in alignment_frames}
+                ),
             },
             "temporal_confirmation": alignment.get("temporal_confirmation"),
             "temporal_observations": alignment.get("temporal_observations"),
@@ -179,10 +212,37 @@ def main() -> int:
                      if isinstance(alignment_frames.get(tf), dict) else None)
                 for tf in ("5m", "15m")
             },
+            "primary_participation_diagnostics": {
+                tf: (alignment_frames.get(tf, {}).get("participation_diagnostics")
+                     if isinstance(alignment_frames.get(tf), dict) else None)
+                for tf in ("5m", "15m")
+            },
+            "closed_5m_timestamp": (
+                alignment_frames.get("5m", {}).get("last_closed_candle_timestamp")
+                if isinstance(alignment_frames.get("5m"), dict) else None
+            ),
             "signal_reasons": report.get("signal_reasons", []),
+            "warnings": report.get("warnings", []),
+            "preliminary_warnings": report.get("preliminary_warnings", []),
             "critic_errors": report.get("critic_errors", []),
         }
         rows.append(row)
+
+        # Approved unified reports must not present stale preliminary NO TRADE
+        # messages as if they were the final MTF decision.
+        if row["signal_approved"]:
+            stale_markers = (
+                "preliminary technical signal only; final decision belongs to main.py",
+                "snapshot remains watch/no trade",
+                "insufficient directional technical evidence:",
+                "shared mtf evaluator withheld candidate:",
+                "mtf: критическое противоречие между 5m и старшими таймфреймами",
+                "mtf: единого направленного преимущества недостаточно",
+                "main did not retain an approved unified technical direction after mtf/temporal gates",
+            )
+            if any(any(marker in str(warning).casefold() for marker in stale_markers)
+                   for warning in row["warnings"]):
+                violations.append(f"{row['symbol']}: approved signal retains stale preliminary NO TRADE warning")
 
         # A failed mandatory signal gate must also reject the nested scenario.
         if report.get("signal_approved") is not True:
@@ -211,20 +271,32 @@ def main() -> int:
             else:
                 violations.append(f"{row['symbol']}: approved scenario has no LONG/SHORT direction")
 
-    symbols = [r["symbol"] for r in rows if r.get("symbol")]
-    if len(symbols) != len(set(symbols)):
-        violations.append("Duplicate unified symbol reports were produced")
+    symbols = sorted({r["symbol"] for r in rows if r.get("symbol")})
+    if len(cycle_counts) != 3:
+        violations.append(f"Expected 3 consecutive scans, got {len(cycle_counts)}")
+    for cycle in cycle_counts:
+        cycle_symbols = [r.get("symbol") for r in rows if r.get("cycle") == cycle["cycle"] and r.get("symbol")]
+        if len(cycle_symbols) != len(set(cycle_symbols)):
+            violations.append(f"Duplicate unified symbol reports in cycle {cycle['cycle']}")
+        if len(cycle.get("closed_5m_timestamps", [])) != 1:
+            violations.append(f"Cycle {cycle['cycle']} did not expose one consistent closed 5m candle timestamp")
+    all_closed_5m = sorted({str(r.get("closed_5m_timestamp")) for r in rows if r.get("closed_5m_timestamp") is not None})
+    if len(all_closed_5m) < 3:
+        violations.append("Repeated scans did not prove three distinct closed 5m candle timestamps")
 
     summary = {
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "scan_cycles": cycle_counts,
         "cycle_count": len(cycle_counts),
+        "distinct_closed_5m_timestamps": all_closed_5m,
         "mode": "PUBLIC_BYBIT_DATA_DRY_RUN",
-        "symbols_analyzed": len(rows),
+        "symbols_analyzed": len(symbols),
+        "reports_total": len(rows),
         "symbols": symbols,
+        "directional_candidates": sum(r["direction"] in ("LONG BIAS", "SHORT BIAS") for r in rows),
         "signal_candidates": sum(r["signal_approved"] for r in rows),
         "final_approved": sum(r["final_approved"] for r in rows),
-        "no_trade_or_rejected": sum(not r["signal_approved"] for r in rows),
+        "no_trade_or_rejected": sum(not r["final_approved"] for r in rows),
         "scenario_approved": sum(r["scenario_approved"] for r in rows),
         "violations": violations,
         "telegram_notifications_suppressed": len(suppressed_notifications),
