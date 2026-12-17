@@ -5049,6 +5049,35 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             "direction": direction, "evidence": evidence, "warnings": warnings}
 
 # ------------------------------ SCENARIO ------------------------------
+def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr: float) -> list[tuple[float, float, str]]:
+    """Return only explicit 1m corrective swing levels; never fabricate a percentage/ATR-only entry."""
+    context = report.get("pullback_entry_context")
+    if not isinstance(context, dict) or context.get("status") != "CANDIDATE_CORRECTIVE_PULLBACK":
+        return []
+    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
+    keys = ("swing_lows_1m", "pullback_lows_1m", "supports_1m", "swing_lows") if is_long else (
+        "swing_highs_1m", "pullback_highs_1m", "resistances_1m", "swing_highs")
+    raw = []
+    for source in (report, structure, mtf):
+        for key in keys:
+            values = source.get(key, [])
+            if isinstance(values, (list, tuple)):
+                raw.extend(values)
+    maximum_distance = max(2.5 * atr, price * 0.001)
+    candidates = []
+    for value in raw:
+        level = safe_float(value)
+        if level is None or level <= 0:
+            continue
+        if is_long and level < price and price - level <= maximum_distance:
+            candidates.append((price - level, level, "1M_PULLBACK_SWING"))
+        elif not is_long and level > price and level - price <= maximum_distance:
+            candidates.append((level - price, level, "1M_PULLBACK_SWING"))
+    # Deduplicate exact prices; closest valid confirmed pivot is preferred.
+    return sorted({(distance, level, basis) for distance, level, basis in candidates}, key=lambda item: item[0])
+
+
 def calculate_profitability_scenario(report: dict) -> dict:
     result = {"approved": False, "signal_approved": False, "scenario_created": False,
               "scenario_status": "NOT_CREATED", "entry_state": "NOT_CREATED", "entry_price": None, "entry_zone_low": None,
@@ -5093,6 +5122,10 @@ def calculate_profitability_scenario(report: dict) -> dict:
     if fib_candidates:
         fib_level = max(fib_candidates) if is_long else min(fib_candidates)
         candidates.append((abs(fib_level - price), fib_level, "FIBONACCI"))
+    # If a qualified 1m counter-move was conservatively classified as a pullback,
+    # use its explicit confirmed local swing as a prospective limit-entry candidate.
+    # This supplements—not replaces—the existing structural and Fibonacci candidates.
+    candidates.extend(_pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr))
     if not candidates:
         result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance или Fibonacci структуре")
         return result
