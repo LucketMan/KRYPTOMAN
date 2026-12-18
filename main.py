@@ -342,7 +342,7 @@ BLOCKCHAIN_AUTOSTART = (
     and os.getenv("KRYPTOMAN_BLOCKCHAIN_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
 )
 DECISION_MIN_CONFIDENCE = 0.65
-DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families; primary 5m/15m direction must agree, but each family need not duplicate votes on both frames.
+DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families across the primary 5m/15m pair; no candle-count wait.
 
 # Durable local runtime state. This file is created only by MAIN and never
 # overwrites any supplied module/archive/database.
@@ -864,9 +864,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher_opposite_choch_frames = [tf for tf in (30, 60, 120, 240) if tf in usable and
         (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
     opposite_choch_frames = sorted(primary_opposite_choch_frames + higher_opposite_choch_frames)
-    opposite_choch_block = candidate != "NEUTRAL" and (
-        len(primary_opposite_choch_frames) == 2 or
-        (30 in higher_opposite_choch_frames and strong_30m_conflict))
+    # A 30m CHoCH alone is context; only the full strong-structure test above vetoes.
+    opposite_choch_block = candidate != "NEUTRAL" and len(primary_opposite_choch_frames) == 2
     higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
