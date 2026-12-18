@@ -16,7 +16,7 @@ on:
       - '.env.example'
 
 concurrency:
-  group: kryptoman-codespace-apply
+  group: kryptoman-codespace-workspace
   cancel-in-progress: false
 
 permissions:
@@ -233,13 +233,15 @@ jobs:
           cd /workspaces/KRYPTOMAN
           python3 -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py supabase_connection.py tools
 
-      - name: Run offline regression tests in Codespaces
+      - name: Run offline regression tests in Codespaces (isolated batches)
         if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
           set -euo pipefail
           cd /workspaces/KRYPTOMAN
-          python3 -m pytest -q test_*.py
+          python3 -m pytest -q test_component_selftest.py test_emergency_risk.py test_import_archive.py test_kryptoman_telegram_identity.py test_microstructure.py test_mtf_policy_4of5.py
+          python3 -m pytest -q test_news_background_refresh.py test_news_latency_policy.py test_news_report_duration.py test_signal_safety_regressions.py
+          python3 -m pytest -q test_spec_compliance.py test_telegram_event_regression.py
 
       - name: Compile and run integrated impulse-forecast and auxiliary regressions
         if: steps.current_guard.outputs.is_current == 'true'
