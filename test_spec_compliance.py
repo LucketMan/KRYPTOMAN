@@ -627,15 +627,15 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(main.timeframe_label_from_minutes(120), "2h")
         self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15}))
 
-    def test_mtf_rejects_family_votes_from_only_one_timeframe(self):
+    def test_mtf_family_vote_can_come_from_either_primary_frame(self):
         frames = self._frames()
         for tf in frames:
             frames[tf]["decisions_report"]["family_directions"] = {
                 family: ("LONG" if tf == 5 else "NEUTRAL") for family in self.FAMILIES
             }
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertEqual(result["family_long_votes"], 0)
+        self.assertEqual(result["direction"], "LONG")
+        self.assertEqual(result["family_long_votes"], 5)
 
     def test_neutral_4h_and_1d_do_not_veto_supportive_1h_context(self):
         frames = self._frames()
