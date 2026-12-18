@@ -221,6 +221,9 @@ jobs:
             python3 -m py_compile impulse_forecast.py
             echo "=== PRESERVED impulse_forecast.py SOURCE FOR INTEGRATION AUDIT ==="
             sed -n '1,500p' impulse_forecast.py
+            echo "=== impulse_forecast.py SOURCE CONTINUATION ==="
+            sed -n '501,800p' impulse_forecast.py
+            wc -l impulse_forecast.py
           else
             echo "LOCAL_EXTRA_MODULE=absent"
           fi
