@@ -484,3 +484,8 @@ This rule supersedes any earlier requirement for one or two newly closed 5m cand
 - Regression expectation: an otherwise fully aligned MTF scenario is not delayed for a new closed 5m candle; no temporal 5m observation count is required.
 
 Source correction is committed to main.py and the existing regression test. Compile, offline tests, Codespaces synchronization and fresh public-market validation must be checked separately; no profitability or production reliability is implied.
+
+
+## 18 December 2026 — audit correction: 5m evidence is not a timer
+
+The active runtime uses the latest available closed 5m/15m/30m candles as MTF analysis inputs. The 5m frame remains a required intraday context and can legitimately veto a conflicting structure; however, no signal path may wait for two consecutive 5m closes, count newly closed 5m candles, or require a fresh 5m timestamp solely as temporal confirmation. Entry timing after an approved setup is handled on 1m via zone retest and a distinct later recovery candle. A naturally not-yet-closed candle is not treated as closed data, but its closure is not an extra timer beyond the normal data refresh. This policy is documentation-aligned with the current runtime temporal gate set to zero; compile/offline tests do not establish signal quality or profitability.
