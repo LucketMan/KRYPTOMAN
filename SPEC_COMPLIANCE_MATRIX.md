@@ -22,12 +22,12 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
 | Strong primary impulse | 5m establishes scalp direction and 15m confirms; do not stack separate Trend/Momentum/Participation confirmations on both frames with the candidate; otherwise NO TRADE. |
 | Neutral vs missing participation | Valid but weak volume/trade-flow diagnostics are explicitly recorded as NEUTRAL (no vote); genuinely missing/invalid inputs remain absent and fail closed. |
-| Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |
-| 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
-| Senior trend support | Strengthened: at least two of 1h/2h/4h must support the candidate, including 1h or 4h; senior frames are context only; no two-frame support veto opposing the candidate hard-veto it. |
+| Senior timeframe weighting | Directional scoring and 4-of-5 family votes are anchored to 5m/15m primary scalp frames. 30m/senior frames provide context and cannot dilute primary family votes or veto by direction alone. |
+| Primary timeframe confirmation | 5m establishes scalp direction and 15m confirms. 30m may be neutral/opposing unless a strong opposing structural break meets the explicit veto. |
+| Senior trend support | 1h/2h/4h are risk/context only. No required senior support and no senior direction/CHoCH-only veto. |
 | Two consecutive closed 5m candles (obsolete rule; superseded by immediate 5m/15m MTF evaluation with no candle-count wait) | REMOVED — no 5m candle-count timer, consecutive-close requirement, or fresh-5m temporal wait; evaluate latest available MTF evidence immediately. |
-| Opposing CHoCH veto | 30m/1h/2h/4h individually veto; both 5m and 15m together veto; 1m/1d are context only. |
-| Missing/stale required data | Invalid snapshots are excluded; mandatory coverage and validated 5m execution reference fail closed. |
+| Opposing CHoCH veto | Opposing CHoCH on both primary 5m and 15m can block. 30m blocks only with the explicit strong opposing 4/5-family structural conflict. Senior CHoCH alone is context; 1m/1d do not decide direction. |
+| Missing/stale required data | Fresh validated 5m and 15m primary evidence required. 30m/senior frames optional context; invalid/missing context does not create an automatic primary-data veto. |
 | Structural Entry and SL | Entry uses S/R or Fibonacci; SL must use a confirmed structural invalidation pivot with ATR/noise buffer. No structural pivot means NO TRADE; ATR-only SL is rejected. |
 | Three structural TPs | Requires three distinct ordered S/R, swing or Fibonacci extension levels; no synthetic ATR/R-multiple targets. |
 | TP minimum movement | 0.30% / 0.50% / 1.00%, rechecked after conservative tick rounding. |
@@ -37,7 +37,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Telegram lifecycle | `ОТСЛЕЖИВАТЬ СИГНАЛ` -> manual fill -> `ОТКРЫЛ СДЕЛКУ` -> actual fill price -> position monitoring. |
 | Telegram trade-signal policy | Only qualified LONG/SHORT cards are sent; NO TRADE is internal and the bot stays silent when no setup passes. Position reversal alerts require CONFIRMED + OPPOSITE_CONFIRMED post-entry MTF evidence. Prices on low-priced contracts retain up to 10 decimal places. |
 | Entry-quality warning | A distinct ENTRY_QUALITY_WARNING remains deliverable when the actual user-confirmed fill differs from the planned scenario; reversal-related EXIT_WARNING remains suppressed. |
-| Concise Telegram signal | Shows symbol, side, Entry, SL, TP1-3, family count, directional confluence and 5m/15m/30m confirmation. |
+| Concise Telegram signal | Shows symbol, side, Entry, SL, TP1-3, family count, primary 5m direction + 15m confirmation, and risk/structure details. |
 | Supplemental feeds | Order Book, OI, funding, news, blockchain and whales are context only. Legacy Order Book score equivalence remains pending the user's reference implementation. |
 | Manual execution boundary | No private Bybit account access, wallet access, sizing, leverage recommendation or order execution. |
 | Telegram live identity | Previously **PASS** for `@KRYPTOMAN_AI_bot` and configured private destination. Recheck after any Telegram credential change. |
@@ -277,3 +277,11 @@ This policy supersedes earlier conflicting MTF/candle-count/senior-frame require
 - Telegram emits only approved LONG/SHORT trade cards. NO TRADE, weak, early, and developing candidates stay internal.
 
 This is a policy correction, not a guarantee of signal frequency or profitability. Verify runtime tests, Codespaces synchronization, live public-market validation, and historical replay separately.
+
+
+## 18 December 2026 — current scalping policy supersedes older matrix rows
+
+- Primary directional scoring and 4-of-5 family count use 5m+15m only. A 30m/1h/2h/4h disagreement cannot reduce the primary family vote or veto by direction alone.
+- 5m establishes the candidate; 15m confirms. 30m is optional context and blocks only a strong opposing structural break (opposing structure family + 4/5 opposing 30m family directions).
+- 1h/2h/4h are risk/context only; senior support is not required and senior direction/CHoCH alone is not a veto.
+- No candle-count wait on 5m; 1m structural pullback zone and later distinct 1m recovery candle provide entry timing.
