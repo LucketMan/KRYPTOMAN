@@ -5,6 +5,10 @@ on:
   schedule:
     - cron: "41 3 * * *"
 
+concurrency:
+  group: kryptoman-codespace-runner-exclusive
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
