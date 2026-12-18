@@ -98,7 +98,7 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
             self.assertFalse(result.get("sent", False), kind)
             self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
 
-    def test_prepared_entry_zone_is_suppressed_as_internal_forecast(self):
+    def test_prepared_entry_zone_is_allowed_as_forecast_notice(self):
         payload = {
             "scenario_id": "scenario-entry-zone-test", "symbol": "BTCUSDT",
             "direction": "LONG", "event_id": "entry-zone-prepared-test",
@@ -111,9 +111,9 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
         }
         with patch.object(telegram, "send_message_async") as sender:
             result = telegram.send_scanner_event("PREPARED_ENTRY_ZONE", payload, asynchronous=True)
-        sender.assert_not_called()
+        sender.assert_called_once()
         self.assertFalse(result.get("sent", False))
-        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
+        self.assertIn("PREPARED ENTRY ZONE", sender.call_args.args[0])
 
 
 class PreparedImpulseZoneTelegramGateTests(unittest.TestCase):
