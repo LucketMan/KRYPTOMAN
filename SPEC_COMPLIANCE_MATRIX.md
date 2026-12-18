@@ -20,7 +20,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Reversal state snapshot gating | Open-position reversal checks may use fresh closed 5m/15m market snapshots after entry; this is post-entry risk monitoring, not a pre-signal candle-count wait. Entry candidates are evaluated immediately on available fresh 5m/15m evidence. Only approved LONG/SHORT trade cards are sent; weak/developing/NO TRADE states stay internal. |
 | Five independent technical families | Implemented in `decisions.py`; caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; total 10. |
 | Four of five families | Implemented in unified MTF consensus; Each counted family may vote from directional evidence on either primary 5m or 15m frame; overall 5m and 15m direction must agree. No duplicated per-family vote on both frames. |
-| Strong primary impulse | 5m establishes scalp direction and 15m confirms; do not stack separate Trend/Momentum/Participation confirmations on both frames with the candidate; otherwise NO TRADE. |
+| Strong primary impulse | 5m establishes scalp direction and 15m confirms; do not stack separate Trend/Momentum/Participation confirmations on both frames as a second gate. |
 | Neutral vs missing participation | Valid but weak volume/trade-flow diagnostics are explicitly recorded as NEUTRAL (no vote); genuinely missing/invalid inputs remain absent and fail closed. |
 | Senior timeframe weighting | Directional scoring and 4-of-5 family votes are anchored to 5m/15m primary scalp frames. 30m/senior frames provide context and cannot dilute primary family votes or veto by direction alone. |
 | Primary timeframe confirmation | 5m establishes scalp direction and 15m confirms. 30m may be neutral/opposing unless a strong opposing structural break meets the explicit veto. |
@@ -293,3 +293,6 @@ The 4-of-5 family rule counts a family with directional evidence on either prima
 
 | Integrated 1m impulse forecast lifecycle | Implemented in `impulse_forecast.py` and MAIN runtime state: bounded structural/Fibonacci forecast zone, prepared-zone Telegram notice, approach/touch, distinct exhaustion and later directional break, then final approved signal release. Forecast persists and cancels on invalidation/revision/expiry. Regression tests cover the lifecycle. |
 | 1m entry confirmation vs 5m wait | 1m is entry timing only; no fixed 5m close-count or wait. Final trade card remains deferred until the 1m pullback sequence confirms. |
+
+| Impulse forecast and deferred final signal | MAIN loads the integrated impulse_forecast module; creates a structural/Fibonacci forecast zone and one-shot prepared Telegram notice, persists lifecycle state, then releases the final approved LONG/SHORT only after a zone touch, distinct 1m exhaustion/rejection and later directional break. Cancellation/invalidation prevents stale release. |
+| 1m confirmation | 1m is entry timing only; no fixed 5m close-count wait or 5m candle used as the extra entry confirmation. |
