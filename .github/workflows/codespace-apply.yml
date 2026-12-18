@@ -210,61 +210,16 @@ jobs:
           cd /workspaces/KRYPTOMAN
           python3 -m pytest -q test_*.py
 
-      - name: Audit preserved local forecasting and auxiliary tests
+      - name: Compile and run integrated impulse-forecast and auxiliary regressions
         if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
           set -euo pipefail
           cd /workspaces/KRYPTOMAN
-          if [ -f impulse_forecast.py ]; then
-            echo "LOCAL_EXTRA_MODULE=impulse_forecast.py (not tracked by main)"
-            python3 -m py_compile impulse_forecast.py
-            echo "=== PRESERVED impulse_forecast.py SOURCE FOR INTEGRATION AUDIT ==="
-            sed -n '1,500p' impulse_forecast.py
-            echo "=== impulse_forecast.py SOURCE CONTINUATION ==="
-            sed -n '501,800p' impulse_forecast.py
-            wc -l impulse_forecast.py
-          else
-            echo "LOCAL_EXTRA_MODULE=absent"
-          fi
-          if [ -d tests ] && find tests -maxdepth 1 -type f -name 'test_*.py' -print -quit | grep -q .; then
-            echo "=== PRESERVED AUXILIARY TEST SOURCES ==="
-            for test_file in tests/test_*.py; do
-              echo "--- $test_file ---"
-              sed -n '1,500p' "$test_file"
-            done
-            echo "RUNNING_PRESERVED_AUXILIARY_TESTS"
-            set +e
-            python3 -m pytest -q tests/
-            AUX_TEST_EXIT=$?
-            set -e
-            echo "PRESERVED_AUXILIARY_TEST_EXIT=$AUX_TEST_EXIT"
-            if [ "$AUX_TEST_EXIT" -ne 0 ]; then
-              echo "WARNING: preserved untracked auxiliary tests are legacy/experimental and fail independently; tracked main test suite passed. These files are not imported by MAIN and are not source-of-truth release gates."
-            fi
-          else
-            echo "PRESERVED_AUXILIARY_TESTS=absent"
-          fi
-          echo "This audit does not import an untracked forecast module into MAIN or delete local files."
-          python3 - <<'PY'
-          from pathlib import Path
-          needles = ("impulse_forecast_statistics", "PREPARED ENTRY ZONE", "Fibonacci Confluence", "def _format_operational_event", "forecast_accuracy")
-          files = [Path("impulse_forecast.py"), Path("main.py"), Path("telegram.py")]
-          files += list(Path("tests").glob("test_impulse_forecast*.py")) if Path("tests").exists() else []
-          for path in files:
-              if not path.exists():
-                  continue
-              lines = path.read_text(errors="replace").splitlines()
-              hits = [i for i, line in enumerate(lines) if any(n.lower() in line.lower() for n in needles)]
-              if hits:
-                  print(f"\n--- LOCAL SOURCE CONTEXT: {path} ---")
-                  seen = set()
-                  for i in hits[:12]:
-                      for k in range(max(0, i-4), min(len(lines), i+9)):
-                          if k not in seen:
-                              print(f"{k+1}: {lines[k]}")
-                              seen.add(k)
-          PY
+          test -f impulse_forecast.py
+          python3 -m py_compile impulse_forecast.py
+          python3 -m pytest -q tests/
+          echo "IMPULSE_FORECAST_MAIN_INTEGRATION_TESTS=PASS"
 
       - name: Remove this job's temporary checkout after completion
         if: always()
