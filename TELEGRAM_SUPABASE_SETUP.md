@@ -65,7 +65,7 @@ Never paste bot tokens, database passwords, service-role keys or full connection
 
 ## Latest read-only configuration preflight — 18 December 2026 21:54 UTC
 
-Finalize workflow `50396244557` ran the Telegram configuration preflight and Supabase read-only preflight against the synchronized Codespace; both returned exit code 0. No secrets were printed and no database data was changed. This confirms configuration preflight only; it does not verify end-to-end live Telegram delivery, signal routing, or persistent production operation.
+Finalize workflow `50396867230` ran the Telegram configuration preflight and Supabase read-only preflight against the synchronized Codespace revision `9536297afb8bbac32ec1faca1fac59a2e96e14b8`; both returned exit code 0. No secrets were printed and no database data was changed. This confirms configuration preflight only; it does not verify end-to-end live Telegram delivery, signal routing, or persistent production operation.
 
 ## Current verification reference
 
