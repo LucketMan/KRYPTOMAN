@@ -5937,6 +5937,12 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
     if not isinstance(frames, dict):
         return False
+    # The pullback-timing path cannot bypass the shared MTF hard veto.
+    if alignment.get("hard_higher_conflict") is True or (
+        alignment.get("higher_majority_opposition") is True
+        and alignment.get("confirmed_senior_reversal") is not True
+    ):
+        return False
     for tf in ("5m", "15m"):
         frame = frames.get(tf)
         if not isinstance(frame, dict):
@@ -5953,7 +5959,8 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
             token in structure30 for token in ("CHOCH", "MSS", "BOS")
         ):
             return False
-    # Senior frames are context/risk only; do not require support or veto by direction.
+    # Senior majority conflicts are hard-vetoed by shared MTF consensus;
+    # this secondary pullback validator independently refuses that blocked state.
     mtf = report.get("indicator_context_mtf")
     structure_events = mtf.get("structure_events", []) if isinstance(mtf, dict) else []
     if isinstance(structure_events, list):
