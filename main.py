@@ -2626,13 +2626,14 @@ def _record_scenario(report: dict) -> str:
 
 
 def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
-    """Observe a 1m/5m retest, then require a later volume-confirmed 5m close beyond the zone.
+    """Confirm entry timing on 1m after a zone retest; never wait for 2 new 5m closes.
 
     This is only an entry-condition notification. It never confirms a user
-    position or submits an exchange order.
+    position or submits an exchange order. Higher-timeframe direction and
+    structural/risk gates must already have approved the scenario.
     """
     timeframe = report.get("timeframe")
-    if timeframe not in ("1m", "5m") or not isinstance(snapshot, dict):
+    if timeframe != "1m" or not isinstance(snapshot, dict):
         return False
     candle = report.get("last_closed_candle")
     if not isinstance(candle, dict):
@@ -2643,12 +2644,10 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
         return False
     if candle_ts <= 0:
         return False
-    processed_by_timeframe = snapshot.get("entry_last_processed_candle_timestamps")
-    if not isinstance(processed_by_timeframe, dict):
-        processed_by_timeframe = {}
-    prior_ts = processed_by_timeframe.get(timeframe)
-    if prior_ts is None and timeframe == "5m":
-        prior_ts = snapshot.get("entry_last_processed_candle_timestamp")
+    processed = snapshot.get("entry_last_processed_candle_timestamps")
+    if not isinstance(processed, dict):
+        processed = {}
+    prior_ts = processed.get("1m")
     try:
         if prior_ts is not None and candle_ts <= int(prior_ts):
             return False
@@ -2656,10 +2655,8 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
         return False
     if snapshot.get("entry_confirmation_state") == "CONFIRMED":
         return False
-    processed_by_timeframe[timeframe] = candle_ts
-    snapshot["entry_last_processed_candle_timestamps"] = processed_by_timeframe
-    if timeframe == "5m":
-        snapshot["entry_last_processed_candle_timestamp"] = candle_ts
+    processed["1m"] = candle_ts
+    snapshot["entry_last_processed_candle_timestamps"] = processed
     if snapshot.get("lifecycle_status") not in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE"):
         return False
     scenario = snapshot.get("scenario")
@@ -2671,7 +2668,6 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
     high_price = safe_float(candle.get("high"))
     low_price = safe_float(candle.get("low"))
     close_price = safe_float(candle.get("close"))
-    volume_ratio = safe_float(report.get("volume_ratio"))
     if (None in (low_zone, high_zone, open_price, high_price, low_price, close_price)
             or low_zone <= 0 or high_zone <= low_zone
             or low_price <= 0 or high_price < low_price
@@ -2683,24 +2679,23 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
     if state == "WAITING_FOR_RETEST" and touched_zone:
         snapshot["entry_confirmation_state"] = "RETEST_SEEN"
         snapshot["entry_retest_timestamp"] = candle_ts
-        snapshot["entry_retest_close_timestamp"] = candle_ts + (60 if timeframe == "1m" else 300)
+        snapshot["entry_retest_close_timestamp"] = candle_ts + 60
         snapshot["entry_retest_candle_close"] = close_price
-        snapshot["entry_retest_timeframe"] = timeframe
+        snapshot["entry_retest_timeframe"] = "1m"
         return False
     if state != "RETEST_SEEN":
-        return False
-    # 1m records timing only; a later completed 5m candle is still required.
-    if timeframe != "5m":
         return False
     try:
         retest_close_ts = int(snapshot.get("entry_retest_close_timestamp"))
     except (TypeError, ValueError, OverflowError):
         try:
-            retest_close_ts = int(snapshot.get("entry_retest_timestamp")) + 300
+            retest_close_ts = int(snapshot.get("entry_retest_timestamp")) + 60
         except (TypeError, ValueError, OverflowError):
             return False
-    candle_close_ts = candle_ts + 300
-    if candle_close_ts <= retest_close_ts or volume_ratio is None or volume_ratio < 1.2:
+    # A distinct, later closed 1m candle is the entry-timing confirmation.
+    # No 5m candle-close dependency or volume-ratio threshold is imposed here.
+    candle_close_ts = candle_ts + 60
+    if candle_close_ts <= retest_close_ts:
         return False
     if direction == "LONG BIAS":
         confirmed = close_price > high_zone and close_price > open_price
@@ -2713,6 +2708,7 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
     snapshot["entry_confirmation_state"] = "CONFIRMED"
     snapshot["entry_condition_confirmed_at"] = utc_now()
     snapshot["entry_condition_confirmed_price"] = close_price
+    snapshot["entry_condition_confirmed_timeframe"] = "1m"
     return True
 
 
@@ -6751,7 +6747,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         direction = raw_direction
         temporal_status = "NO_CANDIDATE"
         temporal_observations = 0
-        temporal_required = 2
+        # One fresh closed 5m observation is sufficient for MTF temporal continuity.
+        # Entry timing is confirmed separately on 1m after the pullback retest.
+        temporal_required = 1
         base_candle_ts = base_source.get("last_closed_candle_timestamp") if isinstance(base_source, dict) else None
         if raw_direction in ("LONG BIAS", "SHORT BIAS") and enough_coverage and base_candle_ts is not None:
             _load_runtime_state()
