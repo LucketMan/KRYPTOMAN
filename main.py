@@ -2912,28 +2912,15 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
         except Exception as exc:
             print(f"1M IMPULSE FORECAST STATE PERSISTENCE ERROR | {symbol} | {type(exc).__name__}: {exc}")
             return
-    event_types = {
-        "ENTRY_ZONE_APPROACHING": "ENTRY_APPROACH",
-        "IMPULSE_TARGET_REACHED": "SCENARIO_UPDATED",
-        "PULLBACK_CONFIRMED": "ENTRY_CONDITION_CONFIRMED",
-        "CANCELLED": "SCENARIO_CANCELLED",
-    }
     for event in events:
         if not isinstance(event, dict):
             continue
         status = str(event.get("status") or "")
-        event_type = event_types.get(status)
-        if not event_type:
-            continue
-        payload = copy.deepcopy(event)
-        payload["scenario_id"] = forecast_record.get("scenario_id")
-        payload["entry_zone_low"] = event.get("entry_zone_low")
-        payload["entry_zone_high"] = event.get("entry_zone_high")
-        payload["invalidation_condition"] = event.get("invalidation_price")
-        payload["reason"] = event.get("reason") or status
-        payload["title"] = status.replace("_", " ")
-        dedupe = f"impulse-forecast:{event.get('forecast_id')}:{status}"
-        _queue_telegram_operational_event("SCANNER", event_type, payload, dedupe)
+        if status in ("ENTRY_ZONE_APPROACHING", "IMPULSE_TARGET_REACHED", "PULLBACK_CONFIRMED", "CANCELLED"):
+            print(
+                f"INTERNAL 1M IMPULSE FORECAST EVENT | {symbol} | {status} | "
+                f"forecast={event.get('forecast_id')} | reason={event.get('reason') or status}"
+            )
     if signal_payload and signal_dedupe_key:
         try:
             future = telegram_component.send_signal_async(signal_payload, dedupe_key=signal_dedupe_key)
