@@ -17,7 +17,7 @@ Repository: LucketMan/KRYPTOMAN, main. This is a source-level audit, not a profi
 CORRECTED RUNTIME GATES
 - MTF required primary timeframes are 5m and 15m. Universe preflight validates only 5m/15m; 30m/senior frames are not mandatory admission dependencies.
 - 5m establishes scalp direction; 15m must confirm. Final score is anchored to these two frames. Neutral or opposing 30m alone does not veto; only a strong opposing 30m structural break with structure-family opposition and at least 4/5 opposing families blocks.
-- 1h/2h/4h are senior risk frames: an opposing majority (at least two available frames) hard-blocks unless the documented structural-reversal exception is confirmed. Missing, neutral, direction, senior CHoCH or senior majority alone do not automatically veto.
+- 1h/2h/4h are senior risk frames: an opposing majority (at least two available frames) hard-blocks unless the documented structural-reversal exception is confirmed. One opposing frame is context; missing/neutral frames are not votes.
 - Independent 4-of-5 technical-family requirement remains; each family may vote from either primary frame and does not have to duplicate the vote on both. It is not a candle timer.
 - Removed redundant final requirement that Trend, Momentum and Participation each individually confirm on BOTH primary frames. Primary data/validity, direction agreement, structure conflict and synchronized strong opposing impulse safety checks remain.
 - Missing funding is an explicit warning/unknown estimate, not automatic rejection. Known funding remains included in cost calculation.
