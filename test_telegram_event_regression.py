@@ -114,3 +114,45 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
         self.assertIn("PREPARED ENTRY ZONE", message)
         self.assertIn("Зона ручного входа", message)
         self.assertFalse(result.get("sent", False) is True)
+
+
+class PreparedImpulseZoneTelegramGateTests(unittest.TestCase):
+    def _payload(self):
+        return {
+            "scenario_id": "scenario-prepared-zone",
+            "symbol": "BTCUSDT",
+            "direction": "LONG",
+            "forecast_id": "BTCUSDT|LONG|SHORT|99.0|100.9",
+            "forecast_validated": True,
+            "signal_approved": True,
+            "impulse_direction": "SHORT",
+            "impulse_target_low": 98.8,
+            "impulse_target_high": 99.0,
+            "entry_zone_low": 98.8,
+            "entry_zone_high": 99.0,
+            "invalidation_price": 100.9,
+            "fibonacci_selected_ratio": 0.618,
+            "fibonacci_selected_price": 98.9,
+        }
+
+    def test_validated_prepared_zone_is_the_only_nonfinal_scanner_notice_allowed(self):
+        payload = self._payload()
+        with patch.object(telegram, "send_message_async", return_value={"sent": True}) as sender:
+            result = telegram.send_scanner_event(
+                "PREPARED_ENTRY_ZONE", payload, dedupe_key="prepared-zone-once", asynchronous=True
+            )
+        sender.assert_called_once()
+        message = sender.call_args.args[0]
+        self.assertIn("PREPARED ENTRY ZONE", message)
+        self.assertIn("Fibonacci Confluence", message)
+        self.assertEqual(result, {"sent": True})
+
+    def test_unvalidated_prepared_zone_is_suppressed_at_telegram_boundary(self):
+        payload = self._payload()
+        payload.pop("forecast_validated")
+        payload.pop("signal_approved")
+        with patch.object(telegram, "send_message_async") as sender:
+            result = telegram.send_scanner_event("PREPARED_ENTRY_ZONE", payload, asynchronous=True)
+        sender.assert_not_called()
+        self.assertFalse(result.get("sent", False))
+        self.assertEqual(result.get("status"), "SUPPRESSED_UNVALIDATED_PREPARED_ZONE")
