@@ -489,3 +489,16 @@ Source correction is committed to main.py and the existing regression test. Comp
 ## 18 December 2026 — audit correction: 5m evidence is not a timer
 
 The active runtime uses the latest available closed 5m/15m/30m candles as MTF analysis inputs. The 5m frame remains a required intraday context and can legitimately veto a conflicting structure; however, no signal path may wait for two consecutive 5m closes, count newly closed 5m candles, or require a fresh 5m timestamp solely as temporal confirmation. Entry timing after an approved setup is handled on 1m via zone retest and a distinct later recovery candle. A naturally not-yet-closed candle is not treated as closed data, but its closure is not an extra timer beyond the normal data refresh. This policy is documentation-aligned with the current runtime temporal gate set to zero; compile/offline tests do not establish signal quality or profitability.
+
+
+## 18 DECEMBER 2026 — SCALPING MTF POLICY OVERRIDE (AUTHORITATIVE)
+
+This policy supersedes earlier conflicting MTF/candle-count/senior-frame requirements in this file and in older audit notes:
+- 5m supplies the primary scalp direction; 15m must confirm the same side. These are evidence frames, not a candle-close timer. The scan evaluates available fresh data immediately; no one/two closed-5m wait, count, hysteresis, or fresh-5m timestamp is required.
+- 30m may be neutral and is context only. A 30m opposing direction alone is not a veto; only a strong, independently evidenced opposing structural break can block the candidate.
+- 1h, 2h, and 4h are risk/context only. Their absence, neutral state, direction, or CHoCH alone cannot automatically veto a scalp.
+- Keep the independent 4-of-5 technical-family quality rule, validated core data, structural Entry/SL/TP, fee/slippage-aware net reward/risk, and final approval consistency. Do not duplicate the requirement that Trend, Momentum, and Participation all individually confirm on BOTH primary frames as a second stacked gate.
+- A clear opposing structure on both 5m and 15m or synchronized strong opposing primary impulse may veto. 1m is forecast/pullback/entry timing only; it cannot set direction alone.
+- Telegram emits only approved LONG/SHORT trade cards. NO TRADE, weak, early, and developing candidates stay internal.
+
+This is a policy correction, not a guarantee of signal frequency or profitability. Verify runtime tests, Codespaces synchronization, live public-market validation, and historical replay separately.
