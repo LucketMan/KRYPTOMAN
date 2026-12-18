@@ -665,8 +665,8 @@ class SpecComplianceTests(unittest.TestCase):
         frames = self._frames()
         frames[1440]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "LONG")
-        self.assertFalse(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["hard_higher_conflict"])
 
     def test_opposing_senior_choch_and_majority_direction_block_candidate(self):
         state = {"decision_history": {}}
@@ -763,35 +763,35 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["opposite_choch_block"])
         self.assertEqual(result["primary_opposite_choch_frames"], [5, 15])
 
-    def test_opposite_30m_choch_without_strong_conflict_is_context(self):
+    def test_opposite_30m_choch_is_a_structural_veto(self):
         frames = self._frames()
         frames[30]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "LONG")
-        self.assertFalse(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["strong_30m_conflict"])
         self.assertIn(30, result["opposite_choch_frames"])
 
-    def test_opposite_1h_choch_is_context_not_veto(self):
+    def test_opposite_1h_choch_is_a_structural_veto(self):
         frames = self._frames()
         frames[60]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "LONG")
-        self.assertFalse(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["hard_higher_conflict"])
         self.assertIn(60, result["opposite_choch_frames"])
 
-    def test_opposite_4h_choch_is_context_not_veto(self):
+    def test_opposite_4h_choch_is_a_structural_veto(self):
         frames = self._frames()
         frames[240]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["opposite_choch_block"])
 
-    def test_opposite_2h_choch_is_context_not_veto(self):
+    def test_opposite_2h_choch_is_a_structural_veto(self):
         frames = self._frames()
         frames[120]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "LONG")
-        self.assertFalse(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["hard_higher_conflict"])
         self.assertIn(120, result["opposite_choch_frames"])
 
     def test_aligned_4h_context_is_reported_but_not_required(self):

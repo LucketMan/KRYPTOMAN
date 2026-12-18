@@ -1155,10 +1155,13 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         {"BOS_BEARISH", "MSS_BEARISH", "CHOCH_BEARISH"}
         if candidate == "LONG" else {"BOS_BULLISH", "MSS_BULLISH", "CHOCH_BULLISH"}
     )
-    strong_30m_conflict = candidate != "NEUTRAL" and frame30.get("direction") == opposite_side and (
+    strong_30m_conflict = candidate != "NEUTRAL" and (
+        # A confirmed opposing BOS/MSS/CHoCH is structural evidence by itself;
+        # indicator alignment cannot neutralize a broken 30m structure.
         frame30_event in opposing_structure_events
         or (
-            map30.get("market_structure") == opposite_side
+            frame30.get("direction") == opposite_side
+            and map30.get("market_structure") == opposite_side
             and sum(map30.get(name) == opposite_side for name in family_keys) >= 4
         )
     )
@@ -1185,7 +1188,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     strong_senior_conflict_frames = []
     for tf in (60, 120, 240):
         row = usable.get(tf)
-        if not row or candidate == "NEUTRAL" or row.get("direction") != opposite_side:
+        if not row or candidate == "NEUTRAL":
             continue
         senior_families = row.get("decision", {}).get("family_directions", {})
         opposing_family_count = sum(senior_families.get(name) == opposite_side for name in family_keys)
@@ -1199,7 +1202,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         # material conflict; do not require four extra indicator-family votes
         # to acknowledge a BOS/MSS/CHoCH already confirmed by structure.
         if (senior_event in opposing_events
-                or (senior_families.get("market_structure") == opposite_side and opposing_family_count >= 4)):
+                or (row.get("direction") == opposite_side
+                    and senior_families.get("market_structure") == opposite_side
+                    and opposing_family_count >= 4)):
             strong_senior_conflict_frames.append(tf)
     strong_senior_structure_conflict = bool(strong_senior_conflict_frames)
     candidate_choch_event = "CHOCH_BULLISH" if candidate == "LONG" else "CHOCH_BEARISH"
