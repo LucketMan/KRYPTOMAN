@@ -28,3 +28,8 @@ VERIFICATION REQUIRED
 - Fresh public Bybit dry-run should report symbol coverage, candidate counts, rejection reasons and approved LONG/SHORT count. This is diagnostic validation, not profitability proof.
 - Historical log replay should measure approved signals, Telegram delivery, zone approach, 1m confirmation and subsequent TP/SL events, including false target claims or contradictory follow-up.
 - No live production reliability or profitability is claimed from source edits or offline tests alone.
+
+
+## 18 December 2026 — family-vote clarification
+
+The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
