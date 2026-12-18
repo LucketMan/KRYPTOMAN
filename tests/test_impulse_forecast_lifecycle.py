@@ -377,6 +377,7 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
     state, _ = advance_impulse_forecast({}, forecast, report, event)
     state.update({
         "status": "WAITING_FOR_PULLBACK",
+        "zone_touched_timestamp": 120,
         "pullback_exhaustion_timestamp": 180,
         "pullback_exhaustion_high": 99.15,
         "pullback_exhaustion_low": 98.90,
