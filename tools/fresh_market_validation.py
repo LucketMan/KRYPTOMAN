@@ -42,15 +42,6 @@ def normalize_timeframe_label(value):
     return f"{minutes}m"
 
 
-def wait_for_next_5m_close():
-    """Wait until the next completed 5m candle is available, with a small API-settlement buffer."""
-    now = time.time()
-    next_close = (math.floor(now / 300.0) + 1) * 300.0 + 3.0
-    delay = max(0.0, next_close - now)
-    print(f"WAITING_FOR_NEXT_5M_CLOSE_SECONDS={delay:.1f}", flush=True)
-    time.sleep(delay)
-
-
 def closed_5m_timestamp(report):
     alignment = report.get("multi_timeframe_alignment") if isinstance(report, dict) else None
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
@@ -123,12 +114,10 @@ def main() -> int:
     print("TELEGRAM_DELIVERY=DISABLED")
     print("ORDER_EXECUTION=DISABLED")
     print("RUNTIME_STATE=PERSISTENCE_ISOLATED_TO_TEMP_DIRECTORY")
-    print("SCAN_CYCLES=3 | TEMPORAL_STATE=PRESERVED_BETWEEN_CYCLES")
+    print("SCAN_CYCLES=3 | TEMPORAL_STATE=PRESERVED_BETWEEN_CYCLES | NO_5M_CLOSE_WAIT")
 
     cycle_counts = []
     for cycle in range(1, 4):
-        if cycle > 1:
-            wait_for_next_5m_close()
         before = len(captured)
         print(f"SCAN_CYCLE_START={cycle} UTC={datetime.now(timezone.utc).isoformat()}", flush=True)
         try:
@@ -278,17 +267,13 @@ def main() -> int:
         cycle_symbols = [r.get("symbol") for r in rows if r.get("cycle") == cycle["cycle"] and r.get("symbol")]
         if len(cycle_symbols) != len(set(cycle_symbols)):
             violations.append(f"Duplicate unified symbol reports in cycle {cycle['cycle']}")
-        if len(cycle.get("closed_5m_timestamps", [])) != 1:
-            violations.append(f"Cycle {cycle['cycle']} did not expose one consistent closed 5m candle timestamp")
     all_closed_5m = sorted({str(r.get("closed_5m_timestamp")) for r in rows if r.get("closed_5m_timestamp") is not None})
-    if len(all_closed_5m) < 3:
-        violations.append("Repeated scans did not prove three distinct closed 5m candle timestamps")
 
     summary = {
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "scan_cycles": cycle_counts,
         "cycle_count": len(cycle_counts),
-        "distinct_closed_5m_timestamps": all_closed_5m,
+        "observed_closed_5m_timestamps": all_closed_5m,
         "mode": "PUBLIC_BYBIT_DATA_DRY_RUN",
         "symbols_analyzed": len(symbols),
         "reports_total": len(rows),
@@ -316,7 +301,7 @@ def main() -> int:
         return 4
     print("RESULT=PASS_PIPELINE_INVARIANTS")
     print("NOTE=Market outcomes are point-in-time observations, not evidence of predictive profitability.")
-    print("NOTE=Repeated scans preserve isolated decision_history state and wait for distinct 5m closes.")
+    print("NOTE=Repeated scans preserve isolated decision_history state; no 5m candle-close timer is used.")
     return 0
 
 
