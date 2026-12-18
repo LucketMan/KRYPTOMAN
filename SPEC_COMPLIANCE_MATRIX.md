@@ -351,7 +351,7 @@ The 1m timeframe remains entry timing only; 1d remains background context. No fi
 
 ## ACTIVE CRITICAL LOSS PREVENTION POLICY — 18 DECEMBER 2026
 
-The active senior-timeframe rule is a hard majority-conflict gate: at least two of the available 1h/2h/4h frames opposing the 5m+15m candidate block the scenario. One opposing senior frame is context, not an automatic veto. A countertrend exception requires aligned 5m+15m STRUCTURE family votes and candidate-direction CHoCH on both 30m and at least one of 1h/2h/4h. 1m is entry timing only; 1d is background context.
+The active senior-timeframe rule blocks an opposing majority (at least two available 1h/2h/4h frames) or a single senior frame with opposing direction + opposing STRUCTURE + at least 4/5 opposing technical families. A single direction disagreement without that structural evidence is context, not an automatic veto. A countertrend exception requires aligned 5m+15m STRUCTURE family votes and candidate-direction CHoCH on both 30m and at least one of 1h/2h/4h. 1m is entry timing only; 1d is background context.
 
 The 1m worker never sends the final card; it only marks the pending scenario ready. The next unified 5m scan must revalidate current MTF direction, structural conflicts, scenario identity and final approval. Final Telegram release then requires a fresh ticker, valid Entry Zone geometry, valid SL/TP1, and no prior invalidation, TP1 touch or late move beyond the zone. Crowding only becomes a hard block when combined with at least two independent exhaustion risks; funding and Long/Short Ratio never determine direction alone. The bot remains manual-execution only.
 
