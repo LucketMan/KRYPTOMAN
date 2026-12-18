@@ -812,7 +812,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
                       else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN else "NEUTRAL")}
     required_primary = {5, 15}
     required_coverage = required_primary.issubset(usable)
-    family_tfs = {tf: usable[tf] for tf in (5, 15, 30, 60, 120, 240) if tf in usable}
+    # Technical-family vote count is derived only from the primary scalp pair.
+    # Senior/context frames cannot silently dilute the 5m+15m setup.
+    family_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     primary_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     total_weight = sum(weights[tf] for tf in primary_tfs)
     long_score = sum(row["long"] * weights[tf] for tf, row in primary_tfs.items()) / total_weight if total_weight else 0.0
