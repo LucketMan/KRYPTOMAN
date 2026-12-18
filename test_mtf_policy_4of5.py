@@ -47,6 +47,15 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertTrue(result["strong_30m_conflict"])
 
+    def test_opposing_senior_families_do_not_dilute_primary_family_vote(self):
+        data = {5: frame(), 15: frame()}
+        data[60] = frame(direction="SHORT", votes=5)
+        data[120] = frame(direction="SHORT", votes=5)
+        data[240] = frame(direction="SHORT", votes=5)
+        result = main._evaluate_mtf_family_consensus(data)
+        self.assertEqual(result["direction"], "LONG")
+        self.assertEqual(result["family_long_votes"], 4)
+
     def test_senior_direction_and_choch_are_context_not_veto(self):
         data = frames()
         data[60] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
