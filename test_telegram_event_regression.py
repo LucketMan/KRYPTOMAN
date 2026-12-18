@@ -97,3 +97,20 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
             sender.assert_not_called()
             self.assertFalse(result.get("sent", False), kind)
             self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
+
+    def test_prepared_entry_zone_is_the_only_allowed_nonfinal_scanner_notice(self):
+        payload = {
+            "scenario_id": "scenario-entry-zone-test", "symbol": "BTCUSDT",
+            "direction": "LONG", "event_id": "entry-zone-prepared-test",
+            "occurred_at": "2026-12-18T20:00:00+00:00",
+            "impulse_direction": "SHORT", "impulse_target_low": 98000.0,
+            "impulse_target_high": 98100.0, "entry_zone_low": 98000.0,
+            "entry_zone_high": 98100.0, "invalidation_price": 97900.0,
+        }
+        with patch.object(telegram, "send_message_async") as sender:
+            result = telegram.send_scanner_event("PREPARED_ENTRY_ZONE", payload, asynchronous=True)
+        sender.assert_called_once()
+        message = sender.call_args.args[0]
+        self.assertIn("PREPARED ENTRY ZONE", message)
+        self.assertIn("Зона ручного входа", message)
+        self.assertFalse(result.get("sent", False) is True)
