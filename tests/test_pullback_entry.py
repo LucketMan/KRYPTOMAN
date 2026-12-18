@@ -27,10 +27,10 @@ def test_missing_primary_frame_fails_closed():
     assert not _validated_countertrend_pullback(report, "LONG", event)
 
 
-def test_opposing_senior_frame_fails_closed():
+def test_opposing_senior_frame_is_context_not_primary_pullback_veto():
     report, event = _report("LONG")
     report["multi_timeframe_alignment"]["timeframes"]["4h"]["direction"] = "SHORT BIAS"
-    assert not _validated_countertrend_pullback(report, "LONG", event)
+    assert _validated_countertrend_pullback(report, "LONG", event)
 
 
 def test_confirmed_opposite_structure_fails_closed():
