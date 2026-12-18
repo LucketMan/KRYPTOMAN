@@ -837,10 +837,12 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Scalp policy: 5m establishes direction, 15m confirms; 30m/senior frames are context.
+    """Scalp policy: 5m establishes direction and 15m confirms it.
 
-    No 5m candle-close timer/count is used. A neutral 30m or senior frame cannot
-    veto a valid 5m+15m setup. Only a clear, strong opposing structure break can.
+    No 5m candle-close timer/count is used. Neutral or missing 30m/senior frames
+    do not veto. A strong opposing 30m structure break or a majority of opposing
+    available 1h/2h/4h frames is a hard veto, except for the explicit confirmed
+    structural-reversal path below. The 1m frame never votes on direction.
     """
     weights = {1: 0.0, 5: 1.50, 15: 1.35, 30: 0.65, 60: 0.35, 120: 0.20, 240: 0.15, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -923,8 +925,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
     senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable and usable[tf]["direction"] == candidate]
     higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
-    # Senior timeframes are context/risk only; neither their absence nor their
-    # direction alone vetoes a scalp whose 5m and 15m agree.
+    # Missing/neutral senior frames and one opposing senior frame are context;
+    # at least two opposing available 1h/2h/4h frames trigger the hard veto below.
     higher_support = candidate != "NEUTRAL" and bool(senior_support_frames)
     # A senior-trend conflict is not decorative context. A candidate against
     # at least two of 1h/2h/4h is blocked unless a structural reversal is
@@ -4443,8 +4445,10 @@ def get_all_linear_usdt_perpetuals(force_refresh: bool = False) -> list[str]:
 def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) -> tuple[list[str], int, list[tuple[str, str]]]:
     """Select top-ranked contracts with fresh 5m/15m primary scalp history.
 
-    Missing, short, stale or invalid 5m/15m primary data reject a candidate.
-    30m and senior frames are optional context and cannot veto admission.
+    Missing, short, stale or invalid 5m/15m primary data reject a symbol during
+    universe preselection. 30m/senior frames are not required for this prefilter;
+    the later signal-approval MTF evaluator can still veto on structural conflict
+    or a senior-majority direction conflict.
     Successful snapshots are cached to avoid duplicate REST requests.
     """
     if not isinstance(ranked_symbols, list) or not isinstance(top_n, int) or isinstance(top_n, bool) or top_n < 1:
@@ -6209,7 +6213,7 @@ def evaluate_signal_quality(report: dict) -> dict:
     if mtf_indicator_context.get("structure_conflict") is True:
         reasons.append("Market structure CHoCH opposes the final candidate direction on both primary frames")
     elif mtf_indicator_context.get("senior_opposite_choch_frames"):
-        warnings.append("Higher-timeframe CHoCH is contextual risk, not an automatic scalp veto")
+        warnings.append("A higher-timeframe CHoCH alone is context; the separate 1h/2h/4h senior-majority direction conflict remains a hard veto")
     alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
     market_regime, regime_reason = _classify_primary_market_regime(alignment, final_side)
     if market_regime == "SIDEWAYS":
@@ -6568,7 +6572,9 @@ def build_component_consensus(report: dict, symbol_news: dict) -> dict:
     context["blockchain"] = {"status": blockchain.get("status", "UNAVAILABLE"),
                              "interpretation": "RAW_NATIVE_TRANSFERS_ARE_NOT_MARKET_FLOWS"}
 
-    # Multi-timeframe disagreement is a penalty, not a categorical veto.
+    # This secondary/context score treats disagreement as a penalty only;
+    # the shared technical MTF evaluator separately enforces structural and
+    # senior-majority hard vetoes before any final direction can be approved.
     mtf = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
     mtf_status = mtf.get("status")
     if mtf_status == "CONFLICT":
@@ -7219,8 +7225,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         total_directional_score = long_score + short_score
         mtf_dominance = (max(long_score, short_score) / total_directional_score
                          if total_directional_score > 0 else 0.0)
-        # Current scalp policy requires fresh validated 5m and 15m primary data;
-        # 30m/senior frames are optional context and cannot dilute primary family votes.
+        # Current scalp policy requires fresh validated 5m and 15m primary data.
+        # 30m/senior frames do not dilute primary family votes, but the shared MTF
+        # evaluator separately applies the strong-30m and senior-majority vetoes.
         required_timeframes = set(_MTF_REQUIRED_TIMEFRAMES)
         available_timeframes = {row[0] for row in usable}
         enough_coverage = required_timeframes.issubset(available_timeframes)
