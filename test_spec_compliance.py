@@ -710,7 +710,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(alignment["opposite_choch_frames"], [60, 120, 240])
         self.assertFalse(alignment["opposite_choch_block"])
 
-    def test_neutral_1h_and_4h_do_not_satisfy_required_higher_support(self):
+    def test_neutral_senior_context_does_not_veto_primary_scalp(self):
         frames = self._frames()
         for tf in (30, 60, 120, 240, 1440):
             frames[tf]["decisions_report"]["score_long"] = 4.0
@@ -724,7 +724,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(result["higher_support"])
         self.assertFalse(result["hard_higher_conflict"])
 
-    def test_opposing_30m_direction_blocks_candidate(self):
+    def test_strong_opposing_30m_structure_vetoes_candidate(self):
         frames = self._frames()
         for tf in (30, 60, 120):
             frames[tf]["decisions_report"]["score_long"] = 1.0
@@ -791,7 +791,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(result["opposite_choch_block"])
         self.assertIn(120, result["opposite_choch_frames"])
 
-    def test_4h_can_supply_the_required_higher_timeframe_support(self):
+    def test_aligned_4h_context_is_reported_but_not_required(self):
         frames = self._frames()
         frames[60]["decisions_report"]["score_long"] = 4.0
         frames[60]["decisions_report"]["score_short"] = 4.0
