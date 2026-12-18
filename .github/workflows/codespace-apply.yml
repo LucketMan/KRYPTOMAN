@@ -16,7 +16,7 @@ on:
       - '.env.example'
 
 concurrency:
-  group: kryptoman-codespace-apply
+  group: kryptoman-codespace-runner-exclusive
   cancel-in-progress: false
 
 permissions:
