@@ -177,13 +177,16 @@ jobs:
           echo "Preflight checks are read-only; no secrets are printed and no database data is changed."
           exit 0
 
-      - name: Recompile and rerun offline regression suite after Git sync
+      - name: Recompile and run focused safety smoke tests after Git sync
         shell: bash
         run: |
           set -euo pipefail
           cd /workspaces/KRYPTOMAN
           python3 -m compileall -q main.py adapter.py blockchain.py data_validator.py decisions.py emergency_risk.py fibonacci.py memory.py microstructure.py models.py news.py orderbook.py risk.py telegram.py whales.py supabase_connection.py tools
-          python3 -m pytest -q test_*.py
+          # The full root suite already runs in the preceding Apply workflow.
+          # Keep this post-sync check focused to avoid duplicating the long suite
+          # on the same self-hosted Codespace runner.
+          python3 -m pytest -q test_signal_safety_regressions.py tests/test_impulse_forecast_lifecycle.py tests/test_pullback_entry.py
 
       - name: Run conservative runner storage maintenance
         if: always()
