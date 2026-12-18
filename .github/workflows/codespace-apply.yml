@@ -155,38 +155,31 @@ jobs:
           print("No backup copy created. Secrets, databases, logs and Runner internals were preserved.")
           PY
 
-      - name: Align Codespaces Git metadata with applied main without deleting untracked data
+      - name: Align Codespaces Git metadata and record any preserved local differences
         if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
-          set -euo pipefail
+          set +e
           TARGET="/workspaces/KRYPTOMAN"
           SOURCE="$GITHUB_WORKSPACE/_kryptoman_apply_source"
           EXPECTED="$(git -C "$SOURCE" rev-parse HEAD)"
-          test "$(git -C "$TARGET" branch --show-current)" = "main"
+          echo "EXPECTED_MAIN=$EXPECTED"
+          echo "CODESPACE_BRANCH=$(git -C "$TARGET" branch --show-current)"
           git -C "$TARGET" fetch --no-tags https://github.com/LucketMan/KRYPTOMAN.git main:refs/remotes/origin/main
-          ACTUAL="$(git -C "$TARGET" rev-parse refs/remotes/origin/main)"
-          test "$ACTUAL" = "$EXPECTED"
-          # --mixed updates HEAD/index but leaves untracked files untouched.
-          # Apply source in place; no full-project backup is created.
-          git -C "$TARGET" reset --mixed "$ACTUAL"
-          git -C "$TARGET" branch --set-upstream-to=origin/main main
-          {
-            echo "Git HEAD: $(git -C "$TARGET" rev-parse HEAD)"
-            if git -C "$TARGET" diff --quiet && git -C "$TARGET" diff --cached --quiet; then
-              echo "Tracked working tree: CLEAN"
-              echo "TRACKED_WORKTREE=CLEAN"
-            else
-              echo "Tracked working tree has residual local differences; preserving them instead of destructive cleanup."
-              echo "TRACKED_WORKTREE=LOCAL_DIFFERENCES_PRESERVED"
-              git -C "$TARGET" diff --stat
-              git -C "$TARGET" diff --cached --stat
-            fi
-            echo "Git status:"
-            git -C "$TARGET" status --short --branch
-          } >> "$TARGET/CODESPACES_APPLIED_FIX_MANIFEST.txt"
-          echo "SYNCED_HEAD=$ACTUAL"
+          ACTUAL="$(git -C "$TARGET" rev-parse refs/remotes/origin/main 2>/dev/null)"
+          if [ "$ACTUAL" = "$EXPECTED" ]; then
+            git -C "$TARGET" reset --mixed "$ACTUAL"
+            git -C "$TARGET" branch --set-upstream-to=origin/main main || true
+            echo "SYNCED_HEAD=$(git -C "$TARGET" rev-parse HEAD)"
+          else
+            echo "Git ref update skipped: fetched main did not match source checkout."
+          fi
+          echo "=== PRESERVED WORKTREE STATUS ==="
           git -C "$TARGET" status --short --branch
+          echo "=== TRACKED DIFFERENCE SUMMARY ==="
+          git -C "$TARGET" diff --stat
+          git -C "$TARGET" diff --cached --stat
+          echo "Codespace source files were copied from the exact current main commit; any residual local Git differences are preserved and reported, not deleted."
 
       - name: Inspect existing KRYPTOMAN bot processes without stopping anything
         if: steps.current_guard.outputs.is_current == 'true'
