@@ -126,11 +126,11 @@ jobs:
           echo
           echo "=== PYTHON COMPILE CHECK ==="
           cd "$TARGET"
-          python -m compileall -q *.py tools supabase
+          python -m compileall -q *.py tools supabase tests
           echo "COMPILE_EXIT=$?"
           echo
           echo "=== PROJECT ROOT TEST SUITE ==="
-          python -m pytest -q test_*.py
+          python -m pytest -q test_*.py tests/
           echo "PYTEST_EXIT=$?"
           echo
           echo "=== MAIN MODULE IMPORT CHECK ==="
