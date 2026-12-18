@@ -141,7 +141,7 @@ Python; публичные рыночные данные Bybit; детермин
 - Final 5m/15m impulse gates are evaluated only on MAIN_AGGREGATED symbol reports. Per-timeframe reports remain preliminary and are not treated as final unified evidence.
 - Missing 5m/15m frame data is reported separately from present-but-neutral or opposing family evidence. Missing/invalid fields remain fail-closed; no absent value is converted into confirmation.
 - A final approval consistency guard requires signal_approved, final_approved, validation status and scenario approval to agree. Any mismatch is rejected and cannot be queued as a trade signal.
-- The existing 4/5 family consensus, primary 5m/15m direction and 4-of-5 family votes based only on the primary pair; optional 30m/senior context, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No consecutive 5m candle count or temporal wait is required; 5m remains an analysis frame, not an entry timer.
+- The existing 4/5 family consensus, primary 5m/15m direction and 4-of-5 family votes based only on the primary pair; optional 30m/senior inputs with strong-structure/majority-conflict vetoes, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No consecutive 5m candle count or temporal wait is required; 5m remains an analysis frame, not an entry timer.
 - Regression tests cover preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
 
 
@@ -302,7 +302,7 @@ This implementation supplements, but does not weaken, the existing confirmation,
 ### Required diagnostics and tests
 - Record main direction, 1m counter direction, pullback classification, structural evidence, proposed zone/basis, current scenario lifecycle and invalidation/expiry reason.
 - Test mirrored LONG and SHORT pullbacks; ordinary 1m counter-move; confirmed structural reversal; missing/stale candles; zone reached vs not reached; price gaps through zone; stale zone invalidation; no duplicate Telegram messages; and preservation of existing strict final signal gates.
-- Do not increase signal count by relaxing the 5m/15m primary-direction agreement, 4-of-5 independent technical-family gate, risk, data freshness, structural Entry/SL/TP, fee/slippage, or net R/R rules. Senior 1h/2h/4h support is not mandatory and their direction/CHoCH alone is not a veto; see the authoritative 18 Dec 2026 MTF policy below.
+- Do not increase signal count by relaxing the 5m/15m primary-direction agreement, 4-of-5 independent technical-family gate, risk, data freshness, structural Entry/SL/TP, fee/slippage, or net R/R rules. Senior 1h/2h/4h support is not mandatory; one opposing frame or a single senior CHoCH alone is not a veto, but an opposing majority (at least two available frames) hard-blocks unless the confirmed structural-reversal exception passes; see the authoritative 18 Dec 2026 MTF policy below.
 
 
 ### Pullback-zone calculation implementation detail
@@ -384,7 +384,7 @@ This is the current implementation target and supersedes older entry-timing desc
 
 ## Current Telegram release rule — 18 December 2026
 
-Telegram delivers only the final, fully approved LONG/SHORT trade card. The prepared entry zone, 1m impulse forecast, approach/touch, exhaustion/recovery progress, early/developing warnings, NO TRADE, weak setups, cancelled/updated/reversal and all other scanner lifecycle events remain internal; no PREPARED_ENTRY_ZONE or progress notice is sent to Telegram. MAIN stores the structural/Fibonacci zone and defers the final card until zone touch → distinct 1m exhaustion/rejection candle → later 1m directional break confirms entry timing. No 5m candle-close count, artificial timer, mandatory 30m/senior alignment or duplicate frame-by-frame family gate is allowed. Primary direction remains 5m structure + 15m confirmation with the 4-of-5 family gate; 30m and senior frames are context, with only objectively strong structural conflict allowed to veto.
+Telegram delivers only the final, fully approved LONG/SHORT trade card. The prepared entry zone, 1m impulse forecast, approach/touch, exhaustion/recovery progress, early/developing warnings, NO TRADE, weak setups, cancelled/updated/reversal and all other scanner lifecycle events remain internal; no PREPARED_ENTRY_ZONE or progress notice is sent to Telegram. MAIN stores the structural/Fibonacci zone and defers the final card until zone touch → distinct 1m exhaustion/rejection candle → later 1m directional break confirms entry timing. No 5m candle-close count, artificial timer, mandatory 30m/senior alignment or duplicate frame-by-frame family gate is allowed. Primary direction remains 5m structure + 15m confirmation with the 4-of-5 family gate; 30m and senior frames are risk context: one opposing frame is context, but an opposing majority (at least two available 1h/2h/4h frames) hard-blocks unless the confirmed structural-reversal exception passes, with only objectively strong structural conflict allowed to veto.
 
 ## CRITICAL LOSS PREVENTION UPDATE — 18 DECEMBER 2026
 
