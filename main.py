@@ -2725,6 +2725,103 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
     return True
 
 
+def _update_impulse_forecast_lifecycle(report: dict) -> None:
+    """Advance the integrated 1m entry-zone forecast only on validated 1m reports."""
+    if not isinstance(report, dict) or report.get("timeframe") != "1m":
+        return
+    symbol = str(report.get("symbol") or "").upper()
+    if not symbol:
+        return
+    state = _load_runtime_state()
+    signal_payload = None
+    signal_dedupe_key = None
+    events: list[dict] = []
+    forecast_record: dict = {}
+    with RUNTIME_STATE_LOCK:
+        records = state.setdefault("impulse_forecasts", {})
+        record = records.get(symbol)
+        if not isinstance(record, dict):
+            return
+        previous_state = record.get("state")
+        if not isinstance(previous_state, dict) or previous_state.get("status") not in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
+            return
+        forecast = record.get("forecast") if isinstance(record.get("forecast"), dict) else None
+        impulse_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        revised_forecast = None
+        if impulse_event is not None:
+            try:
+                revised_forecast = impulse_forecast_component.build_impulse_forecast(
+                    report, str(record.get("trade_direction") or ""), impulse_event
+                )
+            except Exception as exc:
+                print(f"1M IMPULSE FORECAST REBUILD WARNING | {symbol} | {type(exc).__name__}: {exc}")
+        try:
+            updated_state, events = impulse_forecast_component.advance_impulse_forecast(
+                previous_state, revised_forecast, report, impulse_event
+            )
+        except Exception as exc:
+            print(f"1M IMPULSE FORECAST LIFECYCLE ERROR | {symbol} | {type(exc).__name__}: {exc}")
+            return
+        record["state"] = updated_state
+        record["status"] = updated_state.get("status")
+        record["last_updated_at"] = utc_now()
+        records[symbol] = record
+        stats_map = state.setdefault("impulse_forecast_statistics", {})
+        prior_stats = stats_map.get(symbol) if isinstance(stats_map.get(symbol), dict) else {}
+        stats_map[symbol] = impulse_forecast_component.update_forecast_statistics(prior_stats, events)
+        if any(item.get("status") == "PULLBACK_CONFIRMED" for item in events if isinstance(item, dict)):
+            signal_payload = record.get("pending_signal_payload")
+            signal_payload = copy.deepcopy(signal_payload) if isinstance(signal_payload, dict) else None
+            signal_dedupe_key = str(record.get("pending_signal_dedupe_key") or "")
+            record["pending_signal_payload"] = None
+            record["signal_delivery_status"] = "QUEUED_AFTER_1M_PULLBACK"
+            if signal_dedupe_key:
+                state.setdefault("alerted", {})[signal_dedupe_key] = {"status": "PENDING", "updated_at": utc_now()}
+        elif any(item.get("status") == "CANCELLED" for item in events if isinstance(item, dict)):
+            record["pending_signal_payload"] = None
+            record["signal_delivery_status"] = "CANCELLED_BY_FORECAST"
+            signal_dedupe_key = str(record.get("pending_signal_dedupe_key") or "")
+            if signal_dedupe_key:
+                state.setdefault("alerted", {})[signal_dedupe_key] = {
+                    "status": "FORECAST_CANCELLED", "updated_at": utc_now()
+                }
+        forecast_record = copy.deepcopy(record)
+        try:
+            _save_runtime_state()
+        except Exception as exc:
+            print(f"1M IMPULSE FORECAST STATE PERSISTENCE ERROR | {symbol} | {type(exc).__name__}: {exc}")
+            return
+    event_types = {
+        "ENTRY_ZONE_APPROACHING": "ENTRY_APPROACH",
+        "IMPULSE_TARGET_REACHED": "SCENARIO_UPDATED",
+        "PULLBACK_CONFIRMED": "ENTRY_CONDITION_CONFIRMED",
+        "CANCELLED": "SCENARIO_CANCELLED",
+    }
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        status = str(event.get("status") or "")
+        event_type = event_types.get(status)
+        if not event_type:
+            continue
+        payload = copy.deepcopy(event)
+        payload["scenario_id"] = forecast_record.get("scenario_id")
+        payload["entry_zone_low"] = event.get("entry_zone_low")
+        payload["entry_zone_high"] = event.get("entry_zone_high")
+        payload["invalidation_condition"] = event.get("invalidation_price")
+        payload["reason"] = event.get("reason") or status
+        payload["title"] = status.replace("_", " ")
+        dedupe = f"impulse-forecast:{event.get('forecast_id')}:{status}"
+        _queue_telegram_operational_event("SCANNER", event_type, payload, dedupe)
+    if signal_payload and signal_dedupe_key:
+        try:
+            future = telegram_component.send_signal_async(signal_payload, dedupe_key=signal_dedupe_key)
+            _track_telegram_delivery(signal_dedupe_key, future, "approved signal after 1m pullback")
+            print(f"TELEGRAM SIGNAL RELEASED AFTER 1M PULLBACK | {symbol} | scenario={forecast_record.get('scenario_id')}")
+        except Exception as exc:
+            print(f"TELEGRAM SIGNAL RELEASE ERROR AFTER 1M PULLBACK | {symbol} | {type(exc).__name__}: {exc}")
+
+
 def _update_existing_scenarios(report: dict) -> None:
     """Advance pre-entry states and notify meaningful transitions durably."""
     symbol, timeframe = report.get("symbol"), report.get("timeframe")
