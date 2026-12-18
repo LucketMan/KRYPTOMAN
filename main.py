@@ -1962,6 +1962,8 @@ def _telegram_delivery_state(result: Any) -> str:
     if status in ("DELIVERY_UNKNOWN", "UNKNOWN", "STATE_COMMIT_FAILED",
                   "QUEUE_STATE_COMMIT_FAILED"):
         return "UNKNOWN"
+    if status == "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE":
+        return "CONSOLE_ONLY"
     if status in ("FAILED", "KEY_CONFLICT", "INVALID_SCENARIO", "INVALID_REPORT",
                   "NOT_APPROVED", "UNSUPPORTED_EVENT", "INVALID_EVENT",
                   "POSITION_NOT_CONFIRMED"):
