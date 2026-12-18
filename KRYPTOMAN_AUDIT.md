@@ -518,3 +518,8 @@ This section is the current active source-policy summary. Older audit chronology
 
 
 Current family voting rule: each of the 5 independent families may contribute its one directional vote from either primary 5m or 15m; overall 5m and 15m direction still must agree. No duplicated same-side family vote on both frames is required.
+
+
+## 18 December 2026 — integrated 1m impulse forecast and delayed final signal
+
+The tracked `impulse_forecast.py` helper is loaded and called by MAIN as an entry-timing lifecycle component, not a second scanner or directional decision engine. Only an already-approved 5m/15m continuation with the 4-of-5 family gate can prepare a forecast. A validated opposing 1m impulse creates one deduplicated PREPARED ENTRY ZONE Telegram notice with target, manual entry zone, invalidation and Fibonacci context. The final approved LONG/SHORT card is held until the zone is touched, a later 1m exhaustion/rejection candle forms, and a separate 1m directional break confirms the pullback. Forecast state and accuracy counters persist across restart; invalidation, material zone revision, opposite impulse or expiry cancels the pending signal. No 5m close-count or wait is introduced; all SL/TP, costs, net R/R and manual-execution gates remain intact.
