@@ -128,10 +128,36 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(result["hard_higher_conflict"])
         self.assertFalse(result["confirmed_senior_reversal"])
 
-    def test_single_opposing_senior_frame_is_context_not_automatic_veto(self):
+    def test_single_opposing_senior_direction_without_structural_confirmation_is_context(self):
         frames = self._mtf_frames_for_senior_conflict(opposing=(240,))
+        # 4h direction is SHORT, but structure and four other family votes
+        # remain LONG: direction alone must not create a hard veto.
+        frames[240]["decisions_report"]["family_directions"] = {
+            "trend": "SHORT", "momentum": "LONG", "volatility_location": "LONG",
+            "market_structure": "LONG", "participation": "LONG",
+        }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["hard_higher_conflict"])
+        self.assertFalse(result["strong_senior_structure_conflict"])
+
+    def test_single_strong_opposing_4h_structure_is_a_hard_veto(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(240,))
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertFalse(result["higher_majority_opposition"])
+        self.assertTrue(result["strong_senior_structure_conflict"])
+        self.assertEqual(result["strong_senior_conflict_frames"], [240])
+        self.assertTrue(result["hard_higher_conflict"])
+
+    def test_single_strong_senior_conflict_requires_confirmed_reversal_exception(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(240,))
+        frames[30]["market_structure"] = {"event": "CHOCH_BULLISH"}
+        frames[240]["market_structure"] = {"event": "CHOCH_BULLISH"}
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "LONG")
+        self.assertTrue(result["strong_senior_structure_conflict"])
+        self.assertTrue(result["confirmed_senior_reversal"])
         self.assertFalse(result["hard_higher_conflict"])
 
     def test_countertrend_requires_confirmed_reversal_on_30m_and_senior_frame(self):
@@ -143,6 +169,24 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(result["higher_majority_opposition"])
         self.assertTrue(result["confirmed_senior_reversal"])
         self.assertFalse(result["hard_higher_conflict"])
+
+    def test_countertrend_pullback_cannot_bypass_strong_single_senior_structure_veto(self):
+        report = {
+            "multi_timeframe_alignment": {
+                "hard_higher_conflict": True,
+                "higher_majority_opposition": False,
+                "strong_senior_structure_conflict": True,
+                "strong_senior_conflict_frames": [240],
+                "confirmed_senior_reversal": False,
+                "timeframes": {
+                    "5m": {"direction": "LONG"},
+                    "15m": {"direction": "LONG"},
+                },
+            },
+        }
+        self.assertFalse(main._validated_countertrend_pullback(
+            report, "LONG", {"direction": "SHORT"}
+        ))
 
     def test_countertrend_pullback_cannot_bypass_senior_majority_veto(self):
         report = {
@@ -1100,13 +1144,23 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
         self.assertTrue(any("CRITICAL MTF BLOCK" in item for item in warnings))
         self.assertFalse(any("not used as an automatic veto" in item for item in warnings))
 
+    def test_mtf_diagnostic_names_strong_single_senior_structure_block(self):
+        report = {"multi_timeframe_alignment": {
+            "status": "CONFLICT", "hard_higher_conflict": True,
+            "strong_senior_conflict_frames": [240],
+        }}
+        main.apply_mtf_gate(report)
+        warnings = report.get("warnings", [])
+        self.assertTrue(any("strong opposing senior structure on 240" in item for item in warnings))
+        self.assertTrue(any("CRITICAL MTF BLOCK" in item for item in warnings))
+
     def test_mtf_diagnostic_distinguishes_single_senior_opposition_from_majority_block(self):
         report = {"multi_timeframe_alignment": {
             "status": "CONFLICT", "hard_higher_conflict": False,
         }}
         main.apply_mtf_gate(report)
         warnings = report.get("warnings", [])
-        self.assertTrue(any("single opposing senior frame is context" in item for item in warnings))
+        self.assertTrue(any("single senior direction disagreement without strong opposing structure is context" in item for item in warnings))
         self.assertFalse(any("CRITICAL MTF BLOCK" in item for item in warnings))
 
 
