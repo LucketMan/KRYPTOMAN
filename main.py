@@ -1107,7 +1107,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
         "opposite_flow_5m": flow_opposite,
         "opposite_choch_frames": opposite_choch_frames,
         "profit_protection_threat": bool(early_warning or developing_warning or structure_opposite or flow_opposite),
-        "required_coverage": sum(1 for tf in collected if tf in {"5", "15", "30"}),
+        "required_coverage": sum(1 for tf in collected if tf in {"5", "15"}),
         "expected_timeframes": len(_MTF_REQUIRED_TIMEFRAMES),
         "configured_timeframes": len(ANALYSIS_TIMEFRAMES),
         "daily_context_available": "D" in collected,
@@ -6522,8 +6522,8 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
 
 
 _MTF_WEIGHTS = {1: 0.10, 5: 1.00, 15: 1.00, 30: 0.80, 60: 0.90, 120: 0.80, 240: 0.70, 1440: 0.0}
-# Mandatory intraday alignment: 5m + 15m + 30m; at least 1h or 4h must support.
-# 1m is timing-only; 1d is context-only and never votes.
+# Required primary scalp alignment: 5m direction + 15m confirmation.
+# 30m and 1h/2h/4h are optional context; 1m is entry timing; 1d is background.
 _MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15})
 
 
@@ -6581,9 +6581,9 @@ def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings
 def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
     """Collapse timeframe-level analyses into exactly one scenario candidate per symbol.
 
-    The unified scenario requires directional agreement on 5m, 15m and 30m,
-    plus support from two senior frames among 1h/2h/4h including 1h or 4h.
-    Opposing senior majority or CHoCH blocks the setup; 1m and 1d remain context-only.
+    The unified scenario requires 5m direction + 15m confirmation and 4/5
+    independent family votes from that primary pair. 30m is optional context;
+    1h/2h/4h are risk context. 1m times entry, 1d is background.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:
@@ -6654,8 +6654,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         total_directional_score = long_score + short_score
         mtf_dominance = (max(long_score, short_score) / total_directional_score
                          if total_directional_score > 0 else 0.0)
-        # The strict master policy requires fresh 5m, 15m and 30m snapshots;
-        # directional agreement and 1h-or-4h support are checked by the shared evaluator.
+        # Current scalp policy requires fresh validated 5m and 15m primary data;
+        # 30m/senior frames are optional context and cannot dilute primary family votes.
         required_timeframes = set(_MTF_REQUIRED_TIMEFRAMES)
         available_timeframes = {row[0] for row in usable}
         enough_coverage = required_timeframes.issubset(available_timeframes)
@@ -6668,7 +6668,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
+                Shared MTF evaluator withheld candidate: 5m/15m primary alignment, 4-of-5 primary family votes, strong 30m structural conflict, or primary opposing-CHoCH veto failed."
             )
         direction = raw_direction
         # Scalp signals are evaluated immediately from the current MTF evidence.
@@ -6886,7 +6886,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
-            "reason": "5m/15m/30m — обязательное intraday-подтверждение; 1h или 4h должны поддерживать направление; противоположный CHoCH на 30m/1h/2h/4h блокирует сценарий; 1m — тайминг, 1d — только контекст без голосования и veto.",
+            "reason": "5m задаёт направление, 15m подтверждает; 4/5 технических семейств голосуют только по основным 5m/15m кадрам; 30m — контекст и блокирует только сильный противоположный структурный пробой; 1h/2h/4h — контекст риска без обязательной поддержки и direction-only veto; 1m — прогноз зоны/тайминг, 1d — фон.",
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,
