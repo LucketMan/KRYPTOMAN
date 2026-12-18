@@ -2225,13 +2225,14 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
 
 def send_scanner_event(event_type: str, payload: dict, *, dedupe_key: Optional[str] = None,
                        asynchronous: bool = True) -> dict | Future:
-    """Publish only final approved LONG/SHORT trade cards to Telegram."""
+    """Telegram gateway: only a final, fully approved LONG/SHORT signal card is deliverable."""
     kind = str(event_type or "").upper().strip()
     if kind not in _SCANNER_EVENT_PRIORITY:
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
     if not isinstance(payload, dict):
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
-    # Forecast zones, entry approach and all scanner lifecycle events are internal.
+    # Forecast zones, 1m lifecycle progress, early/developing warnings,
+    # approach/missed/cancelled events, reversals, news and NO TRADE stay internal.
     if kind != "SIGNAL_NEW":
         return {"sent": False, "status": "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE", "event_type": kind}
     report = payload.get("report", payload)
