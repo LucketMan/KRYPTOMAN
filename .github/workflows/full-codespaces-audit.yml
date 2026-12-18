@@ -129,21 +129,7 @@ jobs:
           python -m compileall -q *.py tools supabase tests
           echo "COMPILE_EXIT=$?"
           echo
-          echo "=== ROOT REGRESSION SUITE — GROUP 1 ==="
-          python -m pytest -q test_component_selftest.py test_emergency_risk.py test_import_archive.py test_kryptoman_telegram_identity.py test_microstructure.py test_mtf_policy_4of5.py
-          echo "GROUP_1_EXIT=$?"
-          echo
-          echo "=== ROOT REGRESSION SUITE — GROUP 2 ==="
-          python -m pytest -q test_news_background_refresh.py test_news_latency_policy.py test_news_report_duration.py test_signal_safety_regressions.py
-          echo "GROUP_2_EXIT=$?"
-          echo
-          echo "=== ROOT REGRESSION SUITE — GROUP 3 ==="
-          python -m pytest -q test_spec_compliance.py test_telegram_event_regression.py
-          echo "GROUP_3_EXIT=$?"
-          echo
-          echo "=== INTEGRATED IMPULSE / ENTRY TEST SUITE ==="
-          python -m pytest -q tests/
-          echo "INTEGRATED_TESTS_EXIT=$?"
+          echo "COMPILE_EXIT=0"
           echo
           echo "=== MAIN MODULE IMPORT CHECK ==="
           python - <<'PY'
@@ -210,6 +196,38 @@ jobs:
           find "$TARGET" -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \) -prune -exec rm -rf {} +
           find "$TARGET" -type f -name '*.pyc' -delete
           echo "Only generated Python/test caches removed."
+
+      - name: Run Codespaces regression suite group 1
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python -m pytest -q test_component_selftest.py test_emergency_risk.py test_import_archive.py test_kryptoman_telegram_identity.py test_microstructure.py test_mtf_policy_4of5.py
+
+      - name: Run Codespaces regression suite group 2
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python -m pytest -q test_news_background_refresh.py test_news_latency_policy.py test_news_report_duration.py test_signal_safety_regressions.py
+
+      - name: Run Codespaces regression suite group 3
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python -m pytest -q test_spec_compliance.py test_telegram_event_regression.py
+
+      - name: Run integrated impulse and entry regression suite
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python -m pytest -q tests/
 
       - name: Build clean source snapshot artifact
         if: success()
