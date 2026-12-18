@@ -342,7 +342,7 @@ BLOCKCHAIN_AUTOSTART = (
     and os.getenv("KRYPTOMAN_BLOCKCHAIN_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
 )
 DECISION_MIN_CONFIDENCE = 0.65
-DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families; each family must confirm on at least two intraday frames.
+DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families; primary 5m/15m direction must agree, but each family need not duplicate votes on both frames.
 
 # Durable local runtime state. This file is created only by MAIN and never
 # overwrites any supplied module/archive/database.
@@ -829,7 +829,11 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         short_weight = sum(weights[tf] for tf in short_rows)
         winner = "LONG" if long_weight > short_weight else "SHORT" if short_weight > long_weight else "NEUTRAL"
         winning_rows = long_rows if winner == "LONG" else short_rows if winner == "SHORT" else []
-        qualifying = len(winning_rows) >= 2 and any(tf >= 15 for tf in winning_rows)
+        # A family contributes one vote when it has directional evidence on
+        # either primary frame; do not require every family to duplicate a
+        # same-side vote on both 5m and 15m. Overall frame direction still
+        # requires 5m and 15m agreement.
+        qualifying = len(winning_rows) >= 1
         family_aggregate[family] = {"direction": winner if qualifying else "NEUTRAL", "raw_direction": winner,
             "long_weight": round(long_weight, 4), "short_weight": round(short_weight, 4),
             "frames_with_evidence": len(long_rows) + len(short_rows), "winning_frames": sorted(winning_rows),
