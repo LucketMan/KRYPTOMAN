@@ -1300,7 +1300,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertIn("SL: 98 | TP1: 102 | TP2: 104 | TP3: 106", message)
         self.assertIn("Technical Families: 4/5", message)
         self.assertIn("Directional Confluence: 8.0/10", message)
-        self.assertIn("Confirmation: 5m + 15m + 30m", message)
+        self.assertIn("Confirmation: 5m + 15m (30m context)", message)
         self.assertIn("Net R/R (TP2): 2.000", message)
         self.assertNotIn("@10x", message)
         self.assertNotIn("Whales", message)
