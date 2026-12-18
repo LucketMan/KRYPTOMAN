@@ -66,3 +66,7 @@ Never paste bot tokens, database passwords, service-role keys or full connection
 ## Current verification reference
 
 Current Codespaces synchronization, offline tests and remaining release gates are maintained in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). Re-run the read-only Telegram and Supabase checks above after changing credentials; historical preflight results do not prove current credentials are valid.
+
+
+## Active Telegram gate — validated prepared-zone exception
+Telegram may deliver the final approved LONG/SHORT trade card and, for an already-approved MTF scenario with a validated opposing 1m impulse, one deduplicated PREPARED_ENTRY_ZONE notice. The prepared zone is preparation only—not a trade signal or instruction to enter—and the gateway requires explicit forecast_validated=true, signal_approved=true plus forecast ID, impulse side, entry-zone bounds and invalidation. All weak/developing warnings, approach/touch/exhaustion progress, NO TRADE, cancelled/updated/reversal and other scanner lifecycle events remain internal. The final trade card stays deferred until zone touch → distinct 1m exhaustion/rejection → later 1m directional break.
