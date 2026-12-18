@@ -305,7 +305,8 @@ def test_prepared_zone_and_cancelled_telegram_payloads_are_explicit():
         "scenario_id": "forecast-test", "symbol": "TESTUSDT", "direction": "LONG",
         "reason": "INVALIDATION_BROKEN",
     })
-    assert "CANCELLED" in cancelled
+    assert "СЦЕНАРИЙ ОТМЕНЁН" in cancelled
+    assert "INVALIDATION_BROKEN" in cancelled
 
 
 def test_forecast_accuracy_statistics_survive_runtime_state_reload(tmp_path):
