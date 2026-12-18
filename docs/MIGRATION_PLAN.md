@@ -4,7 +4,7 @@
 Maintain a separate KRYPTOMAN deployment: repository `LucketMan/KRYPTOMAN`, Telegram bot `@KRYPTOMAN_AI_bot`, and its own Supabase project. The legacy KRYPTONITE agent/repository remains untouched.
 
 ## Controlling trading logic
-Use the 16 December 2026 MASTER TRADING LOGIC & SYSTEM REQUIREMENTS in `MASTER_TRADING_SPEC.md` and its aligned plain-text copy. The final decision gate is fail-closed: a mandatory signal-quality rejection also rejects the nested profitability scenario. The required primary scalp gate is 5m direction + 15m confirmation and 4/5 independent family votes based on that primary pair. 30m is optional context and only a strong opposing structural break can block; 1h/2h/4h are risk/context only, with no required support or direction/CHoCH-only veto. No 5m candle-close count, temporal wait or fresh-5m timestamp is required. 1m is pullback/entry timing only and 1d context-only. Evaluate available MTF evidence immediately; keep substantive MTF consensus, structure, data, risk, cost and Net R/R filters intact. Entry timing is 1m zone retest followed by a distinct later 1m directional recovery candle; never wait for a 5m close as an entry timer. Entry/SL/TP geometry is structural; fees, slippage and funding are included; TP2 Net R/R >=1.50. Profit protection activates after about +2% favorable price movement and is advisory only.
+Use the 16 December 2026 MASTER TRADING LOGIC & SYSTEM REQUIREMENTS in `MASTER_TRADING_SPEC.md` and its aligned plain-text copy. The final decision gate is fail-closed: a mandatory signal-quality rejection also rejects the nested profitability scenario. The required primary scalp gate is 5m direction + 15m confirmation and 4/5 independent family votes based on primary 5m/15m evidence, each family may vote on either frame. 30m is optional context and only a strong opposing structural break can block; 1h/2h/4h are risk/context only, with no required support or direction/CHoCH-only veto. No 5m candle-close count, temporal wait or fresh-5m timestamp is required. 1m is pullback/entry timing only and 1d context-only. Evaluate available MTF evidence immediately; keep substantive MTF consensus, structure, data, risk, cost and Net R/R filters intact. Entry timing is 1m zone retest followed by a distinct later 1m directional recovery candle; never wait for a 5m close as an entry timer. Entry/SL/TP geometry is structural; fees, slippage and funding are included; TP2 Net R/R >=1.50. Profit protection activates after about +2% favorable price movement and is advisory only.
 
 ## Integrated components
 Python-only deterministic runtime: public Bybit USDT linear perpetual market data, validation, five-family decisions, structural risk, position monitoring, emergency monitoring, Telegram, local-first memory, news, Order Book and optional blockchain/whale context.
@@ -48,3 +48,8 @@ This policy supersedes earlier conflicting MTF/candle-count/senior-frame require
 - Telegram emits only approved LONG/SHORT trade cards. NO TRADE, weak, early, and developing candidates stay internal.
 
 This is a policy correction, not a guarantee of signal frequency or profitability. Verify runtime tests, Codespaces synchronization, live public-market validation, and historical replay separately.
+
+
+## 18 December 2026 — family-vote clarification
+
+The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
