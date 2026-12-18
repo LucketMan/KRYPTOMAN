@@ -4063,7 +4063,7 @@ def self_test() -> dict:
                 and "LONG" in main_message
                 and "SL: 95 | TP1: 105 | TP2: 110 | TP3: 115" in main_message
                 and "Scenario ID: MAIN-" in main_message
-                and "Confirmation: 5m + 15m + 30m" in main_message
+                and "Confirmation: 5m + 15m (30m context)" in main_message
                 and "Net R/R (TP2): 2.000" in main_message
                 and len(main_message.splitlines()) <= 11 and len(main_message) <= 900):
             passed.append("MAIN v3.0 approved report contract is accepted and formatted")
@@ -4079,7 +4079,7 @@ def self_test() -> dict:
         mtf_report["profitability_scenario"].update({"net_profit_per_unit": 2.5, "net_loss_per_unit": 1.0})
         mtf_message, _, mtf_error = _build_signal_message(mtf_report)
         if (mtf_error is None and "🟣 BTCUSDT — CONFIRMED SETUP" in mtf_message
-                and "Confirmation: 5m + 15m + 30m" in mtf_message
+                and "Confirmation: 5m + 15m (30m context)" in mtf_message
                 and "MTF:" not in mtf_message and "Scenario ID: MAIN-" in mtf_message):
             passed.append("unified signal card includes compact MTF direction diagnostics")
         else:
