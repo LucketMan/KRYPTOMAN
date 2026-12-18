@@ -258,6 +258,31 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(result["signal_approved"])
         self.assertFalse(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
 
+    def test_validated_1m_countermove_forecasts_structural_entry_zone(self):
+        report = self._quality_report_with_primary_participation("LONG", "LONG")
+        report["analysis_role"] = "MAIN_AGGREGATED"
+        report["symbol"] = "TESTUSDT"
+        report["price"] = 100.0
+        report["atr14"] = 0.5
+        report["early_market_warning"] = {"direction": "SHORT", "stage": "EARLY WARNING"}
+        report["multi_timeframe_alignment"]["timeframes"]["30m"] = {"direction": "LONG"}
+        report["mtf_structural_levels"] = {"swing_lows_1m": [99.2], "swing_highs_1m": [100.8]}
+        report["market_structure"] = {"event": "NONE"}
+        report["indicator_context_mtf"] = {"structure_events": []}
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "_update_sideways_watch_state"), patch.object(
+            main, "calculate_profitability_scenario", return_value=approved_scenario
+        ):
+            result = main.evaluate_signal_quality(report)
+        context = report.get("pullback_entry_context", {})
+        self.assertTrue(result["signal_approved"], result["signal_reasons"])
+        self.assertEqual(context.get("forecast_type"), "1M_COUNTERMOVE_TO_STRUCTURAL_PULLBACK_ZONE")
+        self.assertEqual(context.get("forecast_target_price"), 99.2)
+        self.assertLess(context.get("forecast_entry_zone_low"), 99.2)
+        self.assertGreater(context.get("forecast_entry_zone_high"), 99.2)
+
     def test_missing_primary_impulse_diagnostics_fail_closed(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report.pop("multi_timeframe_alignment", None)
