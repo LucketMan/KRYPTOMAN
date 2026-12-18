@@ -44,3 +44,7 @@ The 4-of-5 family rule counts a family with directional evidence on either prima
 - The tracked root suite previously passed 258 tests, 10 skipped, 14 subtests; core compilation passed. The newly integrated forecast lifecycle and nested tests must be confirmed on the latest main SHA before launch readiness is claimed.
 - The fresh-market dry-run harness now runs one immediate public Bybit scan with Telegram/order execution disabled and no 5m candle-close timer. Hosted GitHub validation returned HTTP 403 from Bybit public API; the Codespace runner's real Bybit dry-run result is the relevant next check. Dry-run invariants are not profitability proof.
 - No production reliability or profitability is claimed until the latest Codespace compile, root and nested test suites, exact SHA sync, and current market validation are complete.
+
+## 18 Dec 2026 — impulse forecast integration checkpoint
+
+The existing MAIN pipeline now loads impulse_forecast.py, stores forecast lifecycle/statistics in durable runtime state, creates the structural/Fibonacci-based prepared entry-zone notice for approved corrective-pullback candidates, defers the final trade card, and advances forecast state on 1m scan reports. The intended release sequence is zone touch → distinct exhaustion/rejection candle → later directional break candle. This is not a profitability claim. The current commit still requires a passing full regression run, exact Codespace sync confirmation and live dry-run validation before launch approval.
