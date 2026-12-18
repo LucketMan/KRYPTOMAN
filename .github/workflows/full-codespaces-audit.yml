@@ -27,6 +27,14 @@ jobs:
           path: audit-reference
           persist-credentials: false
 
+      - name: Refresh audit reference to the latest remote main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C "$GITHUB_WORKSPACE/audit-reference" fetch --no-tags origin main
+          git -C "$GITHUB_WORKSPACE/audit-reference" checkout --detach FETCH_HEAD
+          echo "AUDIT_REFERENCE_HEAD=$(git -C "$GITHUB_WORKSPACE/audit-reference" rev-parse HEAD)"
+
       - name: Audit live Codespaces repository
         shell: bash
         run: |
