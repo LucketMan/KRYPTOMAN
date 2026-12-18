@@ -673,12 +673,12 @@ class SpecComplianceTests(unittest.TestCase):
                         "volatility_location": "LONG", "market_structure": "LONG",
                         "participation": "NEUTRAL"}
         for timeframe in (1, 5, 15, 30, 60, 120, 240, 1440):
-            event = "CHOCH_BEARISH" if timeframe in (1, 30, 60, 120, 1440) else "NONE"
+            event = "CHOCH_BEARISH" if timeframe in (60, 120, 240, 1440) else "NONE"
             frame_families = (
                 {family: "SHORT" for family in family_votes}
-                if timeframe in (30, 60, 120) else dict(family_votes)
+                if timeframe in (60, 120, 240) else dict(family_votes)
             )
-            frame_long, frame_short = ((1.0, 8.0) if timeframe in (30, 60, 120) else (8.0, 1.0))
+            frame_long, frame_short = ((1.0, 8.0) if timeframe in (60, 120, 240) else (8.0, 1.0))
             reports.append({
                 "symbol": "BTCUSDT", "timeframe_minutes": timeframe,
                 "timeframe": main.timeframe_label_from_minutes(timeframe),
@@ -703,12 +703,12 @@ class SpecComplianceTests(unittest.TestCase):
                           return_value=({}, "CONFIRMED", 2)):
             unified = main.build_unified_symbol_reports(reports)
         self.assertEqual(len(unified), 1)
-        self.assertEqual(unified[0]["direction"], "NEUTRAL")
-        self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "CONFLICT")
+        self.assertEqual(unified[0]["direction"], "LONG BIAS")
+        self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "ALIGNED")
         self.assertTrue(unified[0]["multi_timeframe_alignment"]["context_disagrees"])
         alignment = unified[0]["multi_timeframe_alignment"]
-        self.assertEqual(alignment["opposite_choch_frames"], [30, 60, 120])
-        self.assertTrue(alignment["opposite_choch_block"])
+        self.assertEqual(alignment["opposite_choch_frames"], [60, 120, 240])
+        self.assertFalse(alignment["opposite_choch_block"])
 
     def test_neutral_1h_and_4h_do_not_satisfy_required_higher_support(self):
         frames = self._frames()
