@@ -935,13 +935,23 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
         self.assertTrue(any("CRITICAL MTF BLOCK" in item for item in warnings))
         self.assertFalse(any("not used as an automatic veto" in item for item in warnings))
 
+    def test_mtf_diagnostic_names_strong_single_senior_structure_block(self):
+        report = {"multi_timeframe_alignment": {
+            "status": "CONFLICT", "hard_higher_conflict": True,
+            "strong_senior_conflict_frames": [240],
+        }}
+        main.apply_mtf_gate(report)
+        warnings = report.get("warnings", [])
+        self.assertTrue(any("strong opposing senior structure on 240" in item for item in warnings))
+        self.assertTrue(any("CRITICAL MTF BLOCK" in item for item in warnings))
+
     def test_mtf_diagnostic_distinguishes_single_senior_opposition_from_majority_block(self):
         report = {"multi_timeframe_alignment": {
             "status": "CONFLICT", "hard_higher_conflict": False,
         }}
         main.apply_mtf_gate(report)
         warnings = report.get("warnings", [])
-        self.assertTrue(any("single opposing senior frame is context" in item for item in warnings))
+        self.assertTrue(any("single senior direction disagreement without strong opposing structure is context" in item for item in warnings))
         self.assertFalse(any("CRITICAL MTF BLOCK" in item for item in warnings))
 
 
