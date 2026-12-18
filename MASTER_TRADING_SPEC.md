@@ -296,9 +296,9 @@ This implementation supplements, but does not weaken, the existing confirmation,
 ### Pullback-zone calculation implementation detail
 When a countertrend 1m move passes the conservative continuation classifier, the existing profitability/entry builder may add explicit 1m confirmed swing-low/pullback-low/support pivots for LONG or swing-high/pullback-high/resistance pivots for SHORT as entry candidates. The candidate must be on the correction side of current price and within a bounded distance (max 2.5 ATR or 0.10% of price). Prefer the closest valid candidate; preserve existing S/R and Fibonacci candidates and all structural SL/TP, fees, net R/R and freshness checks. If no explicit suitable pivot exists, do not synthesize a limit price.
 
-## 18. Telegram entry-zone and take-profit lifecycle alerts (17 Dec 2026)
+## 18. HISTORICAL Telegram entry-zone lifecycle alerts — SUPERSEDED 18 Dec 2026 (not active)
 
-- An approved, active scenario sends one deduplicated Telegram alert when price first enters its configured approach buffer, or touches the entry zone first. The alert includes symbol/direction, current price, entry-zone bounds/reference price, and clarifies that the user places the order manually.
+- Historical behavior required a one-shot Telegram alert on entry-zone approach/touch. This requirement is superseded: entry-zone forecast and lifecycle are internal only; Telegram sends only final approved LONG/SHORT trade cards.
 - The scenario lifecycle persists the one-shot approach-notified state across restarts. It does not emit a new approach alert every scan. Existing scenario expiry, invalidation, supersession, and TP1-before-entry protections remain active.
 - After the user manually confirms a position and supplies the actual fill, position monitoring sends TP1/TP2/TP3 notifications only after the target is armed by a fresh Last Price observed on its unhit side and a subsequent crossing. Each target is marked hit and alerted once. Price reaching a target does not prove that an exchange order or position was filled/closed.
 - The bot has no private exchange order status, so it reports observed market-price milestones only. It never submits, cancels, modifies, or closes an exchange order.
