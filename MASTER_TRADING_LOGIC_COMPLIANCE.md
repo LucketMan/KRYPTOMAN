@@ -286,3 +286,14 @@ The tracked `impulse_forecast.py` helper is loaded and called by MAIN as an entr
 ## Current Telegram release rule — 18 December 2026
 
 Telegram delivery is restricted to the final, fully approved LONG/SHORT trade card. The prepared entry zone and all forecast/lifecycle progress, approach/touch, exhaustion/recovery, early/developing warnings, NO TRADE, weak setups, cancelled/updated/reversal and other scanner events remain internal and are suppressed. The final trade card stays deferred until zone touch → distinct 1m exhaustion/rejection candle → later 1m directional break. No 5m candle-close count, artificial timer, mandatory 30m/senior alignment or duplicate frame-by-frame family gate is allowed. Primary direction remains 5m structure + 15m confirmation with the 4-of-5 family gate; 30m and senior frames are context, with only objectively strong structural conflict allowed to veto.
+
+
+## CRITICAL LOSS PREVENTION UPDATE — 18 DECEMBER 2026
+
+This amendment supersedes any earlier statement in this document that describes all 1h/2h/4h direction conflicts as context-only or says senior-timeframe direction can never veto a scalp.
+
+**Implemented in the audit branch:** the existing MAIN multi-timeframe consensus now hard-blocks a 5m/15m candidate when at least two of the available 1h, 2h and 4h frames oppose its direction. In particular, simultaneous opposing 2h and 4h structure cannot be ignored as a decorative warning. The candidate is withheld as NEUTRAL/NO TRADE before downstream scenario approval. A single opposing senior frame remains risk context and is not an automatic veto.
+
+**Narrow countertrend exception:** a majority-opposed senior context may be overridden only when 5m and 15m market-structure family votes agree with the candidate AND a candidate-direction CHoCH is present on 30m and on at least one of 1h/2h/4h. A 1m movement, RSI/MACD/EMA agreement alone, funding or Long/Short Ratio cannot satisfy this structural reversal exception. The 1m timeframe remains entry timing only; 1d remains background context.
+
+**Verification status:** the source and regression-test changes are on audit/critical-loss-entry-quality. They are not yet represented as a successful Codespaces Runner execution or production release until CI, merge-triggered Codespaces Apply/Finalize and the full live Codespaces audit complete. This amendment does not claim that every requirement in the Critical Loss Prevention & Entry Quality specification has already been implemented or that market losses can be eliminated. Remaining entry-quality, final pre-Telegram freshness, event-validation and performance-audit requirements must be verified against runtime code and tests before release.
