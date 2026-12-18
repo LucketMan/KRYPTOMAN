@@ -1167,6 +1167,20 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # confirmed on BOTH 30m and at least one senior frame, while 5m/15m
     # structure already agrees with the candidate. 1m never votes here.
     higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
+    # A single senior frame is not an automatic veto for a mere direction
+    # disagreement. It becomes a hard conflict only when that same frame has
+    # an opposing STRUCTURE vote and at least four of five independent family
+    # votes against the candidate (e.g. a fully established 4h regime).
+    strong_single_senior_conflict_frames = []
+    for timeframe in (60, 120, 240):
+        row = usable.get(timeframe)
+        if not row or row.get("direction") != opposite_side:
+            continue
+        family_map = row.get("decision", {}).get("family_directions", {})
+        opposing_family_votes = sum(family_map.get(name) == opposite_side for name in family_keys)
+        if family_map.get("market_structure") == opposite_side and opposing_family_votes >= 4:
+            strong_single_senior_conflict_frames.append(timeframe)
+    strong_single_senior_conflict = bool(strong_single_senior_conflict_frames)
     candidate_choch_event = "CHOCH_BULLISH" if candidate == "LONG" else "CHOCH_BEARISH"
     primary_structure_aligned = all(
         usable.get(tf, {}).get("item", {}).get("decisions_report", {}).get("family_directions", {}).get("market_structure") == candidate
@@ -1181,7 +1195,10 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         for tf in (60, 120, 240)
     )
     confirmed_senior_reversal = bool(primary_structure_aligned and reversal_30m and senior_reversal)
-    hard_higher_conflict = bool(higher_majority_opposition and not confirmed_senior_reversal)
+    hard_higher_conflict = bool(
+        (higher_majority_opposition or strong_single_senior_conflict)
+        and not confirmed_senior_reversal
+    )
     context_opposite_frames = [tf for tf, row in usable.items() if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
     context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
@@ -1203,6 +1220,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "higher_context_counts": higher_counts, "senior_coverage": bool(higher), "senior_support_frames": senior_support_frames,
         "higher_support_frames": senior_support_frames, "context_support_frames": senior_support_frames,
         "higher_majority_opposition": higher_majority_opposition, "higher_opposing_frames": higher_opposing_frames,
+        "strong_single_senior_conflict": strong_single_senior_conflict,
+        "strong_single_senior_conflict_frames": sorted(strong_single_senior_conflict_frames),
         "hard_higher_conflict": hard_higher_conflict, "confirmed_senior_reversal": confirmed_senior_reversal,
         "higher_support": higher_support,
         "primary_directions": primary_directions, "execution_conflict": execution_conflict,
@@ -7824,6 +7843,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "higher_majority_opposition": mtf_consensus.get("higher_majority_opposition", False),
             "higher_opposing_frames": mtf_consensus.get("higher_opposing_frames", []),
             "hard_higher_conflict": mtf_consensus.get("hard_higher_conflict", False),
+            "strong_single_senior_conflict": mtf_consensus.get("strong_single_senior_conflict", False),
+            "strong_single_senior_conflict_frames": mtf_consensus.get("strong_single_senior_conflict_frames", []),
             "confirmed_senior_reversal": mtf_consensus.get("confirmed_senior_reversal", False),
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
