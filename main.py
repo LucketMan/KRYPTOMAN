@@ -2556,6 +2556,8 @@ def _record_scenario(report: dict) -> str:
                         "financial_scenario_valid": report.get("financial_scenario_valid"),
                         "final_status": report.get("final_status"),
                         "profitability_scenario": pending_scenario,
+                        "impulse_forecast": copy.deepcopy(impulse_forecast),
+                        "entry_confirmation_state": "WAITING_FOR_1M_PULLBACK",
                         "multi_timeframe_alignment": copy.deepcopy(report.get("multi_timeframe_alignment")),
                         "decisions_report": copy.deepcopy(report.get("decisions_report")),
                     }
@@ -2853,6 +2855,8 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
         if any(item.get("status") == "PULLBACK_CONFIRMED" for item in events if isinstance(item, dict)):
             signal_payload = record.get("pending_signal_payload")
             signal_payload = copy.deepcopy(signal_payload) if isinstance(signal_payload, dict) else None
+            if signal_payload is not None:
+                signal_payload["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
             signal_dedupe_key = str(record.get("pending_signal_dedupe_key") or "")
             record["pending_signal_payload"] = None
             record["signal_delivery_status"] = "QUEUED_AFTER_1M_PULLBACK"
