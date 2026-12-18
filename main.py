@@ -6588,14 +6588,22 @@ def _crowding_exhaustion_gate(report: dict, direction: str) -> dict:
     volume_ratio = safe_float(report.get("volume_ratio"))
     primary_participation = report.get("primary_participation_diagnostics")
     participation_confirmed = False
+    opposing_participation_frames = []
     if isinstance(primary_participation, dict):
-        participation_confirmed = any(
-            isinstance(primary_participation.get(tf), dict)
-            and str(primary_participation[tf].get("status") or "").upper() == "CONFIRMED"
-            and str(primary_participation[tf].get("direction") or "").upper().replace(" BIAS", "") == side
-            for tf in ("5m", "15m")
-        )
-    participation = volume_ratio is not None and volume_ratio < 1.0 and not participation_confirmed
+        for tf in ("5m", "15m"):
+            evidence = primary_participation.get(tf)
+            if not isinstance(evidence, dict) or str(evidence.get("status") or "").upper() != "CONFIRMED":
+                continue
+            evidence_side = str(evidence.get("direction") or "").upper().replace(" BIAS", "")
+            if evidence_side == side:
+                participation_confirmed = True
+            elif evidence_side in ("LONG", "SHORT"):
+                opposing_participation_frames.append(tf)
+    # Weak/absent volume is a risk flag unless real trade-flow participation
+    # confirms the candidate side. Opposing confirmed flow is tracked separately
+    # so crowding + weak activity + aggressive opposite flow cannot pass as a
+    # harmless warning merely because only one primary frame has confirmed it.
+    participation = (volume_ratio is None or volume_ratio < 1.0) and not participation_confirmed
     atr = safe_float(report.get("atr14"))
     price = safe_float(report.get("price"))
     opposing_levels = report.get("resistance_levels" if side == "LONG" else "support_levels")
@@ -6616,6 +6624,7 @@ def _crowding_exhaustion_gate(report: dict, direction: str) -> dict:
     flags = []
     if extended: flags.append("PRICE_EXHAUSTION")
     if participation: flags.append("WEAK_PARTICIPATION")
+    if opposing_participation_frames: flags.append("OPPOSING_PARTICIPATION")
     if near_opposing_level: flags.append("NEAR_OPPOSING_STRUCTURE")
     if structure_risk: flags.append("OPPOSING_HIGHER_TIMEFRAME_CONTEXT")
     blocked = crowded and len(flags) >= 2
@@ -6623,6 +6632,7 @@ def _crowding_exhaustion_gate(report: dict, direction: str) -> dict:
         "blocked": blocked, "crowded": crowded, "risk_flags": flags,
         "long_short_ratio": ratio, "funding_rate": funding,
         "participation_confirmed_by_trade_flow": participation_confirmed,
+        "opposing_participation_frames": opposing_participation_frames,
         "reason": (f"{side} crowding combined with {', '.join(flags)}" if blocked else None),
     }
 

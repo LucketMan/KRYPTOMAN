@@ -385,6 +385,38 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertIn("WEAK_PARTICIPATION", result["risk_flags"])
         self.assertIn("NEAR_OPPOSING_STRUCTURE", result["risk_flags"])
 
+    def test_long_crowding_plus_weak_volume_and_confirmed_opposing_5m_flow_blocks(self):
+        report = {
+            "derivatives_report": {"long_short_ratio": 2.0, "funding_rate": 0.0011},
+            "rsi14": 61.0, "stochastic": 68.0, "volume_ratio": 0.72,
+            "atr14": 1.0, "price": 100.0, "resistance_levels": [105.0],
+            "primary_participation_diagnostics": {
+                "5m": {"status": "CONFIRMED", "direction": "SHORT"},
+                "15m": {"status": "AVAILABLE_NEUTRAL", "direction": "NEUTRAL"},
+            },
+        }
+        result = main._crowding_exhaustion_gate(report, "LONG")
+        self.assertTrue(result["blocked"])
+        self.assertIn("WEAK_PARTICIPATION", result["risk_flags"])
+        self.assertIn("OPPOSING_PARTICIPATION", result["risk_flags"])
+        self.assertEqual(result["opposing_participation_frames"], ["5m"])
+
+    def test_short_crowding_plus_weak_volume_and_confirmed_opposing_5m_flow_blocks(self):
+        report = {
+            "derivatives_report": {"long_short_ratio": 0.45, "funding_rate": -0.0011},
+            "rsi14": 39.0, "stochastic": 31.0, "volume_ratio": 0.68,
+            "atr14": 1.0, "price": 100.0, "support_levels": [95.0],
+            "primary_participation_diagnostics": {
+                "5m": {"status": "CONFIRMED", "direction": "LONG"},
+                "15m": {"status": "AVAILABLE_NEUTRAL", "direction": "NEUTRAL"},
+            },
+        }
+        result = main._crowding_exhaustion_gate(report, "SHORT")
+        self.assertTrue(result["blocked"])
+        self.assertIn("WEAK_PARTICIPATION", result["risk_flags"])
+        self.assertIn("OPPOSING_PARTICIPATION", result["risk_flags"])
+        self.assertEqual(result["opposing_participation_frames"], ["5m"])
+
     def test_crowding_alone_does_not_veto_without_exhaustion_cluster(self):
         report = {"derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
                   "rsi14": 58.0, "stochastic": 60.0, "volume_ratio": 1.4,
