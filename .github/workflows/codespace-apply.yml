@@ -179,6 +179,27 @@ jobs:
           echo "=== TRACKED DIFFERENCE SUMMARY ==="
           git -C "$TARGET" diff --stat
           git -C "$TARGET" diff --cached --stat
+          echo "=== UNTRACKED FILE AUDIT (names, types, sizes only) ==="
+          git -C "$TARGET" ls-files --others --exclude-standard -z | while IFS= read -r -d '' item; do
+            path="$TARGET/$item"
+            if [ -f "$path" ]; then
+              printf "FILE %s | " "$item"
+              file -b "$path"
+              stat -c "SIZE=%s bytes" "$path"
+              sha256sum "$path"
+            elif [ -d "$path" ]; then
+              echo "DIR $item"
+              find "$path" -maxdepth 2 -type f -printf "  %P | %s bytes\\n" | head -80
+            fi
+          done
+          echo "=== UNTRACKED CONFIG CONTENT (workflow/test config only; secrets excluded) ==="
+          for item in .github/workflows/codespace-feature-sync.yml .github/workflows/kryptoman-focused-regression.yml pytest.ini; do
+            if [ -f "$TARGET/$item" ]; then
+              echo "--- $item ---"
+              sed -n '1,160p' "$TARGET/$item"
+            fi
+          done
+          echo "No untracked file was deleted during this audit."
           echo "Codespace source files were copied from the exact current main commit; any residual local Git differences are preserved and reported, not deleted."
 
       - name: Inspect existing KRYPTOMAN bot processes without stopping anything
