@@ -109,4 +109,8 @@ Verification status: these source and regression-test changes are on audit/criti
 
 ## ACTIVE CRITICAL LOSS PREVENTION POLICY — 18 DECEMBER 2026
 
-An opposing majority of available 1h/2h/4h frames hard-blocks a 5m+15m candidate unless aligned 5m+15m STRUCTURE votes and candidate-direction CHoCH on 30m plus at least one senior frame confirm reversal. One opposing senior frame is context; 1d is background only. Final Telegram release requires a fresh direction-matched 1m counter-impulse forecast, valid structural Entry Zone, confirmed pullback/retest lifecycle and fresh final-price/late-entry validation. Crowding blocks only when combined with at least two independent exhaustion risks. Manual execution only. This active policy supersedes earlier conflicting summary statements; dated checkpoints remain historical.
+The active senior-timeframe rule is a hard majority-conflict gate: at least two of the available 1h/2h/4h frames opposing the 5m+15m candidate block the scenario. One opposing senior frame is context, not an automatic veto. A countertrend exception requires aligned 5m+15m STRUCTURE family votes and candidate-direction CHoCH on both 30m and at least one of 1h/2h/4h. 1m is entry timing only; 1d is background context.
+
+Final Telegram release requires a fresh, direction-matched 1m counter-impulse forecast, a valid structural Entry Zone, the existing pullback/retest and later directional confirmation lifecycle, and a fresh final price check. Stale price, invalidated geometry, TP1 already reached, or price too far beyond the planned zone suppresses delivery. Crowding only becomes a hard block when combined with at least two independent exhaustion risks; funding and Long/Short Ratio never determine direction alone. The bot remains manual-execution only.
+
+This policy supersedes earlier conflicting summary statements in this file. Historical dated checkpoints remain historical and are not claims about the current revision.
