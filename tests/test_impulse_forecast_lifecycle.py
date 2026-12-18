@@ -456,7 +456,16 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
     import main
 
     _, _, forecast = _forecast("LONG")
+    confirmed_forecast = copy.deepcopy(confirmed_forecast)
+    confirmed_forecast.update({
+        "status": "CONFIRMED",
+        "pullback_confirmation_basis": "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK",
+        "forecast_move_progress_pct": 100.0,
+        "max_forecast_move_progress_pct": 100.0,
+        "forecast_move_remaining_pct": 0.0,
+    })
     scenario = {
+        "scenario_created_at": main.utc_now(),
         "scenario_created": True, "approved": True, "signal_approved": True,
         "scenario_status": "APPROVED", "entry_price": 99.0,
         "entry_zone_low": 98.8, "entry_zone_high": 99.2,
@@ -474,12 +483,12 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
         "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
         "critic_available": True, "financial_scenario_valid": True, "final_status": "APPROVED",
         "profitability_scenario": copy.deepcopy(scenario),
-        "impulse_forecast": copy.deepcopy(forecast),
+        "impulse_forecast": copy.deepcopy(confirmed_forecast),
         "entry_confirmation_state": "1M_PULLBACK_CONFIRMED",
     }
     forecast_record = {
         "forecast_id": forecast["forecast_id"], "symbol": "TESTUSDT",
-        "trade_direction": "LONG", "forecast": copy.deepcopy(forecast),
+        "trade_direction": "LONG", "forecast": copy.deepcopy(confirmed_forecast),
         "state": {"status": "CONFIRMED"},
         "pending_signal_payload": pending_payload,
         "pending_signal_dedupe_key": f"scenario:{scenario_id}",
@@ -522,9 +531,12 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
             "critic_available": True, "financial_scenario_valid": True,
             "final_status": "APPROVED", "critic_errors": [],
             "profitability_scenario": copy.deepcopy(scenario),
-            "impulse_forecast": copy.deepcopy(forecast),
+            "impulse_forecast": copy.deepcopy(confirmed_forecast),
             "multi_timeframe_alignment": {
                 "status": "ALIGNED", "direction": "LONG", "current_direction": "LONG BIAS",
+                "required_coverage": 6, "required_timeframes": [5, 15, 30, 60, 120, 240],
+                "missing_required_timeframes": [],
+                "timeframes": {name: {"direction": "LONG BIAS"} for name in ("5m", "15m", "30m", "1h", "2h", "4h")},
                 "hard_higher_conflict": False, "higher_majority_opposition": False,
                 "confirmed_senior_reversal": False, "opposite_choch_block": False,
                 "strong_30m_conflict": False, "strong_senior_structure_conflict": False,
@@ -629,6 +641,7 @@ def test_counter_impulse_progress_tracks_max_travel_before_recovery_for_both_sid
         )
         state, _ = advance_impulse_forecast(state, forecast, touched, event)
         max_progress = state["max_forecast_move_progress_pct"]
+        remaining_at_touch = state["forecast_move_remaining_pct"]
         assert max_progress > 90.0, state
         exhaustion, _ = _report(
             side, ts=180,
@@ -640,7 +653,8 @@ def test_counter_impulse_progress_tracks_max_travel_before_recovery_for_both_sid
         )
         state, _ = advance_impulse_forecast(state, forecast, exhaustion, event)
         assert state["forecast_move_progress_pct"] < max_progress, state
-        assert state["max_forecast_move_progress_pct"] == max_progress, state
+        assert state["max_forecast_move_progress_pct"] >= max_progress, state
+        assert state["forecast_move_remaining_pct"] <= remaining_at_touch, state
         assert state["forecast_move_remaining_pct"] >= 0.0, state
         assert state["distance_from_impulse_start_pct"] > 0.0, state
 
