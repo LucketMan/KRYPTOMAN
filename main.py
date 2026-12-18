@@ -7991,7 +7991,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         base["primary_participation_diagnostics"] = {
             label: copy.deepcopy(frame_details.get(label, {}).get("participation_diagnostics"))
             if isinstance(frame_details.get(label, {}).get("participation_diagnostics"), dict)
-            else {"status": "MISSING", "direction": "NEUTRAL"}
+            else None
             for label in ("5m", "15m")
         }
         directional_frames = [timeframe_label_from_minutes(tf) for tf in (5, 15, 30, 60, 120, 240)
