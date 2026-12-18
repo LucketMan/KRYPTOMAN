@@ -2347,6 +2347,44 @@ def _active_early_market_warning_opposes(state: dict, symbol: str, direction: st
     )
 
 
+def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str]:
+    """Fail closed unless a fresh structural 1m counter-impulse forecast exists.
+
+    The forecast is preparation state only. The existing lifecycle must still
+    observe zone approach/touch, exhaustion/rejection and a later directional
+    break before Telegram can release the final card.
+    """
+    if not isinstance(report, dict) or not isinstance(scenario, dict):
+        return False, "MISSING_REPORT_OR_SCENARIO"
+    forecast = report.get("impulse_forecast")
+    if not isinstance(forecast, dict):
+        return False, "MISSING_1M_IMPULSE_FORECAST"
+    direction = str(report.get("direction") or "").upper().replace(" BIAS", "")
+    if direction not in ("LONG", "SHORT") or str(forecast.get("trade_direction") or "").upper() != direction:
+        return False, "FORECAST_DIRECTION_MISMATCH"
+    expected_impulse = "SHORT" if direction == "LONG" else "LONG"
+    if str(forecast.get("impulse_direction") or "").upper() != expected_impulse:
+        return False, "FORECAST_IS_NOT_COUNTER_DIRECTIONAL"
+    if str(forecast.get("status") or "").upper() != "PREPARED":
+        return False, "FORECAST_NOT_PREPARED"
+    low = safe_float(forecast.get("entry_zone_low"))
+    high = safe_float(forecast.get("entry_zone_high"))
+    midpoint = safe_float(forecast.get("entry_zone_mid"))
+    invalidation = safe_float(forecast.get("invalidation_price"))
+    if (None in (low, high, midpoint, invalidation) or low <= 0 or high <= low
+            or not low <= midpoint <= high or invalidation <= 0):
+        return False, "INVALID_FORECAST_LEVELS"
+    if direction == "LONG" and not invalidation < low:
+        return False, "LONG_FORECAST_INVALIDATION_GEOMETRY"
+    if direction == "SHORT" and not invalidation > high:
+        return False, "SHORT_FORECAST_INVALIDATION_GEOMETRY"
+    if report.get("timeframe") != "5m" or report.get("analysis_role") != "MAIN_AGGREGATED":
+        return False, "FORECAST_NOT_ATTACHED_TO_UNIFIED_5M_SCENARIO"
+    if not str(forecast.get("forecast_id") or "").strip():
+        return False, "FORECAST_ID_MISSING"
+    return True, "VALIDATED_1M_COUNTER_IMPULSE_FORECAST"
+
+
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -2360,6 +2398,27 @@ def _record_scenario(report: dict) -> str:
     state = _load_runtime_state()
     symbol = str(report.get("symbol") or "").upper()
     report_direction = str(report.get("direction") or "").strip().upper().replace(" BIAS", "")
+    # Reuse the persisted forecast when the current 5m report has no new 1m
+    # warning event. Never fall through to direct Telegram delivery without the
+    # forecast lifecycle; otherwise a missing 1m impulse silently bypasses the
+    # mandatory ENTRY ZONE -> PULLBACK -> CONFIRMED sequence.
+    if not isinstance(report.get("impulse_forecast"), dict):
+        stored_forecasts = state.get("impulse_forecasts") if isinstance(state.get("impulse_forecasts"), dict) else {}
+        stored_record = stored_forecasts.get(symbol)
+        stored_forecast = stored_record.get("forecast") if isinstance(stored_record, dict) else None
+        stored_state = stored_record.get("state") if isinstance(stored_record, dict) else None
+        if (isinstance(stored_forecast, dict) and isinstance(stored_state, dict)
+                and str(stored_forecast.get("trade_direction") or "").upper() == report_direction
+                and str(stored_state.get("status") or "").upper() in
+                ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK", "CONFIRMED")):
+            report["impulse_forecast"] = copy.deepcopy(stored_forecast)
+        else:
+            print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason=MANDATORY_1M_ENTRY_FORECAST_MISSING")
+            return "ENTRY_FORECAST_REQUIRED"
+    forecast_ok, forecast_reason = _valid_final_entry_forecast(report, scenario)
+    if not forecast_ok:
+        print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason={forecast_reason}")
+        return "ENTRY_FORECAST_INVALID"
     open_position = _find_open_confirmed_position(symbol, state)
     with RUNTIME_STATE_LOCK:
         pending_map_snapshot = copy.deepcopy(state.get("pending_reversal_scans", {}))
