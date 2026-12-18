@@ -123,3 +123,6 @@ This rule supersedes any earlier requirement for one or two newly closed 5m cand
 - Regression expectation: an otherwise fully aligned MTF scenario is not delayed for a new closed 5m candle; no temporal 5m observation count is required.
 
 Source correction is committed to main.py and the existing regression test. Compile, offline tests, Codespaces synchronization and fresh public-market validation must be checked separately; no profitability or production reliability is implied.
+
+
+Current family voting rule: each of the 5 independent families may contribute its one directional vote from either primary 5m or 15m; overall 5m and 15m direction still must agree. No duplicated same-side family vote on both frames is required.
