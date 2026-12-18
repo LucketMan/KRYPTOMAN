@@ -882,7 +882,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "required_coverage": required_coverage, "required_timeframes": sorted(required_primary),
         "missing_required_timeframes": sorted(required_primary - set(usable)),
         "daily_context_available": 1440 in usable, "timing_frame_direction": usable.get(1, {}).get("direction"),
-        "daily_context_direction": usable.get(1440, {}).get("direction), "directional_frames": sorted(family_tfs),
+        "daily_context_direction": usable.get(1440, {}).get("direction"), "directional_frames": sorted(family_tfs),
         "complete": required_coverage, "family_aggregate": family_aggregate,
         "family_long_votes": family_long_votes, "family_short_votes": family_short_votes,
         "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
