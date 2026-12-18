@@ -16,7 +16,7 @@
 Select up to 10 suitable linear USDT perpetuals dynamically from the active exchange universe. Rank by 24h turnover, spread, executable top-of-book depth, open-interest notional, activity and volatility. Reject stale ticker data, missing executable depth, insufficient liquidity, or unusable mandatory candle history. Do not silently fall back to a fixed symbol list.
 
 ## 2. Timeframes
-Use 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 5m/15m/30m frames form the mandatory intraday directional agreement. 5m establishes scalp direction and 15m confirms; do not stack separate Trend/Momentum/Participation confirmations on both frames in the same direction. At least two available senior frames among 1h/2h/4h must support the candidate, including 1h or 4h; senior frames are context only; no two-frame support veto opposing the candidate are a hard veto. MTF weights prioritize 1h/2h/4h over 5m/15m. 2h adds context and can carry a structure veto. 1m is internal timing/veto only; early observations are local-audit only and never sent to Telegram. A qualified opposite-side event blocks a conflicting candidate: either at least two independent families with score margin >=0.5 plus structural/participation/volatility evidence, or at least three families with margin >=1.0, a same-direction closed candle, RSI (>=55 LONG / <=45 SHORT) and confirming MACD histogram. Active warning state is checked again immediately before Telegram scenario enqueue and remains active until two clear 1m closes. It never creates an entry signal. 1d is global context only and never votes or vetoes an otherwise qualified intraday setup.
+Use 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. 5m establishes scalp direction and 15m confirms; only these primary frames are required and they anchor directional scoring and the 4-of-5 family vote. Do not stack separate Trend/Momentum/Participation confirmations on both frames as a second gate. 30m is optional context and only a strong opposing structural break can block. 1h/2h/4h are risk/context only: no mandatory support, senior-direction veto, or senior-CHoCH-only veto. Senior frames cannot dilute the primary family vote. 1m is internal timing/veto only; early observations are local-audit only and never sent to Telegram. A qualified opposite-side event blocks a conflicting candidate: either at least two independent families with score margin >=0.5 plus structural/participation/volatility evidence, or at least three families with margin >=1.0, a same-direction closed candle, RSI (>=55 LONG / <=45 SHORT) and confirming MACD histogram. Active warning state is checked again immediately before Telegram scenario enqueue and remains active until two clear 1m closes. It never creates an entry signal. 1d is global context only and never votes or vetoes an otherwise qualified intraday setup.
 
 ## 3. Five independent technical families
 Every indicator belongs to one family only; correlated indicators cannot create extra votes.
@@ -30,7 +30,7 @@ Every indicator belongs to one family only; correlated indicators cannot create 
 | PARTICIPATION — volume, relative volume, buyer/seller activity | 1.0 |
 | **Total** | **10.0** |
 
-A signal requires at least 4 of 5 families aligned to the same side. Each qualifying family must have directional support on at least two intraday frames.
+A signal requires at least 4 of 5 families aligned to the same side. Each qualifying family must have directional support on both primary scalp frames, 5m and 15m; optional context frames do not dilute or override that vote.
 
 ## 4. Mandatory signal gates
 All conditions must pass; otherwise return NO TRADE:
@@ -39,8 +39,7 @@ All conditions must pass; otherwise return NO TRADE:
 - Each counted family confirms on at least two intraday timeframes.
 - 5m, 15m and 30m agree directionally.
 - 5m establishes direction and 15m confirms; no duplicated family checklist on both frames for the same side; missing/neutral confirmation means NO TRADE.
-- At least two senior frames among 1h/2h/4h support the candidate, including 1h or 4h; senior majority opposition means NO TRADE.
-- At least 1h or 4h supports the candidate.
+- 1h/2h/4h are risk/context only; senior support is not mandatory and senior opposition alone is not NO TRADE.
 - Evaluate the latest available closed 5m/15m/30m MTF evidence immediately. These closed candles are analysis inputs only: do not require two consecutive 5m closes, a fresh 5m timestamp, or any 5m temporal count before allowing an otherwise-qualified candidate to proceed.
 - No critical structural contradiction.
 - A justified entry zone and explicit entry confirmation exist.
@@ -99,14 +98,14 @@ Confirmation-button startup recovery is diagnostic and fail-safe: already-sent c
 - Final 5m/15m impulse gates are evaluated only on `MAIN_AGGREGATED` symbol reports. Per-timeframe reports remain preliminary and are not treated as final unified evidence.
 - Missing 5m/15m frame data is reported separately from present-but-neutral or opposing family evidence. Missing/invalid fields remain fail-closed; no absent value is converted into confirmation.
 - Added a final approval consistency guard: `signal_approved`, `final_approved`, validation status and scenario approval must all agree before a report can remain approved. Any mismatch is rejected and cannot be queued as a trade signal.
-- The existing 4/5 family consensus, primary timeframe confirmations using available closed 5m/15m/30m evidence, structural Entry/SL/TP requirements and Net R/R floor are unchanged. No consecutive 5m candle count or temporal wait is required; 5m remains an analysis frame, not an entry timer.
+- The 4/5 family consensus is based on the primary 5m/15m pair; 30m/senior frames are context, with only a strong opposing 30m structural break as a veto. Structural Entry/SL/TP and Net R/R floor remain. No consecutive 5m candle count or temporal wait is required; 5m remains an analysis frame, not an entry timer.
 - Added regression coverage for preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
 
 
 ## Latest regression update — 16 December 2026
 
 - Valid weak/non-directional participation diagnostics are explicitly NEUTRAL, with no directional vote. Missing/invalid volume and trade-flow inputs remain missing and fail closed.
-- The mandatory 5m/15m Trend, Momentum and Participation same-side confirmation remains unchanged; NEUTRAL cannot satisfy it.
+- The 5m/15m primary direction and 4-of-5 independent family gate remain. Do not add a separate mandatory Trend+Momentum+Participation checklist on BOTH frames; neutral family votes simply do not count toward 4/5.
 - PR #23 merged into main at `7ed7c533970ca01ef604dea450faa18407215570`.
 - GitHub run [49876190354](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876190354): compilation and undefined-name checks passed; 263 tests passed, 10 optional tests skipped.
 - Codespaces synchronization of this merge is pending run [49876324319](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876324319); do not infer deployment from repository CI.
