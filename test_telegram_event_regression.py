@@ -96,15 +96,14 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
                 result = telegram.send_scanner_event(kind, payload, asynchronous=True)
             sender.assert_not_called()
             self.assertFalse(result.get("sent", False), kind)
-            self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
+            self.assertEqual(result.get("status"), "SUPPRESSED_UNVALIDATED_PREPARED_ZONE")
 
-    def test_prepared_entry_zone_stays_internal_and_is_not_sent(self):
+    def test_prepared_entry_zone_without_validation_flags_is_suppressed(self):
         payload = {
             "scenario_id": "scenario-entry-zone-test", "symbol": "BTCUSDT",
             "direction": "LONG", "event_id": "entry-zone-prepared-test",
             "occurred_at": "2026-12-18T20:00:00+00:00",
             "forecast_id": "BTCUSDT|LONG|SHORT|98000|98100",
-            "forecast_validated": True, "signal_approved": True,
             "impulse_direction": "SHORT", "impulse_target_low": 98000.0,
             "impulse_target_high": 98100.0, "entry_zone_low": 98000.0,
             "entry_zone_high": 98100.0, "invalidation_price": 97900.0,
@@ -113,7 +112,7 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
             result = telegram.send_scanner_event("PREPARED_ENTRY_ZONE", payload, asynchronous=True)
         sender.assert_not_called()
         self.assertFalse(result.get("sent", False))
-        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
+        self.assertEqual(result.get("status"), "SUPPRESSED_UNVALIDATED_PREPARED_ZONE")
 
 
 class PreparedImpulseZoneTelegramGateTests(unittest.TestCase):
@@ -135,15 +134,15 @@ class PreparedImpulseZoneTelegramGateTests(unittest.TestCase):
             "fibonacci_selected_price": 98.9,
         }
 
-    def test_validated_prepared_zone_is_suppressed_as_internal_forecast(self):
+    def test_validated_prepared_zone_is_allowed_once(self):
         payload = self._payload()
         with patch.object(telegram, "send_message_async", return_value={"sent": True}) as sender:
             result = telegram.send_scanner_event(
                 "PREPARED_ENTRY_ZONE", payload, dedupe_key="prepared-zone-once", asynchronous=True
             )
-        sender.assert_not_called()
-        self.assertFalse(result.get("sent", False))
-        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
+        sender.assert_called_once()
+        self.assertIn("PREPARED ENTRY ZONE", sender.call_args.args[0])
+        self.assertEqual(result, {"sent": True})
 
     def test_unvalidated_prepared_zone_is_suppressed_at_telegram_boundary(self):
         payload = self._payload()
