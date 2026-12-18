@@ -837,10 +837,12 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Scalp policy: 5m establishes direction, 15m confirms; 30m/senior frames are context.
+    """Scalp policy: 5m establishes direction and 15m confirms.
 
-    No 5m candle-close timer/count is used. A neutral 30m or senior frame cannot
-    veto a valid 5m+15m setup. Only a clear, strong opposing structure break can.
+    No 5m candle-close timer/count is used. A neutral 30m/senior frame is not a
+    veto. A strong opposing 30m structure break or an opposing majority of
+    available 1h/2h/4h frames blocks unless the confirmed structural-reversal
+    exception is met. A single opposing senior frame is context only.
     """
     weights = {1: 0.0, 5: 1.50, 15: 1.35, 30: 0.65, 60: 0.35, 120: 0.20, 240: 0.15, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -923,8 +925,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
     senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable and usable[tf]["direction"] == candidate]
     higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
-    # Senior timeframes are context/risk only; neither their absence nor their
-    # direction alone vetoes a scalp whose 5m and 15m agree.
+    # Senior support is optional and a single opposing frame is context only.
+    # An opposing majority is evaluated separately and hard-vetoes below.
     higher_support = candidate != "NEUTRAL" and bool(senior_support_frames)
     # A senior-trend conflict is not decorative context. A candidate against
     # at least two of 1h/2h/4h is blocked unless a structural reversal is
@@ -6209,7 +6211,7 @@ def evaluate_signal_quality(report: dict) -> dict:
     if mtf_indicator_context.get("structure_conflict") is True:
         reasons.append("Market structure CHoCH opposes the final candidate direction on both primary frames")
     elif mtf_indicator_context.get("senior_opposite_choch_frames"):
-        warnings.append("Higher-timeframe CHoCH is contextual risk, not an automatic scalp veto")
+        warnings.append("A single higher-timeframe CHoCH is contextual risk; the separate 1h/2h/4h majority-direction gate can still hard-block the scalp")
     alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
     market_regime, regime_reason = _classify_primary_market_regime(alignment, final_side)
     if market_regime == "SIDEWAYS":
@@ -7146,7 +7148,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
 
     The unified scenario requires 5m direction + 15m confirmation and 4/5
     independent family votes from that primary pair. 30m is optional context;
-    1h/2h/4h are risk context. 1m times entry, 1d is background.
+    1h/2h/4h are senior risk context, with majority opposition hard-blocking
+    unless the confirmed structural-reversal exception is met. 1m times entry,
+    1d is background.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:
@@ -7219,8 +7223,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         total_directional_score = long_score + short_score
         mtf_dominance = (max(long_score, short_score) / total_directional_score
                          if total_directional_score > 0 else 0.0)
-        # Current scalp policy requires fresh validated 5m and 15m primary data;
-        # 30m/senior frames are optional context and cannot dilute primary family votes.
+        # Current scalp policy requires fresh validated 5m and 15m primary data.
+        # 30m/senior frames do not dilute primary family votes; senior-majority
+        # conflict is a separate hard veto in the shared MTF consensus.
         required_timeframes = set(_MTF_REQUIRED_TIMEFRAMES)
         available_timeframes = {row[0] for row in usable}
         enough_coverage = required_timeframes.issubset(available_timeframes)
@@ -7457,7 +7462,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
-            "reason": "5m задаёт направление, 15m подтверждает; 4/5 технических семейств голосуют только по основным 5m/15m кадрам; 30m — контекст и блокирует только сильный противоположный структурный пробой; 1h/2h/4h — контекст риска без обязательной поддержки и direction-only veto; 1m — прогноз зоны/тайминг, 1d — фон.",
+            "reason": "5m задаёт направление, 15m подтверждает; 4/5 технических семейств голосуют только по основным 5m/15m кадрам; 30m блокирует при сильном противоположном структурном пробое; два и более доступных противоположных кадра 1h/2h/4h блокируют сценарий, кроме подтверждённого структурного разворота; один встречный старший кадр — контекст; 1m — прогноз зоны/тайминг, 1d — фон.",
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,
