@@ -458,10 +458,12 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
     _, _, forecast = _forecast("LONG")
     scenario = {
         "scenario_created": True, "approved": True, "signal_approved": True,
-        "scenario_status": "APPROVED", "entry_price": 99.0,
-        "entry_zone_low": 98.8, "entry_zone_high": 99.2,
+        "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
+        "entry_price": 99.0, "entry_zone_low": 98.8, "entry_zone_high": 99.2,
         "stop_loss": 97.0, "take_profit_1": 101.0,
-        "take_profit_2": 102.0, "take_profit_3": 103.0,
+        # Keep the fixture's live-price TP2 net R/R above the production 1.5
+        # floor after fees/slippage; the old 102.0 target could not pass.
+        "take_profit_2": 103.5, "take_profit_3": 104.5,
     }
     material = "|".join(str(x) for x in (
         "TESTUSDT", "5m", "LONG BIAS", scenario["entry_price"],
