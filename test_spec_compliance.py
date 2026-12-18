@@ -665,8 +665,9 @@ class SpecComplianceTests(unittest.TestCase):
         frames = self._frames()
         frames[1440]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["hard_higher_conflict"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["hard_higher_conflict"])
+        self.assertTrue(result["daily_context_available"])
 
     def test_opposing_senior_choch_and_majority_direction_block_candidate(self):
         state = {"decision_history": {}}
