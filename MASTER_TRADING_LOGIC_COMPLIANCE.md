@@ -242,3 +242,7 @@ This is a policy correction, not a guarantee of signal frequency or profitabilit
 ## 18 December 2026 — family-vote clarification
 
 The 4-of-5 technical-family gate counts each family once when it has directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree. Do not require each individual family to independently confirm the same direction on both frames; this duplicated subgate is removed.
+
+## 18 Dec 2026 — integrated impulse forecast and signal-release compliance
+
+Current entry flow: approved 5m/15m MTF continuation → opposing 1m corrective impulse forecast → structural/Fibonacci target and bounded manual entry zone → persisted zone approach/touch → distinct 1m exhaustion/rejection → later 1m directional break → final approved LONG/SHORT Telegram card. The prepared zone message is informational and deduplicated, not the final trade card. The approved signal is held until the pullback sequence confirms; forecast cancellation/invalidation prevents stale signal release. No 5m candle-count wait is allowed. Structural Entry/SL/TP, freshness, fees/slippage, net R/R, and manual-only exchange execution remain mandatory.
