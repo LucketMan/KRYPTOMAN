@@ -1997,6 +1997,35 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
     entity = str(payload.get("scenario_id") if domain == "SCANNER" else payload.get("position_id") or "—").strip()[:100]
     direction = str(payload.get("direction") or "—").upper().strip()[:10]
     title = str(payload.get("title") or kind.replace("_", " ")).strip()[:160]
+    if domain == "SCANNER" and kind == "PREPARED_ENTRY_ZONE":
+        lines = ["🔎 PREPARED ENTRY ZONE", f"{symbol} · {direction}"]
+        if entity and entity != "None":
+            lines.append(f"Scenario ID: {entity}")
+        impulse = str(payload.get("impulse_direction") or "—").upper()
+        lines.append(f"Ожидаемый импульс 1m: {impulse}")
+        target_low, target_high = payload.get("impulse_target_low"), payload.get("impulse_target_high")
+        entry_low, entry_high = payload.get("entry_zone_low"), payload.get("entry_zone_high")
+        if target_low is not None and target_high is not None:
+            lines.append(f"Цель импульса: {str(target_low)[:24]}–{str(target_high)[:24]}")
+        if entry_low is not None and entry_high is not None:
+            lines.append(f"Зона ручного входа: {str(entry_low)[:24]}–{str(entry_high)[:24]}")
+        invalidation = payload.get("invalidation_price")
+        if invalidation is not None:
+            lines.append(f"Отмена прогноза: {str(invalidation)[:32]}")
+        ratio, fib_price = payload.get("fibonacci_selected_ratio"), payload.get("fibonacci_selected_price")
+        if ratio is not None and fib_price is not None:
+            ratio_text = f"{float(ratio):.3f}".rstrip("0").rstrip(".")
+            lines.append(f"Fibonacci Confluence: {ratio_text} · {str(fib_price)[:24]}")
+        extensions = payload.get("fibonacci_extension_context_levels")
+        if isinstance(extensions, list) and extensions:
+            extension_text = " / ".join(
+                f"{str(item.get('ratio'))}: {str(item.get('price'))}"
+                for item in extensions if isinstance(item, dict)
+            )
+            if extension_text:
+                lines.append(f"Fibonacci Extension (контекст): {extension_text[:140]}")
+        lines.append("Предварительная зона по структуре; это не подтверждение сделки. Торговые действия вручную.")
+        return "\\n".join(lines)
     if domain == "SCANNER" and kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_MISSED", "SCENARIO_EXPIRED"):
         identity = f"Scenario ID: {entity}" if entity and entity != "None" else "Scenario"
         short_lines = [f"🔎 {symbol} · {direction}"]
