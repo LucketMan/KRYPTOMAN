@@ -135,8 +135,8 @@ Python; публичные рыночные данные Bybit; детермин
 
 ## 16 December 2026 — participation diagnostics and current regression
 
-- Valid but non-directional volume/trade-flow evidence is recorded as `participation: NEUTRAL`; it adds no directional vote and cannot satisfy the mandatory 5m/15m participation confirmation.
-- Genuinely missing or invalid participation inputs remain missing and fail closed. Neutral evidence is never synthesized from absent data.
+- Valid but non-directional volume/trade-flow evidence is recorded as `participation: NEUTRAL` and adds no vote. The former mandatory per-frame participation confirmation is superseded: PARTICIPATION may vote from either primary 5m or 15m frame, with no separate both-frames gate.
+- Missing/invalid participation data is not fabricated as a vote; the overall 4-of-5 family and primary-direction gates determine approval. Missing participation alone is not an extra veto when the remaining families and core data meet the active gate.
 - The final 5m/15m impulse gate is evaluated on unified `MAIN_AGGREGATED` reports; preliminary per-timeframe reports cannot substitute for unified evidence.
 - The final approval guard keeps signal approval, validation status and nested scenario approval consistent. A rejected quality gate cannot leave an approved scenario.
 - PR #23 merged to `main` at `7ed7c533970ca01ef604dea450faa18407215570`. GitHub regression run 49876190354 passed compilation, undefined-name checks and 263 tests (10 optional skips).
