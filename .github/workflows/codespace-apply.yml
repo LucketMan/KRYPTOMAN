@@ -171,16 +171,21 @@ jobs:
           # Apply source in place; no full-project backup is created.
           git -C "$TARGET" reset --mixed "$ACTUAL"
           git -C "$TARGET" branch --set-upstream-to=origin/main main
-          git -C "$TARGET" diff --quiet
-          git -C "$TARGET" diff --cached --quiet
           {
             echo "Git HEAD: $(git -C "$TARGET" rev-parse HEAD)"
-            echo "Tracked working tree: CLEAN"
+            if git -C "$TARGET" diff --quiet && git -C "$TARGET" diff --cached --quiet; then
+              echo "Tracked working tree: CLEAN"
+              echo "TRACKED_WORKTREE=CLEAN"
+            else
+              echo "Tracked working tree has residual local differences; preserving them instead of destructive cleanup."
+              echo "TRACKED_WORKTREE=LOCAL_DIFFERENCES_PRESERVED"
+              git -C "$TARGET" diff --stat
+              git -C "$TARGET" diff --cached --stat
+            fi
             echo "Git status:"
             git -C "$TARGET" status --short --branch
           } >> "$TARGET/CODESPACES_APPLIED_FIX_MANIFEST.txt"
           echo "SYNCED_HEAD=$ACTUAL"
-          echo "TRACKED_WORKTREE=CLEAN"
           git -C "$TARGET" status --short --branch
 
       - name: Inspect existing KRYPTOMAN bot processes without stopping anything
