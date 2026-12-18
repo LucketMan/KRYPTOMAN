@@ -5612,8 +5612,8 @@ def evaluate_signal_quality(report: dict) -> dict:
                 family_map = frame.get("family_directions") if isinstance(frame, dict) else {}
                 if isinstance(family_map, dict) and str(family_map.get("market_structure", "")).upper() == opposite_side:
                     opposite_structure.append(tf)
-            if len(opposite_structure) == 2:
-                reasons.append("NO TRADE: primary 5m and 15m market structure both oppose " + final_side + ".")
+            if opposite_structure:
+                reasons.append("NO TRADE: primary market structure opposes " + final_side + " on " + ", ".join(opposite_structure) + ".")
             opposite_impulse_frames = []
             for tf in ("5m", "15m"):
                 frame = alignment_frames.get(tf)
