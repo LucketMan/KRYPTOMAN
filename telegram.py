@@ -2231,9 +2231,10 @@ def send_scanner_event(event_type: str, payload: dict, *, dedupe_key: Optional[s
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
     if not isinstance(payload, dict):
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
-    # Only final LONG/SHORT cards and validated PREPARED_ENTRY_ZONE notices are allowed.
-    # Other scanner lifecycle, early, approach, cancelled and warning events stay internal.
-    if kind not in ("SIGNAL_NEW", "PREPARED_ENTRY_ZONE"):
+    # Forecast and entry-zone tracking stay internal. Telegram receives only
+    # the final approved LONG/SHORT trade card; no prepared-zone, approach,
+    # confirmation, missed, cancelled, updated, news, or warning events.
+    if kind != "SIGNAL_NEW":
         return {"sent": False, "status": "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE", "event_type": kind}
     if kind == "SIGNAL_NEW":
         report = payload.get("report", payload)
