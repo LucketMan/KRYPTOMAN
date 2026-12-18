@@ -274,7 +274,7 @@ The tracked impulse_forecast.py helper is loaded and called by MAIN as an entry-
 
 Current Telegram release rule — 18 December 2026
 
-Telegram delivery is restricted to the final, fully approved LONG or SHORT signal card. Forecast impulse, prepared entry zone, approach/touch, exhaustion/recovery progress, early/developing warnings, NO TRADE, weak setups, and scanner lifecycle events remain internal and are suppressed at the Telegram gateway. This rule supersedes any older section that described sending prepared-zone or approach/touch notices to Telegram. No 5m candle-close count, artificial timer, mandatory 30m/senior alignment, or duplicate frame-by-frame family gate is allowed. The primary directional gate remains 5m structure plus 15m confirmation, with 30m and senior frames as optional context and only objectively strong structural conflict allowed to veto.
+Telegram delivery is restricted to the final, fully approved LONG or SHORT signal card. Forecast impulse, prepared entry zone, approach/touch, exhaustion/recovery progress, early/developing warnings, NO TRADE, weak setups, and scanner lifecycle events remain internal and are suppressed at the Telegram gateway. The 1m worker never sends the final card; the next unified 5m scan must revalidate current MTF direction, structural conflicts, scenario identity, fresh price and final approval before delivery. No 5m candle-close count, artificial timer or duplicate frame-by-frame family gate is allowed. The primary directional gate remains 5m structure plus 15m confirmation; a majority of opposing 1h/2h/4h frames is a hard veto unless the narrow confirmed structural reversal exception passes.
 
 ## CRITICAL LOSS PREVENTION UPDATE — 18 DECEMBER 2026
 
