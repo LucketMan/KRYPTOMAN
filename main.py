@@ -5087,8 +5087,10 @@ def calculate_profitability_scenario(report: dict) -> dict:
         result["reasons"].append("Нет определённого направления"); return result
     funding_rate = safe_float(report.get("funding_rate"))
     if funding_rate is None:
-        result["reasons"].append("Funding rate недоступен или недостоверен; сценарий отклонён до получения свежих данных")
-        return result
+        # Funding is a contextual cost for short-horizon scalps, not a mandatory
+        # signal gate. Use zero only as a transparent estimate and mark it unknown.
+        funding_rate = 0.0
+        result["warnings"].append("Funding rate unavailable; funding cost is unknown and excluded from estimate.")
     try:
         validate_risk_configuration()
     except Exception as exc:
