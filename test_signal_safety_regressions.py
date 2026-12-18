@@ -103,6 +103,47 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(above, [])
         self.assertTrue(all(x < 110 for x in below))
 
+    def _mtf_frames_for_senior_conflict(self, opposing=(60, 120, 240)):
+        family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
+        frames = {}
+        for tf in (5, 15, 30, 60, 120, 240):
+            side = "SHORT" if tf in opposing else "LONG"
+            frames[tf] = {
+                "decisions_report": {
+                    "score_long": 2.0 if side == "LONG" else 0.0,
+                    "score_short": 2.0 if side == "SHORT" else 0.0,
+                    "status": "PRELIMINARY_SIGNAL",
+                    "family_directions": {name: side for name in family_names},
+                },
+                "market_structure": {"event": "BOS_BULLISH" if side == "LONG" else "BOS_BEARISH"},
+            }
+        return frames
+
+    def test_two_or_more_opposing_senior_frames_block_scalp_candidate(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(120, 240))
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["candidate"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["higher_majority_opposition"])
+        self.assertTrue(result["hard_higher_conflict"])
+        self.assertFalse(result["confirmed_senior_reversal"])
+
+    def test_single_opposing_senior_frame_is_context_not_automatic_veto(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(240,))
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["hard_higher_conflict"])
+
+    def test_countertrend_requires_confirmed_reversal_on_30m_and_senior_frame(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(120, 240))
+        frames[30]["market_structure"] = {"event": "CHOCH_BULLISH"}
+        frames[120]["market_structure"] = {"event": "CHOCH_BULLISH"}
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "LONG")
+        self.assertTrue(result["higher_majority_opposition"])
+        self.assertTrue(result["confirmed_senior_reversal"])
+        self.assertFalse(result["hard_higher_conflict"])
+
     def test_daily_context_cannot_change_scalp_direction_or_family_votes(self):
         family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
         frames = {}
