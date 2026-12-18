@@ -900,6 +900,25 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
                             for reason in result["signal_reasons"]))
 
 
+    def test_mtf_diagnostic_marks_senior_majority_as_hard_block(self):
+        report = {"multi_timeframe_alignment": {
+            "status": "CONFLICT", "hard_higher_conflict": True,
+        }}
+        main.apply_mtf_gate(report)
+        warnings = report.get("warnings", [])
+        self.assertTrue(any("CRITICAL MTF BLOCK" in item for item in warnings))
+        self.assertFalse(any("not used as an automatic veto" in item for item in warnings))
+
+    def test_mtf_diagnostic_distinguishes_single_senior_opposition_from_majority_block(self):
+        report = {"multi_timeframe_alignment": {
+            "status": "CONFLICT", "hard_higher_conflict": False,
+        }}
+        main.apply_mtf_gate(report)
+        warnings = report.get("warnings", [])
+        self.assertTrue(any("single opposing senior frame is context" in item for item in warnings))
+        self.assertFalse(any("CRITICAL MTF BLOCK" in item for item in warnings))
+
+
 class CoherentNoTradeStateRegressionTests(unittest.TestCase):
     def test_existing_coherent_no_trade_is_not_relabelled_as_contract_error(self):
         report = {
