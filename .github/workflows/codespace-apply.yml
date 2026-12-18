@@ -219,10 +219,17 @@ jobs:
           if [ -f impulse_forecast.py ]; then
             echo "LOCAL_EXTRA_MODULE=impulse_forecast.py (not tracked by main)"
             python3 -m py_compile impulse_forecast.py
+            echo "=== PRESERVED impulse_forecast.py SOURCE FOR INTEGRATION AUDIT ==="
+            sed -n '1,500p' impulse_forecast.py
           else
             echo "LOCAL_EXTRA_MODULE=absent"
           fi
           if [ -d tests ] && find tests -maxdepth 1 -type f -name 'test_*.py' -print -quit | grep -q .; then
+            echo "=== PRESERVED AUXILIARY TEST SOURCES ==="
+            for test_file in tests/test_*.py; do
+              echo "--- $test_file ---"
+              sed -n '1,500p' "$test_file"
+            done
             echo "RUNNING_PRESERVED_AUXILIARY_TESTS"
             python3 -m pytest -q tests/
           else
