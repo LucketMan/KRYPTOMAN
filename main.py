@@ -3197,7 +3197,7 @@ def _update_existing_scenarios(report: dict) -> None:
                 planned_stop = safe_float(scenario.get("stop_loss"))
                 if planned_entry is not None and planned_entry > 0 and planned_stop is not None:
                     performance["initial_risk_pct"] = abs(planned_entry - planned_stop) / planned_entry * 100.0
-            _update_excursion_metrics(performance, price, planned_entry, snapshot.get("direction"))
+            _update_excursion_metrics(performance, price, planned_entry, str(snapshot.get("direction") or "").upper().replace(" BIAS", ""))
             created = snapshot.get("created_at")
             invalid_creation_timestamp = False
             try:
