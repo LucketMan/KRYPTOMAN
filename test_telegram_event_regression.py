@@ -112,7 +112,7 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
             result = telegram.send_scanner_event("PREPARED_ENTRY_ZONE", payload, asynchronous=True)
         sender.assert_not_called()
         self.assertFalse(result.get("sent", False))
-        self.assertEqual(result.get("status"), "SUPPRESSED_UNVALIDATED_PREPARED_ZONE")
+        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
 
 
 class PreparedImpulseZoneTelegramGateTests(unittest.TestCase):
@@ -152,4 +152,4 @@ class PreparedImpulseZoneTelegramGateTests(unittest.TestCase):
             result = telegram.send_scanner_event("PREPARED_ENTRY_ZONE", payload, asynchronous=True)
         sender.assert_not_called()
         self.assertFalse(result.get("sent", False))
-        self.assertEqual(result.get("status"), "SUPPRESSED_UNVALIDATED_PREPARED_ZONE")
+        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
