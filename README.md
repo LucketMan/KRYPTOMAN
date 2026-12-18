@@ -1,7 +1,7 @@
 ## CURRENT REPOSITORY / CODESPACES STATUS — 18 DECEMBER 2026
 
-- Current repository main HEAD: `ff97dae14f7244c20940fd5f6048799626785e34`; it includes the updated MTF scalp decision gates in `main.py`.
-- The latest source change removes redundant per-frame Trend/Momentum/Participation confirmation on BOTH primary frames and removes automatic senior-frame direction/CHoCH vetoes. 5m establishes the scalp direction; 15m confirms; 30m is neutral/context unless a strong opposing structural break is present. 1h/2h/4h are risk/context only.
+- Current repository main HEAD: `2fea3e38974f3649c5b916e8c4b47bf158170972`; it includes the updated MTF scalp decision gates and integrated 1m structural pullback-zone forecast in `main.py`.
+- The latest source changes remove redundant per-frame Trend/Momentum/Participation confirmation on BOTH primary frames, remove automatic senior-frame direction/CHoCH vetoes, and require only 5m/15m primary data at universe preflight. 5m establishes the scalp direction; 15m confirms; 30m may be neutral and blocks only a strong opposing structural break. 1h/2h/4h are risk/context only. A validated opposing 1m move produces a structural pullback entry-zone forecast; after zone retest, a distinct later 1m recovery candle confirms entry timing.
 - No mandatory 5m close count, temporal wait, or fresh-5m timestamp is used to qualify an entry.
 - This commit still requires a fresh Apply → Compile → Regression → Codespaces hash verification before claiming the workspace is synchronized.
 - Offline tests and source synchronization do not prove live signal quality, profitability, Telegram delivery, or production reliability. Fresh public Bybit dry-run and historical signal-quality replay remain separate verification gates.
@@ -15,8 +15,8 @@ The agent dynamically selects up to 10 suitable contracts, evaluates eight timef
 ## Controlling trading rules
 
 - Dynamic universe: up to 10 contracts ranked by turnover, spread, executable depth, open-interest notional, activity and intraday suitability. No fixed-list fallback.
-- Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 1m frame is timing/veto context only; it never sets direction or sends standalone Telegram alerts. The 1d frame is context only.
-- Opposite 1m movement may be classified as corrective-pullback entry context only when closed 5m/15m/30m and senior structure remain aligned and no opposing confirmed structure break exists. It never sets trade direction or weakens primary impulse, participation, risk, or target gates.
+- Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 1m frame forecasts corrective pullback/entry zones and confirms entry timing; it never sets trade direction or sends standalone Telegram alerts. The 1d frame is context only.
+- Opposite 1m movement may be classified as corrective-pullback entry context only when 5m and 15m remain aligned and no strong opposing 30m structural break exists; senior frames are risk/context only. It never sets trade direction or weakens primary impulse, participation, risk, or target gates.
 - Validated pullback scenarios use confirmed 1m swing-low/swing-high pivots carried into the existing MTF structural-level report, together with the existing S/R and Fibonacci entry-zone candidates; zones are labeled `PULLBACK_LIMIT_ZONE`. The 1m pivots are entry-timing data only and never vote on direction. User manually places the limit order in Bybit. Price touching the zone is not proof of order fill.
 - Approved scenario monitoring sends one deduplicated Telegram alert when price first approaches/touches its entry zone, including current price and zone bounds. Scenario cancellation, expiry and missed-entry notices remain event-driven.
 - After the user confirms an actual position fill, monitoring sends TP1/TP2/TP3 alerts only after a fresh Last Price is first observed on the unhit side and then crosses each target. Each target alert is one-shot; observed price reaching a target does not prove order fill or position closure.
