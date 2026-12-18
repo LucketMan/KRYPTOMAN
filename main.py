@@ -4934,12 +4934,12 @@ def _build_entry_confirmation(direction: str, entry_low: float, entry_high: floa
         return (f"LONG: сначала цена должна вернуться в Entry Zone "
                 f"{entry_low:.8g}–{entry_high:.8g}; затем отдельная более поздняя 1m-свеча "
                 f"должна закрыться выше {entry_high:.8g} и своего открытия. "
-                f"Без предварительного теста зоны подтверждение не засчитывается.")
+                f"без предварительного теста зоны подтверждение не засчитывается.")
     if direction == "SHORT BIAS":
         return (f"SHORT: сначала цена должна вернуться в Entry Zone "
                 f"{entry_low:.8g}–{entry_high:.8g}; затем отдельная более поздняя 1m-свеча "
                 f"должна закрыться ниже {entry_low:.8g} и своего открытия. "
-                f"Без предварительного теста зоны подтверждение не засчитывается.")
+                f"без предварительного теста зоны подтверждение не засчитывается.")
     raise ValueError("Entry confirmation requires LONG BIAS or SHORT BIAS")
 
 
