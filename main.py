@@ -1019,9 +1019,11 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     """Scalp policy: 5m establishes direction and 15m confirms.
 
     No 5m candle-close timer/count is used. A neutral 30m/senior frame is not a
-    veto. A strong opposing 30m structure break or an opposing majority of
-    available 1h/2h/4h frames blocks unless the confirmed structural-reversal
-    exception is met. A single opposing senior frame is context only.
+    veto. A strong opposing 30m break, a strong single 1h/2h/4h structural
+    conflict (opposing direction + opposing STRUCTURE + at least 4/5 opposing
+    families), or an opposing senior majority blocks unless the confirmed
+    structural-reversal exception is met. A mere single-frame direction
+    disagreement without that structural evidence remains context only.
     """
     weights = {1: 0.0, 5: 1.50, 15: 1.35, 30: 0.65, 60: 0.35, 120: 0.20, 240: 0.15, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -1104,14 +1106,23 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
     senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable and usable[tf]["direction"] == candidate]
     higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
-    # Senior support is optional and a single opposing frame is context only.
-    # An opposing majority is evaluated separately and hard-vetoes below.
+    # Senior support is optional. A single directional disagreement alone
+    # remains context, but a strong opposing senior structure is a hard veto:
+    # opposing frame direction + opposing STRUCTURE family + >=4/5 opposing
+    # technical families. Two or more opposing available senior frames are
+    # also a hard veto. 1m never votes in this decision.
     higher_support = candidate != "NEUTRAL" and bool(senior_support_frames)
-    # A senior-trend conflict is not decorative context. A candidate against
-    # at least two of 1h/2h/4h is blocked unless a structural reversal is
-    # confirmed on BOTH 30m and at least one senior frame, while 5m/15m
-    # structure already agrees with the candidate. 1m never votes here.
     higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
+    strong_senior_conflict_frames = []
+    for tf in (60, 120, 240):
+        row = usable.get(tf)
+        if not row or candidate == "NEUTRAL" or row.get("direction") != opposite_side:
+            continue
+        senior_families = row.get("decision", {}).get("family_directions", {})
+        opposing_family_count = sum(senior_families.get(name) == opposite_side for name in family_keys)
+        if senior_families.get("market_structure") == opposite_side and opposing_family_count >= 4:
+            strong_senior_conflict_frames.append(tf)
+    strong_senior_structure_conflict = bool(strong_senior_conflict_frames)
     candidate_choch_event = "CHOCH_BULLISH" if candidate == "LONG" else "CHOCH_BEARISH"
     primary_structure_aligned = all(
         usable.get(tf, {}).get("item", {}).get("decisions_report", {}).get("family_directions", {}).get("market_structure") == candidate
@@ -1126,7 +1137,10 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         for tf in (60, 120, 240)
     )
     confirmed_senior_reversal = bool(primary_structure_aligned and reversal_30m and senior_reversal)
-    hard_higher_conflict = bool(higher_majority_opposition and not confirmed_senior_reversal)
+    hard_higher_conflict = bool(
+        (higher_majority_opposition or strong_senior_structure_conflict)
+        and not confirmed_senior_reversal
+    )
     context_opposite_frames = [tf for tf, row in usable.items() if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
     context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
@@ -1148,6 +1162,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "higher_context_counts": higher_counts, "senior_coverage": bool(higher), "senior_support_frames": senior_support_frames,
         "higher_support_frames": senior_support_frames, "context_support_frames": senior_support_frames,
         "higher_majority_opposition": higher_majority_opposition, "higher_opposing_frames": higher_opposing_frames,
+        "strong_senior_conflict_frames": strong_senior_conflict_frames,
+        "strong_senior_structure_conflict": strong_senior_structure_conflict,
         "hard_higher_conflict": hard_higher_conflict, "confirmed_senior_reversal": confirmed_senior_reversal,
         "higher_support": higher_support,
         "primary_directions": primary_directions, "execution_conflict": execution_conflict,
