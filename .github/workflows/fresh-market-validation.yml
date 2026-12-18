@@ -1,12 +1,9 @@
 name: Fresh live-market validation (dry run)
 
+# Automatic live-market validation is part of full-codespaces-audit.yml.
+# Keep this workflow manual-only to avoid competing self-hosted jobs.
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - Finalize KRYPTOMAN Codespaces Git sync
-    types:
-      - completed
 
 concurrency:
   group: kryptoman-codespace-runner-exclusive
