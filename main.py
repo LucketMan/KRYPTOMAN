@@ -889,6 +889,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
         "dominance": round(dominance, 8), "higher_context": higher, "higher_context_side": higher_side,
         "higher_context_counts": higher_counts, "senior_coverage": bool(higher), "senior_support_frames": senior_support_frames,
+        "higher_support_frames": senior_support_frames, "context_support_frames": senior_support_frames,
         "higher_majority_opposition": higher_majority_opposition, "higher_opposing_frames": higher_opposing_frames,
         "hard_higher_conflict": hard_higher_conflict, "higher_support": higher_support,
         "primary_directions": primary_directions, "execution_conflict": execution_conflict,
