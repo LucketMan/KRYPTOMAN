@@ -1,0 +1,144 @@
+CURRENT REPOSITORY / CODESPACES STATUS — 18 DECEMBER 2026
+- Current trading policy and runtime MTF gates were revised during the 18 December scalping audit. Use the latest main branch commit shown by GitHub as the source-of-truth SHA; the Codespaces Apply workflow must confirm the same SYNCED_HEAD.
+- 5m establishes scalp direction, 15m confirms. 30m is context and blocks only a strong opposing structural break; 1h/2h/4h are risk/context only.
+- No mandatory one/two closed-5m wait, candle count, temporal hysteresis, or fresh-5m timestamp is allowed.
+- 1m corrective structure forecasts an entry zone; a zone retest followed by a distinct later 1m recovery candle confirms entry timing.
+- Verified current Codespaces source SHA 12e594b97a5a4824832a5488bcc98b07944677cd: compile passed; root suite 258 passed / 10 skipped / 14 subtests; integrated 1m forecast suite 46 passed; Telegram/Supabase read-only preflight passed. Fresh public Bybit dry-run on this exact final SHA remains the last release check. Offline tests do not prove profitability or 24/7 reliability.
+
+
+KRYPTOMAN AI
+
+KRYPTOMAN is a deterministic Python analytical agent for Bybit USDT linear perpetual markets. Its controlling trading policy is [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md); [MASTER_TRADING_SPEC.txt](MASTER_TRADING_SPEC.txt) is the plain-text counterpart.
+
+The agent dynamically selects up to 10 suitable contracts, evaluates eight timeframes, forms one unified LONG/SHORT/NO TRADE decision per symbol, and monitors only positions explicitly confirmed by the user. NO TRADE and preliminary/developing observations are internal only. Telegram trade cards are LONG/SHORT only.
+
+Controlling trading rules
+- Dynamic universe: up to 10 contracts ranked by turnover, spread, executable depth, open-interest notional, activity and intraday suitability. No fixed-list fallback.
+- Timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 1m frame forecasts corrective pullback/entry zones and confirms entry timing; it never sets trade direction or sends standalone Telegram alerts. The 1d frame is context only.
+- Opposite 1m movement may be classified as corrective-pullback entry context only when 5m and 15m remain aligned and no strong opposing 30m structural break exists; senior frames are risk/context only. It never sets trade direction or weakens primary impulse, participation, risk, or target gates.
+- Validated pullback scenarios use confirmed 1m swing-low/swing-high pivots carried into the existing MTF structural-level report, together with the existing S/R and Fibonacci entry-zone candidates; zones are labeled PULLBACK_LIMIT_ZONE. The 1m pivots are entry-timing data only and never vote on direction. User manually places the limit order in Bybit. Price touching the zone is not proof of order fill.
+- Approved scenario monitoring sends one deduplicated Telegram alert when price first approaches/touches its entry zone, including current price and zone bounds. Scenario cancellation, expiry and missed-entry notices remain event-driven.
+- After the user confirms an actual position fill, monitoring sends TP1/TP2/TP3 alerts only after a fresh Last Price is first observed on the unhit side and then crosses each target. Each target alert is one-shot; observed price reaching a target does not prove order fill or position closure.
+- Five independent technical families: TREND (2.5), MOMENTUM (2.0), VOLATILITY/LOCATION (2.0), STRUCTURE (2.5), PARTICIPATION (1.0).
+- A qualified scalp requires 4/5 same-side technical families, 5m directional evidence and 15m confirmation. 30m may be neutral; it blocks only a strong, independently evidenced opposing structural break. 1h/2h/4h provide risk/context and cannot veto solely by direction or missing data. No duplicated per-frame Trend + Momentum + Participation checklist is imposed on both 5m and 15m. No 5m candle-close count, temporal wait, or fresh-5m timestamp is required. Missing/invalid core 5m or 15m data fails closed.
+- Opposing structure/CHoCH on both primary frames, a strong opposing 30m structural break, or synchronized strong opposing primary impulse can veto. Senior-frame direction/CHoCH alone is context, not an automatic veto. Final checks are repeated before Telegram enqueue.
+- Entry, SL and TP1/TP2/TP3 must be structurally justified and include fees, slippage and funding. TP2 net R/R must be at least 1.50 after costs and tick rounding. No synthetic targets.
+- TP notifications require a fresh Last Price observed on the unhit side followed by a later crossing. A first quote already beyond a target cannot trigger an immediate TP alert.
+- Position reversal requires fresh post-entry closed 5m/15m evidence and full opposite MTF confirmation. EARLY, DEVELOPING, MARKET_UNCLEAR and cancelled states remain internal.
+- Profit protection is advisory only. KRYPTOMAN never places, modifies or closes exchange orders.
+
+Runtime modules
+- main.py — dynamic universe, scanner, unified MTF decision, structural scenario geometry and position monitoring.
+- decisions.py — five capped technical families and preliminary scoring.
+- telegram.py — private-owner delivery, signal tracking and manual entry confirmation.
+- risk.py, emergency_risk.py — market risk and position-risk monitoring.
+- orderbook.py — optional synchronized depth context; not a standalone directional vote.
+- memory.py — local-first SQLite memory with queued synchronization to the dedicated Supabase database.
+- news.py, blockchain.py, whales.py — optional contextual sources, never standalone trade triggers.
+- data_validator.py, adapter.py, models.py, fibonacci.py, microstructure.py — validated data contracts and market-structure analysis.
+
+Telegram position workflow
+
+1. Receive a qualified LONG or SHORT card.
+2. Press ОТСЛЕЖИВАТЬ СИГНАЛ.
+3. After manually opening the exchange position, press ОТКРЫЛ СДЕЛКУ and enter the actual fill price.
+4. KRYPTOMAN tracks that confirmed position. It does not set leverage/size, execute orders, modify SL, or close positions. Stopping monitoring does not close an exchange position.
+
+Configuration
+
+Telegram environment variables:
+- KRYPTOMAN_TELEGRAM_BOT_TOKEN
+- KRYPTOMAN_TELEGRAM_CHAT_ID
+- KRYPTOMAN_TELEGRAM_ALLOWED_USER_IDS (optional)
+- KRYPTOMAN_TELEGRAM_POLLING=true
+- KRYPTOMAN_TELEGRAM_STATE_DB=data/kryptoman_telegram.sqlite3
+
+Supabase:
+- Set KRYPTOMAN_SUPABASE_DB_URL to the Session Pooler URI for the dedicated KRYPTOMAN Supabase project.
+- Apply supabase/migrations/0001_kryptoman_memory.sql in the Supabase SQL Editor.
+- Run python tools/check_supabase.py for the read-only connection/schema check.
+
+Never paste credentials into chat or commit them to Git. GitHub Actions repository secrets do not automatically appear in an interactive Codespace terminal; see [TELEGRAM_SUPABASE_SETUP.md](TELEGRAM_SUPABASE_SETUP.md).
+
+Install, verify and run
+
+bash
+python -m pip install -r requirements.txt
+python -m compileall -q .
+python -m pytest -q
+python main.py
+
+
+Run python main.py only when intentionally starting the agent. Compilation, imports and offline tests do not start it. A passing offline suite does not establish live signal quality, profitability, Telegram delivery, Supabase availability or 24/7 stability.
+
+Safety boundaries
+- Public Bybit market data only; no private exchange account or wallet access.
+- No automatic exchange execution, order modification/closure, position sizing or leverage recommendations.
+- No LLM/Ollama/ChatGPT API in trading decisions.
+- No real credentials, local SQLite databases, Runner credentials or runtime logs in Git.
+- Keep the original KRYPTONITE agent and repository separate and unchanged.
+
+Current verified repository and Codespaces status
+
+CURRENT CODESPACES AUDIT UPDATE — 17 DECEMBER 2026 (14:36 CET)
+
+Latest repository main: 7fde37746566bb8cf6db816315a29a462b952991 (docs: remove stale deployment notes and align audit references). GitHub Apply run 50025840006 completed successfully on this exact SHA using self-hosted Runner codespaces-696613. Its logs confirm that 59 safe tracked project files were applied in place, live Codespaces Git HEAD was set to this SHA, core Python modules compiled, and the offline suite passed: 258 passed, 10 skipped, 14 subtests passed. The workflow did not start or stop MAIN. It preserved .git, secrets, Supabase/database data, project logs/artifacts, virtual environments, Runner installation and caches; no full-project backup was created. Only regenerable project caches were removed.
+
+The automatic Finalize, Full Audit and Fresh Market Validation workflows for this SHA were SKIPPED because this Apply run did not invoke the Finalize workflow. Therefore, a fresh live-workspace file inventory/hash audit and latest-SHA market validation have not yet been completed by those workflows. Do not label the full Codespaces audit as PASS solely from Apply.
+
+The previous fresh public Bybit validation run 50024403397 completed successfully on runtime baseline bf061c12af0939d02f2bf53a83bf5711c8da9810. That baseline's Python runtime and trading logic are unchanged in 7fde377; the later commits are documentation/workflow maintenance. Report: 3 cycles, 12 symbols, 30 market reports, 4 directional candidates, 1 signal candidate and 1 final approved scenario; 29 no-trade/rejected, zero validation violations, 0 exchange orders, and 0 Telegram notifications (dry-run suppression). This is a smoke test of the pipeline, not evidence of signal profitability or live Telegram delivery.
+
+RELEASE GATES STILL OPEN: fresh safe-file/hash audit against this exact SHA; historical QQQUSDT loss replay against complete post-entry candles; out-of-sample predictive performance and TP1-before-SL statistics; controlled Telegram delivery and incident replay; sustained 24/7 soak; and equivalence of Order Book legacy scoring to the user's reference implementation. Offline tests and a successful dry-run do not certify profitability or production reliability. No real-money production approval is claimed.
+
+Further audit detail and historical findings are recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). The open requirements and evidence matrix are in [SPEC_COMPLIANCE_MATRIX.md](SPEC_COMPLIANCE_MATRIX.md). Scalping source findings and verification gates are in [SCALPING_IMPLEMENTATION_AUDIT.md](SCALPING_IMPLEMENTATION_AUDIT.md) and [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). Runner storage rules are in [RUNNER_MAINTENANCE.md](RUNNER_MAINTENANCE.md).
+
+
+18 December 2026 — authoritative correction: remove the two-closed-5m entry wait
+
+This correction supersedes older wording in this document that required mandatory 5m close-count wait (superseded; no timer; 5m direction + 15m confirmation) for final signal timing or entry confirmation.
+- The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Primary 5m/15m direction and 4-of-5 family votes based only on primary frames, optional 30m strong-structure veto, senior frames are context, primary structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
+- After an already-approved scenario reaches its Entry Zone, entry timing is confirmed on 1m: a 1m candle retests/touches the zone, then a distinct later closed 1m candle confirms renewed movement in the scenario direction by closing beyond the zone with directional candle structure.
+- The entry-confirmation function accepts 1m candles only. A 5m candle cannot be used to hold an Entry Zone scenario in RETEST_SEEN while waiting for the former extra 5m close.
+- No fixed wait for two newly closed 5m candles is allowed after the Entry Zone is reached. The bot must not chase price after it has moved too far from the planned zone; current risk, structural invalidation and R/R gates remain mandatory.
+- A green 1m candle alone is not a LONG; a red 1m candle alone is not a SHORT. Confirmation requires prior zone retest, later distinct candle, direction-consistent close beyond the zone, and continued validity of the approved MTF scenario.
+- Regression tests cover immediate evaluation without a 5m timer, a 1m zone retest followed by a distinct later 1m confirmation, rejection of 5m as entry-timing confirmation, duplicate-candle suppression, and no confirmation without a prior zone retest.
+
+This is a source-policy correction, not proof of profitable forecasting. Compile, offline regression, Codespaces synchronization and fresh public-market validation must be checked separately before runtime/production status is claimed.
+
+
+18 December 2026 — scalping correction: NO mandatory closed-5m temporal wait
+
+This rule supersedes any earlier requirement for one or two newly closed 5m candles, consecutive 5m closes, 5m temporal hysteresis, or waiting for a fresh 5m timestamp before a directional candidate can proceed.
+- The bot evaluates the available MTF evidence immediately on each scan. The 5m frame remains part of analysis and structure context, but its candle close is NOT a timer or extra signal-confirmation step.
+- There is no 5m candle-count confirmation stage. The temporal gate is disabled (temporal_required = 0, temporal_observations = 0) and cannot hold LONG/SHORT candidates back as EARLY/DEVELOPING solely because another 5m candle has not closed.
+- Existing directional agreement, technical-family consensus, senior-frame support, structure/conflict vetoes, data validation, pullback forecasting/zone, entry timing, risk, structural SL/TP, fees, and net R/R requirements remain. This correction removes waiting, not substantive signal-quality checks.
+- Entry is scalp-timed from 1m pullback/retest and subsequent directional recovery evidence. The 1m frame still cannot independently set trade direction.
+- This is not a promise of immediate Telegram alerts: all existing structural, risk, price-location and final approval gates still apply.
+- Regression expectation: an otherwise fully aligned MTF scenario is not delayed for a new closed 5m candle; no temporal 5m observation count is required.
+
+Source correction is committed to main.py and the existing regression test. Compile, offline tests, Codespaces synchronization and fresh public-market validation must be checked separately; no profitability or production reliability is implied.
+
+
+Current family voting rule: each of the 5 independent families may contribute its one directional vote from either primary 5m or 15m; overall 5m and 15m direction still must agree. No duplicated same-side family vote on both frames is required.
+
+
+18 December 2026 — authoritative current scalping gates
+
+This current rule supersedes older README wording about mandatory senior-frame support or higher-timeframe confirmation:
+- Required directional pair is fresh 5m + 15m; 5m sets scalp direction and 15m confirms.
+- No waiting for one/two newly closed 5m candles, candle counts, temporal hysteresis, or a fresh 5m timestamp as a separate approval gate.
+- 30m/1h/2h/4h are optional risk/context. Their absence, neutral state, ordinary opposing direction, or CHoCH alone cannot veto. Only a genuinely strong opposing 30m structural break may veto under the dedicated multi-family structure test.
+- Keep the 4-of-5 technical-family quality rule, data validation, structural entry/SL/TP, fees/slippage, and Net R/R. Do not stack duplicate family requirements on both 5m and 15m.
+- 1m forecast/pullback/zone/retest/recovery is entry timing only; it cannot set direction and must not create a fixed 5m wait.
+- Telegram sends only final approved LONG/SHORT trade signals; preliminary/NO TRADE/developing states remain internal.
+
+This policy describes intended source behavior, not proof of profitability or 24/7 reliability. Exact-HEAD tests, Codespaces sync and dry-run validation remain release checks.
+
+18 December 2026 — integrated 1m impulse forecast and delayed final signal
+
+The tracked impulse_forecast.py helper is loaded and called by MAIN as an entry-timing lifecycle component, not a second scanner or directional decision engine. Only an already-approved 5m/15m continuation with the 4-of-5 family gate can prepare a forecast. A validated opposing 1m impulse creates one deduplicated one deduplicated PREPARED ENTRY ZONE Telegram notice only for a fully approved MTF candidate with a validated opposing 1m impulse; it is preparation, not a final trade card or instruction to enter with target, manual entry zone, invalidation and Fibonacci context. The final approved LONG/SHORT card is held until the zone is touched, a later 1m exhaustion/rejection candle forms, and a separate 1m directional break confirms the pullback. Forecast state and accuracy counters persist across restart; invalidation, material zone revision, opposite impulse or expiry cancels the pending signal. No 5m close-count or wait is introduced; all SL/TP, costs, net R/R and manual-execution gates remain intact.
+
+
+Current Telegram release rule — 18 December 2026
+
+Telegram delivery is restricted to the final, fully approved LONG or SHORT signal card. Forecast impulse, only one validated PREPARED_ENTRY_ZONE notice is permitted as preparation; approach/touch, exhaustion/recovery progress, early/developing warnings, NO TRADE, weak setups, cancelled/updated/reversal and other scanner lifecycle events remain internal and suppressed at the gateway. This rule supersedes any older section that described sending prepared-zone or approach/touch notices to Telegram. No 5m candle-close count, artificial timer, mandatory 30m/senior alignment, or duplicate frame-by-frame family gate is allowed. The primary directional gate remains 5m structure plus 15m confirmation, with 30m and senior frames as optional context and only objectively strong structural conflict allowed to veto.
