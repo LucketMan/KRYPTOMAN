@@ -7,7 +7,7 @@ This is a dated verification record, not a self-updating claim about the newest 
 - Apply regression results: root suite **263 passed, 10 skipped, 14 subtests passed**; integrated impulse/entry/position/Telegram suite **47 passed**.
 - Fresh public Bybit dry-run: **10 symbols, 6 directional candidates, 4 final-approved scenarios, 6 rejected/NO TRADE, 0 invariant violations, 0 exchange orders**. One immediate scan cycle only.
 - Telegram delivery and exchange execution were disabled in the market dry-run. Finalize read-only Telegram and Supabase configuration preflight both returned exit 0; this is not an end-to-end live Telegram send or database-write test. Live Codespace inventory counted 19 text entries: 17 documentation files plus `requirements.txt` and operational `RUNNER_LOG.txt`.
-- Active rules: 5m establishes direction, 15m confirms, 4-of-5 technical families; 30m vetoes only with opposite direction + opposing structure family + at least 4/5 opposing 30m technical families; 1h/2h/4h/1d are context and cannot veto by direction or CHoCH alone. No two-closed-5m wait, timer, candle-count or fresh-5m timestamp gate. 1m forecast/pullback zone/retest/distinct recovery is entry timing only, never global direction. Forecast and NO TRADE/developing scanner events stay internal; final approved LONG/SHORT trade cards only. TP alerts require a fresh Last Price observed on the unhit side followed by a later crossing. Position fills and execution remain manual; no exchange orders, wallet/private API, bot-set size or leverage.
+- Active rules: 5m establishes direction, 15m confirms, 4-of-5 technical families; 30m vetoes only with opposite direction + opposing structure family + at least 4/5 opposing 30m technical families; 1h/2h/4h are senior risk frames: two or more opposing available frames hard-block the candidate unless a confirmed countertrend reversal is present (aligned 5m+15m structure plus candidate-direction CHoCH on 30m and at least one senior frame). A single opposing senior frame is context; 1d is background only. No two-closed-5m wait, timer, candle-count or fresh-5m timestamp gate. 1m forecast/pullback zone/retest/distinct recovery is entry timing only, never global direction. Forecast and NO TRADE/developing scanner events stay internal; final approved LONG/SHORT trade cards only. TP alerts require a fresh Last Price observed on the unhit side followed by a later crossing. Position fills and execution remain manual; no exchange orders, wallet/private API, bot-set size or leverage.
 - Still unverified: actual live Telegram delivery, full live position lifecycle under real user-confirmed fills, historical signal/outcome replay, TP1-before-SL statistics, sustained 24/7 reliability, and predictive profitability. This checkpoint is not a production or profitability certification.
 
 АКТУАЛЬНАЯ ДЕЙСТВУЮЩАЯ СПЕЦИФИКАЦИЯ — 18.12.2026
@@ -66,7 +66,7 @@ Correction:
 - Added an explicit safe interpretation for the pending state. This was a historical crash fix only; the former post-entry 5m/15m candle-wait behavior is superseded and is not an active signal/entry timer. Current entry confirmation is 1m zone retest plus a distinct later 1m recovery candle.
 
 ## Signal-quality and MTF review
-Current main uses 5m direction + 15m confirmation; directional scoring and the 4-of-5 family vote are anchored to that primary pair. 30m is optional context and only a strong opposing structural break can block. 1h/2h/4h are risk/context only, with no required senior support or senior-direction/CHoCH-only veto. No 5m close-count wait exists. 1m forecasts corrective pullback zones and confirms entry timing; it cannot set direction. Structural/risk/data checks remain. Deterministic regression tests verify these gates, but they do not establish historical predictive accuracy or guarantee profitable signals.
+Current main uses 5m direction + 15m confirmation; directional scoring and the 4-of-5 family vote are anchored to that primary pair. 30m is optional context and only a strong opposing structural break can block. 1h/2h/4h are senior risk frames; one opposing frame is context, but an opposing majority (at least two available frames) hard-blocks unless the confirmed structural-reversal exception is satisfied. No 5m close-count wait exists. 1m forecasts corrective pullback zones and confirms entry timing; it cannot set direction. Structural/risk/data checks remain. Deterministic regression tests verify these gates, but they do not establish historical predictive accuracy or guarantee profitable signals.
 
 ## Verification
 - Python compilation of `main.py`, `emergency_risk.py`, and `telegram.py`: **PASS**.
@@ -183,7 +183,7 @@ The uploaded snapshot was created at **2026-12-16 13:36:37 UTC**.
 The repeated user-reported failure mode is a short counter-move being promoted to SHORT shortly before a materially larger move in the opposite direction. This is a signal-quality defect, not a Telegram wording issue. The following fail-closed gates were added on branch `fix/strong-impulse-signal-quality`:
 
 - MTF weights were rebalanced: 5m/15m reduced; 1h/2h/4h increased.
-- HISTORICAL / SUPERSEDED: an earlier audit described mandatory support from two senior frames and a veto from senior opposition. This is NOT current policy. Current rule: 1h/2h/4h are optional risk/context only; absence, ordinary opposition, or senior CHoCH alone cannot block a qualified primary 5m/15m signal. Only an independently validated strong structural conflict may veto under the current explicit risk gate.
+- HISTORICAL / SUPERSEDED: an earlier audit described mandatory support from two senior frames and a veto from senior opposition. This is NOT current policy. Current rule: 1h/2h/4h are senior risk frames; one opposing frame is context, but an opposing majority (at least two available frames) blocks unless aligned 5m+15m structure and candidate-direction CHoCH on 30m plus at least one senior frame confirm reversal. Only an independently validated strong structural conflict may veto under the current explicit risk gate.
 - Historical gate note (superseded): current 5m establishes direction and 15m confirms, with 4-of-5 families voting from either primary frame; missing one non-core family alone is not a veto, while missing/invalid core primary data or overall direction conflict blocks.
 - Existing 5m direction + 15m confirmation; 30m context/strong-conflict only, four-of-five family consensus, CHoCH vetoes, structural Entry/SL/TP and cost checks remain in force. The former two-closed-5m temporal confirmation is removed.
 - Regression tests were updated for the stricter senior-frame and synchronized-impulse requirements.
@@ -522,7 +522,7 @@ The active runtime requires fresh validated 5m/15m primary data; 30m/senior fram
 This policy supersedes earlier conflicting MTF/candle-count/senior-frame requirements in this file and in older audit notes:
 - 5m supplies the primary scalp direction; 15m must confirm the same side. These are evidence frames, not a candle-close timer. The scan evaluates available fresh data immediately; no one/two closed-5m wait, count, hysteresis, or fresh-5m timestamp is required.
 - 30m may be neutral and is context only. A 30m opposing direction alone is not a veto; only a strong, independently evidenced opposing structural break can block the candidate.
-- 1h, 2h, and 4h are risk/context only. Their absence, neutral state, direction, or CHoCH alone cannot automatically veto a scalp.
+- 1h/2h/4h are senior risk frames: one opposing frame is context; two or more opposing available frames hard-block unless the confirmed structural-reversal exception is satisfied. Missing/neutral frames are not votes.
 - Keep the independent 4-of-5 technical-family quality rule, validated core data, structural Entry/SL/TP, fee/slippage-aware net reward/risk, and final approval consistency. Do not duplicate the requirement that Trend, Momentum, and Participation all individually confirm on BOTH primary frames as a second stacked gate.
 - A clear opposing structure on both 5m and 15m or synchronized strong opposing primary impulse may veto. 1m is forecast/pullback/entry timing only; it cannot set direction alone.
 - Telegram emits only approved LONG/SHORT trade cards. NO TRADE, weak, early, and developing candidates stay internal.
@@ -536,8 +536,8 @@ This section is the current active source-policy summary. Older audit chronology
 
 - 5m establishes scalp direction; 15m confirms. Both primary frames are required, fresh and valid.
 - 4-of-5 independent technical-family votes are evaluated from 5m/15m only. Senior/context frames cannot dilute the primary family score. No separate Trend+Momentum+Participation confirmation checklist is stacked on BOTH frames.
-- 30m is optional context. Neutral or ordinary opposing direction does not veto; only a strong opposing 30m structural break with market-structure opposition and at least 4/5 opposing family directions can block.
-- 1h/2h/4h are risk/context only: no mandatory support, senior direction veto, or senior CHoCH-only veto.
+- 30m is optional context. Neutral or ordinary opposing direction does not veto; only a strong opposing 30m structural break with market-structure opposition and at least 4/5 opposing family directions can block. Separately, an opposing majority of available 1h/2h/4h frames hard-blocks unless the confirmed structural-reversal exception is satisfied.
+- 1h/2h/4h are senior risk frames: no mandatory support; one opposing frame is context; an opposing majority (at least two available frames) hard-blocks unless the confirmed structural-reversal exception is satisfied.
 - No 5m candle-close timer/count/fresh-timestamp wait. 1m provides corrective pullback forecast/entry zone, retest and distinct later recovery candle; it never chooses direction alone.
 - Structural Entry/SL/TP, real risk geometry, data validity, fees/slippage and Net R/R remain intentional quality gates. Missing funding is an explicit unknown-cost warning, not a standalone signal veto.
 - Source edits and offline regression are not live-signal-frequency, profitability or 24/7 reliability proof. Fresh dry-run, Codespaces sync and historical replay must be verified separately.
@@ -593,3 +593,30 @@ CURRENT VERIFIED CHECKPOINT — 18 DECEMBER 2026 21:17 UTC
 - Apply run `50394116403`: root suite 263 passed, 10 skipped, 14 subtests; integrated forecast/entry/position/Telegram suite 47 passed; fresh public Bybit one-cycle dry run analyzed 10 symbols, 4 directional candidates, 4 approved, 6 rejected/NO TRADE, 0 invariant violations, 0 exchange orders.
 - Finalize run `50394371398`: Telegram and Supabase read-only preflight exit 0 each. Telegram delivery was disabled in the market dry run; this is not an end-to-end live send.
 - This verification is a point-in-time pipeline/regression check, not historical signal accuracy, profitability, fill quality, or 24/7 soak evidence. Keep these production gates open until independently measured.
+
+## CRITICAL LOSS PREVENTION UPDATE — 18 DECEMBER 2026
+
+This amendment supersedes any earlier statement in this document that describes all 1h/2h/4h direction conflicts as context-only or says senior-timeframe direction can never veto a scalp.
+
+**Implemented on the audit branch in the existing MAIN pipeline:**
+- A candidate is hard-blocked when at least two of the available 1h, 2h and 4h frames oppose its direction. Simultaneous opposing 2h and 4h structure cannot be ignored as a decorative warning. A single opposing senior frame remains risk context.
+- The narrow countertrend exception requires aligned 5m+15m market-structure family votes AND candidate-direction CHoCH on 30m and at least one of 1h/2h/4h. 1m movement, RSI/MACD/EMA agreement alone, funding or Long/Short Ratio cannot satisfy it.
+- Telegram release is suppressed if the unified 5m scenario has no valid, direction-matched 1m counter-impulse forecast. Existing persisted forecast state is reused; missing forecast no longer falls through to direct signal delivery. The existing lifecycle must still confirm zone touch, exhaustion/rejection and a later directional break.
+- Immediately before releasing the deferred card, MAIN checks fresh ticker status/age, Entry Zone geometry, SL/TP1 validity and whether price has already invalidated the setup, reached TP1 or moved too far beyond the entry zone. A failed check suppresses the card.
+- Extreme directional crowding becomes a hard block when combined with at least two independent exhaustion risks: oscillator extension, weak volume participation, proximity to opposing structure, or opposing higher-timeframe context/CHoCH. Crowding alone is not an automatic veto.
+
+The 1m timeframe remains entry timing only; 1d remains background context. No fixed 5m candle-close count is added. The bot remains manual-execution only.
+
+**Verification status:** these source and regression-test changes are on audit/critical-loss-entry-quality. CI and Codespaces Runner execution are still pending; this is not yet a production release. The broader specification still requires complete audit of structure-based levels, scenario supersession/freshness, TP/SL events, signal-performance persistence and every Telegram route. This amendment does not claim that every requirement is complete or that market losses can be eliminated.
+
+
+## ACTIVE CRITICAL LOSS PREVENTION POLICY — 18 DECEMBER 2026
+
+The active senior-timeframe rule is a hard majority-conflict gate: at least two of the available 1h/2h/4h frames opposing the 5m+15m candidate block the scenario. One opposing senior frame is context, not an automatic veto. A countertrend exception requires aligned 5m+15m STRUCTURE family votes and candidate-direction CHoCH on both 30m and at least one of 1h/2h/4h. 1m is entry timing only; 1d is background context.
+
+The 1m worker never sends the final card: it only marks the pending scenario ready. The next unified 5m scan must revalidate current MTF direction, structural conflicts, scenario identity and final approval. Final Telegram release then requires a fresh ticker, valid Entry Zone geometry, valid SL/TP1, and no prior invalidation, TP1 touch or late move beyond the zone. Stale price or changed MTF/scenario conditions suppress delivery. Crowding only becomes a hard block when combined with at least two independent exhaustion risks; funding and Long/Short Ratio never determine direction alone. The bot remains manual-execution only.
+
+This policy supersedes earlier conflicting summary statements in this file. Historical dated checkpoints remain historical and are not claims about the current revision.
+
+
+Performance tracking: pre-entry scenarios and user-confirmed positions persist MFE/MAE percentages and, when initial risk is known, R-multiples. Manual close without a reported fill leaves realized PnL explicitly UNKNOWN; last observed unrealized PnL is stored separately. Historical backtesting and profitability remain unverified.

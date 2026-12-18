@@ -666,7 +666,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["opposite_choch_block"])
 
-    def test_opposing_senior_choch_is_context_not_primary_impulse_veto(self):
+    def test_opposing_senior_choch_and_majority_direction_block_candidate(self):
         state = {"decision_history": {}}
         reports = []
         family_votes = {"trend": "LONG", "momentum": "LONG",
@@ -703,12 +703,13 @@ class SpecComplianceTests(unittest.TestCase):
                           return_value=({}, "CONFIRMED", 2)):
             unified = main.build_unified_symbol_reports(reports)
         self.assertEqual(len(unified), 1)
-        self.assertEqual(unified[0]["direction"], "LONG BIAS")
-        self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "PARTIAL")
+        self.assertEqual(unified[0]["direction"], "NEUTRAL")
+        self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "CONFLICT")
         self.assertTrue(unified[0]["multi_timeframe_alignment"]["context_disagrees"])
         alignment = unified[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["opposite_choch_frames"], [60, 120, 240])
         self.assertFalse(alignment["opposite_choch_block"])
+        self.assertTrue(alignment["hard_higher_conflict"])
 
     def test_neutral_senior_context_does_not_veto_primary_scalp(self):
         frames = self._frames()

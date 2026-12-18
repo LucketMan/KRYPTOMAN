@@ -479,6 +479,39 @@ def _save_runtime_state() -> None:
             raise
 
 
+def _update_excursion_metrics(record: dict, current_price: Any, entry_price: Any,
+                              side: str, prefix: str = "") -> dict:
+    """Persist price-based MFE/MAE without treating unrealized values as realized PnL."""
+    if not isinstance(record, dict):
+        return record
+    price, entry = safe_float(current_price), safe_float(entry_price)
+    direction = str(side or "").upper()
+    if price is None or entry is None or price <= 0 or entry <= 0 or direction not in ("LONG", "SHORT"):
+        return record
+    signed_move_pct = ((price - entry) / entry * 100.0) * (1.0 if direction == "LONG" else -1.0)
+    mfe_key, mae_key = f"{prefix}max_favorable_excursion_pct", f"{prefix}max_adverse_excursion_pct"
+    mfe_price_key, mae_price_key = f"{prefix}max_favorable_excursion_price", f"{prefix}max_adverse_excursion_price"
+    prior_mfe = max(0.0, safe_float(record.get(mfe_key), 0.0) or 0.0)
+    prior_mae = max(0.0, safe_float(record.get(mae_key), 0.0) or 0.0)
+    favorable, adverse = max(0.0, signed_move_pct), max(0.0, -signed_move_pct)
+    if favorable >= prior_mfe:
+        record[mfe_key], record[mfe_price_key] = round(favorable, 8), price
+    else:
+        record[mfe_key] = prior_mfe
+    if adverse >= prior_mae:
+        record[mae_key], record[mae_price_key] = round(adverse, 8), price
+    else:
+        record[mae_key] = prior_mae
+    risk_pct = safe_float(record.get("initial_risk_pct"))
+    if risk_pct is not None and risk_pct > 0:
+        record[f"{prefix}max_favorable_excursion_r"] = round(record[mfe_key] / risk_pct, 8)
+        record[f"{prefix}max_adverse_excursion_r"] = round(record[mae_key] / risk_pct, 8)
+    record[f"{prefix}excursion_last_price"] = price
+    record[f"{prefix}excursion_last_observed_at"] = utc_now()
+    record[f"{prefix}excursion_observations"] = int(max(0.0, safe_float(record.get(f"{prefix}excursion_observations"), 0.0) or 0.0)) + 1
+    return record
+
+
 def _build_confirmed_position_record(position: dict) -> dict:
     """Normalize a user-confirmed position; actual entry price is the only user input."""
     if not isinstance(position, dict):
@@ -555,6 +588,10 @@ def _build_confirmed_position_record(position: dict) -> dict:
             "initial_stop_loss": stop, "initial_risk_pct": (abs(entry - stop) / entry * 100.0) if stop is not None else None,
             "peak_r_multiple": None, "peak_net_pnl_pct": None,
             "peak_favorable_price": entry, "peak_price_move_pct": 0.0,
+             "max_favorable_excursion_pct": 0.0, "max_adverse_excursion_pct": 0.0,
+             "max_favorable_excursion_r": 0.0, "max_adverse_excursion_r": 0.0,
+             "max_favorable_excursion_price": entry, "max_adverse_excursion_price": entry,
+             "excursion_observations": 0,
             "last_profit_milestone_bucket": 0, "last_profit_giveback_alert_bucket": None}
 
 
@@ -598,6 +635,8 @@ def close_confirmed_position(position_id: str, reason: str = "USER_CONFIRMED_CLO
         state.setdefault("pending_reversal_scans", {}).pop(str(position_id), None)
         record["closed_at"] = utc_now()
         record["close_reason"] = str(reason)[:300]
+        record["last_observed_unrealized_pnl_pct_at_close"] = safe_float(record.get("unrealized_pnl_pct"))
+        record["realized_pnl_status"] = "UNKNOWN_MANUAL_CLOSE_PRICE_NOT_REPORTED"
         record["updated_at"] = utc_now()
         linked_scenario = state["scenarios"].get(record.get("scenario_id")) if record.get("scenario_id") else None
         if isinstance(linked_scenario, dict):
@@ -887,12 +926,31 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # Senior timeframes are context/risk only; neither their absence nor their
     # direction alone vetoes a scalp whose 5m and 15m agree.
     higher_support = candidate != "NEUTRAL" and bool(senior_support_frames)
-    higher_majority_opposition = False
-    hard_higher_conflict = False
+    # A senior-trend conflict is not decorative context. A candidate against
+    # at least two of 1h/2h/4h is blocked unless a structural reversal is
+    # confirmed on BOTH 30m and at least one senior frame, while 5m/15m
+    # structure already agrees with the candidate. 1m never votes here.
+    higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
+    candidate_choch_event = "CHOCH_BULLISH" if candidate == "LONG" else "CHOCH_BEARISH"
+    primary_structure_aligned = all(
+        usable.get(tf, {}).get("item", {}).get("decisions_report", {}).get("family_directions", {}).get("market_structure") == candidate
+        for tf in (5, 15)
+    )
+    reversal_30m = (
+        30 in usable
+        and (usable[30]["item"].get("market_structure") or {}).get("event") == candidate_choch_event
+    )
+    senior_reversal = any(
+        tf in usable and (usable[tf]["item"].get("market_structure") or {}).get("event") == candidate_choch_event
+        for tf in (60, 120, 240)
+    )
+    confirmed_senior_reversal = bool(primary_structure_aligned and reversal_30m and senior_reversal)
+    hard_higher_conflict = bool(higher_majority_opposition and not confirmed_senior_reversal)
     context_opposite_frames = [tf for tf, row in usable.items() if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
-    context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block
-    if not required_coverage or not primary_aligned or candidate == "NEUTRAL" or strong_30m_conflict or opposite_choch_block:
+    context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
+    if (not required_coverage or not primary_aligned or candidate == "NEUTRAL"
+            or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
         direction = "NEUTRAL"
     else:
         direction = candidate
@@ -909,7 +967,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "higher_context_counts": higher_counts, "senior_coverage": bool(higher), "senior_support_frames": senior_support_frames,
         "higher_support_frames": senior_support_frames, "context_support_frames": senior_support_frames,
         "higher_majority_opposition": higher_majority_opposition, "higher_opposing_frames": higher_opposing_frames,
-        "hard_higher_conflict": hard_higher_conflict, "higher_support": higher_support,
+        "hard_higher_conflict": hard_higher_conflict, "confirmed_senior_reversal": confirmed_senior_reversal,
+        "higher_support": higher_support,
         "primary_directions": primary_directions, "execution_conflict": execution_conflict,
         "opposite_choch_frames": opposite_choch_frames, "primary_opposite_choch_frames": primary_opposite_choch_frames,
         "higher_opposite_choch_frames": higher_opposite_choch_frames, "opposite_choch_block": opposite_choch_block,
@@ -1475,6 +1534,7 @@ def _position_monitor_once() -> None:
                     live["pnl_estimate_excludes_funding"] = True
                     initial_risk_per_unit = abs(entry - stop_for_risk) if stop_for_risk is not None else None
                     live["r_multiple"] = ((mark - entry) * sign / initial_risk_per_unit) if initial_risk_per_unit and initial_risk_per_unit > 0 else None
+                    _update_excursion_metrics(live, mark, entry, direction)
                     profit_protection = _update_profit_protection_state(
                         live, live.get("r_multiple"), live.get("unrealized_pnl_pct"),
                         live.get("initial_risk_pct"), technical_assessment.get("atr_pct_5m"),
@@ -2327,6 +2387,97 @@ def _active_early_market_warning_opposes(state: dict, symbol: str, direction: st
     )
 
 
+def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str]:
+    """Fail closed unless a fresh structural 1m counter-impulse forecast exists.
+
+    The forecast is preparation state only. The existing lifecycle must still
+    observe zone approach/touch, exhaustion/rejection and a later directional
+    break before Telegram can release the final card.
+    """
+    if not isinstance(report, dict) or not isinstance(scenario, dict):
+        return False, "MISSING_REPORT_OR_SCENARIO"
+    forecast = report.get("impulse_forecast")
+    if not isinstance(forecast, dict):
+        return False, "MISSING_1M_IMPULSE_FORECAST"
+    direction = str(report.get("direction") or "").upper().replace(" BIAS", "")
+    if direction not in ("LONG", "SHORT") or str(forecast.get("trade_direction") or "").upper() != direction:
+        return False, "FORECAST_DIRECTION_MISMATCH"
+    expected_impulse = "SHORT" if direction == "LONG" else "LONG"
+    if str(forecast.get("impulse_direction") or "").upper() != expected_impulse:
+        return False, "FORECAST_IS_NOT_COUNTER_DIRECTIONAL"
+    if str(forecast.get("status") or "").upper() != "PREPARED":
+        return False, "FORECAST_NOT_PREPARED"
+    low = safe_float(forecast.get("entry_zone_low"))
+    high = safe_float(forecast.get("entry_zone_high"))
+    midpoint = safe_float(forecast.get("entry_zone_mid"))
+    invalidation = safe_float(forecast.get("invalidation_price"))
+    if (None in (low, high, midpoint, invalidation) or low <= 0 or high <= low
+            or not low <= midpoint <= high or invalidation <= 0):
+        return False, "INVALID_FORECAST_LEVELS"
+    if direction == "LONG" and not invalidation < low:
+        return False, "LONG_FORECAST_INVALIDATION_GEOMETRY"
+    if direction == "SHORT" and not invalidation > high:
+        return False, "SHORT_FORECAST_INVALIDATION_GEOMETRY"
+    if report.get("timeframe") != "5m":
+        return False, "FORECAST_NOT_ATTACHED_TO_5M_SCENARIO"
+    if not str(forecast.get("forecast_id") or "").strip():
+        return False, "FORECAST_ID_MISSING"
+    return True, "VALIDATED_1M_COUNTER_IMPULSE_FORECAST"
+
+
+def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
+                                  forecast: Optional[dict] = None) -> tuple[bool, str]:
+    """Revalidate live price and remaining entry value immediately before release."""
+    if not isinstance(report, dict) or not isinstance(scenario, dict):
+        return False, "MISSING_FINAL_MARKET_CONTEXT"
+    if report.get("live_price_status") != "FRESH_TICKER":
+        return False, "FINAL_TICKER_NOT_FRESH"
+    age = safe_float(report.get("live_price_age_seconds"))
+    if age is None or age < 0 or age > MAX_TICKER_AGE_SECONDS:
+        return False, "FINAL_TICKER_AGE_OUT_OF_RANGE"
+    price = safe_float(report.get("price"))
+    forecast_data = forecast if isinstance(forecast, dict) else {}
+    low = safe_float(scenario.get("entry_zone_low"))
+    if low is None:
+        low = safe_float(forecast_data.get("entry_zone_low"))
+    high = safe_float(scenario.get("entry_zone_high"))
+    if high is None:
+        high = safe_float(forecast_data.get("entry_zone_high"))
+    stop = safe_float(scenario.get("stop_loss"))
+    tp1 = safe_float(scenario.get("take_profit_1"))
+    atr = safe_float(forecast_data.get("atr"))
+    if atr is None:
+        atr = safe_float(report.get("atr14"))
+    if None in (price, low, high, stop, tp1, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
+        return False, "FINAL_PRICE_OR_LEVELS_INVALID"
+    side = str(direction or "").upper().replace(" BIAS", "")
+    if side == "LONG":
+        if not stop < low <= high < tp1:
+            return False, "FINAL_LONG_LEVEL_GEOMETRY_INVALID"
+        if price <= stop:
+            return False, "FINAL_LONG_INVALIDATED_AT_STOP"
+        if price >= tp1:
+            return False, "FINAL_LONG_TP1_ALREADY_REACHED"
+        if price < low - 0.15 * atr:
+            return False, "FINAL_LONG_PRICE_FELL_BELOW_ENTRY_ZONE"
+        if price > high + max(0.35 * atr, price * 0.001):
+            return False, "FINAL_LONG_ENTRY_TOO_LATE_OUTSIDE_ZONE"
+    elif side == "SHORT":
+        if not stop > high >= low > tp1:
+            return False, "FINAL_SHORT_LEVEL_GEOMETRY_INVALID"
+        if price >= stop:
+            return False, "FINAL_SHORT_INVALIDATED_AT_STOP"
+        if price <= tp1:
+            return False, "FINAL_SHORT_TP1_ALREADY_REACHED"
+        if price > high + 0.15 * atr:
+            return False, "FINAL_SHORT_PRICE_ROSE_ABOVE_ENTRY_ZONE"
+        if price < low - max(0.35 * atr, price * 0.001):
+            return False, "FINAL_SHORT_ENTRY_TOO_LATE_OUTSIDE_ZONE"
+    else:
+        return False, "FINAL_DIRECTION_INVALID"
+    return True, "FINAL_PRETELEGRAM_MARKET_CHECK_PASSED"
+
+
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -2398,6 +2549,27 @@ def _record_scenario(report: dict) -> str:
     if pending_reversal and report.get("direction") != pending_reversal.get("expected_direction"):
         print(f"REVERSAL SCAN: {symbol} direction {report.get('direction')} does not confirm required {pending_reversal.get('expected_direction')}; no opposite signal issued")
         return "REVERSAL_DIRECTION_NOT_CONFIRMED"
+    # Reuse the persisted forecast when the current 5m report has no new 1m
+    # warning event. Never fall through to direct Telegram delivery without the
+    # forecast lifecycle; otherwise a missing 1m impulse silently bypasses the
+    # mandatory ENTRY ZONE -> PULLBACK -> CONFIRMED sequence.
+    if not isinstance(report.get("impulse_forecast"), dict):
+        stored_forecasts = state.get("impulse_forecasts") if isinstance(state.get("impulse_forecasts"), dict) else {}
+        stored_record = stored_forecasts.get(symbol)
+        stored_forecast = stored_record.get("forecast") if isinstance(stored_record, dict) else None
+        stored_state = stored_record.get("state") if isinstance(stored_record, dict) else None
+        if (isinstance(stored_forecast, dict) and isinstance(stored_state, dict)
+                and str(stored_forecast.get("trade_direction") or "").upper() == report_direction
+                and str(stored_state.get("status") or "").upper() in
+                ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK", "CONFIRMED")):
+            report["impulse_forecast"] = copy.deepcopy(stored_forecast)
+        else:
+            print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason=MANDATORY_1M_ENTRY_FORECAST_MISSING")
+            return "ENTRY_FORECAST_REQUIRED"
+    forecast_ok, forecast_reason = _valid_final_entry_forecast(report, scenario)
+    if not forecast_ok:
+        print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason={forecast_reason}")
+        return "ENTRY_FORECAST_INVALID"
     material = "|".join(str(x) for x in (report.get("symbol"), report.get("timeframe"), report.get("direction"),
         scenario.get("entry_price"), scenario.get("stop_loss"), scenario.get("take_profit_2"),
         f"REVERSAL:{reversal_position_id}" if reversal_position_id else "NORMAL"))
@@ -2436,7 +2608,20 @@ def _record_scenario(report: dict) -> str:
                     "entry_last_processed_candle_timestamp": None,
                     "entry_confirmation_notified": False,
                     "signal_approved": report.get("signal_approved"),
-                    "final_approved": report.get("final_approved"), "updated_at": now}
+                    "final_approved": report.get("final_approved"), "updated_at": now,
+                     "signal_performance": {
+                         "planned_entry_price": safe_float(scenario.get("entry_price")),
+                         "initial_risk_pct": (
+                             abs(safe_float(scenario.get("entry_price")) - safe_float(scenario.get("stop_loss")))
+                             / safe_float(scenario.get("entry_price")) * 100.0
+                             if safe_float(scenario.get("entry_price")) is not None
+                             and safe_float(scenario.get("entry_price")) > 0
+                             and safe_float(scenario.get("stop_loss")) is not None else None
+                         ),
+                         "max_favorable_excursion_pct": 0.0, "max_adverse_excursion_pct": 0.0,
+                         "max_favorable_excursion_r": 0.0, "max_adverse_excursion_r": 0.0,
+                         "excursion_observations": 0, "preentry_lifecycle_status": lifecycle_status,
+                     }}
         if reversal_position_id:
             snapshot["reversal_of_position_id"] = reversal_position_id
             snapshot["scenario"]["reversal_of_position_id"] = reversal_position_id
@@ -2454,7 +2639,7 @@ def _record_scenario(report: dict) -> str:
                           "entry_retest_close_timestamp", "entry_retest_timeframe",
                           "entry_last_processed_candle_timestamp", "entry_last_processed_candle_timestamps",
                           "entry_confirmation_notified", "entry_condition_confirmed_at",
-                          "entry_condition_confirmed_price", "entry_retest_candle_close"):
+                          "entry_condition_confirmed_price", "entry_retest_candle_close", "signal_performance"):
                 if field in existing:
                     snapshot[field] = existing[field]
         state["scenarios"][scenario_id] = snapshot
@@ -2515,7 +2700,7 @@ def _record_scenario(report: dict) -> str:
                 print(f"TELEGRAM FAILED-DELIVERY RETRY ERROR | {report.get('symbol')} | {report.get('timeframe')} | {type(retry_exc).__name__}: {retry_exc}")
         should_notify = (
             telegram_eligible
-            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN", "DEFERRED_1M_PULLBACK", "FORECAST_CANCELLED")
+            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN", "FORECAST_CANCELLED")
             and retry_allowed
             and failed_retry_ready
         )
@@ -2550,10 +2735,50 @@ def _record_scenario(report: dict) -> str:
                     and str(existing_forecast_record.get("forecast_id") or "") == forecast_id
                 )
                 if same_forecast and existing_forecast_status == "CONFIRMED":
-                    # The 1m confirmation already happened. Retry the final card
-                    # through normal durable delivery if its earlier enqueue failed;
-                    # never restart a confirmed forecast lifecycle.
+                    # 1m confirms timing only. The next unified 5m scan must
+                    # revalidate current MTF/structure, scenario identity and
+                    # fresh price before the final Telegram card can be queued.
                     forecast_pending = False
+                    forecast_record = existing_forecast_record
+                    pending_payload = forecast_record.get("pending_signal_payload")
+                    pending_scenario_id = (
+                        str(pending_payload.get("scenario_id") or "")
+                        if isinstance(pending_payload, dict) else ""
+                    )
+                    same_scenario = (
+                        str(forecast_record.get("scenario_id") or "") == str(scenario_id)
+                        and pending_scenario_id == str(scenario_id)
+                    )
+                    if not same_scenario:
+                        should_notify = False
+                        forecast_record["pending_signal_payload"] = None
+                        forecast_record["signal_delivery_status"] = "CANCELLED_SUPERSEDED_SCENARIO"
+                        state.setdefault("alerted", {})[alert_key] = {
+                            "status": "FORECAST_CANCELLED", "updated_at": now,
+                            "reason": "SCENARIO_SUPERSEDED_BEFORE_FINAL_MTF_REVALIDATION",
+                        }
+                    else:
+                        market_ok, market_reason = _final_pretelegram_market_gate(
+                            report, scenario, report_direction, impulse_forecast
+                        )
+                        if not market_ok:
+                            should_notify = False
+                            forecast_record["pending_signal_payload"] = None
+                            forecast_record["signal_delivery_status"] = "SUPPRESSED_FINAL_MARKET_GATE"
+                            forecast_record["final_market_gate_reason"] = market_reason
+                            state.setdefault("alerted", {})[alert_key] = {
+                                "status": "FORECAST_CANCELLED", "updated_at": now,
+                                "reason": market_reason,
+                            }
+                        else:
+                            forecast_record["signal_delivery_status"] = "FINAL_MTF_REVALIDATED"
+                            forecast_record["final_mtf_revalidated_at"] = now
+                            forecast_record["pending_signal_payload"]["multi_timeframe_alignment"] = copy.deepcopy(
+                                report.get("multi_timeframe_alignment")
+                            )
+                            forecast_record["pending_signal_payload"]["decisions_report"] = copy.deepcopy(
+                                report.get("decisions_report")
+                            )
                 elif same_forecast and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
                     forecast_pending = True
                     forecast_record = existing_forecast_record
@@ -2895,15 +3120,16 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
         prior_stats = stats_map.get(symbol) if isinstance(stats_map.get(symbol), dict) else {}
         stats_map[symbol] = impulse_forecast_component.update_forecast_statistics(prior_stats, events)
         if any(item.get("status") == "PULLBACK_CONFIRMED" for item in events if isinstance(item, dict)):
-            signal_payload = record.get("pending_signal_payload")
-            signal_payload = copy.deepcopy(signal_payload) if isinstance(signal_payload, dict) else None
-            if signal_payload is not None:
-                signal_payload["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
-            signal_dedupe_key = str(record.get("pending_signal_dedupe_key") or "")
-            record["pending_signal_payload"] = None
-            record["signal_delivery_status"] = "QUEUED_AFTER_1M_PULLBACK"
-            if signal_dedupe_key:
-                state.setdefault("alerted", {})[signal_dedupe_key] = {"status": "PENDING", "updated_at": utc_now()}
+            pending_payload = record.get("pending_signal_payload")
+            if isinstance(pending_payload, dict):
+                pending_payload = copy.deepcopy(pending_payload)
+                pending_payload["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
+                pending_payload["entry_confirmation_timestamp"] = report.get("last_closed_candle_timestamp")
+                pending_payload["entry_confirmation_price"] = safe_float(report.get("price"))
+                record["pending_signal_payload"] = pending_payload
+                record["signal_delivery_status"] = "READY_FOR_FINAL_MTF_REVALIDATION"
+            else:
+                record["signal_delivery_status"] = "SUPPRESSED_MISSING_PENDING_SIGNAL"
         elif any(item.get("status") == "CANCELLED" for item in events if isinstance(item, dict)):
             record["pending_signal_payload"] = None
             record["signal_delivery_status"] = "CANCELLED_BY_FORECAST"
@@ -2927,13 +3153,8 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
                 f"INTERNAL 1M IMPULSE FORECAST EVENT | {symbol} | {status} | "
                 f"forecast={event.get('forecast_id')} | reason={event.get('reason') or status}"
             )
-    if signal_payload and signal_dedupe_key:
-        try:
-            future = telegram_component.send_signal_async(signal_payload, dedupe_key=signal_dedupe_key)
-            _track_telegram_delivery(signal_dedupe_key, future, "approved signal after 1m pullback")
-            print(f"TELEGRAM SIGNAL RELEASED AFTER 1M PULLBACK | {symbol} | scenario={forecast_record.get('scenario_id')}")
-        except Exception as exc:
-            print(f"TELEGRAM SIGNAL RELEASE ERROR AFTER 1M PULLBACK | {symbol} | {type(exc).__name__}: {exc}")
+    # No Telegram send occurs from the 1m worker. A later unified 5m scan
+    # must pass the complete current MTF/final approval and fresh-price gates.
 
 
 def _update_existing_scenarios(report: dict) -> None:
@@ -2983,6 +3204,17 @@ def _update_existing_scenarios(report: dict) -> None:
             scenario = snapshot.get("scenario")
             if not isinstance(scenario, dict):
                 continue
+            planned_entry = safe_float(scenario.get("entry_price"))
+            performance = snapshot.setdefault("signal_performance", {})
+            if not isinstance(performance, dict):
+                performance = {}
+                snapshot["signal_performance"] = performance
+            performance.setdefault("planned_entry_price", planned_entry)
+            if performance.get("initial_risk_pct") is None:
+                planned_stop = safe_float(scenario.get("stop_loss"))
+                if planned_entry is not None and planned_entry > 0 and planned_stop is not None:
+                    performance["initial_risk_pct"] = abs(planned_entry - planned_stop) / planned_entry * 100.0
+            _update_excursion_metrics(performance, price, planned_entry, str(snapshot.get("direction") or "").upper().replace(" BIAS", ""))
             created = snapshot.get("created_at")
             invalid_creation_timestamp = False
             try:
@@ -3018,6 +3250,9 @@ def _update_existing_scenarios(report: dict) -> None:
             except (TypeError, ValueError, OverflowError):
                 next_state = "EXPIRED"
                 invalid_creation_timestamp = True
+            performance["preentry_lifecycle_status"] = next_state
+            performance["last_observed_price"] = price
+            performance["last_observed_at"] = utc_now()
             approach_status = None
             if next_state == "ENTRY_ZONE_ACTIVE":
                 approach_status = "IN_ZONE"
@@ -3255,6 +3490,11 @@ def confirm_scenario_entry(scenario_id: str, *, confirmed_by_user: bool,
         if latest_preflight.get("valid") is not True:
             raise ValueError(str(latest_preflight.get("reason") or "Scenario changed before confirmation"))
         lifecycle_at_confirmation = str(snapshot.get("lifecycle_status") or "UNKNOWN")
+        performance = snapshot.setdefault("signal_performance", {})
+        if isinstance(performance, dict):
+            performance["actual_entry_price"] = entry
+            performance["actual_entry_confirmed_at"] = utc_now()
+            performance["actual_entry_source"] = "USER_REPORTED_MANUAL_FILL"
         if snapshot.get("signal_approved") is not True or snapshot.get("final_approved") is not True:
             raise ValueError("Only a fully approved scenario can be confirmed")
         scenario = snapshot.get("scenario")
@@ -5697,6 +5937,12 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
     if not isinstance(frames, dict):
         return False
+    # The pullback-timing path cannot bypass the shared MTF hard veto.
+    if alignment.get("hard_higher_conflict") is True or (
+        alignment.get("higher_majority_opposition") is True
+        and alignment.get("confirmed_senior_reversal") is not True
+    ):
+        return False
     for tf in ("5m", "15m"):
         frame = frames.get(tf)
         if not isinstance(frame, dict):
@@ -5713,7 +5959,8 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
             token in structure30 for token in ("CHOCH", "MSS", "BOS")
         ):
             return False
-    # Senior frames are context/risk only; do not require support or veto by direction.
+    # Senior majority conflicts are hard-vetoed by shared MTF consensus;
+    # this secondary pullback validator independently refuses that blocked state.
     mtf = report.get("indicator_context_mtf")
     structure_events = mtf.get("structure_events", []) if isinstance(mtf, dict) else []
     if isinstance(structure_events, list):
@@ -5730,6 +5977,56 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
         or ("BULLISH" in event and continuation_side == "SHORT")):
         return False
     return True
+
+
+def _crowding_exhaustion_gate(report: dict, direction: str) -> dict:
+    """Block crowded, extended entries only when independent exhaustion risks cluster."""
+    side = str(direction or "").upper().replace(" BIAS", "")
+    if side not in ("LONG", "SHORT"):
+        return {"blocked": False, "crowded": False, "risk_flags": [], "reason": None}
+    derivatives = report.get("derivatives_report") if isinstance(report.get("derivatives_report"), dict) else {}
+    ratio = safe_float(derivatives.get("long_short_ratio"))
+    funding = safe_float(derivatives.get("funding_rate"))
+    crowded = (
+        (side == "LONG" and ((ratio is not None and ratio >= 1.8) or (funding is not None and funding >= 0.001)))
+        or (side == "SHORT" and ((ratio is not None and ratio <= 0.55) or (funding is not None and funding <= -0.001)))
+    )
+    rsi = safe_float(report.get("rsi14"))
+    stochastic = safe_float(report.get("stochastic"))
+    extended = (
+        (side == "LONG" and ((rsi is not None and rsi >= 70) or (stochastic is not None and stochastic >= 90)))
+        or (side == "SHORT" and ((rsi is not None and rsi <= 30) or (stochastic is not None and stochastic <= 10)))
+    )
+    volume_ratio = safe_float(report.get("volume_ratio"))
+    participation = volume_ratio is not None and volume_ratio < 1.0
+    atr = safe_float(report.get("atr14"))
+    price = safe_float(report.get("price"))
+    opposing_levels = report.get("resistance_levels" if side == "LONG" else "support_levels")
+    near_opposing_level = False
+    if atr is not None and atr > 0 and price is not None and price > 0 and isinstance(opposing_levels, (list, tuple)):
+        max_distance = max(0.75 * atr, price * 0.001)
+        near_opposing_level = any(
+            (level := safe_float(value)) is not None
+            and ((side == "LONG" and level > price and level - price <= max_distance)
+                 or (side == "SHORT" and level < price and price - level <= max_distance))
+            for value in opposing_levels
+        )
+    alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
+    senior_opposition = bool(alignment.get("context_opposite_frames"))
+    mtf_context = report.get("indicator_context_mtf") if isinstance(report.get("indicator_context_mtf"), dict) else {}
+    senior_choch = bool(mtf_context.get("senior_opposite_choch_frames"))
+    structure_risk = senior_opposition or senior_choch
+    flags = []
+    if extended: flags.append("PRICE_EXHAUSTION")
+    if participation: flags.append("WEAK_PARTICIPATION")
+    if near_opposing_level: flags.append("NEAR_OPPOSING_STRUCTURE")
+    if structure_risk: flags.append("OPPOSING_HIGHER_TIMEFRAME_CONTEXT")
+    blocked = crowded and len(flags) >= 2
+    return {
+        "blocked": blocked, "crowded": crowded, "risk_flags": flags,
+        "long_short_ratio": ratio, "funding_rate": funding,
+        "reason": (f"{side} crowding combined with {', '.join(flags)}" if blocked else None),
+    }
 
 
 def evaluate_signal_quality(report: dict) -> dict:
@@ -5793,6 +6090,10 @@ def evaluate_signal_quality(report: dict) -> dict:
     mtf_indicator_context = report.get("indicator_context_mtf") if isinstance(report.get("indicator_context_mtf"), dict) else {}
     structure_events = mtf_indicator_context.get("structure_events") if isinstance(mtf_indicator_context.get("structure_events"), list) else []
     final_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
+    crowding_gate = _crowding_exhaustion_gate(report, final_side)
+    report["crowding_exhaustion_diagnostics"] = crowding_gate
+    if crowding_gate.get("blocked") is True:
+        reasons.append("NO TRADE: " + str(crowding_gate.get("reason") or "crowding/exhaustion risk cluster"))
     early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
     validated_pullback = _validated_countertrend_pullback(report, final_side, early_event)
     if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
@@ -6362,7 +6663,7 @@ def apply_multi_timeframe_alignment(reports: list[dict]) -> None:
                 "status": status, "aligned": aligned,
                 "current_timeframe": minutes, "current_direction": current,
                 "higher_timeframes": {timeframe_label_from_minutes(tf): d for tf, d in higher.items()},
-                "reason": "Сопоставлены направления текущего и всех доступных старших таймфреймов."
+                "reason": "Сопоставлены направления текущего и всех доступных старших таймфреймов; конфликт большинства 1h/2h/4h блокирует сценарий без подтверждённого структурного разворота на 30m и старшем кадре."
             }
             if status == "CONFLICT":
                 report.setdefault("warnings", []).append("Направление конфликтует с одним или несколькими старшими таймфреймами.")
@@ -7103,9 +7404,10 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         if daily_opposes_candidate:
             base.setdefault("warnings", []).append(
                 "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, "
-                "но не автоматический запрет. Основное решение строится на 5m/15m и 4-of-5 семействах; "
-                "30m/1h/2h/4h — контекст риска без обязательной поддержки или veto по одному направлению/CHoCH. "
-                "Только сильный противоположный структурный пробой 30m может блокировать сценарий."
+                "но не автоматический запрет. Основное направление строится на 5m/15m и 4-of-5 семействах; "
+                "один противоположный кадр 1h/2h/4h остаётся контекстом, однако два и более доступных противоположных старших кадра блокируют сценарий, "
+                "кроме подтверждённого структурного разворота на 30m и хотя бы одном старшем кадре при согласии STRUCTURE на 5m/15m. "
+                "Отдельно сильный противоположный структурный пробой 30m блокирует сценарий."
             )
         base["daily_context"] = {
             "available": daily_direction != "UNAVAILABLE",
@@ -7144,6 +7446,10 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "higher_context_support_frames": mtf_consensus.get("context_support_frames", []),
             "opposite_choch_block": mtf_consensus.get("opposite_choch_block", False),
             "opposite_choch_frames": mtf_consensus.get("opposite_choch_frames", []),
+            "higher_majority_opposition": mtf_consensus.get("higher_majority_opposition", False),
+            "higher_opposing_frames": mtf_consensus.get("higher_opposing_frames", []),
+            "hard_higher_conflict": mtf_consensus.get("hard_higher_conflict", False),
+            "confirmed_senior_reversal": mtf_consensus.get("confirmed_senior_reversal", False),
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
@@ -7180,7 +7486,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         primary_structure_events = [frame_details[name].get("structure_event")
                                     for name in ("5m", "15m") if name in frame_details]
         veto_structure_frames = ("30m", "1h", "2h", "4h")
-        # Senior CHoCH remains a diagnostic only; it is not a scalp hard veto.
+        # A senior CHoCH alone is diagnostic; majority opposing 1h/2h/4h direction is hard-vetoed by MTF consensus above.
         candidate_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
         opposite_choch = ("CHOCH_BEARISH" if candidate_side == "LONG" else "CHOCH_BULLISH") if candidate_side else None
         primary_opposite_choch_count = sum(1 for event in primary_structure_events if event == opposite_choch)
@@ -7192,15 +7498,15 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "bollinger_squeezes": sum(1 for data in frame_details.values() if data.get("bollinger_state") == "SQUEEZE"),
             "bollinger_confirmed_breakouts": sum(1 for data in frame_details.values() if data.get("bollinger_state") in ("CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN")),
             "fibonacci_reactions": sum(1 for data in frame_details.values() if data.get("fibonacci_reaction") is True),
-            # Only primary 5m/15m events are hard CHoCH diagnostics here.
-            # Higher frames remain in all_structure_events as contextual data.
+            # Only primary 5m/15m CHoCH events count toward the primary CHoCH veto.
+            # Senior CHoCH remains context by itself; senior directional majority is a separate hard MTF veto.
             "structure_events": primary_structure_events,
             "all_structure_events": all_structure_events,
             "opposite_choch_count": opposite_choch_count,
             "primary_opposite_choch_count": primary_opposite_choch_count,
             "senior_opposite_choch_frames": senior_opposite_choch_frames,
             "structure_conflict": primary_opposite_choch_count >= 2,
-            "interpretation": "5M_15M_PRIMARY_PAIR_VETO; 30M_STRONG_CONFLICT_ONLY; 1H_2H_4H_CONTEXT",
+            "interpretation": "5M_15M_PRIMARY_PAIR_VETO; 30M_STRONG_CONFLICT_ONLY; 1H_2H_4H_MAJORITY_DIRECTION_CONFLICT_VETO; COUNTERTREND_REQUIRES_30M_AND_SENIOR_CHOCH",
         }
         base["mtf_coverage_complete"] = enough_coverage
         base["mtf_required_coverage"] = len(available_timeframes & required_timeframes)

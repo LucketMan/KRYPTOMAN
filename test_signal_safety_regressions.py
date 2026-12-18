@@ -103,6 +103,154 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(above, [])
         self.assertTrue(all(x < 110 for x in below))
 
+    def _mtf_frames_for_senior_conflict(self, opposing=(60, 120, 240)):
+        family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
+        frames = {}
+        for tf in (5, 15, 30, 60, 120, 240):
+            side = "SHORT" if tf in opposing else "LONG"
+            frames[tf] = {
+                "decisions_report": {
+                    "score_long": 2.0 if side == "LONG" else 0.0,
+                    "score_short": 2.0 if side == "SHORT" else 0.0,
+                    "status": "PRELIMINARY_SIGNAL",
+                    "family_directions": {name: side for name in family_names},
+                },
+                "market_structure": {"event": "BOS_BULLISH" if side == "LONG" else "BOS_BEARISH"},
+            }
+        return frames
+
+    def test_two_or_more_opposing_senior_frames_block_scalp_candidate(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(120, 240))
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["candidate"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["higher_majority_opposition"])
+        self.assertTrue(result["hard_higher_conflict"])
+        self.assertFalse(result["confirmed_senior_reversal"])
+
+    def test_single_opposing_senior_frame_is_context_not_automatic_veto(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(240,))
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["hard_higher_conflict"])
+
+    def test_countertrend_requires_confirmed_reversal_on_30m_and_senior_frame(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(120, 240))
+        frames[30]["market_structure"] = {"event": "CHOCH_BULLISH"}
+        frames[120]["market_structure"] = {"event": "CHOCH_BULLISH"}
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "LONG")
+        self.assertTrue(result["higher_majority_opposition"])
+        self.assertTrue(result["confirmed_senior_reversal"])
+        self.assertFalse(result["hard_higher_conflict"])
+
+    def test_countertrend_pullback_cannot_bypass_senior_majority_veto(self):
+        report = {
+            "multi_timeframe_alignment": {
+                "hard_higher_conflict": True,
+                "higher_majority_opposition": True,
+                "confirmed_senior_reversal": False,
+                "timeframes": {
+                    "5m": {"direction": "LONG"},
+                    "15m": {"direction": "LONG"},
+                },
+            },
+        }
+        self.assertFalse(main._validated_countertrend_pullback(
+            report, "LONG", {"direction": "SHORT"}
+        ))
+
+    def test_final_entry_forecast_is_mandatory_and_directionally_validated(self):
+        report = {"timeframe": "5m", "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS"}
+        scenario = {"entry_zone_low": 99.8, "entry_zone_high": 100.2}
+        self.assertEqual(main._valid_final_entry_forecast(report, scenario), (False, "MISSING_1M_IMPULSE_FORECAST"))
+        report["impulse_forecast"] = {
+            "forecast_id": "TEST|LONG|SHORT", "status": "PREPARED",
+            "trade_direction": "LONG", "impulse_direction": "SHORT",
+            "entry_zone_low": 99.8, "entry_zone_high": 100.2,
+            "entry_zone_mid": 100.0, "invalidation_price": 99.0,
+        }
+        self.assertTrue(main._valid_final_entry_forecast(report, scenario)[0])
+        report["impulse_forecast"]["impulse_direction"] = "LONG"
+        self.assertEqual(main._valid_final_entry_forecast(report, scenario)[1],
+                         "FORECAST_IS_NOT_COUNTER_DIRECTIONAL")
+
+    def test_final_pretelegram_gate_rejects_stale_price_and_late_long(self):
+        scenario = {"entry_zone_low": 100.0, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0}
+        forecast = {"atr": 0.5}
+        report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                  "price": 100.2}
+        self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[0])
+        report["price"] = 100.5
+        self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
+                         "FINAL_LONG_ENTRY_TOO_LATE_OUTSIDE_ZONE")
+        report["price"] = 100.2
+        report["live_price_age_seconds"] = main.MAX_TICKER_AGE_SECONDS + 1
+        self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
+                         "FINAL_TICKER_AGE_OUT_OF_RANGE")
+
+    def test_final_pretelegram_gate_rejects_short_after_tp1(self):
+        scenario = {"entry_zone_low": 99.9, "entry_zone_high": 100.0,
+                    "stop_loss": 101.0, "take_profit_1": 99.0}
+        report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                  "price": 98.9}
+        self.assertEqual(main._final_pretelegram_market_gate(
+            report, scenario, "SHORT", {"atr": 0.5})[1], "FINAL_SHORT_TP1_ALREADY_REACHED")
+
+    def test_extreme_long_crowding_plus_exhaustion_and_weak_participation_blocks(self):
+        report = {"derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
+                  "rsi14": 74.0, "stochastic": 94.0, "volume_ratio": 0.72,
+                  "atr14": 1.0, "price": 100.0, "resistance_levels": [100.4],
+                  "multi_timeframe_alignment": {"context_opposite_frames": [120]}}
+        result = main._crowding_exhaustion_gate(report, "LONG")
+        self.assertTrue(result["blocked"])
+        self.assertTrue(result["crowded"])
+        self.assertIn("PRICE_EXHAUSTION", result["risk_flags"])
+        self.assertIn("WEAK_PARTICIPATION", result["risk_flags"])
+        self.assertIn("NEAR_OPPOSING_STRUCTURE", result["risk_flags"])
+
+    def test_crowding_alone_does_not_veto_without_exhaustion_cluster(self):
+        report = {"derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
+                  "rsi14": 58.0, "stochastic": 60.0, "volume_ratio": 1.4,
+                  "atr14": 1.0, "price": 100.0, "resistance_levels": [104.0],
+                  "multi_timeframe_alignment": {"context_opposite_frames": []}}
+        result = main._crowding_exhaustion_gate(report, "LONG")
+        self.assertFalse(result["blocked"])
+        self.assertTrue(result["crowded"])
+        self.assertEqual(result["risk_flags"], [])
+
+    def test_extreme_short_crowding_plus_weak_participation_and_senior_conflict_blocks(self):
+        report = {"derivatives_report": {"long_short_ratio": 0.4, "funding_rate": -0.0011},
+                  "rsi14": 42.0, "stochastic": 40.0, "volume_ratio": 0.65,
+                  "atr14": 1.0, "price": 100.0, "support_levels": [99.5],
+                  "multi_timeframe_alignment": {"context_opposite_frames": [60]},
+                  "indicator_context_mtf": {"senior_opposite_choch_frames": ["1h"]}}
+        result = main._crowding_exhaustion_gate(report, "SHORT")
+        self.assertTrue(result["blocked"])
+        self.assertIn("WEAK_PARTICIPATION", result["risk_flags"])
+        self.assertIn("NEAR_OPPOSING_STRUCTURE", result["risk_flags"])
+        self.assertIn("OPPOSING_HIGHER_TIMEFRAME_CONTEXT", result["risk_flags"])
+
+    def test_position_excursion_metrics_track_mfe_mae_without_realized_pnl_claim(self):
+        record = {"initial_risk_pct": 1.0}
+        main._update_excursion_metrics(record, 102.0, 100.0, "LONG")
+        main._update_excursion_metrics(record, 98.0, 100.0, "LONG")
+        self.assertAlmostEqual(record["max_favorable_excursion_pct"], 2.0)
+        self.assertAlmostEqual(record["max_adverse_excursion_pct"], 2.0)
+        self.assertAlmostEqual(record["max_favorable_excursion_r"], 2.0)
+        self.assertAlmostEqual(record["max_adverse_excursion_r"], 2.0)
+        self.assertEqual(record["excursion_observations"], 2)
+
+    def test_short_position_excursion_metrics_reverse_price_direction(self):
+        record = {"initial_risk_pct": 2.0}
+        main._update_excursion_metrics(record, 98.0, 100.0, "SHORT")
+        main._update_excursion_metrics(record, 103.0, 100.0, "SHORT")
+        self.assertAlmostEqual(record["max_favorable_excursion_pct"], 2.0)
+        self.assertAlmostEqual(record["max_adverse_excursion_pct"], 3.0)
+        self.assertAlmostEqual(record["max_favorable_excursion_r"], 1.0)
+        self.assertAlmostEqual(record["max_adverse_excursion_r"], 1.5)
+
     def test_daily_context_cannot_change_scalp_direction_or_family_votes(self):
         family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
         frames = {}
