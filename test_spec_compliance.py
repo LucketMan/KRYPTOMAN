@@ -370,7 +370,7 @@ class SpecComplianceTests(unittest.TestCase):
             else:
                 self.assertEqual(report["vwap_method"], "UTC_SESSION")
 
-    def test_full_mtf_unification_emits_one_scenario_after_two_distinct_5m_closes(self):
+    def test_full_mtf_unification_emits_scenario_after_one_fresh_5m_close(self):
         state = {"decision_history": {}}
         reports = []
         family_votes = {"trend": "LONG", "momentum": "LONG",
@@ -402,8 +402,9 @@ class SpecComplianceTests(unittest.TestCase):
              patch.object(main, "_save_runtime_state"):
             first = main.build_unified_symbol_reports(reports)
             self.assertEqual(len(first), 1)
-            self.assertEqual(first[0]["direction"], "NEUTRAL")
-            self.assertEqual(first[0]["multi_timeframe_alignment"]["temporal_confirmation"], "DEVELOPING")
+            self.assertEqual(first[0]["direction"], "LONG BIAS")
+            self.assertEqual(first[0]["multi_timeframe_alignment"]["temporal_confirmation"], "CONFIRMED")
+            self.assertEqual(first[0]["multi_timeframe_alignment"]["temporal_observations"], 1)
             second_reports = [dict(item) for item in reports]
             for item in second_reports:
                 if item["timeframe_minutes"] == 5:
