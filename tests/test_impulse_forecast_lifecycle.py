@@ -394,7 +394,7 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
         "profitability_scenario": {
             "scenario_created": True, "approved": True, "signal_approved": True,
             "scenario_status": "APPROVED", "scenario_id": "forecast-test",
-            "entry_price": 99.0, "stop_loss": 97.0,
+            "entry_price": 99.0, "entry_zone_low": 98.8, "entry_zone_high": 99.2, "stop_loss": 97.0,
             "entry_zone_low": forecast["entry_zone_low"],
             "entry_zone_high": forecast["entry_zone_high"],
             "take_profit_1": 101.0, "take_profit_2": 102.0, "take_profit_3": 103.0,
@@ -463,6 +463,7 @@ def test_main_defers_final_card_and_stores_prepared_zone_internally(tmp_path, mo
     }
     report = {
         "symbol": "TESTUSDT", "timeframe": "5m", "timeframe_minutes": 5,
+        "analysis_role": "MAIN_AGGREGATED",
         "direction": "LONG BIAS", "price": 100.0,
         "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
         "critic_available": True, "financial_scenario_valid": True,
