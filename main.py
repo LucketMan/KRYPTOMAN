@@ -2678,9 +2678,15 @@ def _record_scenario(report: dict) -> str:
             report.setdefault("warnings", []).append(f"MEMORY scenario save warning: {type(exc).__name__}: {exc}")
     if persistence_ok and forecast_pending:
         if prepared_payload:
-            prepared_key = f"impulse-forecast:{impulse_forecast.get('forecast_id')}:PREPARED_ENTRY_ZONE"
-            _queue_telegram_operational_event("SCANNER", "PREPARED_ENTRY_ZONE", prepared_payload, prepared_key)
-            print(f"INTERNAL PREPARED 1M ENTRY ZONE STORED | Telegram notice suppressed; final card deferred | {symbol} | {report_direction} | forecast={impulse_forecast.get('forecast_id')}")
+            forecast_record["prepared_zone_payload"] = copy.deepcopy(prepared_payload)
+            with RUNTIME_STATE_LOCK:
+                RUNTIME_STATE.setdefault("impulse_forecasts", {})[symbol] = forecast_record
+                _save_runtime_state()
+            print(
+                f"INTERNAL PREPARED 1M ENTRY ZONE STORED | Telegram notice suppressed; "
+                f"{symbol} | {report_direction} | forecast={impulse_forecast.get('forecast_id')} | "
+                f"zone={prepared_payload.get('entry_zone_low')}–{prepared_payload.get('entry_zone_high')}"
+            )
         print(f"TELEGRAM FINAL SIGNAL DEFERRED | {symbol} | reason=WAITING_FOR_CONFIRMED_1M_PULLBACK")
         return "FORECAST_PENDING"
     if should_notify:
