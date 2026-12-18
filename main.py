@@ -2723,8 +2723,13 @@ def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str
     expected_impulse = "SHORT" if direction == "LONG" else "LONG"
     if str(forecast.get("impulse_direction") or "").upper() != expected_impulse:
         return False, "FORECAST_IS_NOT_COUNTER_DIRECTIONAL"
-    if str(forecast.get("status") or "").upper() != "PREPARED":
-        return False, "FORECAST_NOT_PREPARED"
+    forecast_status = str(forecast.get("status") or "").upper()
+    if forecast_status not in ("PREPARED", "CONFIRMED"):
+        return False, "FORECAST_NOT_PREPARED_OR_CONFIRMED"
+    if (forecast_status == "CONFIRMED"
+            and forecast.get("pullback_confirmation_basis") !=
+            "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK"):
+        return False, "FORECAST_CONFIRMATION_BASIS_INVALID"
     low = safe_float(forecast.get("entry_zone_low"))
     high = safe_float(forecast.get("entry_zone_high"))
     midpoint = safe_float(forecast.get("entry_zone_mid"))
@@ -3050,19 +3055,27 @@ def _record_scenario(report: dict) -> str:
     if pending_reversal and report.get("direction") != pending_reversal.get("expected_direction"):
         print(f"REVERSAL SCAN: {symbol} direction {report.get('direction')} does not confirm required {pending_reversal.get('expected_direction')}; no opposite signal issued")
         return "REVERSAL_DIRECTION_NOT_CONFIRMED"
-    # Reuse the persisted forecast when the current 5m report has no new 1m
-    # warning event. Never fall through to direct Telegram delivery without the
-    # forecast lifecycle; otherwise a missing 1m impulse silently bypasses the
-    # mandatory ENTRY ZONE -> PULLBACK -> CONFIRMED sequence.
-    if not isinstance(report.get("impulse_forecast"), dict):
-        stored_forecasts = state.get("impulse_forecasts") if isinstance(state.get("impulse_forecasts"), dict) else {}
-        stored_record = stored_forecasts.get(symbol)
-        stored_forecast = stored_record.get("forecast") if isinstance(stored_record, dict) else None
-        stored_state = stored_record.get("state") if isinstance(stored_record, dict) else None
+    # The lifecycle state is authoritative for the final 1m confirmation.
+    # The forecast definition may remain PREPARED while the persisted state has
+    # advanced through zone touch and the later exhaustion/recovery candle.
+    stored_forecasts = state.get("impulse_forecasts") if isinstance(state.get("impulse_forecasts"), dict) else {}
+    stored_record = stored_forecasts.get(symbol)
+    stored_forecast = stored_record.get("forecast") if isinstance(stored_record, dict) else None
+    stored_state = stored_record.get("state") if isinstance(stored_record, dict) else None
+    if (isinstance(stored_state, dict)
+            and str(stored_state.get("trade_direction") or "").upper() == report_direction
+            and str(stored_state.get("status") or "").upper() == "CONFIRMED"
+            and stored_state.get("pullback_confirmation_basis") ==
+            "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK"):
+        report["impulse_forecast"] = copy.deepcopy(stored_state)
+        report["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
+        report["entry_confirmation_timestamp"] = stored_state.get("confirmed_candle_timestamp")
+        report["entry_confirmation_price"] = stored_state.get("current_price")
+    elif not isinstance(report.get("impulse_forecast"), dict):
         if (isinstance(stored_forecast, dict) and isinstance(stored_state, dict)
                 and str(stored_forecast.get("trade_direction") or "").upper() == report_direction
                 and str(stored_state.get("status") or "").upper() in
-                ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK", "CONFIRMED")):
+                ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK")):
             report["impulse_forecast"] = copy.deepcopy(stored_forecast)
         else:
             print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason=MANDATORY_1M_ENTRY_FORECAST_MISSING")
