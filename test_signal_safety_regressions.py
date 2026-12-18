@@ -267,7 +267,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("impulse diagnostics are missing" in reason
+        self.assertTrue(any("primary 5m/15m diagnostics are missing" in reason
                             for reason in result["signal_reasons"]))
 
     def test_telegram_shows_tp2_net_rr_as_primary_and_tp1_separately(self):
