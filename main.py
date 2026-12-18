@@ -4226,20 +4226,24 @@ def apply_orderbook_gate(report: dict) -> None:
 
 
 def apply_mtf_gate(report: dict) -> None:
-    """Record multi-timeframe disagreement for weighted aggregation.
+    """Expose the already-computed shared MTF decision without weakening it.
 
-    Higher-timeframe disagreement is meaningful evidence, but is not an
-    automatic veto: a well-supported short-term opportunity can exist against
-    a larger trend. Critical risk/data gates remain separate.
+    A single opposing senior frame is context. Two or more opposing available
+    1h/2h/4h frames are a hard block unless the shared evaluator confirms the
+    documented structural-reversal exception.
     """
     alignment = report.get("multi_timeframe_alignment")
     if not isinstance(alignment, dict):
         return
     status = alignment.get("status")
     report["mtf_conflict_weight"] = 1.0 if status == "CONFLICT" else 0.5 if status == "PARTIAL" else 0.0
-    if status == "CONFLICT":
+    if alignment.get("hard_higher_conflict") is True:
         report.setdefault("warnings", []).append(
-            "Higher-timeframe direction conflicts with this timeframe; disagreement is included in the final evidence balance, not used as an automatic veto."
+            "CRITICAL MTF BLOCK: at least two available 1h/2h/4h frames oppose the candidate; shared MTF consensus withheld the trade direction."
+        )
+    elif status == "CONFLICT":
+        report.setdefault("warnings", []).append(
+            "MTF conflict: primary alignment or structure did not pass; a single opposing senior frame is context, while senior-majority conflict is blocked by shared MTF consensus."
         )
 
 
