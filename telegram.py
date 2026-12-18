@@ -2044,7 +2044,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             short_lines.extend([f"{identity} · Сценарий аналитический; сделку открываешь вручную."])
         elif kind == "ENTRY_CONDITION_CONFIRMED":
             short_lines.extend([
-                "Условие входа подтверждено закрытой 5m-свечой после ретеста.",
+                "Условие входа подтверждено на 1m: реакция в зоне, истощение отката и последующий направленный пробой.",
                 identity,
                 "Если открыл вручную — подтверди сделку на исходной карточке.",
             ])
@@ -2177,7 +2177,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
         approach_status = str(payload.get("approach_status") or "IN_ZONE").upper()
         lines.append("Цена приближается к Entry Zone." if approach_status == "APPROACHING" else "Цена вошла в Entry Zone.")
     elif domain == "SCANNER" and kind == "ENTRY_CONDITION_CONFIRMED":
-        lines.append("Условие входа подтверждено: после ретеста зоны последующая закрытая 5m-свеча вышла за границу зоны при объёме не менее 1.2x.")
+        lines.append("Условие входа подтверждено на 1m после ретеста зоны и отдельной свечи истощения/реакции. 5m candle-close wait и обязательный volume-ratio gate не используются.")
         lines.append("Это НЕ подтверждает открытие сделки. Если ты уже открыл её вручную, нажми «ОТКРЫЛ СДЕЛКУ» на исходной карточке.")
     lines.extend([f"Instrument: {symbol}", f"Direction: {direction}"])
     if entity and entity != "None":
