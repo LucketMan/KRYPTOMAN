@@ -5605,6 +5605,30 @@ def evaluate_signal_quality(report: dict) -> dict:
                         "forecast_state": "ZONE_READY_WAITING_FOR_PRICE_APPROACH",
                     })
             warnings.append("1m counter-move classified as a corrective pullback; forecast zone is structural and entry confirmation still requires a later 1m recovery candle.")
+            forecast_source = report.get("one_minute_forecast_source")
+            if isinstance(forecast_source, dict):
+                try:
+                    impulse_forecast = impulse_forecast_component.build_impulse_forecast(
+                        forecast_source, final_side, early_event
+                    )
+                except Exception as forecast_exc:
+                    impulse_forecast = None
+                    warnings.append(
+                        f"1m impulse forecast helper unavailable for this candidate: {type(forecast_exc).__name__}"
+                    )
+                if isinstance(impulse_forecast, dict):
+                    report["impulse_forecast"] = impulse_forecast
+                    report["pullback_entry_context"].update({
+                        "forecast_target_price": impulse_forecast.get("entry_zone_mid"),
+                        "forecast_entry_zone_low": impulse_forecast.get("entry_zone_low"),
+                        "forecast_entry_zone_high": impulse_forecast.get("entry_zone_high"),
+                        "forecast_invalidation_price": impulse_forecast.get("invalidation_price"),
+                        "forecast_target_basis": impulse_forecast.get("target_basis"),
+                        "forecast_state": impulse_forecast.get("status", "PREPARED"),
+                        "fibonacci_confluence_used": impulse_forecast.get("fibonacci_confluence_used"),
+                        "fibonacci_selected_ratio": impulse_forecast.get("fibonacci_selected_ratio"),
+                        "fibonacci_selected_price": impulse_forecast.get("fibonacci_selected_price"),
+                    })
         else:
             reasons.append(
                 f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
