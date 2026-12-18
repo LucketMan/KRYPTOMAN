@@ -320,7 +320,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
     def test_final_pretelegram_gate_rechecks_live_net_rr_and_mtf_conflict(self):
         scenario = {
             "scenario_created": True, "approved": True, "signal_approved": True,
-            "scenario_status": "APPROVED",
+            "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
             "entry_price": 100.0, "entry_zone_low": 100.0, "entry_zone_high": 100.1,
             "stop_loss": 99.0, "take_profit_1": 100.4,
             "take_profit_2": 101.0, "take_profit_3": 102.0, "funding_rate": 0.0,
