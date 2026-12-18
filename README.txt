@@ -80,9 +80,9 @@ Safety boundaries
 
 Current verified repository and Codespaces status
 
-CURRENT CODESPACES AUDIT UPDATE — 17 DECEMBER 2026 (14:36 CET)
+HISTORICAL CODESPACES AUDIT UPDATE — 17 DECEMBER 2026 (SUPERSEDED 18 DECEMBER)
 
-Latest repository main: 7fde37746566bb8cf6db816315a29a462b952991 (docs: remove stale deployment notes and align audit references). GitHub Apply run 50025840006 completed successfully on this exact SHA using self-hosted Runner codespaces-696613. Its logs confirm that 59 safe tracked project files were applied in place, live Codespaces Git HEAD was set to this SHA, core Python modules compiled, and the offline suite passed: 258 passed, 10 skipped, 14 subtests passed. The workflow did not start or stop MAIN. It preserved .git, secrets, Supabase/database data, project logs/artifacts, virtual environments, Runner installation and caches; no full-project backup was created. Only regenerable project caches were removed.
+Historical repository main at the time of the 17 Dec report: 7fde37746566bb8cf6db816315a29a462b952991 (docs: remove stale deployment notes and align audit references). GitHub Apply run 50025840006 completed successfully on this exact SHA using self-hosted Runner codespaces-696613. Its logs confirm that 59 safe tracked project files were applied in place, live Codespaces Git HEAD was set to this SHA, core Python modules compiled, and the offline suite passed: 258 passed, 10 skipped, 14 subtests passed. The workflow did not start or stop MAIN. It preserved .git, secrets, Supabase/database data, project logs/artifacts, virtual environments, Runner installation and caches; no full-project backup was created. Only regenerable project caches were removed.
 
 The automatic Finalize, Full Audit and Fresh Market Validation workflows for this SHA were SKIPPED because this Apply run did not invoke the Finalize workflow. Therefore, a fresh live-workspace file inventory/hash audit and latest-SHA market validation have not yet been completed by those workflows. Do not label the full Codespaces audit as PASS solely from Apply.
 
@@ -142,3 +142,13 @@ The tracked impulse_forecast.py helper is loaded and called by MAIN as an entry-
 Current Telegram release rule — 18 December 2026
 
 Telegram delivery is restricted to the final, fully approved LONG or SHORT signal card. Forecast impulse, prepared entry zone, approach/touch, exhaustion/recovery progress, early/developing warnings, NO TRADE, weak setups, cancelled/updated/reversal and other scanner lifecycle events remain internal and are suppressed at the gateway. This rule supersedes any older section that described sending prepared-zone or approach/touch notices to Telegram. No 5m candle-close count, artificial timer, mandatory 30m/senior alignment, or duplicate frame-by-frame family gate is allowed. The primary directional gate remains 5m structure plus 15m confirmation, with 30m and senior frames as optional context and only objectively strong structural conflict allowed to veto.
+
+CURRENT VERIFIED CHECKPOINT — 18 DECEMBER 2026 21:17 UTC
+
+- GitHub main and Codespace /workspaces/KRYPTOMAN are synchronized exactly to b4e744f5f9a93941b3faf9ff467d7a8505f85ced. Branch main; tracked Git status clean at initial/final sync. Codespaces Apply and Finalize succeeded.
+- Python core compile passed. Codespace offline suite: 263 passed, 10 skipped, 14 subtests passed. Integrated impulse forecast, position and Telegram regressions: 47 passed.
+- Read-only Telegram and Supabase configuration preflight both returned exit code 0.
+- Fresh public Bybit dry run on this source scanned 10 symbols: 5 directional candidates, 3 final-approved scenarios, 7 rejected/NO TRADE, 0 pipeline violations, 0 exchange orders. One scan only; no historical profitability or 24/7 reliability is inferred. Telegram delivery was not performed in dry-run.
+- Telegram sends only final fully approved LONG/SHORT trade cards. Forecast, prepared entry zone, approach/touch, 1m exhaustion/recovery, weak/developing warnings, NO TRADE and scanner lifecycle stay internal. No artificial 5m candle-close count/wait. Primary MTF is 5m direction + 15m confirmation, 4-of-5 technical family gate; 30m/senior context optional except objective structural conflict veto.
+- 1m handles corrective impulse forecast, entry zone retest and distinct later recovery candle; it cannot set direction alone. Structural Entry/SL/TP, risk, fees/slippage and net R/R gates remain.
+- Execution remains manual: no exchange orders, wallet/private API, position sizing or leverage selection by the bot. This checkpoint verifies compile, regression and one live public-data pipeline scan, not profitability or future trade outcomes.
