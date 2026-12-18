@@ -2608,7 +2608,20 @@ def _record_scenario(report: dict) -> str:
                     "entry_last_processed_candle_timestamp": None,
                     "entry_confirmation_notified": False,
                     "signal_approved": report.get("signal_approved"),
-                    "final_approved": report.get("final_approved"), "updated_at": now}
+                    "final_approved": report.get("final_approved"), "updated_at": now,
+                     "signal_performance": {
+                         "planned_entry_price": safe_float(scenario.get("entry_price")),
+                         "initial_risk_pct": (
+                             abs(safe_float(scenario.get("entry_price")) - safe_float(scenario.get("stop_loss")))
+                             / safe_float(scenario.get("entry_price")) * 100.0
+                             if safe_float(scenario.get("entry_price")) is not None
+                             and safe_float(scenario.get("entry_price")) > 0
+                             and safe_float(scenario.get("stop_loss")) is not None else None
+                         ),
+                         "max_favorable_excursion_pct": 0.0, "max_adverse_excursion_pct": 0.0,
+                         "max_favorable_excursion_r": 0.0, "max_adverse_excursion_r": 0.0,
+                         "excursion_observations": 0, "preentry_lifecycle_status": lifecycle_status,
+                     }}
         if reversal_position_id:
             snapshot["reversal_of_position_id"] = reversal_position_id
             snapshot["scenario"]["reversal_of_position_id"] = reversal_position_id
@@ -3174,6 +3187,17 @@ def _update_existing_scenarios(report: dict) -> None:
             scenario = snapshot.get("scenario")
             if not isinstance(scenario, dict):
                 continue
+            planned_entry = safe_float(scenario.get("entry_price"))
+            performance = snapshot.setdefault("signal_performance", {})
+            if not isinstance(performance, dict):
+                performance = {}
+                snapshot["signal_performance"] = performance
+            performance.setdefault("planned_entry_price", planned_entry)
+            if performance.get("initial_risk_pct") is None:
+                planned_stop = safe_float(scenario.get("stop_loss"))
+                if planned_entry is not None and planned_entry > 0 and planned_stop is not None:
+                    performance["initial_risk_pct"] = abs(planned_entry - planned_stop) / planned_entry * 100.0
+            _update_excursion_metrics(performance, price, planned_entry, snapshot.get("direction"))
             created = snapshot.get("created_at")
             invalid_creation_timestamp = False
             try:
@@ -3209,6 +3233,9 @@ def _update_existing_scenarios(report: dict) -> None:
             except (TypeError, ValueError, OverflowError):
                 next_state = "EXPIRED"
                 invalid_creation_timestamp = True
+            performance["preentry_lifecycle_status"] = next_state
+            performance["last_observed_price"] = price
+            performance["last_observed_at"] = utc_now()
             approach_status = None
             if next_state == "ENTRY_ZONE_ACTIVE":
                 approach_status = "IN_ZONE"
@@ -3446,6 +3473,11 @@ def confirm_scenario_entry(scenario_id: str, *, confirmed_by_user: bool,
         if latest_preflight.get("valid") is not True:
             raise ValueError(str(latest_preflight.get("reason") or "Scenario changed before confirmation"))
         lifecycle_at_confirmation = str(snapshot.get("lifecycle_status") or "UNKNOWN")
+        performance = snapshot.setdefault("signal_performance", {})
+        if isinstance(performance, dict):
+            performance["actual_entry_price"] = entry
+            performance["actual_entry_confirmed_at"] = utc_now()
+            performance["actual_entry_source"] = "USER_REPORTED_MANUAL_FILL"
         if snapshot.get("signal_approved") is not True or snapshot.get("final_approved") is not True:
             raise ValueError("Only a fully approved scenario can be confirmed")
         scenario = snapshot.get("scenario")
