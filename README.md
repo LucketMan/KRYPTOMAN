@@ -126,3 +126,16 @@ Source correction is committed to main.py and the existing regression test. Comp
 
 
 Current family voting rule: each of the 5 independent families may contribute its one directional vote from either primary 5m or 15m; overall 5m and 15m direction still must agree. No duplicated same-side family vote on both frames is required.
+
+
+## 18 December 2026 — authoritative current scalping gates
+
+This current rule supersedes older README wording about mandatory senior-frame support or higher-timeframe confirmation:
+- Required directional pair is fresh 5m + 15m; 5m sets scalp direction and 15m confirms.
+- No waiting for one/two newly closed 5m candles, candle counts, temporal hysteresis, or a fresh 5m timestamp as a separate approval gate.
+- 30m/1h/2h/4h are optional risk/context. Their absence, neutral state, ordinary opposing direction, or CHoCH alone cannot veto. Only a genuinely strong opposing 30m structural break may veto under the dedicated multi-family structure test.
+- Keep the 4-of-5 technical-family quality rule, data validation, structural entry/SL/TP, fees/slippage, and Net R/R. Do not stack duplicate family requirements on both 5m and 15m.
+- 1m forecast/pullback/zone/retest/recovery is entry timing only; it cannot set direction and must not create a fixed 5m wait.
+- Telegram sends only final approved LONG/SHORT trade signals; preliminary/NO TRADE/developing states remain internal.
+
+This policy describes intended source behavior, not proof of profitability or 24/7 reliability. Exact-HEAD tests, Codespaces sync and dry-run validation remain release checks.
