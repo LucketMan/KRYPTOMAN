@@ -96,7 +96,7 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
                 result = telegram.send_scanner_event(kind, payload, asynchronous=True)
             sender.assert_not_called()
             self.assertFalse(result.get("sent", False), kind)
-            self.assertEqual(result.get("status"), "SUPPRESSED_UNVALIDATED_PREPARED_ZONE")
+            self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
 
     def test_prepared_entry_zone_without_validation_flags_is_suppressed(self):
         payload = {
@@ -134,15 +134,15 @@ class PreparedImpulseZoneTelegramGateTests(unittest.TestCase):
             "fibonacci_selected_price": 98.9,
         }
 
-    def test_validated_prepared_zone_is_allowed_once(self):
+    def test_validated_prepared_zone_stays_internal(self):
         payload = self._payload()
         with patch.object(telegram, "send_message_async", return_value={"sent": True}) as sender:
             result = telegram.send_scanner_event(
                 "PREPARED_ENTRY_ZONE", payload, dedupe_key="prepared-zone-once", asynchronous=True
             )
-        sender.assert_called_once()
-        self.assertIn("PREPARED ENTRY ZONE", sender.call_args.args[0])
-        self.assertEqual(result, {"sent": True})
+        sender.assert_not_called()
+        self.assertFalse(result.get("sent", False))
+        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
 
     def test_unvalidated_prepared_zone_is_suppressed_at_telegram_boundary(self):
         payload = self._payload()
