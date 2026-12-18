@@ -196,3 +196,14 @@ The existing runtime now persists pre-entry scenario and user-confirmed position
 
 GitHub `main` and Codespace `/workspaces/KRYPTOMAN` are synchronized to `6eb3e814546fa2f3dcbd6bd6ad60c91395c01e95`. Full Codespaces audit `50408485044` passed: 85 safe files, 0 missing/different, clean worktree, Python compile/import and MD/TXT alignment passed. Regression results: 277 passed, 10 skipped, 14 subtests; integrated suite 48 passed. Public Bybit dry run `50408105510`: 10 instruments, 1 final-approved analysis scenario, 9 NO TRADE/rejected, 0 invariant violations, 0 orders. No live Telegram delivery or trade execution was performed. Historical replay, out-of-sample performance, actual Telegram/position lifecycle and 24/7 soak remain unverified. See [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md) for the full verification record; these tests do not establish profitability or production certification.
 
+
+
+## CRITICAL LOSS PREVENTION & ENTRY QUALITY — authoritative update (2026-12-19)
+
+This section is the current controlling addendum. If an older paragraph in this document conflicts with it, this addendum takes precedence; historical notes are not evidence of current runtime behavior.
+
+Before a final LONG/SHORT Telegram signal, MAIN.PY must revalidate the fresh ticker, unchanged direction, current 5m+15m agreement, MTF conflict flags, 2h+4h opposition, crowding/exhaustion cluster, Entry Zone, SL/TP geometry, TP1 not already passed, and Net R/R to TP2 after costs. Missing MTF context or missing/insufficient TP2 Net R/R fails closed. The minimum TP2 Net R/R is the existing `MIN_REWARD_TO_RISK = 1.5`; target prices must remain structure-derived and must not be moved to manufacture a passing ratio.
+
+The final gate must reject a newly detected opposing CHoCH, strong 30m conflict, hard higher-timeframe conflict, unconfirmed senior reversal, 5m/15m disagreement, or a crowded/exhausted setup. A simultaneous opposing 2h and 4h regime blocks unless the configured confirmed senior structural-reversal exception is satisfied. 1m remains an entry-timing/forecast timeframe and never sets global direction.
+
+This update records the final pre-Telegram safety-gate implementation and its regression coverage. It does NOT certify full compliance with every item in the complete specification, profitability, or production readiness. Full status is determined only by the complete regression run, review of remaining TP/SL event and performance-audit paths, and Codespace synchronization verification.
