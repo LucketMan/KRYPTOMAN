@@ -250,6 +250,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
             "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
             "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
+            "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.05,
             "atr14": 0.5, "multi_timeframe_alignment": {
                 "current_direction": "LONG BIAS", "hard_higher_conflict": False,
@@ -270,6 +271,57 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             main._final_pretelegram_market_gate(report, scenario, "LONG", {"atr": 0.5})[1],
             "FINAL_MTF_STRUCTURAL_CONFLICT",
         )
+
+    def test_final_pretelegram_gate_fails_closed_when_report_or_scenario_approval_is_missing(self):
+        scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "entry_price": 100.0,
+            "entry_zone_low": 100.0, "entry_zone_high": 100.1,
+            "stop_loss": 99.0, "take_profit_1": 101.0,
+            "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0,
+        }
+        report = {
+            "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
+            "signal_approved": True, "final_approved": True,
+            "final_status": "APPROVED", "critic_available": True,
+            "financial_scenario_valid": True, "critic_errors": [],
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "price": 100.05, "atr14": 0.5,
+            "multi_timeframe_alignment": {
+                "current_direction": "LONG BIAS", "hard_higher_conflict": False,
+                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
+                "opposite_choch_block": False,
+            },
+            "market_structure": {"event": "BOS_BULLISH"},
+        }
+        for field, value, expected in (
+            ("analysis_role", "COMPONENT", "FINAL_REPORT_NOT_MAIN_AGGREGATED"),
+            ("final_approved", False, "FINAL_REPORT_NOT_APPROVED"),
+            ("critic_available", False, "FINAL_REPORT_CRITIC_OR_FINANCIAL_VALIDATION_FAILED"),
+            ("critic_errors", ["stale critic error"], "FINAL_REPORT_HAS_CRITIC_ERRORS"),
+            ("multi_timeframe_alignment", None, "FINAL_MTF_CONTEXT_MISSING"),
+        ):
+            candidate = dict(report)
+            candidate[field] = value
+            ok, reason = main._final_pretelegram_market_gate(
+                candidate, dict(scenario), "LONG", {"atr": 0.5}
+            )
+            self.assertFalse(ok)
+            self.assertEqual(reason, expected)
+
+        for field, value in (
+            ("scenario_created", False),
+            ("approved", False),
+            ("signal_approved", False),
+            ("scenario_status", "REJECTED"),
+        ):
+            candidate = dict(scenario)
+            candidate[field] = value
+            ok, reason = main._final_pretelegram_market_gate(
+                dict(report), candidate, "LONG", {"atr": 0.5}
+            )
+            self.assertFalse(ok)
+            self.assertEqual(reason, "FINAL_SCENARIO_NOT_APPROVED")
 
     def test_crowding_gate_does_not_mark_confirmed_trade_flow_as_weak_volume(self):
         report = {
