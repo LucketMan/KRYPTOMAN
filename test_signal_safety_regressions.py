@@ -144,6 +144,44 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(result["confirmed_senior_reversal"])
         self.assertFalse(result["hard_higher_conflict"])
 
+    def test_final_entry_forecast_is_mandatory_and_directionally_validated(self):
+        report = {"timeframe": "5m", "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS"}
+        scenario = {"entry_zone_low": 99.8, "entry_zone_high": 100.2}
+        self.assertEqual(main._valid_final_entry_forecast(report, scenario), (False, "MISSING_1M_IMPULSE_FORECAST"))
+        report["impulse_forecast"] = {
+            "forecast_id": "TEST|LONG|SHORT", "status": "PREPARED",
+            "trade_direction": "LONG", "impulse_direction": "SHORT",
+            "entry_zone_low": 99.8, "entry_zone_high": 100.2,
+            "entry_zone_mid": 100.0, "invalidation_price": 99.0,
+        }
+        self.assertTrue(main._valid_final_entry_forecast(report, scenario)[0])
+        report["impulse_forecast"]["impulse_direction"] = "LONG"
+        self.assertEqual(main._valid_final_entry_forecast(report, scenario)[1],
+                         "FORECAST_IS_NOT_COUNTER_DIRECTIONAL")
+
+    def test_final_pretelegram_gate_rejects_stale_price_and_late_long(self):
+        scenario = {"entry_zone_low": 100.0, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0}
+        forecast = {"atr": 0.5}
+        report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                  "price": 100.2}
+        self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[0])
+        report["price"] = 100.5
+        self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
+                         "FINAL_LONG_ENTRY_TOO_LATE_OUTSIDE_ZONE")
+        report["price"] = 100.2
+        report["live_price_age_seconds"] = main.MAX_TICKER_AGE_SECONDS + 1
+        self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
+                         "FINAL_TICKER_AGE_OUT_OF_RANGE")
+
+    def test_final_pretelegram_gate_rejects_short_after_tp1(self):
+        scenario = {"entry_zone_low": 99.9, "entry_zone_high": 100.0,
+                    "stop_loss": 101.0, "take_profit_1": 99.0}
+        report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                  "price": 98.9}
+        self.assertEqual(main._final_pretelegram_market_gate(
+            report, scenario, "SHORT", {"atr": 0.5})[1], "FINAL_SHORT_TP1_ALREADY_REACHED")
+
     def test_daily_context_cannot_change_scalp_direction_or_family_votes(self):
         family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
         frames = {}
