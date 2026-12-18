@@ -224,7 +224,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertFalse(result["profitability_scenario"]["approved"])
         self.assertFalse(result["profitability_scenario"]["signal_approved"])
         self.assertEqual(result["profitability_scenario"]["scenario_status"], "REJECTED")
-        self.assertTrue(any("synchronized opposing primary impulse" in reason
+        self.assertTrue(any("synchronized strong opposite impulse" in reason
                             for reason in result["signal_reasons"]))
 
     def test_primary_participation_opposition_is_not_a_stacked_hard_gate(self):
