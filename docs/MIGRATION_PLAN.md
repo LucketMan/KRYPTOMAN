@@ -53,3 +53,7 @@ This is a policy correction, not a guarantee of signal frequency or profitabilit
 ## 18 December 2026 — family-vote clarification
 
 The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
+
+## 18 Dec 2026 — current integrated 1m forecast and entry release
+
+Do not create a parallel engine: MAIN uses the integrated impulse_forecast module. An approved 5m/15m continuation may create a corrective 1m impulse forecast with structural target and bounded entry zone, using Fibonacci confluence where available. Telegram may show a one-shot PREPARED ENTRY ZONE notice, but the final approved LONG/SHORT card is deferred until the forecast zone is touched, a distinct 1m exhaustion/rejection candle forms, and a later separate 1m directional break confirms. Persist lifecycle and statistics; cancel on invalidation, material revision, opposite impulse, stale data or expiry. No fixed 5m close-count wait. Retain all MTF, structural SL/TP, fees, risk and net R/R gates; execution remains manual.
