@@ -416,6 +416,9 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(second[0]["direction"], first[0]["direction"])
         alignment = second[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["status"], "ALIGNED")
+        self.assertIs(alignment["required_coverage"], True)
+        self.assertEqual(alignment["required_timeframes"], [5, 15, 30, 60, 120, 240])
+        self.assertEqual(alignment["missing_required_timeframes"], [])
         self.assertEqual(set(alignment["timeframes"]), {"1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"})
         self.assertEqual(alignment["higher_context_support_frames"], [60, 120, 240])
         self.assertEqual([name for name, frame in alignment["timeframes"].items()

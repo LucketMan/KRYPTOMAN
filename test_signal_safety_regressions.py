@@ -498,11 +498,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
             "critic_errors": [], "live_price_status": "FRESH_TICKER",
             "live_price_age_seconds": 1.0, "price": 100.05, "atr14": 0.5,
-            "multi_timeframe_alignment": {
-                "current_direction": "LONG BIAS", "hard_higher_conflict": False,
-                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
-                "opposite_choch_block": False,
-            },
+            "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
         }
         forecast = _confirmed_forecast("LONG", 100.0, 100.1, 0.5)
