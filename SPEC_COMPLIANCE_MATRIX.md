@@ -48,7 +48,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 
 ## Release decision
 
-The strong-opposite 1m veto and post-entry TP confirmation safeguards were present on the earlier main revision. A separate branch `fix/strong-impulse-signal-quality` now strengthens senior-trend agreement and requires synchronized Trend/Momentum/Participation confirmation on both closed 5m and 15m frames. The 1m early-observation notification is disabled at both the scanner and Telegram gateway; observations remain in local audit logs only. Finalization run `49818857743` synchronized commit `d33ba8aa9d67a594d25338297f40b843225f2f68`, passed compilation and 237 tests (10 skipped; 14 subtests), and passed read-only Telegram/Supabase preflight. Historical/backtest signal quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. The impulse-quality branch passed compile, undefined-name checks and 249 offline regression tests (10 optional skipped) in GitHub Actions run `49823612461`. It is merged to `main` and synchronized to Codespaces by run `49825699402`. Historical signal replay and live 24/7 quality remain unverified; KRYPTOMAN is **not production-certified**.
+Historical release note only (superseded by the 18 December 2026 active policy below): an earlier branch strengthened senior-trend agreement and stacked Trend/Momentum/Participation confirmation on both 5m and 15m. Those are no longer active gates; current primary family votes are 5m/15m only and senior frames are context. The 1m early-observation notification is disabled at both the scanner and Telegram gateway; observations remain in local audit logs only. Finalization run `49818857743` synchronized commit `d33ba8aa9d67a594d25338297f40b843225f2f68`, passed compilation and 237 tests (10 skipped; 14 subtests), and passed read-only Telegram/Supabase preflight. Historical/backtest signal quality, live TP/reversal event verification and sustained 24/7 runtime remain unverified. The impulse-quality branch passed compile, undefined-name checks and 249 offline regression tests (10 optional skipped) in GitHub Actions run `49823612461`. It is merged to `main` and synchronized to Codespaces by run `49825699402`. Historical signal replay and live 24/7 quality remain unverified; KRYPTOMAN is **not production-certified**.
 
 
 ## 6.1. Критерий фактического достижения TP1
@@ -238,7 +238,7 @@ The existing one-shot scenario lifecycle alert ENTRY_APPROACH now includes curre
 Regression coverage was extended in the existing pullback test module for the real MTF 1m pivot keys and Telegram approach-alert details. This change was merged to main at commit 770166931be88864a28cb0743ee5ebf569330691 on 17 Dec 2026. Regression workflow and Codespaces Apply/synchronization workflows completed successfully for that exact merge SHA. The fresh public-market dry-run is being validated separately; do not treat source sync or regression tests as proof of profitability or production reliability. Do not start MAIN as a production service solely on these results.
 
 
-## 18 December 2026 — authoritative correction: remove the two-closed-5m entry wait
+## 18 December 2026 — historical correction: remove the two-closed-5m entry wait
 
 This correction supersedes older wording in this document that required mandatory 5m close-count wait (superseded; no timer; 5m direction + 15m confirmation) for final signal timing or entry confirmation.
 
