@@ -216,6 +216,25 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertIn("NEAR_OPPOSING_STRUCTURE", result["risk_flags"])
         self.assertIn("OPPOSING_HIGHER_TIMEFRAME_CONTEXT", result["risk_flags"])
 
+    def test_position_excursion_metrics_track_mfe_mae_without_realized_pnl_claim(self):
+        record = {"initial_risk_pct": 1.0}
+        main._update_excursion_metrics(record, 102.0, 100.0, "LONG")
+        main._update_excursion_metrics(record, 98.0, 100.0, "LONG")
+        self.assertAlmostEqual(record["max_favorable_excursion_pct"], 2.0)
+        self.assertAlmostEqual(record["max_adverse_excursion_pct"], 2.0)
+        self.assertAlmostEqual(record["max_favorable_excursion_r"], 2.0)
+        self.assertAlmostEqual(record["max_adverse_excursion_r"], 2.0)
+        self.assertEqual(record["excursion_observations"], 2)
+
+    def test_short_position_excursion_metrics_reverse_price_direction(self):
+        record = {"initial_risk_pct": 2.0}
+        main._update_excursion_metrics(record, 98.0, 100.0, "SHORT")
+        main._update_excursion_metrics(record, 103.0, 100.0, "SHORT")
+        self.assertAlmostEqual(record["max_favorable_excursion_pct"], 2.0)
+        self.assertAlmostEqual(record["max_adverse_excursion_pct"], 3.0)
+        self.assertAlmostEqual(record["max_favorable_excursion_r"], 1.0)
+        self.assertAlmostEqual(record["max_adverse_excursion_r"], 1.5)
+
     def test_daily_context_cannot_change_scalp_direction_or_family_votes(self):
         family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
         frames = {}
