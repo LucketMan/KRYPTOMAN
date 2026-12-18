@@ -130,7 +130,7 @@ This is the current controlling addendum. If an older paragraph in this document
 
 The final MAIN.PY pre-Telegram gate revalidates fresh ticker age, LONG/SHORT direction, MTF conflict state, current scenario approval, crowding/exhaustion, Entry Zone, SL/TP geometry, opposing support/resistance before TP1, and remaining TP2 net reward/risk after estimated fees, slippage and applicable funding. Missing critical context fails closed. TP2 Net R/R must remain at least MIN_REWARD_TO_RISK = 1.5; targets remain structure-derived. The gate rejects insufficient remaining TP1/TP2/TP3 movement potential.
 
-MTF priority: 4h -> 2h -> 1h -> 30m -> 15m -> 5m -> 1m. 5m establishes scalp direction, 15m confirms, senior structure can veto, and 1m is forecast/entry timing only. Crowding/funding/Long-Short Ratio are risk context, not standalone direction signals.
+MTF priority: 4h -> 2h -> 1h -> 30m -> 15m -> 5m -> 1m. 5m establishes scalp direction, 15m confirms, and 1m is forecast/entry timing only. A senior majority, or one senior frame with opposing STRUCTURE plus at least 4/5 opposing technical-family votes, hard-blocks unless the confirmed structural-reversal exception is satisfied; weaker single-frame disagreement remains context. Crowding/funding/Long-Short Ratio are risk context, not standalone direction signals.
 
 Signal-performance snapshots capture decision context and MAE/MFE, but do not prove profitability. TP/SL events must use actual price observations, not unrealized PnL. The bot does not execute trades; positions are opened and managed manually.
 
