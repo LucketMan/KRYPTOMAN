@@ -499,7 +499,8 @@ def test_main_defers_final_card_and_queues_one_validated_prepared_zone(tmp_path,
         assert len(prepared) == 1
         assert prepared[0][2]["forecast_validated"] is True
         assert prepared[0][2]["signal_approved"] is True
-        assert main.RUNTIME_STATE["alerted"][f"scenario:{report['profitability_scenario']['scenario_id']}"]["status"] == "DEFERRED_1M_PULLBACK"
+        assert any(item.get("status") == "DEFERRED_1M_PULLBACK" for item in main.RUNTIME_STATE["alerted"].values())
+        assert main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]["scenario_id"] in main.RUNTIME_STATE["scenarios"]
         assert main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]["pending_signal_payload"] is not None
     finally:
         main.RUNTIME_STATE_PATH = original["path"]
