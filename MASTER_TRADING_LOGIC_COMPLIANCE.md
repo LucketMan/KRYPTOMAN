@@ -246,3 +246,7 @@ The 4-of-5 technical-family gate counts each family once when it has directional
 ## 18 Dec 2026 — integrated impulse forecast and signal-release compliance
 
 Current entry flow: approved 5m/15m MTF continuation → opposing 1m corrective impulse forecast → structural/Fibonacci target and bounded manual entry zone → persisted zone approach/touch → distinct 1m exhaustion/rejection → later 1m directional break → final approved LONG/SHORT Telegram card. The prepared zone message is informational and deduplicated, not the final trade card. The approved signal is held until the pullback sequence confirms; forecast cancellation/invalidation prevents stale signal release. No 5m candle-count wait is allowed. Structural Entry/SL/TP, freshness, fees/slippage, net R/R, and manual-only exchange execution remain mandatory.
+
+## 18 Dec 2026 — impulse forecast and deferred signal release
+
+Integrated MAIN flow: approved 5m direction + 15m confirmation → 1m corrective impulse forecast → structural target/entry zone with Fibonacci confluence where available → one-shot PREPARED ENTRY ZONE notice → persisted zone touch → distinct 1m exhaustion/rejection candle → later separate 1m directional break → final approved LONG/SHORT card. The forecast notice is preparation only; final trade card stays deferred until confirmed. Structural invalidation, material forecast revision, opposite impulse, stale data and expiry cancel the pending signal. No 5m close-count wait. All structural, risk, freshness, costs and net R/R gates remain; user executes manually.
