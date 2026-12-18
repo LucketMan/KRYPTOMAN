@@ -2225,40 +2225,16 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
 
 def send_scanner_event(event_type: str, payload: dict, *, dedupe_key: Optional[str] = None,
                        asynchronous: bool = True) -> dict | Future:
-    """Publish only a final signal card or one validated 1m prepared-entry zone."""
+    """Publish only a final approved LONG/SHORT signal card to Telegram."""
     kind = str(event_type or "").upper().strip()
     if kind not in _SCANNER_EVENT_PRIORITY:
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
     if not isinstance(payload, dict):
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
-    if kind == "SIGNAL_NEW":
-        report = payload.get("report", payload)
-        return send_signal_async(report, dedupe_key=dedupe_key, priority=_SCANNER_EVENT_PRIORITY[kind]) if asynchronous else send_signal(report, dedupe_key=dedupe_key)
-    if kind != "PREPARED_ENTRY_ZONE":
+    if kind != "SIGNAL_NEW":
         return {"sent": False, "status": "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE", "event_type": kind}
-    required = (
-        payload.get("forecast_validated") is True
-        and payload.get("signal_approved") is True
-        and bool(str(payload.get("forecast_id") or "").strip())
-        and str(payload.get("impulse_direction") or "").upper() in ("LONG", "SHORT")
-        and payload.get("entry_zone_low") is not None
-        and payload.get("entry_zone_high") is not None
-        and payload.get("invalidation_price") is not None
-    )
-    if not required:
-        return {"sent": False, "status": "SUPPRESSED_UNVALIDATED_PREPARED_ZONE", "event_type": kind}
-    scenario_id = str(payload.get("scenario_id") or "").strip()
-    symbol = str(payload.get("symbol") or "").strip().upper()
-    if not scenario_id or not re.fullmatch(r"[A-Z0-9]{2,25}USDT", symbol):
-        return {"sent": False, "status": "INVALID_EVENT", "reason": "scenario_id and valid Bybit USDT perpetual symbol are required"}
-    try:
-        key = _event_identity(kind, payload, scenario_id, dedupe_key)
-    except ValueError as exc:
-        return {"sent": False, "status": "INVALID_EVENT", "reason": str(exc)}
-    message = _format_operational_event("SCANNER", kind, payload)
-    if asynchronous:
-        return send_message_async(message, dedupe_key=key, priority=_SCANNER_EVENT_PRIORITY[kind])
-    return send_message(message, dedupe_key=key)
+    report = payload.get("report", payload)
+    return send_signal_async(report, dedupe_key=dedupe_key, priority=_SCANNER_EVENT_PRIORITY[kind]) if asynchronous else send_signal(report, dedupe_key=dedupe_key)
 
 def send_position_event(event_type: str, payload: dict, *, dedupe_key: Optional[str] = None,
                         asynchronous: bool = True) -> dict | Future:
