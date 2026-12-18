@@ -357,3 +357,14 @@ This is a policy correction, not a guarantee of signal frequency or profitabilit
 ## 18 December 2026 — family-vote clarification
 
 The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
+
+## 18 December 2026 — integrated 1m impulse forecast → entry zone → pullback → final signal
+
+This is the current implementation target and supersedes older entry-timing descriptions:
+- Keep the approved 5m direction + 15m confirmation and 4-of-5 technical-family gate in the existing MAIN pipeline. 1m never creates direction by itself.
+- When a validated opposing 1m impulse is classified as a corrective pullback inside an approved MTF continuation, calculate a bounded structural impulse target and manual entry zone using existing market structure, support/resistance and Fibonacci confluence where available. Do not invent a target when the required structural pivots are missing.
+- Send one deduplicated PREPARED ENTRY ZONE operational Telegram notice with forecast impulse direction, target range, manual entry zone, invalidation and selected Fibonacci confluence/extension context. This is explicitly a forecast/preparation notice, not an approved trade card or instruction to enter.
+- Persist forecast identity, state, pending approved signal and accuracy counters. Track zone approach/touch, then require a distinct later 1m exhaustion/rejection candle and a separate directional break candle before releasing the final approved LONG/SHORT card. Do not release the pending trade card merely because the zone was touched.
+- Cancel/expire the forecast on structural invalidation, material target/invalidation revision, opposing impulse direction, stale/invalid 1m data or lifecycle expiry. A cancelled forecast cannot re-emit its old signal; state and dedupe survive restart.
+- No fixed 5m candle-close count or wait. All final structural, MTF, freshness, costs, SL/TP and net R/R approval gates remain mandatory. Manual exchange execution only.
+- Required regressions cover forecast math/Fibonacci, lifecycle stage progression, persisted state, prepared-zone Telegram formatting, final signal deferred/released, cancellation, duplicate scans and invalidation.
