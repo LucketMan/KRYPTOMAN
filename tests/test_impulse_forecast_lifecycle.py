@@ -437,9 +437,12 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
         main._update_impulse_forecast_lifecycle(breakout)
         current = main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]
         assert current["state"]["status"] == "CONFIRMED"
-        assert current["pending_signal_payload"] is None
+        assert current["pending_signal_payload"] is not None
+        assert current["signal_delivery_status"] == "READY_FOR_FINAL_MTF_REVALIDATION"
         assert main.RUNTIME_STATE["impulse_forecast_statistics"]["TESTUSDT"]["pullbacks_confirmed"] == 1
-        assert queued and queued[0][1] == "signal:forecast-test:initial"
+        # The 1m worker confirms entry timing but must not bypass the next
+        # unified 5m MTF/structure/fresh-price final gate.
+        assert queued == []
     finally:
         main.RUNTIME_STATE_PATH = original["path"]
         main.RUNTIME_STATE = original["state"]
