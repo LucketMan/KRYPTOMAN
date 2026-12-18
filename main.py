@@ -887,12 +887,31 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # Senior timeframes are context/risk only; neither their absence nor their
     # direction alone vetoes a scalp whose 5m and 15m agree.
     higher_support = candidate != "NEUTRAL" and bool(senior_support_frames)
-    higher_majority_opposition = False
-    hard_higher_conflict = False
+    # A senior-trend conflict is not decorative context. A candidate against
+    # at least two of 1h/2h/4h is blocked unless a structural reversal is
+    # confirmed on BOTH 30m and at least one senior frame, while 5m/15m
+    # structure already agrees with the candidate. 1m never votes here.
+    higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
+    candidate_choch_event = "CHOCH_BULLISH" if candidate == "LONG" else "CHOCH_BEARISH"
+    primary_structure_aligned = all(
+        usable.get(tf, {}).get("item", {}).get("decisions_report", {}).get("family_directions", {}).get("market_structure") == candidate
+        for tf in (5, 15)
+    )
+    reversal_30m = (
+        30 in usable
+        and (usable[30]["item"].get("market_structure") or {}).get("event") == candidate_choch_event
+    )
+    senior_reversal = any(
+        tf in usable and (usable[tf]["item"].get("market_structure") or {}).get("event") == candidate_choch_event
+        for tf in (60, 120, 240)
+    )
+    confirmed_senior_reversal = bool(primary_structure_aligned and reversal_30m and senior_reversal)
+    hard_higher_conflict = bool(higher_majority_opposition and not confirmed_senior_reversal)
     context_opposite_frames = [tf for tf, row in usable.items() if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
-    context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block
-    if not required_coverage or not primary_aligned or candidate == "NEUTRAL" or strong_30m_conflict or opposite_choch_block:
+    context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
+    if (not required_coverage or not primary_aligned or candidate == "NEUTRAL"
+            or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
         direction = "NEUTRAL"
     else:
         direction = candidate
@@ -909,7 +928,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "higher_context_counts": higher_counts, "senior_coverage": bool(higher), "senior_support_frames": senior_support_frames,
         "higher_support_frames": senior_support_frames, "context_support_frames": senior_support_frames,
         "higher_majority_opposition": higher_majority_opposition, "higher_opposing_frames": higher_opposing_frames,
-        "hard_higher_conflict": hard_higher_conflict, "higher_support": higher_support,
+        "hard_higher_conflict": hard_higher_conflict, "confirmed_senior_reversal": confirmed_senior_reversal,
+        "higher_support": higher_support,
         "primary_directions": primary_directions, "execution_conflict": execution_conflict,
         "opposite_choch_frames": opposite_choch_frames, "primary_opposite_choch_frames": primary_opposite_choch_frames,
         "higher_opposite_choch_frames": higher_opposite_choch_frames, "opposite_choch_block": opposite_choch_block,
@@ -6362,7 +6382,7 @@ def apply_multi_timeframe_alignment(reports: list[dict]) -> None:
                 "status": status, "aligned": aligned,
                 "current_timeframe": minutes, "current_direction": current,
                 "higher_timeframes": {timeframe_label_from_minutes(tf): d for tf, d in higher.items()},
-                "reason": "Сопоставлены направления текущего и всех доступных старших таймфреймов."
+                "reason": "Сопоставлены направления текущего и всех доступных старших таймфреймов; конфликт большинства 1h/2h/4h блокирует сценарий без подтверждённого структурного разворота на 30m и старшем кадре."
             }
             if status == "CONFLICT":
                 report.setdefault("warnings", []).append("Направление конфликтует с одним или несколькими старшими таймфреймами.")
