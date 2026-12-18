@@ -103,19 +103,30 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(above, [])
         self.assertTrue(all(x < 110 for x in below))
 
-    def _mtf_frames_for_senior_conflict(self, opposing=(60, 120, 240)):
+    def _mtf_frames_for_senior_conflict(self, opposing=(60, 120, 240), strong_opposing=()):
         family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
         frames = {}
         for tf in (5, 15, 30, 60, 120, 240):
             side = "SHORT" if tf in opposing else "LONG"
+            family_map = {name: side for name in family_names}
+            if tf in opposing and tf not in strong_opposing:
+                # A directional disagreement without opposing structure or
+                # broad independent-family evidence remains context only.
+                family_map = {
+                    "trend": side, "momentum": side,
+                    "volatility_location": "NEUTRAL",
+                    "market_structure": "LONG",
+                    "participation": "NEUTRAL",
+                }
+            structure_side = family_map["market_structure"]
             frames[tf] = {
                 "decisions_report": {
                     "score_long": 2.0 if side == "LONG" else 0.0,
                     "score_short": 2.0 if side == "SHORT" else 0.0,
                     "status": "PRELIMINARY_SIGNAL",
-                    "family_directions": {name: side for name in family_names},
+                    "family_directions": family_map,
                 },
-                "market_structure": {"event": "BOS_BULLISH" if side == "LONG" else "BOS_BEARISH"},
+                "market_structure": {"event": "BOS_BULLISH" if structure_side == "LONG" else "BOS_BEARISH"},
             }
         return frames
 
@@ -128,11 +139,21 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(result["hard_higher_conflict"])
         self.assertFalse(result["confirmed_senior_reversal"])
 
-    def test_single_opposing_senior_frame_is_context_not_automatic_veto(self):
+    def test_single_opposing_senior_frame_is_context_without_strong_structure(self):
         frames = self._mtf_frames_for_senior_conflict(opposing=(240,))
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["hard_higher_conflict"])
+        self.assertFalse(result["strong_single_senior_conflict"])
+
+    def test_strong_single_4h_structural_opposition_blocks_without_reversal(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(240,), strong_opposing=(240,))
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["candidate"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["strong_single_senior_conflict"])
+        self.assertEqual(result["strong_single_senior_conflict_frames"], [240])
+        self.assertTrue(result["hard_higher_conflict"])
 
     def test_countertrend_requires_confirmed_reversal_on_30m_and_senior_frame(self):
         frames = self._mtf_frames_for_senior_conflict(opposing=(120, 240))
@@ -182,8 +203,17 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                     "stop_loss": 99.0, "take_profit_1": 101.0,
                     "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0}
         forecast = {"atr": 0.5}
-        report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-                  "price": 100.2, "direction": "LONG BIAS"}
+        report = {
+            "analysis_role": "MAIN_AGGREGATED", "signal_approved": True, "final_approved": True,
+            "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
+            "critic_errors": [], "live_price_status": "FRESH_TICKER",
+            "live_price_age_seconds": 1.0, "price": 100.2, "direction": "LONG BIAS",
+            "multi_timeframe_alignment": {
+                "current_direction": "LONG BIAS", "hard_higher_conflict": False,
+                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
+                "opposite_choch_block": False, "strong_30m_conflict": False,
+            },
+        }
         self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[0])
         report["price"] = 100.5
         self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
@@ -199,8 +229,17 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                     "entry_zone_low": 99.9, "entry_zone_high": 100.0,
                     "stop_loss": 101.0, "take_profit_1": 99.0,
                     "take_profit_2": 97.0, "take_profit_3": 96.0, "funding_rate": 0.0}
-        report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-                  "price": 98.9, "direction": "SHORT BIAS"}
+        report = {
+            "analysis_role": "MAIN_AGGREGATED", "signal_approved": True, "final_approved": True,
+            "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
+            "critic_errors": [], "live_price_status": "FRESH_TICKER",
+            "live_price_age_seconds": 1.0, "price": 98.9, "direction": "SHORT BIAS",
+            "multi_timeframe_alignment": {
+                "current_direction": "SHORT BIAS", "hard_higher_conflict": False,
+                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
+                "opposite_choch_block": False, "strong_30m_conflict": False,
+            },
+        }
         self.assertEqual(main._final_pretelegram_market_gate(
             report, scenario, "SHORT", {"atr": 0.5})[1], "FINAL_SHORT_TP1_ALREADY_REACHED")
 
@@ -250,6 +289,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
             "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
             "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
+            "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.05,
             "atr14": 0.5, "multi_timeframe_alignment": {
                 "current_direction": "LONG BIAS", "hard_higher_conflict": False,
@@ -270,6 +310,57 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             main._final_pretelegram_market_gate(report, scenario, "LONG", {"atr": 0.5})[1],
             "FINAL_MTF_STRUCTURAL_CONFLICT",
         )
+
+    def test_final_pretelegram_gate_fails_closed_when_report_or_scenario_approval_is_missing(self):
+        scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "entry_price": 100.0,
+            "entry_zone_low": 100.0, "entry_zone_high": 100.1,
+            "stop_loss": 99.0, "take_profit_1": 101.0,
+            "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0,
+        }
+        report = {
+            "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
+            "signal_approved": True, "final_approved": True,
+            "final_status": "APPROVED", "critic_available": True,
+            "financial_scenario_valid": True, "critic_errors": [],
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "price": 100.05, "atr14": 0.5,
+            "multi_timeframe_alignment": {
+                "current_direction": "LONG BIAS", "hard_higher_conflict": False,
+                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
+                "opposite_choch_block": False, "strong_30m_conflict": False,
+            },
+            "market_structure": {"event": "BOS_BULLISH"},
+        }
+        for field, value, expected in (
+            ("analysis_role", "COMPONENT", "FINAL_REPORT_NOT_MAIN_AGGREGATED"),
+            ("final_approved", False, "FINAL_REPORT_NOT_APPROVED"),
+            ("critic_available", False, "FINAL_REPORT_CRITIC_OR_FINANCIAL_VALIDATION_FAILED"),
+            ("critic_errors", ["stale critic error"], "FINAL_REPORT_HAS_CRITIC_ERRORS"),
+            ("multi_timeframe_alignment", None, "FINAL_MTF_CONTEXT_MISSING"),
+        ):
+            candidate = dict(report)
+            candidate[field] = value
+            ok, reason = main._final_pretelegram_market_gate(
+                candidate, dict(scenario), "LONG", {"atr": 0.5}
+            )
+            self.assertFalse(ok)
+            self.assertEqual(reason, expected)
+
+        for field, value in (
+            ("scenario_created", False),
+            ("approved", False),
+            ("signal_approved", False),
+            ("scenario_status", "REJECTED"),
+        ):
+            candidate = dict(scenario)
+            candidate[field] = value
+            ok, reason = main._final_pretelegram_market_gate(
+                dict(report), candidate, "LONG", {"atr": 0.5}
+            )
+            self.assertFalse(ok)
+            self.assertEqual(reason, "FINAL_SCENARIO_NOT_APPROVED")
 
     def test_crowding_gate_does_not_mark_confirmed_trade_flow_as_weak_volume(self):
         report = {
