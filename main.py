@@ -2446,27 +2446,6 @@ def _record_scenario(report: dict) -> str:
     state = _load_runtime_state()
     symbol = str(report.get("symbol") or "").upper()
     report_direction = str(report.get("direction") or "").strip().upper().replace(" BIAS", "")
-    # Reuse the persisted forecast when the current 5m report has no new 1m
-    # warning event. Never fall through to direct Telegram delivery without the
-    # forecast lifecycle; otherwise a missing 1m impulse silently bypasses the
-    # mandatory ENTRY ZONE -> PULLBACK -> CONFIRMED sequence.
-    if not isinstance(report.get("impulse_forecast"), dict):
-        stored_forecasts = state.get("impulse_forecasts") if isinstance(state.get("impulse_forecasts"), dict) else {}
-        stored_record = stored_forecasts.get(symbol)
-        stored_forecast = stored_record.get("forecast") if isinstance(stored_record, dict) else None
-        stored_state = stored_record.get("state") if isinstance(stored_record, dict) else None
-        if (isinstance(stored_forecast, dict) and isinstance(stored_state, dict)
-                and str(stored_forecast.get("trade_direction") or "").upper() == report_direction
-                and str(stored_state.get("status") or "").upper() in
-                ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK", "CONFIRMED")):
-            report["impulse_forecast"] = copy.deepcopy(stored_forecast)
-        else:
-            print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason=MANDATORY_1M_ENTRY_FORECAST_MISSING")
-            return "ENTRY_FORECAST_REQUIRED"
-    forecast_ok, forecast_reason = _valid_final_entry_forecast(report, scenario)
-    if not forecast_ok:
-        print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason={forecast_reason}")
-        return "ENTRY_FORECAST_INVALID"
     open_position = _find_open_confirmed_position(symbol, state)
     with RUNTIME_STATE_LOCK:
         pending_map_snapshot = copy.deepcopy(state.get("pending_reversal_scans", {}))
@@ -2525,6 +2504,27 @@ def _record_scenario(report: dict) -> str:
     if pending_reversal and report.get("direction") != pending_reversal.get("expected_direction"):
         print(f"REVERSAL SCAN: {symbol} direction {report.get('direction')} does not confirm required {pending_reversal.get('expected_direction')}; no opposite signal issued")
         return "REVERSAL_DIRECTION_NOT_CONFIRMED"
+    # Reuse the persisted forecast when the current 5m report has no new 1m
+    # warning event. Never fall through to direct Telegram delivery without the
+    # forecast lifecycle; otherwise a missing 1m impulse silently bypasses the
+    # mandatory ENTRY ZONE -> PULLBACK -> CONFIRMED sequence.
+    if not isinstance(report.get("impulse_forecast"), dict):
+        stored_forecasts = state.get("impulse_forecasts") if isinstance(state.get("impulse_forecasts"), dict) else {}
+        stored_record = stored_forecasts.get(symbol)
+        stored_forecast = stored_record.get("forecast") if isinstance(stored_record, dict) else None
+        stored_state = stored_record.get("state") if isinstance(stored_record, dict) else None
+        if (isinstance(stored_forecast, dict) and isinstance(stored_state, dict)
+                and str(stored_forecast.get("trade_direction") or "").upper() == report_direction
+                and str(stored_state.get("status") or "").upper() in
+                ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK", "CONFIRMED")):
+            report["impulse_forecast"] = copy.deepcopy(stored_forecast)
+        else:
+            print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason=MANDATORY_1M_ENTRY_FORECAST_MISSING")
+            return "ENTRY_FORECAST_REQUIRED"
+    forecast_ok, forecast_reason = _valid_final_entry_forecast(report, scenario)
+    if not forecast_ok:
+        print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason={forecast_reason}")
+        return "ENTRY_FORECAST_INVALID"
     material = "|".join(str(x) for x in (report.get("symbol"), report.get("timeframe"), report.get("direction"),
         scenario.get("entry_price"), scenario.get("stop_loss"), scenario.get("take_profit_2"),
         f"REVERSAL:{reversal_position_id}" if reversal_position_id else "NORMAL"))
