@@ -333,3 +333,17 @@ This correction supersedes older wording in this document that required two cons
 - Regression tests now cover first-fresh-5m temporal approval, 1m retest followed by a later 1m confirmation, rejection of 5m as an entry-timing confirmation, duplicate-candle suppression and no confirmation without a prior zone retest.
 
 This is a source-policy correction, not proof of profitable forecasting. Compile, offline regression, Codespaces synchronization and fresh public-market validation must be checked separately before runtime/production status is claimed.
+
+
+## 18 December 2026 — scalping correction: NO mandatory closed-5m temporal wait
+
+This rule supersedes any earlier requirement for one or two newly closed 5m candles, consecutive 5m closes, 5m temporal hysteresis, or waiting for a fresh 5m timestamp before a directional candidate can proceed.
+
+- The bot evaluates the available MTF evidence immediately on each scan. The 5m frame remains part of analysis and structure context, but its candle close is NOT a timer or extra signal-confirmation step.
+- There is no 5m candle-count confirmation stage. The temporal gate is disabled (temporal_required = 0, temporal_observations = 0) and cannot hold LONG/SHORT candidates back as EARLY/DEVELOPING solely because another 5m candle has not closed.
+- Existing directional agreement, technical-family consensus, senior-frame support, structure/conflict vetoes, data validation, pullback forecasting/zone, entry timing, risk, structural SL/TP, fees, and net R/R requirements remain. This correction removes waiting, not substantive signal-quality checks.
+- Entry is scalp-timed from 1m pullback/retest and subsequent directional recovery evidence. The 1m frame still cannot independently set trade direction.
+- This is not a promise of immediate Telegram alerts: all existing structural, risk, price-location and final approval gates still apply.
+- Regression expectation: an otherwise fully aligned MTF scenario is not delayed for a new closed 5m candle; no temporal 5m observation count is required.
+
+Source correction is committed to main.py and the existing regression test. Compile, offline tests, Codespaces synchronization and fresh public-market validation must be checked separately; no profitability or production reliability is implied.
