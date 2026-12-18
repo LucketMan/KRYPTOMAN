@@ -290,3 +290,6 @@ This is a policy correction, not a guarantee of signal frequency or profitabilit
 ## 18 December 2026 — family-vote clarification
 
 The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
+
+| Integrated 1m impulse forecast lifecycle | Implemented in `impulse_forecast.py` and MAIN runtime state: bounded structural/Fibonacci forecast zone, prepared-zone Telegram notice, approach/touch, distinct exhaustion and later directional break, then final approved signal release. Forecast persists and cancels on invalidation/revision/expiry. Regression tests cover the lifecycle. |
+| 1m entry confirmation vs 5m wait | 1m is entry timing only; no fixed 5m close-count or wait. Final trade card remains deferred until the 1m pullback sequence confirms. |
