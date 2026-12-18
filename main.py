@@ -2535,16 +2535,28 @@ def _record_scenario(report: dict) -> str:
                     f"1m forecast lifecycle initialization failed: {type(forecast_exc).__name__}"
                 )
             if initial_forecast_state.get("status") == "PREPARED":
-                forecast_pending = True
                 forecast_id = str(impulse_forecast.get("forecast_id") or "")
                 forecast_records = state.setdefault("impulse_forecasts", {})
                 existing_forecast_record = forecast_records.get(symbol)
-                if (isinstance(existing_forecast_record, dict)
-                        and str(existing_forecast_record.get("forecast_id") or "") == forecast_id
-                        and isinstance(existing_forecast_record.get("state"), dict)
-                        and existing_forecast_record.get("state", {}).get("status") in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK")):
+                existing_forecast_status = (
+                    existing_forecast_record.get("state", {}).get("status")
+                    if isinstance(existing_forecast_record, dict)
+                    and isinstance(existing_forecast_record.get("state"), dict) else None
+                )
+                same_forecast = (
+                    isinstance(existing_forecast_record, dict)
+                    and str(existing_forecast_record.get("forecast_id") or "") == forecast_id
+                )
+                if same_forecast and existing_forecast_status == "CONFIRMED":
+                    # The 1m confirmation already happened. Retry the final card
+                    # through normal durable delivery if its earlier enqueue failed;
+                    # never restart a confirmed forecast lifecycle.
+                    forecast_pending = False
+                elif same_forecast and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
+                    forecast_pending = True
                     forecast_record = existing_forecast_record
                 else:
+                    forecast_pending = True
                     pending_scenario = copy.deepcopy(scenario)
                     pending_scenario["scenario_id"] = scenario_id
                     pending_signal_payload = {
