@@ -445,7 +445,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(third[0]["daily_context"]["vetoes_intraday_signal"])
         self.assertTrue(any("1d-контекст направлен против" in warning for warning in third[0]["warnings"]))
         self.assertEqual(third[0]["multi_timeframe_alignment"]["frames_expected"], 8)
-        self.assertEqual(third[0]["multi_timeframe_alignment"]["required_frames"], 3)
+        self.assertEqual(third[0]["multi_timeframe_alignment"]["required_frames"], 2)
 
     def test_position_monitor_uses_raw_frame_evidence_before_shared_mtf_gate(self):
         decision = {"status": "INSUFFICIENT_EVIDENCE", "approved": False,
@@ -616,7 +616,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(len(second), 1)
         self.assertEqual(second[0]["direction"], "LONG BIAS")
         self.assertTrue(second[0]["mtf_coverage_complete"])
-        self.assertEqual(second[0]["mtf_required_coverage"], 3)
+        self.assertEqual(second[0]["mtf_required_coverage"], 2)
         self.assertFalse(second[0]["mtf_daily_context_available"])
 
 
@@ -800,14 +800,14 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["direction"], "LONG")
         self.assertEqual(result["higher_support_frames"], [240])
 
-    def test_2h_support_without_1h_or_4h_is_not_enough(self):
+    def test_2h_context_without_1h_or_4h_does_not_veto_primary_scalp(self):
         frames = self._frames()
         for tf in (60, 240):
             frames[tf]["decisions_report"]["score_long"] = 4.0
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["higher_support"])
         self.assertTrue(result["hard_higher_conflict"])
 
