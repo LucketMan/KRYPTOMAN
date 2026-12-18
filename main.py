@@ -2638,6 +2638,13 @@ def _record_scenario(report: dict) -> str:
             )
         except Exception as exc:
             report.setdefault("warnings", []).append(f"MEMORY scenario save warning: {type(exc).__name__}: {exc}")
+    if persistence_ok and forecast_pending:
+        if prepared_payload:
+            prepared_key = f"impulse-forecast:{impulse_forecast.get('forecast_id')}:PREPARED_ENTRY_ZONE"
+            _queue_telegram_operational_event("SCANNER", "PREPARED_ENTRY_ZONE", prepared_payload, prepared_key)
+            print(f"TELEGRAM PREPARED 1M ENTRY ZONE QUEUED | {symbol} | {report_direction} | forecast={impulse_forecast.get('forecast_id')}")
+        print(f"TELEGRAM FINAL SIGNAL DEFERRED | {symbol} | reason=WAITING_FOR_CONFIRMED_1M_PULLBACK")
+        return "FORECAST_PENDING"
     if should_notify:
         print(
             f"KRYPTOMAN AI — approved signal | {report.get('symbol')} | "
