@@ -140,11 +140,9 @@ class PreparedImpulseZoneTelegramGateTests(unittest.TestCase):
             result = telegram.send_scanner_event(
                 "PREPARED_ENTRY_ZONE", payload, dedupe_key="prepared-zone-once", asynchronous=True
             )
-        sender.assert_called_once()
-        message = sender.call_args.args[0]
-        self.assertIn("PREPARED ENTRY ZONE", message)
-        self.assertIn("Fibonacci Confluence", message)
-        self.assertEqual(result, {"sent": True})
+        sender.assert_not_called()
+        self.assertFalse(result.get("sent", False))
+        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
 
     def test_unvalidated_prepared_zone_is_suppressed_at_telegram_boundary(self):
         payload = self._payload()
