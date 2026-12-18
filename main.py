@@ -7440,7 +7440,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             base.setdefault("warnings", []).append(
                 "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, "
                 "но не автоматический запрет. Основное направление строится на 5m/15m и 4-of-5 семействах; "
-                "один противоположный кадр 1h/2h/4h остаётся контекстом, однако два и более доступных противоположных старших кадра блокируют сценарий, "
+                "один встречный старший кадр без сильного структурного подтверждения остаётся контекстом; однако сильный встречный senior-кадр (противоположное направление + STRUCTURE против кандидата + не менее 4/5 противоположных семейств) или большинство противоположных старших кадров блокирует сценарий, "
                 "кроме подтверждённого структурного разворота на 30m и хотя бы одном старшем кадре при согласии STRUCTURE на 5m/15m. "
                 "Отдельно сильный противоположный структурный пробой 30m блокирует сценарий."
             )
@@ -7483,12 +7483,14 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "opposite_choch_frames": mtf_consensus.get("opposite_choch_frames", []),
             "higher_majority_opposition": mtf_consensus.get("higher_majority_opposition", False),
             "higher_opposing_frames": mtf_consensus.get("higher_opposing_frames", []),
+            "strong_senior_conflict_frames": mtf_consensus.get("strong_senior_conflict_frames", []),
+            "strong_senior_structure_conflict": mtf_consensus.get("strong_senior_structure_conflict", False),
             "hard_higher_conflict": mtf_consensus.get("hard_higher_conflict", False),
             "confirmed_senior_reversal": mtf_consensus.get("confirmed_senior_reversal", False),
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
-            "reason": "5m задаёт направление, 15m подтверждает; 4/5 технических семейств голосуют только по основным 5m/15m кадрам; 30m блокирует при сильном противоположном структурном пробое; два и более доступных противоположных кадра 1h/2h/4h блокируют сценарий, кроме подтверждённого структурного разворота; один встречный старший кадр — контекст; 1m — прогноз зоны/тайминг, 1d — фон.",
+            "reason": "5m задаёт направление, 15m подтверждает; 4/5 технических семейств голосуют только по основным 5m/15m кадрам; сильный встречный структурный пробой 30m блокирует; сильный встречный senior-кадр (противоположное направление + STRUCTURE + не менее 4/5 противоположных семейств) или большинство противоположных доступных 1h/2h/4h кадров блокирует сценарий, кроме подтверждённого структурного разворота; одиночное направление без структурного подтверждения — контекст; 1m — тайминг входа, 1d — фон."
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,
