@@ -4598,8 +4598,10 @@ def apply_orderbook_gate(report: dict) -> None:
 def apply_mtf_gate(report: dict) -> None:
     """Expose the already-computed shared MTF decision without weakening it.
 
-    A single opposing senior frame is context. Two or more opposing available
-    1h/2h/4h frames are a hard block unless the shared evaluator confirms the
+    A single senior direction disagreement is context unless it also has
+    opposing STRUCTURE and at least 4/5 opposing family evidence. A strong
+    single-frame structural conflict or a majority of opposing available
+    1h/2h/4h frames is a hard block unless the shared evaluator confirms the
     documented structural-reversal exception.
     """
     alignment = report.get("multi_timeframe_alignment")
@@ -4608,12 +4610,16 @@ def apply_mtf_gate(report: dict) -> None:
     status = alignment.get("status")
     report["mtf_conflict_weight"] = 1.0 if status == "CONFLICT" else 0.5 if status == "PARTIAL" else 0.0
     if alignment.get("hard_higher_conflict") is True:
+        strong_frames = alignment.get("strong_senior_conflict_frames") or []
         report.setdefault("warnings", []).append(
-            "CRITICAL MTF BLOCK: at least two available 1h/2h/4h frames oppose the candidate; shared MTF consensus withheld the trade direction."
+            "CRITICAL MTF BLOCK: "
+            + ("strong opposing senior structure on " + ", ".join(str(x) for x in strong_frames) + "; "
+               if strong_frames else "senior-frame majority opposes the candidate; ")
+            + "shared MTF consensus withheld the trade direction."
         )
     elif status == "CONFLICT":
         report.setdefault("warnings", []).append(
-            "MTF conflict: primary alignment or structure did not pass; a single opposing senior frame is context, while senior-majority conflict is blocked by shared MTF consensus."
+            "MTF conflict: primary alignment or structure did not pass; a single senior direction disagreement without strong opposing structure is context, while strong senior structure or senior-majority conflict is blocked by shared MTF consensus."
         )
 
 
@@ -7839,12 +7845,14 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "opposite_choch_frames": mtf_consensus.get("opposite_choch_frames", []),
             "higher_majority_opposition": mtf_consensus.get("higher_majority_opposition", False),
             "higher_opposing_frames": mtf_consensus.get("higher_opposing_frames", []),
+            "strong_senior_conflict_frames": mtf_consensus.get("strong_senior_conflict_frames", []),
+            "strong_senior_structure_conflict": mtf_consensus.get("strong_senior_structure_conflict", False),
             "hard_higher_conflict": mtf_consensus.get("hard_higher_conflict", False),
             "confirmed_senior_reversal": mtf_consensus.get("confirmed_senior_reversal", False),
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
-            "reason": "5m задаёт направление, 15m подтверждает; 4/5 технических семейств голосуют только по основным 5m/15m кадрам; 30m блокирует при сильном противоположном структурном пробое; два и более доступных противоположных кадра 1h/2h/4h блокируют сценарий, кроме подтверждённого структурного разворота; один встречный старший кадр — контекст; 1m — прогноз зоны/тайминг, 1d — фон.",
+            "reason": "5m задаёт направление, 15m подтверждает; 4/5 технических семейств голосуют только по основным 5m/15m кадрам; сильный встречный структурный пробой 30m блокирует; сильный встречный senior-кадр (противоположное направление + STRUCTURE + не менее 4/5 противоположных семейств) или большинство противоположных доступных 1h/2h/4h кадров блокирует сценарий, кроме подтверждённого структурного разворота; одиночное направление без структурного подтверждения — контекст; 1m — тайминг входа, 1d — фон.",
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,
