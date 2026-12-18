@@ -146,6 +146,11 @@ adapter_component = _load_local_component("adapter", ("adapter.py",))
 decisions_component = _load_local_component("decisions", ("decisions.py",))
 orderbook_component = _load_local_component("orderbook", ("orderbook.py",))
 microstructure_component = _load_local_component("microstructure", ("microstructure.py",))
+impulse_forecast_component = _load_local_component("impulse_forecast", ("impulse_forecast.py",))
+_IMPULSE_FORECAST_REQUIRED_API = ("build_impulse_forecast", "advance_impulse_forecast", "update_forecast_statistics")
+_impulse_forecast_missing_api = [name for name in _IMPULSE_FORECAST_REQUIRED_API if not callable(getattr(impulse_forecast_component, name, None))]
+if _impulse_forecast_missing_api:
+    raise ImportError("MAIN requires impulse_forecast.py APIs: " + ", ".join(_impulse_forecast_missing_api))
 _BLOCKCHAIN_REQUIRED_API = (
     "get_blockchain_status",
     "get_blockchain_network_health",
@@ -348,7 +353,7 @@ DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families across
 # overwrites any supplied module/archive/database.
 RUNTIME_STATE_PATH = Path(__file__).resolve().with_name("kryptoman_runtime_state.json")
 RUNTIME_STATE_LOCK = threading.RLock()
-RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {}, "pending_reversal_scans": {}, "decision_history": {}}
+RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {}, "pending_reversal_scans": {}, "decision_history": {}, "impulse_forecasts": {}, "impulse_forecast_statistics": {}}
 _RUNTIME_STATE_COMMITTED: Optional[dict[str, Any]] = None
 RUNTIME_STATE_LOADED = False
 RUNTIME_STATE_LOAD_ERROR: Optional[str] = None
@@ -424,10 +429,18 @@ def _load_runtime_state() -> dict[str, Any]:
                     decision_history = raw.get("decision_history", {})
                     if not isinstance(decision_history, dict):
                         decision_history = {}
+                    impulse_forecasts = raw.get("impulse_forecasts", {})
+                    if not isinstance(impulse_forecasts, dict):
+                        impulse_forecasts = {}
+                    impulse_forecast_statistics = raw.get("impulse_forecast_statistics", {})
+                    if not isinstance(impulse_forecast_statistics, dict):
+                        impulse_forecast_statistics = {}
                     RUNTIME_STATE = {"schema_version": 1, "scenarios": raw["scenarios"],
                                      "positions": raw["positions"], "alerted": raw["alerted"],
                                      "pending_reversal_scans": pending_reversals,
-                                     "decision_history": decision_history}
+                                     "decision_history": decision_history,
+                                     "impulse_forecasts": impulse_forecasts,
+                                     "impulse_forecast_statistics": impulse_forecast_statistics}
                 else:
                     RUNTIME_STATE_LOAD_ERROR = "Unsupported or malformed runtime-state schema"
                     print("RUNTIME STATE WARNING: unsupported schema; existing state file is read-only")
@@ -6618,8 +6631,10 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # consensus below; a strong opposing 5m direction still triggers veto.
         base = copy.deepcopy(base_source)
         one_minute_source = frames.get(1)
+        if isinstance(one_minute_source, dict):
+            base["one_minute_forecast_source"] = copy.deepcopy(one_minute_source)
         if isinstance(one_minute_source, dict) and isinstance(one_minute_source.get("early_market_warning"), dict):
-            base["early_market_warning"] = copy.deepcopy(one_minute_source["early_market_warning"])
+            base["early_market_warning"] = copy.deepcopy(one_minute_source["early_market_warning"] )
         usable: list[tuple[int, dict, float, float, float]] = []
         for tf, item in sorted(frames.items()):
             decision = item.get("decisions_report") if isinstance(item.get("decisions_report"), dict) else {}
