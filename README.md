@@ -1,10 +1,10 @@
-## CURRENT REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
+## CURRENT REPOSITORY / CODESPACES STATUS — 18 DECEMBER 2026
 
-- Current repository main HEAD: `816578c853f7eaca10cf899af6ea7e957c998562`. This commit corrects the documentation audit workflow only; trading/runtime code is unchanged from the already merged and regression-tested runtime commit `770166931be88864a28cb0743ee5ebf569330691`.
-- Runtime source was applied to Codespaces at `770166931be88864a28cb0743ee5ebf569330691`; that apply/finalize and regression workflow passed, including compile, 258 passed / 10 skipped / 14 subtests, and main import.
-- The latest documentation/audit-workflow commits still need to complete their own Apply → Finalize → Full Audit chain. Do not claim Codespaces HEAD equals `816578c` until the fresh hash audit confirms it.
-- A full audit on `7701669` found a false failure in the MD/TXT parity checker: it compared English Markdown headings against the Russian TXT edition literally. The checker has been made language-aware; the new audit must pass before declaring complete.
-- Fresh public Bybit dry-run and historical signal-quality replay remain separate verification gates. Offline tests and source synchronization do not prove profitability, Telegram delivery, or production reliability.
+- Current repository main HEAD: `ff97dae14f7244c20940fd5f6048799626785e34`; it includes the updated MTF scalp decision gates in `main.py`.
+- The latest source change removes redundant per-frame Trend/Momentum/Participation confirmation on BOTH primary frames and removes automatic senior-frame direction/CHoCH vetoes. 5m establishes the scalp direction; 15m confirms; 30m is neutral/context unless a strong opposing structural break is present. 1h/2h/4h are risk/context only.
+- No mandatory 5m close count, temporal wait, or fresh-5m timestamp is used to qualify an entry.
+- This commit still requires a fresh Apply → Compile → Regression → Codespaces hash verification before claiming the workspace is synchronized.
+- Offline tests and source synchronization do not prove live signal quality, profitability, Telegram delivery, or production reliability. Fresh public Bybit dry-run and historical signal-quality replay remain separate verification gates.
 
 # KRYPTOMAN AI
 
@@ -21,8 +21,8 @@ The agent dynamically selects up to 10 suitable contracts, evaluates eight timef
 - Approved scenario monitoring sends one deduplicated Telegram alert when price first approaches/touches its entry zone, including current price and zone bounds. Scenario cancellation, expiry and missed-entry notices remain event-driven.
 - After the user confirms an actual position fill, monitoring sends TP1/TP2/TP3 alerts only after a fresh Last Price is first observed on the unhit side and then crosses each target. Each target alert is one-shot; observed price reaching a target does not prove order fill or position closure.
 - Five independent technical families: TREND (2.5), MOMENTUM (2.0), VOLATILITY/LOCATION (2.0), STRUCTURE (2.5), PARTICIPATION (1.0).
-- A qualified entry requires 4/5 same-side families, mandatory 5m/15m/30m agreement, independent Trend + Momentum + Participation confirmation on the latest available closed 5m and 15m frames, senior-frame support, and fresh validated MTF evidence. There is NO requirement to wait for two consecutive 5m candles or count new 5m closes. Missing or stale required data fails closed.
-- Opposing structure/CHoCH and qualified opposite-side impulse conditions veto conflicting entries. Final checks are repeated before Telegram enqueue.
+- A qualified scalp requires 4/5 same-side technical families, 5m directional evidence and 15m confirmation. 30m may be neutral; it blocks only a strong, independently evidenced opposing structural break. 1h/2h/4h provide risk/context and cannot veto solely by direction or missing data. No duplicated per-frame Trend + Momentum + Participation checklist is imposed on both 5m and 15m. No 5m candle-close count, temporal wait, or fresh-5m timestamp is required. Missing/invalid core 5m or 15m data fails closed.
+- Opposing structure/CHoCH on both primary frames, a strong opposing 30m structural break, or synchronized strong opposing primary impulse can veto. Senior-frame direction/CHoCH alone is context, not an automatic veto. Final checks are repeated before Telegram enqueue.
 - Entry, SL and TP1/TP2/TP3 must be structurally justified and include fees, slippage and funding. TP2 net R/R must be at least 1.50 after costs and tick rounding. No synthetic targets.
 - TP notifications require a fresh Last Price observed on the unhit side followed by a later crossing. A first quote already beyond a target cannot trigger an immediate TP alert.
 - Position reversal requires fresh post-entry closed 5m/15m evidence and full opposite MTF confirmation. EARLY, DEVELOPING, MARKET_UNCLEAR and cancelled states remain internal.
