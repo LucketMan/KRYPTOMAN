@@ -2840,7 +2840,8 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
                 print(f"1M IMPULSE FORECAST REBUILD WARNING | {symbol} | {type(exc).__name__}: {exc}")
         try:
             updated_state, events = impulse_forecast_component.advance_impulse_forecast(
-                previous_state, revised_forecast, report, impulse_event
+                previous_state, revised_forecast if isinstance(revised_forecast, dict) else forecast,
+                report, impulse_event
             )
         except Exception as exc:
             print(f"1M IMPULSE FORECAST LIFECYCLE ERROR | {symbol} | {type(exc).__name__}: {exc}")
