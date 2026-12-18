@@ -63,6 +63,10 @@ MAIN keeps local SQLite memory even if Supabase is temporarily unavailable; queu
 
 Never paste bot tokens, database passwords, service-role keys or full connection strings into chat or Git. Do not reuse the old agent's generic `SUPABASE_DB_URL`. Keep `.env`, local SQLite files and runtime logs out of Git.
 
+## Latest read-only configuration preflight — 18 December 2026 21:54 UTC
+
+Finalize workflow `50396244557` ran the Telegram configuration preflight and Supabase read-only preflight against the synchronized Codespace; both returned exit code 0. No secrets were printed and no database data was changed. This confirms configuration preflight only; it does not verify end-to-end live Telegram delivery, signal routing, or persistent production operation.
+
 ## Current verification reference
 
 Current Codespaces synchronization, offline tests and remaining release gates are maintained in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). Re-run the read-only Telegram and Supabase checks above after changing credentials; historical preflight results do not prove current credentials are valid.

@@ -1,14 +1,14 @@
-## CURRENT VERIFIED REPOSITORY / CODESPACES CHECKPOINT — 18 DECEMBER 2026 21:47 UTC
+## LATEST VERIFIED RUNTIME / CODESPACES CHECKPOINT — 18 DECEMBER 2026 21:54 UTC
 
-This checkpoint supersedes older status snapshots in this document. Historical audit entries and run counts below are retained for traceability, not as the latest state.
+This checkpoint records the latest completed runtime verification. Older dated status blocks below are historical audit snapshots, not current release status. This documentation cleanup does not change Python runtime code or trading gates.
 
-- Current GitHub `main` and live Codespace `/workspaces/KRYPTOMAN` HEAD: `a2ed6fc336d27c0d5facf7fe6f1745fce67228ba`; exact SHA match, branch `main`, tracked worktree clean. Runtime/trading code baseline remains `bdb6183efedfb222fe14190165bec06438daec32`; the later `a2ed6fc` commit is documentation/status-only.
-- Apply `50394653383`, Finalize `50394915354`, and Full Codespaces Audit `50394968086` completed SUCCESS on `a2ed6fc`. Audit: 84 safe files hash-compared, 0 missing / 0 differing; compile exit 0; full suite **310 passed, 10 skipped, 14 subtests passed**; MAIN import PASS; 19 Markdown/TXT inventory entries; required MASTER_TRADING_SPEC MD/TXT sections and anchors passed.
-- Fresh public Bybit dry-run `50394968054` on the same SHA: **10 symbols, 6 directional candidates, 4 final-approved scenarios, 6 rejected/NO TRADE, 0 invariant violations, 0 exchange orders**. It is one immediate scan cycle only.
-- Telegram delivery and exchange execution were disabled in the market dry-run. Read-only Telegram/Supabase configuration preflight in Finalize run `50394371398` returned exit 0; this is not an end-to-end live Telegram send or a database-write test.
-- Current active rules: 5m establishes direction, 15m confirms, 4-of-5 technical families; 30m only vetoes on a strong independently evidenced opposing structural break; 1h/2h/4h/1d are context. No two-closed-5m wait, timer, candle-count or fresh-5m timestamp gate. 1m forecast/pullback zone/retest/distinct recovery is entry timing only, never global direction. Forecast and NO TRADE/developing scanner events stay internal; final approved LONG/SHORT trade cards only. TP alerts require a fresh Last Price observed on the unhit side followed by a later crossing. Position fills and execution remain manual; no exchange orders, wallet/private API, bot-set size or leverage.
+- Runtime/trading code baseline: `bdb6183efedfb222fe14190165bec06438daec32`. The latest completed Apply → Finalize → Full Codespaces Audit chain was on revision `8dae200806cba83324ab1a1fce97bb72c7dbbd09`; GitHub main and live `/workspaces/KRYPTOMAN` matched exactly, branch `main`, tracked worktree clean. That revision added documentation only; runtime source remained the stated baseline.
+- Apply `50396076801`, Finalize `50396244557`, and Full Codespaces Audit `50396299523` all completed SUCCESS. Audit: 84 safe files hash-compared, 0 missing / 0 differing; Python compile exit 0; full suite **310 passed, 10 skipped, 14 subtests passed**; MAIN import PASS; required MASTER_TRADING_SPEC MD/TXT sections and feature anchors passed.
+- Apply regression results: root suite **263 passed, 10 skipped, 14 subtests passed**; integrated impulse/entry/position/Telegram suite **47 passed**.
+- Fresh public Bybit dry-run `50396299757`: **10 symbols, 5 directional candidates, 3 final-approved scenarios, 7 rejected/NO TRADE, 0 invariant violations, 0 exchange orders**. One immediate scan cycle only.
+- Telegram delivery and exchange execution were disabled in the market dry-run. Finalize read-only Telegram and Supabase configuration preflight both returned exit 0; this is not an end-to-end live Telegram send or database-write test. Live Codespace inventory counted 19 text entries: 17 documentation files plus `requirements.txt` and operational `RUNNER_LOG.txt`.
+- Active rules: 5m establishes direction, 15m confirms, 4-of-5 technical families; 30m only vetoes on a strong independently evidenced opposing structural break; 1h/2h/4h/1d are context. No two-closed-5m wait, timer, candle-count or fresh-5m timestamp gate. 1m forecast/pullback zone/retest/distinct recovery is entry timing only, never global direction. Forecast and NO TRADE/developing scanner events stay internal; final approved LONG/SHORT trade cards only. TP alerts require a fresh Last Price observed on the unhit side followed by a later crossing. Position fills and execution remain manual; no exchange orders, wallet/private API, bot-set size or leverage.
 - Still unverified: actual live Telegram delivery, full live position lifecycle under real user-confirmed fills, historical signal/outcome replay, TP1-before-SL statistics, sustained 24/7 reliability, and predictive profitability. This checkpoint is not a production or profitability certification.
-
 
 ## CURRENT REPOSITORY / CODESPACES STATUS — 18 DECEMBER 2026
 
@@ -180,7 +180,7 @@ Run 49874298976 completed with a validation failure in the report checker: it fl
 - Codespaces apply is still queued for prior commit 7da1d38. The active workspace must be verified against current main before synchronization can be claimed.
 
 
-## CURRENT AUDIT STATUS — 16 DECEMBER 2026
+## HISTORICAL AUDIT STATUS — 16 DECEMBER 2026
 
 Repository audit/workflow revision: de598570428eab2081dca729bf55be7e604925f1 (PR #43 merged). Runtime source revision: e936f153f28b784f3a2c2bcc18666c7188aa485c; this revision preserves preliminary-warning diagnostics and does not change directional or quality thresholds.
 
@@ -196,7 +196,7 @@ Repository audit/workflow revision: de598570428eab2081dca729bf55be7e604925f1 (PR
 
 Earlier dated status blocks are historical records. This is the current authoritative status until a newer verified update supersedes it.
 
-## CURRENT AUDIT STATUS — 17 DECEMBER 2026
+## HISTORICAL AUDIT STATUS — 17 DECEMBER 2026
 
 Canonical GitHub main commit: faa6e450cc7d54b6f81d872f55ff30bebd229bb6.
 Codespaces finalization run 50009253567 completed successfully: the live workspace was fast-forwarded to current main, its HEAD matched the repository, and the tracked working tree was clean. The run preserved the untracked artifacts/ directory and backups, removed only confirmed obsolete workflow copies and the legacy KRYPTONITE archive, and did not start or stop KRYPTOMAN.
@@ -209,7 +209,7 @@ Still NOT VERIFIED: full current Codespaces safe-file inventory/hash parity from
 No real-money execution or production certification is approved. Do not start MAIN until remaining release gates are complete.
 
 
-## CURRENT AUDIT STATUS — 17 DECEMBER 2026 (LIVE UPDATE)
+## HISTORICAL AUDIT STATUS — 17 DECEMBER 2026 (LIVE UPDATE)
 
 - Canonical GitHub `main` is commit `383c6d6d4e3f70d96dc1942fda93f7c35145b343`. The diff from its immediate audited parent `239af35672120bcc5c02f63a6907e1fbe4281c5a` is workflow-only; no trading/runtime source, tests, or trading thresholds changed in that commit.
 - Full Codespaces audit run `50011428980` and Codespaces apply/sync run `50011488318` are queued. Latest snapshot run `50012558374` is also queued on the self-hosted Linux x64 runner; GitHub has not assigned a runner (runner ID 0, no runner name/steps). Therefore there is no fresh snapshot artifact and current Codespaces-to-main exact file/hash parity is NOT VERIFIED.
@@ -222,7 +222,7 @@ No real-money execution or production certification is approved. Do not start MA
 
 The trading/runtime source baseline audited here is commit 383c6d6d4e3f70d96dc1942fda93f7c35145b343. The subsequent audit-status documentation commits change documentation only; they do not alter Python runtime code, tests, trading logic or thresholds. GitHub main now contains those documentation updates. The self-hosted Codespaces audit/apply/snapshot jobs remain queued and the live workspace is not yet verified against the updated repository.
 
-## CURRENT AUDIT UPDATE — 17 DECEMBER 2026 (FRESH CODESPACE CAPTURE + FIXES)
+## HISTORICAL AUDIT UPDATE — 17 DECEMBER 2026 (FRESH CODESPACE CAPTURE + FIXES)
 
 - Fresh Codespaces snapshot run 50013782568 succeeded; artifact 17095518973 (18.2 MB, 71 files). It captured live Codespace HEAD 239af35672120bcc5c02f63a6907e1fbe4281c5a while origin/main was 847f1565b9559a173abf5668037840ef60cd2f3b; workspace was 9 commits behind and had modified workflow/docs plus untracked artifacts. Exact parity with current main is NOT VERIFIED.
 - The first snapshot artifact (run 50013236151, 44.8 MB, 332 files) included Codespaces host/runtime bin contents. Snapshot workflow was corrected to exclude root bin and now rebuilds its destination from scratch. A further privacy fix excludes runtime data/logs/backups/artifacts, SQLite/DB/lock/log files, 1.txt/один.txt and runtime state from the public snapshot branch. These exclusions preserve the files in live Codespace; they only prevent publishing local runtime/user data. Cleanup snapshot run 50014372298 is queued, so removal from the public snapshot branch is not yet verified.
@@ -244,7 +244,7 @@ This update supersedes earlier 17 December entries that cite older commits, queu
 - Multiple Codespaces apply/audit/snapshot runs remain queued on the self-hosted runner. No current live workspace sync, exact safe-file hash parity, current-main full audit, historical QQQUSDT replay, live Telegram/Supabase check, 24/7 soak, or production readiness is confirmed. Do not start MAIN as a production trading service until release gates pass.
 - This status supersedes earlier queued-run snapshots/status notes above; historical audit records remain for traceability.
 
-## CURRENT AUDIT STATUS — 17 DECEMBER 2026
+## HISTORICAL AUDIT STATUS — 17 DECEMBER 2026
 
 - Canonical source is GitHub main. The synchronized source commit is 3ed81ce45548203a22db95a437d10464b5e9c68c.
 - Codespaces apply run 50018786346 completed successfully: 54 source files applied, live Git HEAD synchronized to 3ed81ce45548203a22db95a437d10464b5e9c68c, Python compilation passed, and offline tests passed (258 passed, 10 skipped, 14 subtests).
@@ -253,7 +253,7 @@ This update supersedes earlier 17 December entries that cite older commits, queu
 - Snapshot artifact 17099641625 (run 50018150283, 651,975 bytes) was captured before the final synchronization and is not accepted as the post-sync source snapshot. The audit workflow is being updated to publish one clean source-only ZIP artifact after a successful full audit.
 - Runtime source was not rewritten during this cleanup. No production certification is claimed; fresh market validation, historical QQQUSDT replay, signal-quality measurement, controlled Telegram/Bybit replay, and sustained 24/7 soak remain open release gates.
 
-## CURRENT AUDIT STATUS — 17 DECEMBER 2026
+## HISTORICAL AUDIT STATUS — 17 DECEMBER 2026
 
 Audited runtime/source baseline: bf061c12af0939d02f2bf53a83bf5711c8da9810. Subsequent commits contain documentation and CI-workflow maintenance only; Python runtime source, tests, trading logic and thresholds are unchanged from this audited baseline.
 Codespaces Apply run 50024129698 and Finalize run 50024403331 completed successfully on the audited baseline. Full live Codespaces audit run 50024403302 completed successfully.
