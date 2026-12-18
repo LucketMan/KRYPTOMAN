@@ -30,6 +30,20 @@ def _confirmed_forecast(side="LONG", low=100.0, high=100.1, atr=0.5):
     }
 
 
+def _valid_mtf_alignment(direction="LONG BIAS"):
+    return {
+        "status": "ALIGNED", "direction": direction.replace(" BIAS", ""),
+        "current_direction": direction, "required_coverage": 6,
+        "required_timeframes": [5, 15, 30, 60, 120, 240],
+        "missing_required_timeframes": [],
+        "timeframes": {label: {"direction": direction}
+                       for label in ("5m", "15m", "30m", "1h", "2h", "4h")},
+        "hard_higher_conflict": False, "higher_majority_opposition": False,
+        "confirmed_senior_reversal": False, "opposite_choch_block": False,
+        "strong_30m_conflict": False, "strong_senior_structure_conflict": False,
+    }
+
+
 class SignalSafetyRegressionTests(unittest.TestCase):
     def test_fresh_validation_normalizes_numeric_timeframes_to_mtf_labels(self):
         configured = ("1", "5", "15", "30", "60", "120", "240", "D")
@@ -257,6 +271,25 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(main._valid_final_entry_forecast(report, scenario)[1],
                          "FORECAST_IS_NOT_COUNTER_DIRECTIONAL")
 
+    def test_final_pretelegram_gate_fails_closed_when_any_required_mtf_frame_is_missing(self):
+        scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
+                    "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
+                    "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0,
+                    "take_profit_2": 103.0, "take_profit_3": 104.0}
+        report = {
+            "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
+            "signal_approved": True, "final_approved": True, "final_status": "APPROVED",
+            "critic_available": True, "financial_scenario_valid": True, "critic_errors": [],
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.0,
+            "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
+        }
+        report["multi_timeframe_alignment"]["missing_required_timeframes"] = [240]
+        report["multi_timeframe_alignment"]["required_coverage"] = False
+        self.assertEqual(main._final_pretelegram_market_gate(
+            report, scenario, "LONG", _confirmed_forecast("LONG"))[1],
+            "FINAL_MTF_REQUIRED_COVERAGE_INCOMPLETE")
+
     def test_final_pretelegram_gate_rejects_stale_price_and_late_long(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
                     "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(), "entry_price": 100.0,
@@ -270,11 +303,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-            "price": 100.2, "multi_timeframe_alignment": {
-                "current_direction": "LONG BIAS", "hard_higher_conflict": False,
-                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
-                "opposite_choch_block": False,
-            },
+            "price": 100.2, "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
         }
         self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[0])
@@ -298,9 +327,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "critic_available": True, "financial_scenario_valid": True, "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
             "price": 100.0, "volume_ratio": 1.5,
-            "multi_timeframe_alignment": {"current_direction": "LONG BIAS",
-                "hard_higher_conflict": False, "higher_majority_opposition": False,
-                "confirmed_senior_reversal": False, "opposite_choch_block": False},
+            "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "primary_participation_diagnostics": {
                 "5m": {"status": "CONFIRMED", "direction": "SHORT"},
                 "15m": {"status": "CONFIRMED", "direction": "SHORT"},
@@ -342,11 +369,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-            "price": 98.9, "multi_timeframe_alignment": {
-                "current_direction": "SHORT BIAS", "hard_higher_conflict": False,
-                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
-                "opposite_choch_block": False,
-            },
+            "price": 98.9, "multi_timeframe_alignment": _valid_mtf_alignment("SHORT BIAS"),
             "market_structure": {"event": "BOS_BEARISH"},
         }
         self.assertEqual(main._final_pretelegram_market_gate(
@@ -400,11 +423,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
             "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.05,
-            "atr14": 0.5, "multi_timeframe_alignment": {
-                "current_direction": "LONG BIAS", "hard_higher_conflict": False,
-                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
-                "opposite_choch_block": False,
-            },
+            "atr14": 0.5, "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
         }
         ok, reason = main._final_pretelegram_market_gate(report, scenario, "LONG", _confirmed_forecast("LONG", 100.0, 100.1, 0.5))
@@ -435,11 +454,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "financial_scenario_valid": True, "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
             "price": 100.05, "atr14": 0.5,
-            "multi_timeframe_alignment": {
-                "current_direction": "LONG BIAS", "hard_higher_conflict": False,
-                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
-                "opposite_choch_block": False,
-            },
+            "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
         }
         for field, value, expected in (
@@ -1252,7 +1267,7 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("missing primary MTF data: 15m" in reason
+        self.assertTrue(any("missing required MTF data: 15m" in reason
                             for reason in result["signal_reasons"]))
 
 
@@ -1281,7 +1296,7 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
         }}
         main.apply_mtf_gate(report)
         warnings = report.get("warnings", [])
-        self.assertTrue(any("single senior direction disagreement without strong opposing structure is context" in item for item in warnings))
+        self.assertTrue(any("required 4h/2h/1h/30m/15m/5m coverage" in item for item in warnings))
         self.assertFalse(any("CRITICAL MTF BLOCK" in item for item in warnings))
 
 

@@ -2775,6 +2775,21 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     alignment = report.get("multi_timeframe_alignment")
     if not isinstance(alignment, dict):
         return False, "FINAL_MTF_CONTEXT_MISSING"
+    required_mtf_frames = {5, 15, 30, 60, 120, 240}
+    try:
+        reported_required_frames = {int(value) for value in alignment.get("required_timeframes", [])}
+        missing_required_frames = {int(value) for value in alignment.get("missing_required_timeframes", [])}
+    except (TypeError, ValueError, OverflowError):
+        return False, "FINAL_MTF_REQUIRED_COVERAGE_INVALID"
+    frame_map = alignment.get("timeframes")
+    required_labels = {"5m", "15m", "30m", "1h", "2h", "4h"}
+    if (alignment.get("required_coverage") is not True
+            or reported_required_frames != required_mtf_frames
+            or missing_required_frames
+            or not isinstance(frame_map, dict)
+            or not required_labels.issubset(frame_map)
+            or any(not isinstance(frame_map.get(label), dict) for label in required_labels)):
+        return False, "FINAL_MTF_REQUIRED_COVERAGE_INCOMPLETE"
     aligned_side = str(alignment.get("current_direction") or "").upper().replace(" BIAS", "")
     if aligned_side != side:
         return False, "FINAL_MTF_DIRECTION_CHANGED"
@@ -4790,11 +4805,11 @@ def apply_orderbook_gate(report: dict) -> None:
 def apply_mtf_gate(report: dict) -> None:
     """Expose the already-computed shared MTF decision without weakening it.
 
-    A single senior direction disagreement is context unless it also has
-    opposing STRUCTURE and at least 4/5 opposing family evidence. A strong
-    single-frame structural conflict or a majority of opposing available
-    1h/2h/4h frames is a hard block unless the shared evaluator confirms the
-    documented structural-reversal exception.
+    All 4h/2h/1h/30m/15m/5m frames are required and validated before admission.
+    A direction-only disagreement on one senior frame is contextual, but a
+    confirmed opposing BOS/MSS/CHoCH or strong opposing structure is a hard
+    block. An opposing senior majority also blocks unless the shared evaluator
+    confirms the documented structural-reversal exception.
     """
     alignment = report.get("multi_timeframe_alignment")
     if not isinstance(alignment, dict):
@@ -4811,7 +4826,7 @@ def apply_mtf_gate(report: dict) -> None:
         )
     elif status == "CONFLICT":
         report.setdefault("warnings", []).append(
-            "MTF conflict: primary alignment or structure did not pass; a single senior direction disagreement without strong opposing structure is context, while strong senior structure or senior-majority conflict is blocked by shared MTF consensus."
+            "MTF conflict: required 4h/2h/1h/30m/15m/5m coverage, 5m/15m working alignment, or structural admission checks failed. Confirmed opposing 30m/senior BOS/MSS/CHoCH and an opposing senior majority block unless a confirmed structural reversal passes."
         )
 
 
@@ -6748,7 +6763,7 @@ def evaluate_signal_quality(report: dict) -> dict:
         else:
             missing_primary = [tf for tf in ("5m", "15m") if not isinstance(alignment_frames.get(tf), dict)]
             if missing_primary:
-                reasons.append("NO TRADE: missing primary MTF data: " + ", ".join(missing_primary) + ".")
+                reasons.append("NO TRADE: missing required MTF data: " + ", ".join(missing_primary) + ".")
             opposite_side = "SHORT" if final_side == "LONG" else "LONG"
             opposite_structure = []
             for tf in ("5m", "15m"):
@@ -7818,7 +7833,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                "Shared MTF evaluator withheld candidate: primary 5m/15m alignment, 4-of-5 family votes, strong 30m structural conflict, or primary opposing-CHoCH veto failed."
+                "Shared MTF evaluator withheld candidate: required 4h/2h/1h/30m/15m/5m coverage, 5m/15m working alignment, 4-of-5 family votes, confirmed opposing 30m/senior structure, or opposing primary CHoCH veto failed."
             )
         direction = raw_direction
         # Scalp signals are evaluated immediately from the current MTF evidence.
