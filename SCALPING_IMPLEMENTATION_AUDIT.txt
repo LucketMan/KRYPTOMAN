@@ -33,3 +33,12 @@ VERIFICATION REQUIRED
 ## 18 December 2026 — family-vote clarification
 
 The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
+
+
+## Supplemental Codespaces files — 18 December 2026 audit
+
+- The tracked MAIN project suite passed: 258 passed, 10 skipped, 14 subtests; core Python compilation passed. This was verified by the Codespaces Apply workflow on the tracked source revision before the latest documentation/workflow-only commits.
+- Codespaces also contains preserved untracked local extras: `impulse_forecast.py` and `tests/` supplemental tests. These are not tracked by `main`, and MAIN does not import the separate forecast module as a second decision engine.
+- Supplemental extras compile, but their separate pytest suite reports 37 passed and 8 failed. Failures are stale/contradictory expectations around Telegram forecast-card fields, forecast statistics persistence, participation fallback/threshold, and senior-frame pullback veto. They are not represented as a passing release test suite. Apply workflow now records the supplemental exit code and warning while preserving those local files; it does not let untracked legacy tests block tracked-source sync.
+- These extra files remain preserved, not silently deleted. Their integration/removal should be a deliberate separate change; the canonical live decision/entry logic remains in MAIN.
+- Latest exact Codespaces hash synchronization and final audit still need to complete after the newest workflow/doc commit.
