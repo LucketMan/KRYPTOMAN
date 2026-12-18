@@ -1,10 +1,11 @@
 ## CURRENT REPOSITORY / CODESPACES STATUS — 18 DECEMBER 2026
 
-- Current repository main HEAD: `2b638221818e08fc8a4ac64619ce35141c80d180`; it includes the updated MTF scalp decision gates and integrated 1m structural pullback-zone forecast in `main.py`.
-- The latest source changes remove redundant per-frame Trend/Momentum/Participation confirmation on BOTH primary frames, remove automatic senior-frame direction/CHoCH vetoes, and require only 5m/15m primary data at universe preflight. 5m establishes the scalp direction; 15m confirms; 30m may be neutral and blocks only a strong opposing structural break. 1h/2h/4h are risk/context only. A validated opposing 1m move produces a structural pullback entry-zone forecast; after zone retest, a distinct later 1m recovery candle confirms entry timing.
-- No mandatory 5m close count, temporal wait, or fresh-5m timestamp is used to qualify an entry.
-- This commit still requires a fresh Apply → Compile → Regression → Codespaces hash verification before claiming the workspace is synchronized.
-- Offline tests and source synchronization do not prove live signal quality, profitability, Telegram delivery, or production reliability. Fresh public Bybit dry-run and historical signal-quality replay remain separate verification gates.
+- Current trading policy and runtime MTF gates were revised during the 18 December scalping audit. Use the latest `main` branch commit shown by GitHub as the source-of-truth SHA; the Codespaces Apply workflow must confirm the same `SYNCED_HEAD`.
+- 5m establishes scalp direction, 15m confirms. 30m is context and blocks only a strong opposing structural break; 1h/2h/4h are risk/context only.
+- No mandatory one/two closed-5m wait, candle count, temporal hysteresis, or fresh-5m timestamp is allowed.
+- 1m corrective structure forecasts an entry zone; a zone retest followed by a distinct later 1m recovery candle confirms entry timing.
+- The latest source changes still require successful Codespaces Apply, compile, full regression tests and fresh public Bybit dry-run. Offline tests do not prove profitability, Telegram delivery, or production reliability.
+
 
 # KRYPTOMAN AI
 
