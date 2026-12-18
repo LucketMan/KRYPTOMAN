@@ -182,6 +182,40 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(main._final_pretelegram_market_gate(
             report, scenario, "SHORT", {"atr": 0.5})[1], "FINAL_SHORT_TP1_ALREADY_REACHED")
 
+    def test_extreme_long_crowding_plus_exhaustion_and_weak_participation_blocks(self):
+        report = {"derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
+                  "rsi14": 74.0, "stochastic": 94.0, "volume_ratio": 0.72,
+                  "atr14": 1.0, "price": 100.0, "resistance_levels": [100.4],
+                  "multi_timeframe_alignment": {"context_opposite_frames": [120]}}
+        result = main._crowding_exhaustion_gate(report, "LONG")
+        self.assertTrue(result["blocked"])
+        self.assertTrue(result["crowded"])
+        self.assertIn("PRICE_EXHAUSTION", result["risk_flags"])
+        self.assertIn("WEAK_PARTICIPATION", result["risk_flags"])
+        self.assertIn("NEAR_OPPOSING_STRUCTURE", result["risk_flags"])
+
+    def test_crowding_alone_does_not_veto_without_exhaustion_cluster(self):
+        report = {"derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
+                  "rsi14": 58.0, "stochastic": 60.0, "volume_ratio": 1.4,
+                  "atr14": 1.0, "price": 100.0, "resistance_levels": [104.0],
+                  "multi_timeframe_alignment": {"context_opposite_frames": []}}
+        result = main._crowding_exhaustion_gate(report, "LONG")
+        self.assertFalse(result["blocked"])
+        self.assertTrue(result["crowded"])
+        self.assertEqual(result["risk_flags"], [])
+
+    def test_extreme_short_crowding_plus_weak_participation_and_senior_conflict_blocks(self):
+        report = {"derivatives_report": {"long_short_ratio": 0.4, "funding_rate": -0.0011},
+                  "rsi14": 42.0, "stochastic": 40.0, "volume_ratio": 0.65,
+                  "atr14": 1.0, "price": 100.0, "support_levels": [99.5],
+                  "multi_timeframe_alignment": {"context_opposite_frames": [60]},
+                  "indicator_context_mtf": {"senior_opposite_choch_frames": ["1h"]}}
+        result = main._crowding_exhaustion_gate(report, "SHORT")
+        self.assertTrue(result["blocked"])
+        self.assertIn("WEAK_PARTICIPATION", result["risk_flags"])
+        self.assertIn("NEAR_OPPOSING_STRUCTURE", result["risk_flags"])
+        self.assertIn("OPPOSING_HIGHER_TIMEFRAME_CONTEXT", result["risk_flags"])
+
     def test_daily_context_cannot_change_scalp_direction_or_family_votes(self):
         family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
         frames = {}
