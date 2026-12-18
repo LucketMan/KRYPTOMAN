@@ -5136,6 +5136,13 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # use its explicit confirmed local swing as a prospective limit-entry candidate.
     # This supplements—not replaces—the existing structural and Fibonacci candidates.
     candidates.extend(_pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr))
+    impulse_forecast = report.get("impulse_forecast")
+    forecast_entry = safe_float(impulse_forecast.get("entry_zone_mid")) if isinstance(impulse_forecast, dict) else None
+    if forecast_entry is not None and forecast_entry > 0:
+        forecast_distance = abs(forecast_entry - price)
+        forecast_on_correct_side = forecast_entry < price if is_long else forecast_entry > price
+        if forecast_on_correct_side and forecast_distance <= entry_structure_distance:
+            candidates.append((forecast_distance, forecast_entry, "1M_IMPULSE_FORECAST_STRUCTURE_FIBONACCI"))
     if not candidates:
         result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance или Fibonacci структуре")
         return result
