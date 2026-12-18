@@ -1863,7 +1863,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         f"SL: {_price(stop)} | TP1: {_price(tp1)} | TP2: {_price(tp2)} | TP3: {_price(tp3)}",
         f"Technical Families: {confirmed_groups}/5",
         f"Directional Confluence: {confidence:.1f}/10",
-        "Confirmation: 5m + 15m + 30m",
+        "Confirmation: 5m + 15m (30m context)",
         f"Net R/R (TP2): {rr_tp2}",
     ]
     reversal_from = str(report.get("reversal_from_direction") or "").upper()
