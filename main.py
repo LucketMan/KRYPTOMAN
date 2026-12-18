@@ -7479,7 +7479,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         primary_structure_events = [frame_details[name].get("structure_event")
                                     for name in ("5m", "15m") if name in frame_details]
         veto_structure_frames = ("30m", "1h", "2h", "4h")
-        # Senior CHoCH remains a diagnostic only; it is not a scalp hard veto.
+        # A senior CHoCH alone is diagnostic; majority opposing 1h/2h/4h direction is hard-vetoed by MTF consensus above.
         candidate_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
         opposite_choch = ("CHOCH_BEARISH" if candidate_side == "LONG" else "CHOCH_BULLISH") if candidate_side else None
         primary_opposite_choch_count = sum(1 for event in primary_structure_events if event == opposite_choch)
@@ -7491,15 +7491,15 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "bollinger_squeezes": sum(1 for data in frame_details.values() if data.get("bollinger_state") == "SQUEEZE"),
             "bollinger_confirmed_breakouts": sum(1 for data in frame_details.values() if data.get("bollinger_state") in ("CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN")),
             "fibonacci_reactions": sum(1 for data in frame_details.values() if data.get("fibonacci_reaction") is True),
-            # Only primary 5m/15m events are hard CHoCH diagnostics here.
-            # Higher frames remain in all_structure_events as contextual data.
+            # Only primary 5m/15m CHoCH events count toward the primary CHoCH veto.
+            # Senior CHoCH remains context by itself; senior directional majority is a separate hard MTF veto.
             "structure_events": primary_structure_events,
             "all_structure_events": all_structure_events,
             "opposite_choch_count": opposite_choch_count,
             "primary_opposite_choch_count": primary_opposite_choch_count,
             "senior_opposite_choch_frames": senior_opposite_choch_frames,
             "structure_conflict": primary_opposite_choch_count >= 2,
-            "interpretation": "5M_15M_PRIMARY_PAIR_VETO; 30M_STRONG_CONFLICT_ONLY; 1H_2H_4H_CONTEXT",
+            "interpretation": "5M_15M_PRIMARY_PAIR_VETO; 30M_STRONG_CONFLICT_ONLY; 1H_2H_4H_MAJORITY_DIRECTION_CONFLICT_VETO; COUNTERTREND_REQUIRES_30M_AND_SENIOR_CHOCH",
         }
         base["mtf_coverage_complete"] = enough_coverage
         base["mtf_required_coverage"] = len(available_timeframes & required_timeframes)
