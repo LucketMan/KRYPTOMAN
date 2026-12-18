@@ -537,7 +537,7 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
             "impulse_forecast": copy.deepcopy(forecast),
             "multi_timeframe_alignment": {
                 "status": "ALIGNED", "direction": "LONG", "current_direction": "LONG BIAS",
-                "required_coverage": 6, "required_timeframes": [5, 15, 30, 60, 120, 240],
+                "required_coverage": True, "required_timeframes": [5, 15, 30, 60, 120, 240],
                 "missing_required_timeframes": [],
                 "timeframes": {name: {"direction": "LONG BIAS"} for name in ("5m", "15m", "30m", "1h", "2h", "4h")},
                 "hard_higher_conflict": False, "higher_majority_opposition": False,

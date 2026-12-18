@@ -33,7 +33,7 @@ def _confirmed_forecast(side="LONG", low=100.0, high=100.1, atr=0.5):
 def _valid_mtf_alignment(direction="LONG BIAS"):
     return {
         "status": "ALIGNED", "direction": direction.replace(" BIAS", ""),
-        "current_direction": direction, "required_coverage": 6,
+        "current_direction": direction, "required_coverage": True,
         "required_timeframes": [5, 15, 30, 60, 120, 240],
         "missing_required_timeframes": [],
         "timeframes": {label: {"direction": direction}
@@ -350,12 +350,10 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "signal_approved": True, "final_approved": True, "final_status": "APPROVED",
             "critic_available": True, "financial_scenario_valid": True, "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.0,
-            "multi_timeframe_alignment": {"current_direction": "LONG BIAS",
-                "hard_higher_conflict": False, "higher_majority_opposition": False,
-                "confirmed_senior_reversal": False, "opposite_choch_block": False},
+            "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
         }
         self.assertEqual(main._final_pretelegram_market_gate(
-            report, scenario, "LONG", {"atr": 0.5})[1], "FINAL_SCENARIO_STALE")
+            report, scenario, "LONG", _confirmed_forecast("LONG", 99.9, 100.1, 0.5))[1], "FINAL_SCENARIO_STALE")
 
     def test_final_pretelegram_gate_rejects_short_after_tp1(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
