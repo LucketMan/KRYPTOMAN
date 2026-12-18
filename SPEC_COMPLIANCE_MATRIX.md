@@ -268,7 +268,7 @@ Regression coverage was extended in the existing pullback test module for the re
 
 This correction supersedes older wording in this document that required mandatory 5m close-count wait (superseded; no timer; 5m direction + 15m confirmation) for final signal timing or entry confirmation.
 
-- The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Primary 5m/15m direction and 4-of-5 family votes based only on primary frames, optional 30m strong-structure veto, senior frames are context, primary structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
+- The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Primary 5m/15m direction and 4-of-5 family votes based only on primary frames, optional 30m strong-structure veto, senior frames are risk context: one opposing frame is context, but an opposing majority (at least two available 1h/2h/4h frames) hard-blocks unless the confirmed structural-reversal exception passes, primary structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
 - After an already-approved scenario reaches its Entry Zone, entry timing is confirmed on 1m: a 1m candle retests/touches the zone, then a distinct later closed 1m candle confirms renewed movement in the scenario direction by closing beyond the zone with directional candle structure.
 - The entry-confirmation function accepts 1m candles only. A 5m candle cannot be used to hold an Entry Zone scenario in RETEST_SEEN while waiting for the former extra 5m close.
 - No fixed wait for two newly closed 5m candles is allowed after the Entry Zone is reached. The bot must not chase price after it has moved too far from the planned zone; current risk, structural invalidation and R/R gates remain mandatory.
@@ -297,7 +297,7 @@ Source correction is committed to main.py and the existing regression test. Comp
 This policy supersedes earlier conflicting MTF/candle-count/senior-frame requirements in this file and in older audit notes:
 - 5m supplies the primary scalp direction; 15m must confirm the same side. These are evidence frames, not a candle-close timer. The scan evaluates available fresh data immediately; no one/two closed-5m wait, count, hysteresis, or fresh-5m timestamp is required.
 - 30m may be neutral and is context only. A 30m opposing direction alone is not a veto; only a strong, independently evidenced opposing structural break can block the candidate.
-- 1h, 2h, and 4h are risk/context only. Their absence, neutral state, direction, or CHoCH alone cannot automatically veto a scalp.
+- 1h/2h/4h are optional senior risk frames: one opposing frame is context, but an opposing majority (at least two available frames) hard-blocks unless the confirmed structural-reversal exception passes. Their absence, neutral state, direction, or CHoCH alone cannot automatically veto a scalp.
 - Keep the independent 4-of-5 technical-family quality rule, validated core data, structural Entry/SL/TP, fee/slippage-aware net reward/risk, and final approval consistency. Do not duplicate the requirement that Trend, Momentum, and Participation all individually confirm on BOTH primary frames as a second stacked gate.
 - A clear opposing structure on both 5m and 15m or synchronized strong opposing primary impulse may veto. 1m is forecast/pullback/entry timing only; it cannot set direction alone.
 - Telegram emits only approved LONG/SHORT trade cards. NO TRADE, weak, early, and developing candidates stay internal.
@@ -307,9 +307,9 @@ This is a policy correction, not a guarantee of signal frequency or profitabilit
 
 ## 18 December 2026 — current scalping policy supersedes older matrix rows
 
-- Primary directional scoring and 4-of-5 family count use 5m+15m only. A 30m/1h/2h/4h disagreement cannot reduce the primary family vote or veto by direction alone.
+- Primary directional scoring and 4-of-5 family count use 5m+15m only. a single 30m/1h/2h/4h directional disagreement cannot reduce the primary family vote or veto by direction alone; strong opposing 30m structure and an opposing majority of available 1h/2h/4h frames remain explicit hard blocks (subject to the documented senior-reversal exception).
 - 5m establishes the candidate; 15m confirms. 30m is optional context and blocks only a strong opposing structural break (opposing structure family + 4/5 opposing 30m family directions).
-- 1h/2h/4h are risk/context only; senior support is not required and senior direction/CHoCH alone is not a veto.
+- 1h/2h/4h are optional senior risk frames: one opposing frame is context, but an opposing majority (at least two available frames) hard-blocks unless the confirmed structural-reversal exception passes; senior support is not required; one opposing frame or a single senior CHoCH alone is not a veto, but an opposing majority of available 1h/2h/4h frames hard-blocks unless the confirmed structural-reversal exception passes.
 - No candle-count wait on 5m; 1m structural pullback zone and later distinct 1m recovery candle provide entry timing.
 
 
@@ -331,7 +331,7 @@ The tracked `impulse_forecast.py` helper is loaded and called by MAIN as an entr
 
 ## Current Telegram release rule — 18 December 2026
 
-Telegram delivery is restricted to the final, fully approved LONG/SHORT trade card. The prepared entry zone and all forecast/lifecycle progress, approach/touch, exhaustion/recovery, early/developing warnings, NO TRADE, weak setups, cancelled/updated/reversal and other scanner events remain internal and are suppressed. The final trade card stays deferred until zone touch → distinct 1m exhaustion/rejection candle → later 1m directional break. No 5m candle-close count, artificial timer, mandatory 30m/senior alignment or duplicate frame-by-frame family gate is allowed. Primary direction remains 5m structure + 15m confirmation with the 4-of-5 family gate; 30m and senior frames are context, with only objectively strong structural conflict allowed to veto.
+Telegram delivery is restricted to the final, fully approved LONG/SHORT trade card. The prepared entry zone and all forecast/lifecycle progress, approach/touch, exhaustion/recovery, early/developing warnings, NO TRADE, weak setups, cancelled/updated/reversal and other scanner events remain internal and are suppressed. The final trade card stays deferred until zone touch → distinct 1m exhaustion/rejection candle → later 1m directional break. No 5m candle-close count, artificial timer, mandatory 30m/senior alignment or duplicate frame-by-frame family gate is allowed. Primary direction remains 5m structure + 15m confirmation with the 4-of-5 family gate; 30m and senior frames are risk context: one opposing frame is context, but an opposing majority (at least two available 1h/2h/4h frames) hard-blocks unless the confirmed structural-reversal exception passes, with only objectively strong structural conflict allowed to veto.
 
 ## CRITICAL LOSS PREVENTION UPDATE — 18 DECEMBER 2026
 
