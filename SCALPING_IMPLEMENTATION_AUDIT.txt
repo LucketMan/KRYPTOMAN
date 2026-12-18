@@ -1,0 +1,30 @@
+KRYPTOMAN Scalping Implementation Audit — 18 December 2026
+
+Repository: LucketMan/KRYPTOMAN, main. This is a source-level audit, not a profitability claim.
+
+CORRECTED RUNTIME GATES
+- MTF required primary timeframes are 5m and 15m. Universe preflight validates only 5m/15m; 30m/senior frames are not mandatory admission dependencies.
+- 5m establishes scalp direction; 15m must confirm. Final score is anchored to these two frames. Neutral or opposing 30m alone does not veto; only a strong opposing 30m structural break with structure-family opposition and at least 4/5 opposing families blocks.
+- 1h/2h/4h are risk/context only. Missing, neutral, direction, senior CHoCH or senior majority alone do not automatically veto.
+- Independent 4-of-5 technical-family requirement remains, but is not a candle timer.
+- Removed redundant final requirement that Trend, Momentum and Participation each individually confirm on BOTH primary frames. Primary data/validity, direction agreement, structure conflict and synchronized strong opposing impulse safety checks remain.
+- Missing funding is an explicit warning/unknown estimate, not automatic rejection. Known funding remains included in cost calculation.
+- A validated opposing 1m event may be classified as corrective pullback; 1m structural swings forecast a continuation entry zone. Lifecycle waits for zone retest and a distinct later 1m recovery candle. No 5m entry confirmation/count.
+- Validated pullback scenarios are exempt from generic opposite-1m-warning suppression; unvalidated opposing warnings still block.
+- Telegram remains final approved LONG/SHORT only; no weak/developing/NO TRADE alerts.
+
+REMAINING SUBSTANTIVE RISK GATES
+- Core data validation, stale/missing required primary data, directional family consensus, strong structural contradictions and synchronized strong opposite impulse.
+- Structural Entry, invalidation-based SL, real structure-based TP objectives, costs and TP2 net R/R floor remain. Arbitrary price/ATR targets are not substituted.
+- Entry lifecycle is a 1m zone retest followed by a later distinct 1m recovery candle; this is price-action confirmation, not fixed-time delay.
+- Sideways regime, risk limits, tick/quantity and final approval consistency remain checked.
+
+DOCUMENTATION
+README, MASTER_TRADING_SPEC.md/.txt, MASTER_TRADING_LOGIC_COMPLIANCE.md, SPEC_COMPLIANCE_MATRIX.md, KRYPTOMAN_AUDIT.md and docs/MIGRATION_PLAN.md include the authoritative 18 December MTF scalp policy. Older history statements are superseded; status claims must refresh after final Codespaces audit.
+
+VERIFICATION REQUIRED
+- Latest Codespaces Apply must finish on final main SHA, compile core modules, and run complete offline suite.
+- Legacy tests encoding 30m/senior vetoes or two-frame participation stacking must be updated.
+- Fresh public Bybit dry-run should report symbol coverage, candidate counts, rejection reasons and approved LONG/SHORT count. This is diagnostic validation, not profitability proof.
+- Historical log replay should measure approved signals, Telegram delivery, zone approach, 1m confirmation and subsequent TP/SL events, including false target claims or contradictory follow-up.
+- No live production reliability or profitability is claimed from source edits or offline tests alone.
