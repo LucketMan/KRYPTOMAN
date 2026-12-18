@@ -20,12 +20,12 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Reversal state snapshot gating | Internal EARLY/DEVELOPING/CONFIRMED/CANCELLED transitions require a new closed 5m/15m primary snapshot. Only CONFIRMED + full OPPOSITE_CONFIRMED MTF consensus may notify Telegram; EARLY, DEVELOPING, MARKET_UNCLEAR and CANCELLED are suppressed in MAIN and rejected again by the Telegram gateway. |
 | Five independent technical families | Implemented in `decisions.py`; caps 2.5 / 2.0 / 2.0 / 2.5 / 1.0; total 10. |
 | Four of five families | Implemented in unified MTF consensus; every counted family requires at least two intraday timeframe confirmations. |
-| Strong primary impulse | Both closed 5m and 15m must independently align Trend, Momentum and Participation with the candidate; otherwise NO TRADE. |
+| Strong primary impulse | 5m establishes scalp direction and 15m confirms; do not stack separate Trend/Momentum/Participation confirmations on both frames with the candidate; otherwise NO TRADE. |
 | Neutral vs missing participation | Valid but weak volume/trade-flow diagnostics are explicitly recorded as NEUTRAL (no vote); genuinely missing/invalid inputs remain absent and fail closed. |
 | Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |
 | 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
 | Senior trend support | Strengthened: at least two of 1h/2h/4h must support the candidate, including 1h or 4h; senior frames are context only; no two-frame support veto opposing the candidate hard-veto it. |
-| Two consecutive closed 5m candles | REMOVED — no 5m candle-count timer, consecutive-close requirement, or fresh-5m temporal wait; evaluate latest available MTF evidence immediately. |
+| Two consecutive closed 5m candles (obsolete rule; superseded by immediate 5m/15m MTF evaluation with no candle-count wait) | REMOVED — no 5m candle-count timer, consecutive-close requirement, or fresh-5m temporal wait; evaluate latest available MTF evidence immediately. |
 | Opposing CHoCH veto | 30m/1h/2h/4h individually veto; both 5m and 15m together veto; 1m/1d are context only. |
 | Missing/stale required data | Invalid snapshots are excluded; mandatory coverage and validated 5m execution reference fail closed. |
 | Structural Entry and SL | Entry uses S/R or Fibonacci; SL must use a confirmed structural invalidation pivot with ATR/noise buffer. No structural pivot means NO TRADE; ATR-only SL is rejected. |
