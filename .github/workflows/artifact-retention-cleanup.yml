@@ -41,9 +41,10 @@ jobs:
                 .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
               for (let i = 0; i < matches.length; i++) {
                 const artifact = matches[i];
+                const obsoleteSourceSnapshot = prefix === "kryptoman-codespace-source-";
                 const expired = now - Date.parse(artifact.created_at) > maxAgeMs;
                 const excess = i >= keepPerPrefix;
-                if (!expired && !excess) {
+                if (!obsoleteSourceSnapshot && !expired && !excess) {
                   core.info(`KEEP ${artifact.name} created=${artifact.created_at} size=${artifact.size_in_bytes}`);
                   continue;
                 }
@@ -53,7 +54,9 @@ jobs:
                   artifact_id: artifact.id,
                 });
                 deleted++;
-                core.info(`DELETED ${artifact.name} reason=${expired ? "older than 7 days" : "older than newest 2"}`);
+                const reason = obsoleteSourceSnapshot ? "source snapshots are not retained" :
+                  (expired ? "older than 7 days" : "older than newest 2");
+                core.info(`DELETED ${artifact.name} reason=${reason}`);
               }
             }
             core.info(`KRYPTOMAN_ARTIFACTS_DELETED=${deleted}`);
