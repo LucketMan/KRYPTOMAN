@@ -94,7 +94,7 @@ The previous fresh public Bybit validation run `50024403397` completed successfu
 
 RELEASE GATES STILL OPEN: fresh safe-file/hash audit against this exact SHA; historical QQQUSDT loss replay against complete post-entry candles; out-of-sample predictive performance and TP1-before-SL statistics; controlled Telegram delivery and incident replay; sustained 24/7 soak; and equivalence of Order Book legacy scoring to the user's reference implementation. Offline tests and a successful dry-run do not certify profitability or production reliability. No real-money production approval is claimed.
 
-Further audit detail and historical findings are recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). The open requirements and evidence matrix are in [SPEC_COMPLIANCE_MATRIX.md](SPEC_COMPLIANCE_MATRIX.md). Scalping source findings and verification gates are in [SCALPING_IMPLEMENTATION_AUDIT.md](SCALPING_IMPLEMENTATION_AUDIT.md). Runner storage rules are in [RUNNER_MAINTENANCE.md](RUNNER_MAINTENANCE.md).
+Further audit detail and historical findings are recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). The open requirements and evidence matrix are in [SPEC_COMPLIANCE_MATRIX.md](SPEC_COMPLIANCE_MATRIX.md). Scalping source findings and verification gates are in [SCALPING_IMPLEMENTATION_AUDIT.md](SCALPING_IMPLEMENTATION_AUDIT.md) and [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). Runner storage rules are in [RUNNER_MAINTENANCE.md](RUNNER_MAINTENANCE.md).
 
 
 ## 18 December 2026 — authoritative correction: remove the two-closed-5m entry wait
