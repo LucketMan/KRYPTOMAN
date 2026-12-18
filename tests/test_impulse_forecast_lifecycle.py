@@ -458,7 +458,9 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
     _, _, forecast = _forecast("LONG")
     confirmed_forecast = copy.deepcopy(forecast)
     confirmed_forecast.update({
-        "status": "CONFIRMED",
+        # Forecast remains PREPARED; pullback confirmation is tracked separately
+        # by the persisted lifecycle state and pending payload.
+        "status": "PREPARED",
         "pullback_confirmation_basis": "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK",
         "forecast_move_progress_pct": 100.0,
         "max_forecast_move_progress_pct": 100.0,
