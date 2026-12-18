@@ -67,10 +67,10 @@ Telegram sends only final fully approved LONG/SHORT cards. PREPARED_ENTRY_ZONE, 
 - Telegram policy is final approved LONG/SHORT cards only. Forecast zones and all progress/lifecycle events stay internal. No fixed 5m close-count or wait is used. User manually executes and manages exchange positions.
 - Final production gate: verify the newest apply/sync run reports exact current main SHA in Codespace, clean Git status, and rerun compile/regression after the workflow-only change. Do not claim profitability or automatic trading.
 
-## Final release gate — 18 Dec 2026 21:15 UTC
+## Final release gate — 18 Dec 2026 21:17 UTC
 
-- GitHub `main` and Codespace `/workspaces/KRYPTOMAN` are synced exactly to `8dabd57b140e32eb73a210f74e3f86f22f377440`; branch is `main`; both initial and final Git status were clean. Final sync workflow passed.
+- GitHub `main` and Codespace `/workspaces/KRYPTOMAN` are synced exactly to `b4e744f5f9a93941b3faf9ff467d7a8505f85ced`; branch is `main`; initial and final Git status were clean. Codespaces Apply and Finalize workflows passed.
 - Final Codespace compile and offline suites: **263 passed, 10 skipped, 14 subtests passed**; integrated impulse/position/Telegram regression suite: **47 passed**. Telegram and Supabase read-only preflight: exit **0** each.
-- Fresh public Bybit data dry run at the synced source: **10 symbols, 4 directional candidates, 3 final-approved scenarios, 7 rejected/NO TRADE, 0 validation violations, 0 exchange orders**. This was a single scan; it does not prove historical profitability, 24/7 reliability, or future trade outcomes.
-- Telegram policy: only final fully approved LONG/SHORT cards are deliverable. 1m forecast, prepared zone and lifecycle progress remain internal. No artificial 5m candle-close count/wait; 5m/15m primary MTF and 4-of-5 family gate retained, senior timeframes are contextual.
-- Execution remains manual. This verification is for data analysis and signal delivery only; it is not a profitability claim or an auto-trading release.
+- Fresh public Bybit data dry run on this exact source: **10 symbols, 5 directional candidates, 3 final-approved scenarios, 7 rejected/NO TRADE, 0 validation violations, 0 exchange orders**. One live-data scan only; no profitability, historical edge or 24/7 guarantee.
+- Telegram sends only final fully approved LONG/SHORT cards. Forecast, prepared entry zone and lifecycle progress remain internal. No artificial 5m close-count or wait; primary MTF is 5m/15m with 4-of-5 family vote, optional higher-timeframe context and objective structural vetoes.
+- Execution remains manual. This verifies compilation, deterministic regressions and one live public-data pipeline scan; it is not a profitability claim or auto-trading release.
