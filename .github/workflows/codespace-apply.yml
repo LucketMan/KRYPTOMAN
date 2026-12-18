@@ -242,6 +242,14 @@ jobs:
           python3 -m pytest -q tests/
           echo "IMPULSE_FORECAST_MAIN_INTEGRATION_TESTS=PASS"
 
+      - name: Run isolated public Bybit live-market dry run in Codespaces
+        if: steps.current_guard.outputs.is_current == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 tools/fresh_market_validation.py
+
       - name: Remove this job's temporary checkout after completion
         if: always()
         shell: bash
