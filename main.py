@@ -7982,6 +7982,15 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                 "last_closed_candle_timestamp": item.get("last_closed_candle_timestamp"),
                 "directional_votes": (item.get("decisions_report") or {}).get("directional_votes"),
             }
+        # Promote primary-frame participation into the unified report.
+        # The final crowding/participation gate must see the actual 5m/15m
+        # diagnostics, not only their warnings or a serialized log summary.
+        base["primary_participation_diagnostics"] = {
+            label: copy.deepcopy(frame_details.get(label, {}).get("participation_diagnostics"))
+            if isinstance(frame_details.get(label, {}).get("participation_diagnostics"), dict)
+            else {"status": "MISSING", "direction": "NEUTRAL"}
+            for label in ("5m", "15m")
+        }
         directional_frames = [timeframe_label_from_minutes(tf) for tf in (5, 15, 30, 60, 120, 240)
                                if timeframe_label_from_minutes(tf) in frame_details]
         directional = [frame_details[name]["direction"] for name in directional_frames

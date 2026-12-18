@@ -425,6 +425,14 @@ class SpecComplianceTests(unittest.TestCase):
                           if frame["direction"] == "LONG BIAS"],
                          ["5m", "15m", "30m", "1h", "2h", "4h", "1d"])
         self.assertEqual(alignment["timeframes"]["1m"]["direction"], "SHORT BIAS")
+        self.assertEqual(
+            second[0]["primary_participation_diagnostics"]["5m"],
+            alignment["timeframes"]["5m"]["participation_diagnostics"],
+        )
+        self.assertEqual(
+            second[0]["primary_participation_diagnostics"]["15m"],
+            alignment["timeframes"]["15m"]["participation_diagnostics"],
+        )
         self.assertEqual(second[0]["daily_context"]["state"], "ALIGNED_BACKGROUND")
         self.assertFalse(second[0]["daily_context"]["vetoes_intraday_signal"])
 
