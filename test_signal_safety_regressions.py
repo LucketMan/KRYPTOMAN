@@ -401,6 +401,20 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertIn("OPPOSING_PARTICIPATION", result["risk_flags"])
         self.assertEqual(result["opposing_participation_frames"], ["5m"])
 
+    def test_crowding_with_marginal_volume_below_quality_threshold_and_opposing_flow_blocks(self):
+        report = {
+            "derivatives_report": {"long_short_ratio": 1.95, "funding_rate": 0.00105},
+            "volume_ratio": 1.1, "atr14": 1.0, "price": 100.0,
+            "primary_participation_diagnostics": {
+                "5m": {"status": "CONFIRMED", "direction": "SHORT"},
+                "15m": {"status": "AVAILABLE_NEUTRAL", "direction": "NEUTRAL"},
+            },
+        }
+        result = main._crowding_exhaustion_gate(report, "LONG")
+        self.assertTrue(result["blocked"])
+        self.assertIn("WEAK_PARTICIPATION", result["risk_flags"])
+        self.assertIn("OPPOSING_PARTICIPATION", result["risk_flags"])
+
     def test_short_crowding_plus_weak_volume_and_confirmed_opposing_5m_flow_blocks(self):
         report = {
             "derivatives_report": {"long_short_ratio": 0.45, "funding_rate": -0.0011},

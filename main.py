@@ -6603,7 +6603,7 @@ def _crowding_exhaustion_gate(report: dict, direction: str) -> dict:
     # confirms the candidate side. Opposing confirmed flow is tracked separately
     # so crowding + weak activity + aggressive opposite flow cannot pass as a
     # harmless warning merely because only one primary frame has confirmed it.
-    participation = (volume_ratio is None or volume_ratio < 1.0) and not participation_confirmed
+    participation = (volume_ratio is None or volume_ratio < 1.2) and not participation_confirmed
     atr = safe_float(report.get("atr14"))
     price = safe_float(report.get("price"))
     opposing_levels = report.get("resistance_levels" if side == "LONG" else "support_levels")
