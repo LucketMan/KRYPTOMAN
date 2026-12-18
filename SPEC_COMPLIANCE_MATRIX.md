@@ -25,7 +25,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |
 | 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
 | Senior trend support | Strengthened: at least two of 1h/2h/4h must support the candidate, including 1h or 4h; two senior frames opposing the candidate hard-veto it. |
-| Two consecutive closed 5m candles | REMOVED — no 5m candle-count timer; evaluate current MTF evidence immediately. |
+| Two consecutive closed 5m candles | REMOVED — no 5m candle-count timer, consecutive-close requirement, or fresh-5m temporal wait; evaluate latest available MTF evidence immediately. |
 | Opposing CHoCH veto | 30m/1h/2h/4h individually veto; both 5m and 15m together veto; 1m/1d are context only. |
 | Missing/stale required data | Invalid snapshots are excluded; mandatory coverage and validated 5m execution reference fail closed. |
 | Structural Entry and SL | Entry uses S/R or Fibonacci; SL must use a confirmed structural invalidation pivot with ATR/noise buffer. No structural pivot means NO TRADE; ATR-only SL is rejected. |
