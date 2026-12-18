@@ -75,7 +75,7 @@ Do not create a parallel engine: MAIN uses the integrated impulse_forecast modul
 
 ## Current Telegram release rule — 18 December 2026
 
-Telegram delivery is restricted to the final, fully approved LONG or SHORT signal card. Forecast impulse, prepared entry zone, approach/touch, exhaustion/recovery progress, early/developing warnings, NO TRADE, weak setups, and scanner lifecycle events remain internal and are suppressed at the Telegram gateway. No 5m candle-close count or artificial timer is allowed. The primary directional gate remains 5m structure plus 15m confirmation and the 4-of-5 family rule. A majority of opposing 1h/2h/4h frames blocks unless the narrow confirmed structural reversal exception passes.
+Telegram delivery is restricted to the final, fully approved LONG or SHORT signal card. Forecast impulse, prepared entry zone, approach/touch, exhaustion/recovery progress, early/developing warnings, NO TRADE, weak setups, and scanner lifecycle events remain internal and are suppressed at the Telegram gateway. The 1m worker never sends the final card: it only marks the pending scenario ready. The next unified 5m scan must revalidate current MTF direction, structural conflicts, scenario identity, fresh price, SL/TP1 and final approval before delivery. No 5m candle-close count or artificial timer is allowed. The primary directional gate remains 5m structure plus 15m confirmation and the 4-of-5 family rule. A majority of opposing 1h/2h/4h frames blocks unless the narrow confirmed structural reversal exception passes.
 
 ## 18 December 2026 — critical loss prevention implementation amendment
 
