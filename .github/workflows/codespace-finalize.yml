@@ -32,6 +32,23 @@ jobs:
           git -C "$TARGET" fetch --no-tags https://github.com/LucketMan/KRYPTOMAN.git main:refs/remotes/origin/main
           ACTUAL="$(git -C "$TARGET" rev-parse refs/remotes/origin/main)"
           test "$ACTUAL" = "$EXPECTED"
+          # pytest.ini was recently added to main. An older Codespace may still
+          # have an untracked local copy; compare before checkout so nothing is
+          # overwritten blindly. Remove an identical duplicate, preserve a
+          # differing local copy under an explicit local-only name.
+          if [[ -f "$TARGET/pytest.ini" ]] && ! git -C "$TARGET" ls-files --error-unmatch pytest.ini >/dev/null 2>&1; then
+            REMOTE_PYTEST="$(mktemp)"
+            git -C "$TARGET" show "$ACTUAL:pytest.ini" > "$REMOTE_PYTEST"
+            if cmp -s "$TARGET/pytest.ini" "$REMOTE_PYTEST"; then
+              rm "$TARGET/pytest.ini"
+              echo "UNTRACKED_PYTEST_INI=IDENTICAL_DUPLICATE_REMOVED"
+            else
+              mv "$TARGET/pytest.ini" "$TARGET/pytest.ini.codespace-local"
+              echo "UNTRACKED_PYTEST_INI=DIFFERENT_LOCAL_COPY_PRESERVED_AS_pytest.ini.codespace-local"
+              diff -u "$REMOTE_PYTEST" "$TARGET/pytest.ini.codespace-local" || true
+            fi
+            rm -f "$REMOTE_PYTEST"
+          fi
           git -C "$TARGET" checkout -B main "$ACTUAL"
           git -C "$TARGET" branch --set-upstream-to=origin/main main
           echo "SYNCED_BRANCH=$(git -C "$TARGET" branch --show-current)"
