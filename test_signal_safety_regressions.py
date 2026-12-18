@@ -170,6 +170,24 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(result["confirmed_senior_reversal"])
         self.assertFalse(result["hard_higher_conflict"])
 
+    def test_countertrend_pullback_cannot_bypass_strong_single_senior_structure_veto(self):
+        report = {
+            "multi_timeframe_alignment": {
+                "hard_higher_conflict": True,
+                "higher_majority_opposition": False,
+                "strong_senior_structure_conflict": True,
+                "strong_senior_conflict_frames": [240],
+                "confirmed_senior_reversal": False,
+                "timeframes": {
+                    "5m": {"direction": "LONG"},
+                    "15m": {"direction": "LONG"},
+                },
+            },
+        }
+        self.assertFalse(main._validated_countertrend_pullback(
+            report, "LONG", {"direction": "SHORT"}
+        ))
+
     def test_countertrend_pullback_cannot_bypass_senior_majority_veto(self):
         report = {
             "multi_timeframe_alignment": {
