@@ -669,6 +669,9 @@ def _record_signal_performance_price_event(
     })
     if len(events) > 50:
         del events[:-50]
+    performance.setdefault("realized_pnl", None)
+    performance.setdefault("fees_paid", None)
+    performance.setdefault("slippage_paid", None)
     performance["last_observed_outcome_event"] = event
     performance["last_observed_outcome_event_at"] = occurred_at
     if event == "STOP_LEVEL_REACHED":
