@@ -64,3 +64,7 @@ safe_sleep.sh
 1.txt
 CODESPACES_APPLIED_FIX_MANIFEST.txt
 KRYPTOMAN_CODESPACE_VERIFICATION.txt
+
+## Local validation outputs / shell artifacts
+artifacts/
+-
