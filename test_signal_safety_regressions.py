@@ -176,11 +176,14 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                          "FORECAST_IS_NOT_COUNTER_DIRECTIONAL")
 
     def test_final_pretelegram_gate_rejects_stale_price_and_late_long(self):
-        scenario = {"entry_zone_low": 100.0, "entry_zone_high": 100.1,
-                    "stop_loss": 99.0, "take_profit_1": 101.0}
+        scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
+                    "scenario_status": "APPROVED", "entry_price": 100.0,
+                    "entry_zone_low": 100.0, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0,
+                    "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0}
         forecast = {"atr": 0.5}
         report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-                  "price": 100.2}
+                  "price": 100.2, "direction": "LONG BIAS"}
         self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[0])
         report["price"] = 100.5
         self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
@@ -191,10 +194,13 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                          "FINAL_TICKER_AGE_OUT_OF_RANGE")
 
     def test_final_pretelegram_gate_rejects_short_after_tp1(self):
-        scenario = {"entry_zone_low": 99.9, "entry_zone_high": 100.0,
-                    "stop_loss": 101.0, "take_profit_1": 99.0}
+        scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
+                    "scenario_status": "APPROVED", "entry_price": 100.0,
+                    "entry_zone_low": 99.9, "entry_zone_high": 100.0,
+                    "stop_loss": 101.0, "take_profit_1": 99.0,
+                    "take_profit_2": 97.0, "take_profit_3": 96.0, "funding_rate": 0.0}
         report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-                  "price": 98.9}
+                  "price": 98.9, "direction": "SHORT BIAS"}
         self.assertEqual(main._final_pretelegram_market_gate(
             report, scenario, "SHORT", {"atr": 0.5})[1], "FINAL_SHORT_TP1_ALREADY_REACHED")
 
@@ -231,6 +237,94 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertIn("WEAK_PARTICIPATION", result["risk_flags"])
         self.assertIn("NEAR_OPPOSING_STRUCTURE", result["risk_flags"])
         self.assertIn("OPPOSING_HIGHER_TIMEFRAME_CONTEXT", result["risk_flags"])
+
+    def test_final_pretelegram_gate_rechecks_live_net_rr_and_mtf_conflict(self):
+        scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED",
+            "entry_price": 100.0, "entry_zone_low": 100.0, "entry_zone_high": 100.1,
+            "stop_loss": 99.0, "take_profit_1": 100.4,
+            "take_profit_2": 101.0, "take_profit_3": 102.0, "funding_rate": 0.0,
+        }
+        report = {
+            "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
+            "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
+            "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.05,
+            "atr14": 0.5, "multi_timeframe_alignment": {
+                "current_direction": "LONG BIAS", "hard_higher_conflict": False,
+                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
+                "opposite_choch_block": False,
+            },
+            "market_structure": {"event": "BOS_BULLISH"},
+        }
+        ok, reason = main._final_pretelegram_market_gate(report, scenario, "LONG", {"atr": 0.5})
+        self.assertFalse(ok)
+        self.assertEqual(reason, "FINAL_NET_RR_BELOW_MINIMUM")
+        scenario["take_profit_2"] = 103.0
+        scenario["take_profit_3"] = 104.0
+        ok, reason = main._final_pretelegram_market_gate(report, scenario, "LONG", {"atr": 0.5})
+        self.assertTrue(ok, reason)
+        report["multi_timeframe_alignment"]["hard_higher_conflict"] = True
+        self.assertEqual(
+            main._final_pretelegram_market_gate(report, scenario, "LONG", {"atr": 0.5})[1],
+            "FINAL_MTF_STRUCTURAL_CONFLICT",
+        )
+
+    def test_crowding_gate_does_not_mark_confirmed_trade_flow_as_weak_volume(self):
+        report = {
+            "derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
+            "rsi14": 58.0, "stochastic": 60.0, "volume_ratio": 0.72,
+            "atr14": 1.0, "price": 100.0, "resistance_levels": [104.0],
+            "multi_timeframe_alignment": {"context_opposite_frames": []},
+            "primary_participation_diagnostics": {
+                "5m": {"status": "CONFIRMED", "direction": "LONG"},
+                "15m": {"status": "AVAILABLE_NEUTRAL", "direction": "NEUTRAL"},
+            },
+        }
+        result = main._crowding_exhaustion_gate(report, "LONG")
+        self.assertTrue(result["crowded"])
+        self.assertTrue(result["participation_confirmed_by_trade_flow"])
+        self.assertNotIn("WEAK_PARTICIPATION", result["risk_flags"])
+        self.assertFalse(result["blocked"])
+
+    def test_signal_performance_snapshot_persists_decision_context_and_outcome_fields(self):
+        report = {
+            "symbol": "BTCUSDT", "direction": "LONG BIAS", "price": 100.0,
+            "timestamp_utc": "2026-12-19T00:00:00+00:00",
+            "warnings": ["weak participation context"],
+            "signal_reasons": ["alternative SHORT rejected"],
+            "multi_timeframe_alignment": {
+                "status": "ALIGNED", "current_direction": "LONG BIAS",
+                "context_opposite_frames": ["4h"], "higher_opposing_frames": ["4h"],
+                "timeframes": {
+                    "4h": {"direction": "SHORT BIAS", "structure_event": "CHOCH_BEARISH",
+                           "volume_ratio": 0.8, "participation_diagnostics": {"status": "AVAILABLE_NEUTRAL"}},
+                    "5m": {"direction": "LONG BIAS", "structure_event": "BOS_BULLISH",
+                           "volume_ratio": 1.4, "participation_diagnostics": {"status": "CONFIRMED", "direction": "LONG"}},
+                },
+            },
+            "market_structure": {"trend": "BULLISH", "event": "BOS_BULLISH"},
+            "primary_participation_diagnostics": {
+                "5m": {"status": "CONFIRMED", "direction": "LONG"},
+            },
+            "crowding_exhaustion_diagnostics": {"crowded": True, "blocked": False, "risk_flags": []},
+        }
+        scenario = {
+            "entry_price": 99.9, "entry_zone_low": 99.8, "entry_zone_high": 100.1,
+            "stop_loss": 99.0, "take_profit_1": 101.0, "take_profit_2": 102.0,
+            "take_profit_3": 103.0, "funding_rate": 0.0001, "reasons": [],
+        }
+        performance = main._build_signal_performance_snapshot(
+            report, scenario, "2026-12-19T00:00:00+00:00"
+        )
+        self.assertEqual(performance["symbol"], "BTCUSDT")
+        self.assertEqual(performance["timeframe_state"]["4h"]["structure_event"], "CHOCH_BEARISH")
+        self.assertEqual(performance["entry_zone_state_at_analysis"], "IN_ZONE")
+        self.assertEqual(performance["volume_participation"]["primary_diagnostics"]["5m"]["direction"], "LONG")
+        self.assertEqual(performance["outcome_status"], "PENDING_ENTRY")
+        self.assertEqual(performance["realized_pnl_status"], "NOT_REPORTED")
+        self.assertIn("observed_price_events", performance)
 
     def test_position_excursion_metrics_track_mfe_mae_without_realized_pnl_claim(self):
         record = {"initial_risk_pct": 1.0}

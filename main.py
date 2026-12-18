@@ -512,6 +512,121 @@ def _update_excursion_metrics(record: dict, current_price: Any, entry_price: Any
     return record
 
 
+def _build_signal_performance_snapshot(report: dict, scenario: dict, created_at: Optional[str] = None) -> dict:
+    """Capture the full decision context for every approved scenario, including losses."""
+    report = report if isinstance(report, dict) else {}
+    scenario = scenario if isinstance(scenario, dict) else {}
+    alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
+    raw_frames = alignment.get("timeframes") if isinstance(alignment.get("timeframes"), dict) else {}
+    timeframe_state = {}
+    for timeframe, frame in raw_frames.items():
+        if not isinstance(frame, dict):
+            continue
+        participation = frame.get("participation_diagnostics")
+        timeframe_state[str(timeframe)] = {
+            "direction": frame.get("direction"),
+            "score_direction": frame.get("score_direction"),
+            "structure_trend": frame.get("structure_trend"),
+            "structure_event": frame.get("structure_event"),
+            "volume_ratio": safe_float(frame.get("volume_ratio")),
+            "participation": copy.deepcopy(participation) if isinstance(participation, dict) else None,
+            "last_closed_candle_timestamp": frame.get("last_closed_candle_timestamp"),
+        }
+    price = safe_float(report.get("price"))
+    low = safe_float(scenario.get("entry_zone_low"))
+    high = safe_float(scenario.get("entry_zone_high"))
+    direction = str(report.get("direction") or "").upper().replace(" BIAS", "")
+    if price is None or low is None or high is None or high < low:
+        zone_state, zone_distance_pct = "UNAVAILABLE", None
+    elif low <= price <= high:
+        zone_state, zone_distance_pct = "IN_ZONE", 0.0
+    elif price < low:
+        zone_state = "BELOW_ZONE"
+        zone_distance_pct = (low - price) / price * 100.0 if price > 0 else None
+    else:
+        zone_state = "ABOVE_ZONE"
+        zone_distance_pct = (price - high) / price * 100.0 if price > 0 else None
+    warnings = report.get("warnings") if isinstance(report.get("warnings"), list) else []
+    reasons = scenario.get("reasons") if isinstance(scenario.get("reasons"), list) else []
+    rejected = report.get("rejected_alternative_reasons")
+    if not isinstance(rejected, list):
+        rejected = report.get("signal_reasons") if isinstance(report.get("signal_reasons"), list) else []
+    participation = report.get("primary_participation_diagnostics")
+    crowding = report.get("crowding_exhaustion_diagnostics")
+    fee_slippage_pct = (TAKER_FEE_RATE * 2.0 + SLIPPAGE_RATE_PER_SIDE * 2.0) * 100.0
+    planned_entry = safe_float(scenario.get("entry_price"))
+    planned_stop = safe_float(scenario.get("stop_loss"))
+    return {
+        "symbol": str(report.get("symbol") or "").upper(),
+        "direction": direction,
+        "analysis_at": report.get("timestamp_utc") or created_at or utc_now(),
+        "telegram_send_attempt_at": None,
+        "telegram_enqueued_at": None,
+        "telegram_sent_at": None,
+        "telegram_delivery_status": "NOT_ATTEMPTED",
+        "price_at_analysis": price,
+        "price_at_telegram_enqueue": None,
+        "entry_zone_low": low,
+        "entry_zone_high": high,
+        "entry_zone_state_at_analysis": zone_state,
+        "entry_zone_distance_pct_at_analysis": zone_distance_pct,
+        "planned_entry_price": planned_entry,
+        "actual_entry_price": None,
+        "actual_entry_confirmed_at": None,
+        "actual_entry_source": None,
+        "actual_entry_quality_status": None,
+        "actual_entry_quality_warnings": [],
+        "actual_net_rr_to_tp2": None,
+        "stop_loss": planned_stop,
+        "take_profit_1": safe_float(scenario.get("take_profit_1")),
+        "take_profit_2": safe_float(scenario.get("take_profit_2")),
+        "take_profit_3": safe_float(scenario.get("take_profit_3")),
+        "timeframe_state": timeframe_state,
+        "market_structure": copy.deepcopy(report.get("market_structure")) if isinstance(report.get("market_structure"), dict) else {},
+        "mtf_alignment": {
+            "status": alignment.get("status"),
+            "current_direction": alignment.get("current_direction"),
+            "context_opposite_frames": list(alignment.get("context_opposite_frames") or []),
+            "higher_opposing_frames": list(alignment.get("higher_opposing_frames") or []),
+            "hard_higher_conflict": alignment.get("hard_higher_conflict"),
+            "confirmed_senior_reversal": alignment.get("confirmed_senior_reversal"),
+            "opposite_choch_block": alignment.get("opposite_choch_block"),
+        },
+        "volume_participation": {
+            "volume_ratio": safe_float(report.get("volume_ratio")),
+            "primary_diagnostics": copy.deepcopy(participation) if isinstance(participation, dict) else {},
+        },
+        "crowding_exhaustion": copy.deepcopy(crowding) if isinstance(crowding, dict) else {},
+        "warnings": [str(item)[:500] for item in warnings[:80]],
+        "approval_reasons": [str(item)[:500] for item in reasons[:40]],
+        "rejected_alternative_reasons": [str(item)[:500] for item in rejected[:40]],
+        "initial_risk_pct": (
+            abs(planned_entry - planned_stop) / planned_entry * 100.0
+            if planned_entry is not None and planned_entry > 0 and planned_stop is not None else None
+        ),
+        "max_favorable_excursion_pct": 0.0,
+        "max_adverse_excursion_pct": 0.0,
+        "max_favorable_excursion_r": 0.0,
+        "max_adverse_excursion_r": 0.0,
+        "excursion_observations": 0,
+        "post_entry_max_favorable_excursion_pct": 0.0,
+        "post_entry_max_adverse_excursion_pct": 0.0,
+        "post_entry_max_favorable_excursion_r": 0.0,
+        "post_entry_max_adverse_excursion_r": 0.0,
+        "observed_price_events": [],
+        "outcome_status": "PENDING_ENTRY",
+        "outcome_recorded_at": None,
+        "time_to_outcome_seconds": None,
+        "exit_price": None,
+        "realized_pnl": None,
+        "realized_pnl_status": "NOT_REPORTED",
+        "fees_paid": None,
+        "slippage_paid": None,
+        "estimated_round_trip_fee_slippage_pct": round(fee_slippage_pct, 8),
+        "funding_rate": safe_float(scenario.get("funding_rate")),
+    }
+
+
 def _build_confirmed_position_record(position: dict) -> dict:
     """Normalize a user-confirmed position; actual entry price is the only user input."""
     if not isinstance(position, dict):
@@ -614,8 +729,28 @@ def register_confirmed_position(position: dict) -> dict:
     return dict(record)
 
 
-def close_confirmed_position(position_id: str, reason: str = "USER_CONFIRMED_CLOSED") -> dict:
-    """Mark a user-confirmed position closed; no exchange order is submitted."""
+def close_confirmed_position(
+    position_id: str,
+    reason: str = "USER_CONFIRMED_CLOSED",
+    *,
+    exit_price: Optional[float] = None,
+    realized_pnl: Optional[float] = None,
+    fees_paid: Optional[float] = None,
+    slippage_paid: Optional[float] = None,
+) -> dict:
+    """Record a user-confirmed manual close and any explicitly reported outcome data."""
+    exit_value = safe_float(exit_price) if exit_price is not None else None
+    realized_value = safe_float(realized_pnl) if realized_pnl is not None else None
+    fees_value = safe_float(fees_paid) if fees_paid is not None else None
+    slippage_value = safe_float(slippage_paid) if slippage_paid is not None else None
+    if exit_price is not None and (exit_value is None or exit_value <= 0):
+        raise ValueError("exit_price must be a finite positive number")
+    if realized_pnl is not None and realized_value is None:
+        raise ValueError("realized_pnl must be finite")
+    if fees_paid is not None and (fees_value is None or fees_value < 0):
+        raise ValueError("fees_paid must be finite and non-negative")
+    if slippage_paid is not None and (slippage_value is None or slippage_value < 0):
+        raise ValueError("slippage_paid must be finite and non-negative")
     state = _load_runtime_state()
     with RUNTIME_STATE_LOCK:
         record = state["positions"].get(str(position_id))
@@ -633,15 +768,54 @@ def close_confirmed_position(position_id: str, reason: str = "USER_CONFIRMED_CLO
             raise ValueError(f"Position is not OPEN (current status: {record.get('status')})")
         record["status"] = "CLOSED"
         state.setdefault("pending_reversal_scans", {}).pop(str(position_id), None)
-        record["closed_at"] = utc_now()
+        closed_at = utc_now()
+        record["closed_at"] = closed_at
         record["close_reason"] = str(reason)[:300]
         record["last_observed_unrealized_pnl_pct_at_close"] = safe_float(record.get("unrealized_pnl_pct"))
-        record["realized_pnl_status"] = "UNKNOWN_MANUAL_CLOSE_PRICE_NOT_REPORTED"
-        record["updated_at"] = utc_now()
+        record["user_reported_exit_price"] = exit_value
+        record["realized_pnl"] = realized_value
+        record["fees_paid"] = fees_value
+        record["slippage_paid"] = slippage_value
+        record["realized_pnl_status"] = (
+            "USER_REPORTED" if realized_value is not None
+            else "EXIT_PRICE_REPORTED_PNL_UNKNOWN" if exit_value is not None
+            else "UNKNOWN_MANUAL_CLOSE_PRICE_NOT_REPORTED"
+        )
+        record["updated_at"] = closed_at
+        duration_seconds = None
+        try:
+            opened = datetime.fromisoformat(str(record.get("opened_at")).replace("Z", "+00:00"))
+            closed = datetime.fromisoformat(closed_at.replace("Z", "+00:00"))
+            if opened.tzinfo is None:
+                opened = opened.replace(tzinfo=timezone.utc)
+            if closed.tzinfo is None:
+                closed = closed.replace(tzinfo=timezone.utc)
+            duration_seconds = max(0.0, (closed - opened).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            duration_seconds = None
         linked_scenario = state["scenarios"].get(record.get("scenario_id")) if record.get("scenario_id") else None
         if isinstance(linked_scenario, dict):
             linked_scenario["lifecycle_status"] = "POSITION_CLOSED"
-            linked_scenario["updated_at"] = utc_now()
+            linked_scenario["updated_at"] = closed_at
+            performance = linked_scenario.setdefault("signal_performance", {})
+            if isinstance(performance, dict):
+                performance.update({
+                    "outcome_status": "MANUAL_CLOSE",
+                    "outcome_recorded_at": closed_at,
+                    "time_to_outcome_seconds": duration_seconds,
+                    "close_reason": str(reason)[:300],
+                    "exit_price": exit_value,
+                    "realized_pnl": realized_value,
+                    "realized_pnl_status": record["realized_pnl_status"],
+                    "fees_paid": fees_value,
+                    "slippage_paid": slippage_value,
+                    "last_observed_unrealized_pnl_pct_at_close": record.get("last_observed_unrealized_pnl_pct_at_close"),
+                })
+                for metric in (
+                    "max_favorable_excursion_pct", "max_adverse_excursion_pct",
+                    "max_favorable_excursion_r", "max_adverse_excursion_r",
+                ):
+                    performance[f"post_entry_{metric}"] = record.get(metric)
         _save_runtime_state()
         result = dict(record)
     event_key = f"position:{position_id}:event:POSITION_CLOSED"
@@ -651,6 +825,11 @@ def close_confirmed_position(position_id: str, reason: str = "USER_CONFIRMED_CLO
         "event_id": event_key, "occurred_at": utc_now(),
         "current_price": result.get("current_mark_price"),
         "entry_price": result.get("entry_price"),
+        "exit_price": result.get("user_reported_exit_price"),
+        "realized_pnl": result.get("realized_pnl"),
+        "fees_paid": result.get("fees_paid"),
+        "slippage_paid": result.get("slippage_paid"),
+        "realized_pnl_status": result.get("realized_pnl_status"),
         "stop_loss": result.get("stop_loss"),
         "take_profit_1": result.get("take_profit_1"),
         "take_profit_2": result.get("take_profit_2"),
@@ -1537,6 +1716,20 @@ def _position_monitor_once() -> None:
                     initial_risk_per_unit = abs(entry - stop_for_risk) if stop_for_risk is not None else None
                     live["r_multiple"] = ((mark - entry) * sign / initial_risk_per_unit) if initial_risk_per_unit and initial_risk_per_unit > 0 else None
                     _update_excursion_metrics(live, mark, entry, direction)
+                    linked_scenario = state.get("scenarios", {}).get(str(live.get("scenario_id") or ""))
+                    if isinstance(linked_scenario, dict):
+                        performance = linked_scenario.setdefault("signal_performance", {})
+                        if isinstance(performance, dict):
+                            for metric in (
+                                "max_favorable_excursion_pct", "max_adverse_excursion_pct",
+                                "max_favorable_excursion_r", "max_adverse_excursion_r",
+                                "max_favorable_excursion_price", "max_adverse_excursion_price",
+                                "excursion_observations",
+                            ):
+                                performance[f"post_entry_{metric}"] = live.get(metric)
+                            performance["post_entry_last_price"] = mark
+                            performance["post_entry_last_observed_at"] = utc_now()
+                            performance["outcome_status"] = "OPEN"
                     profit_protection = _update_profit_protection_state(
                         live, live.get("r_multiple"), live.get("unrealized_pnl_pct"),
                         live.get("initial_risk_pct"), technical_assessment.get("atr_pct_5m"),
@@ -1591,7 +1784,10 @@ def _position_monitor_once() -> None:
                                             "reason": f"{type(reversal_exc).__name__}: {reversal_exc}"[:240]}
                     live["reversal_scan_request"] = reversal_request
                 stop = safe_float(live.get("stop_loss"))
-                if stop is not None and ((direction == "LONG" and mark <= stop) or (direction == "SHORT" and mark >= stop)):
+                if stop is not None and last_trade is not None and (
+                    (direction == "LONG" and last_trade <= stop)
+                    or (direction == "SHORT" and last_trade >= stop)
+                ):
                     events.append("STOP_LEVEL_REACHED")
                 else:
                     # TP alerts use last price, skip targets already passed at fill,
@@ -1637,8 +1833,8 @@ def _position_monitor_once() -> None:
                             "user_confirmed_open": live.get("confirmed_by_user") is True,
                             "event_id": alert_key,
                             "occurred_at": utc_now(),
-                            "current_price": (last_trade if event in ("TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED") else mark),
-                            "price_basis": ("LAST_PRICE" if event in ("TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED") else "MARK_PRICE"),
+                            "current_price": (last_trade if event in ("STOP_LEVEL_REACHED", "TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED") else mark),
+                            "price_basis": ("LAST_PRICE" if event in ("STOP_LEVEL_REACHED", "TP1_LEVEL_REACHED", "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED") else "MARK_PRICE"),
                             "mark_price": mark,
                             "last_price": last_trade,
                             "entry_price": entry,
@@ -2045,13 +2241,26 @@ def _track_telegram_delivery(alert_key: str, delivery: Any, context: str) -> Non
         try:
             state = _load_runtime_state()
             with RUNTIME_STATE_LOCK:
+                delivery_at = utc_now()
                 previous = state["alerted"].get(alert_key)
                 metadata = ({key: copy.deepcopy(value) for key, value in previous.items()
                              if key not in ("status", "updated_at")}
                             if isinstance(previous, dict) else {})
                 state["alerted"][alert_key] = {
-                    **metadata, "status": final_state, "updated_at": utc_now()
+                    **metadata, "status": final_state, "updated_at": delivery_at
                 }
+                if str(alert_key).startswith("scenario:"):
+                    scenario_id = str(alert_key).split(":", 1)[1]
+                    scenario_snapshot = state.get("scenarios", {}).get(scenario_id)
+                    if isinstance(scenario_snapshot, dict):
+                        performance = scenario_snapshot.setdefault("signal_performance", {})
+                        if isinstance(performance, dict):
+                            performance["telegram_delivery_status"] = final_state
+                            performance["telegram_delivery_updated_at"] = delivery_at
+                            if final_state == "SENT":
+                                performance["telegram_sent_at"] = delivery_at
+                            elif detail:
+                                performance["telegram_delivery_detail"] = str(detail)[:300]
                 _save_runtime_state()
             if final_state != "SENT":
                 print(f"TELEGRAM {context} delivery {final_state}: {detail or 'delivery pending'}")
@@ -2429,7 +2638,7 @@ def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str
 
 def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
                                   forecast: Optional[dict] = None) -> tuple[bool, str]:
-    """Revalidate live price and remaining entry value immediately before release."""
+    """Revalidate fresh MTF, structure, entry location and live net R/R before Telegram."""
     if not isinstance(report, dict) or not isinstance(scenario, dict):
         return False, "MISSING_FINAL_MARKET_CONTEXT"
     if report.get("live_price_status") != "FRESH_TICKER":
@@ -2437,6 +2646,29 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     age = safe_float(report.get("live_price_age_seconds"))
     if age is None or age < 0 or age > MAX_TICKER_AGE_SECONDS:
         return False, "FINAL_TICKER_AGE_OUT_OF_RANGE"
+    side = str(direction or "").upper().replace(" BIAS", "")
+    if side not in ("LONG", "SHORT"):
+        return False, "FINAL_DIRECTION_INVALID"
+    if report.get("analysis_role") == "MAIN_AGGREGATED" and not isinstance(report.get("multi_timeframe_alignment"), dict):
+        return False, "FINAL_MTF_CONTEXT_MISSING"
+    alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
+    aligned_side = str(alignment.get("current_direction") or report.get("direction") or "").upper().replace(" BIAS", "")
+    if alignment and aligned_side != side:
+        return False, "FINAL_MTF_DIRECTION_CHANGED"
+    if (alignment.get("hard_higher_conflict") is True
+            or (alignment.get("higher_majority_opposition") is True
+                and alignment.get("confirmed_senior_reversal") is not True)
+            or alignment.get("opposite_choch_block") is True
+            or alignment.get("strong_30m_conflict") is True):
+        return False, "FINAL_MTF_STRUCTURAL_CONFLICT"
+    if (scenario.get("scenario_created") is False
+            or scenario.get("approved") is False
+            or scenario.get("signal_approved") is False
+            or scenario.get("scenario_status") not in (None, "APPROVED")):
+        return False, "FINAL_SCENARIO_NOT_APPROVED"
+    crowding_gate = _crowding_exhaustion_gate(report, side)
+    if crowding_gate.get("blocked") is True:
+        return False, "FINAL_CROWDING_EXHAUSTION_BLOCK"
     price = safe_float(report.get("price"))
     forecast_data = forecast if isinstance(forecast, dict) else {}
     low = safe_float(scenario.get("entry_zone_low"))
@@ -2447,14 +2679,15 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         high = safe_float(forecast_data.get("entry_zone_high"))
     stop = safe_float(scenario.get("stop_loss"))
     tp1 = safe_float(scenario.get("take_profit_1"))
+    tp2 = safe_float(scenario.get("take_profit_2"))
+    tp3 = safe_float(scenario.get("take_profit_3"))
     atr = safe_float(forecast_data.get("atr"))
     if atr is None:
         atr = safe_float(report.get("atr14"))
-    if None in (price, low, high, stop, tp1, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
+    if None in (price, low, high, stop, tp1, tp2, tp3, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
         return False, "FINAL_PRICE_OR_LEVELS_INVALID"
-    side = str(direction or "").upper().replace(" BIAS", "")
     if side == "LONG":
-        if not stop < low <= high < tp1:
+        if not stop < low <= high < tp1 < tp2 < tp3:
             return False, "FINAL_LONG_LEVEL_GEOMETRY_INVALID"
         if price <= stop:
             return False, "FINAL_LONG_INVALIDATED_AT_STOP"
@@ -2464,8 +2697,20 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
             return False, "FINAL_LONG_PRICE_FELL_BELOW_ENTRY_ZONE"
         if price > high + max(0.35 * atr, price * 0.001):
             return False, "FINAL_LONG_ENTRY_TOO_LATE_OUTSIDE_ZONE"
-    elif side == "SHORT":
-        if not stop > high >= low > tp1:
+        structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+        event = str(structure.get("event") or "").upper()
+        opposing_levels = report.get("resistance_levels")
+        nearest_opposing = min(
+            (level for value in (opposing_levels if isinstance(opposing_levels, (list, tuple)) else [])
+             if (level := safe_float(value)) is not None and level > price),
+            default=None,
+        )
+        if nearest_opposing is not None and nearest_opposing < tp1 and not any(
+            token in event for token in ("BOS_BULLISH", "MSS_BULLISH")
+        ):
+            return False, "FINAL_LONG_RESISTANCE_BEFORE_TP1"
+    else:
+        if not stop > high >= low > tp1 > tp2 > tp3:
             return False, "FINAL_SHORT_LEVEL_GEOMETRY_INVALID"
         if price >= stop:
             return False, "FINAL_SHORT_INVALIDATED_AT_STOP"
@@ -2475,9 +2720,45 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
             return False, "FINAL_SHORT_PRICE_ROSE_ABOVE_ENTRY_ZONE"
         if price < low - max(0.35 * atr, price * 0.001):
             return False, "FINAL_SHORT_ENTRY_TOO_LATE_OUTSIDE_ZONE"
-    else:
-        return False, "FINAL_DIRECTION_INVALID"
+        structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+        event = str(structure.get("event") or "").upper()
+        opposing_levels = report.get("support_levels")
+        nearest_opposing = max(
+            (level for value in (opposing_levels if isinstance(opposing_levels, (list, tuple)) else [])
+             if (level := safe_float(value)) is not None and level < price),
+            default=None,
+        )
+        if nearest_opposing is not None and nearest_opposing > tp1 and not any(
+            token in event for token in ("BOS_BEARISH", "MSS_BEARISH")
+        ):
+            return False, "FINAL_SHORT_SUPPORT_BEFORE_TP1"
+
+    # Recalculate remaining potential from the live price, not the earlier
+    # planned entry. This catches a zone-edge fill whose TP2 net R/R has decayed.
+    cost_rate = TAKER_FEE_RATE + SLIPPAGE_RATE_PER_SIDE
+    funding_rate = safe_float(scenario.get("funding_rate"))
+    if funding_rate is None:
+        funding_rate = 0.0
+    funding_intervals = safe_float(scenario.get("funding_settlements_assumed"))
+    if funding_intervals is None or funding_intervals <= 0:
+        funding_intervals = float(FUNDING_SETTLEMENTS_ASSUMED)
+    funding_cost = price * funding_rate * funding_intervals * (1.0 if side == "LONG" else -1.0)
+    risk_unit = abs(price - stop) + price * cost_rate + stop * cost_rate + max(funding_cost, 0.0)
+    net_reward_tp2 = abs(tp2 - price) - price * cost_rate - tp2 * cost_rate - funding_cost
+    net_rr_tp2 = net_reward_tp2 / risk_unit if risk_unit > 0 else None
+    scenario["final_net_reward_to_risk_tp2"] = round(net_rr_tp2, 8) if net_rr_tp2 is not None else None
+    if net_reward_tp2 <= 0 or net_rr_tp2 is None or net_rr_tp2 < MIN_REWARD_TO_RISK:
+        return False, "FINAL_NET_RR_BELOW_MINIMUM"
+    for target, floor, label in (
+        (tp1, MIN_TP1_PRICE_MOVE_PCT, "TP1"),
+        (tp2, MIN_TP2_PRICE_MOVE_PCT, "TP2"),
+        (tp3, MIN_TP3_PRICE_MOVE_PCT, "TP3"),
+    ):
+        remaining_pct = abs(target - price) / price * 100.0
+        if remaining_pct < floor:
+            return False, f"FINAL_{label}_REMAINING_POTENTIAL_TOO_SMALL"
     return True, "FINAL_PRETELEGRAM_MARKET_CHECK_PASSED"
+
 
 
 def _record_scenario(report: dict) -> str:
@@ -2612,17 +2893,8 @@ def _record_scenario(report: dict) -> str:
                     "signal_approved": report.get("signal_approved"),
                     "final_approved": report.get("final_approved"), "updated_at": now,
                      "signal_performance": {
-                         "planned_entry_price": safe_float(scenario.get("entry_price")),
-                         "initial_risk_pct": (
-                             abs(safe_float(scenario.get("entry_price")) - safe_float(scenario.get("stop_loss")))
-                             / safe_float(scenario.get("entry_price")) * 100.0
-                             if safe_float(scenario.get("entry_price")) is not None
-                             and safe_float(scenario.get("entry_price")) > 0
-                             and safe_float(scenario.get("stop_loss")) is not None else None
-                         ),
-                         "max_favorable_excursion_pct": 0.0, "max_adverse_excursion_pct": 0.0,
-                         "max_favorable_excursion_r": 0.0, "max_adverse_excursion_r": 0.0,
-                         "excursion_observations": 0, "preentry_lifecycle_status": lifecycle_status,
+                         **_build_signal_performance_snapshot(report, scenario, created_at),
+                         "preentry_lifecycle_status": lifecycle_status,
                      }}
         if reversal_position_id:
             snapshot["reversal_of_position_id"] = reversal_position_id
@@ -2934,6 +3206,19 @@ def _record_scenario(report: dict) -> str:
                 if prior_side in ("LONG", "SHORT"):
                     signal_report["reversal_from_direction"] = prior_side
                     signal_report["reversal_from_position_id"] = reversal_position_id
+            with RUNTIME_STATE_LOCK:
+                scenario_snapshot = state.get("scenarios", {}).get(str(scenario_id))
+                if isinstance(scenario_snapshot, dict):
+                    performance = scenario_snapshot.setdefault("signal_performance", {})
+                    if isinstance(performance, dict):
+                        performance["telegram_send_attempt_at"] = utc_now()
+                        performance["telegram_enqueued_at"] = performance["telegram_send_attempt_at"]
+                        performance["price_at_telegram_enqueue"] = safe_float(report.get("price"))
+                        performance["entry_zone_at_telegram_enqueue"] = {
+                            "low": safe_float(scenario.get("entry_zone_low")),
+                            "high": safe_float(scenario.get("entry_zone_high")),
+                        }
+                        _save_runtime_state()
             telegram_future = telegram_component.send_signal_async(
                 signal_report, dedupe_key=alert_key
             )
@@ -3497,6 +3782,11 @@ def confirm_scenario_entry(scenario_id: str, *, confirmed_by_user: bool,
             performance["actual_entry_price"] = entry
             performance["actual_entry_confirmed_at"] = utc_now()
             performance["actual_entry_source"] = "USER_REPORTED_MANUAL_FILL"
+            performance["actual_entry_quality_status"] = latest_preflight.get("entry_quality_status", "UNKNOWN")
+            performance["actual_entry_quality_warnings"] = list(latest_preflight.get("entry_quality_warnings") or [])
+            performance["actual_net_rr_to_tp2"] = safe_float(latest_preflight.get("actual_net_rr_to_tp2"))
+            performance["actual_entry_lifecycle_status"] = lifecycle_at_confirmation
+            performance["outcome_status"] = "OPEN"
         if snapshot.get("signal_approved") is not True or snapshot.get("final_approved") is not True:
             raise ValueError("Only a fully approved scenario can be confirmed")
         scenario = snapshot.get("scenario")
@@ -6006,7 +6296,16 @@ def _crowding_exhaustion_gate(report: dict, direction: str) -> dict:
         or (side == "SHORT" and ((rsi is not None and rsi <= 30) or (stochastic is not None and stochastic <= 10)))
     )
     volume_ratio = safe_float(report.get("volume_ratio"))
-    participation = volume_ratio is not None and volume_ratio < 1.0
+    primary_participation = report.get("primary_participation_diagnostics")
+    participation_confirmed = False
+    if isinstance(primary_participation, dict):
+        participation_confirmed = any(
+            isinstance(primary_participation.get(tf), dict)
+            and str(primary_participation[tf].get("status") or "").upper() == "CONFIRMED"
+            and str(primary_participation[tf].get("direction") or "").upper().replace(" BIAS", "") == side
+            for tf in ("5m", "15m")
+        )
+    participation = volume_ratio is not None and volume_ratio < 1.0 and not participation_confirmed
     atr = safe_float(report.get("atr14"))
     price = safe_float(report.get("price"))
     opposing_levels = report.get("resistance_levels" if side == "LONG" else "support_levels")
@@ -6033,6 +6332,7 @@ def _crowding_exhaustion_gate(report: dict, direction: str) -> dict:
     return {
         "blocked": blocked, "crowded": crowded, "risk_flags": flags,
         "long_short_ratio": ratio, "funding_rate": funding,
+        "participation_confirmed_by_trade_flow": participation_confirmed,
         "reason": (f"{side} crowding combined with {', '.join(flags)}" if blocked else None),
     }
 
