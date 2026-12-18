@@ -515,3 +515,6 @@ This section is the current active source-policy summary. Older audit chronology
 - No 5m candle-close timer/count/fresh-timestamp wait. 1m provides corrective pullback forecast/entry zone, retest and distinct later recovery candle; it never chooses direction alone.
 - Structural Entry/SL/TP, real risk geometry, data validity, fees/slippage and Net R/R remain intentional quality gates. Missing funding is an explicit unknown-cost warning, not a standalone signal veto.
 - Source edits and offline regression are not live-signal-frequency, profitability or 24/7 reliability proof. Fresh dry-run, Codespaces sync and historical replay must be verified separately.
+
+
+Current family voting rule: each of the 5 independent families may contribute its one directional vote from either primary 5m or 15m; overall 5m and 15m direction still must agree. No duplicated same-side family vote on both frames is required.
