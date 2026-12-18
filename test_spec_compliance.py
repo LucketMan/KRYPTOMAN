@@ -1475,22 +1475,28 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(state["positions"]["POS-FIRST"]["status"], "OPEN")
 
 
-    def test_entry_confirmation_requires_retest_then_later_5m_close_with_volume(self):
+    def test_entry_confirmation_requires_zone_retest_then_later_1m_confirmation_not_5m_wait(self):
         snapshot = {
             "direction": "LONG BIAS", "lifecycle_status": "WAITING_FOR_ENTRY",
             "entry_confirmation_state": "WAITING_FOR_RETEST",
             "scenario": {"entry_zone_low": 100.0, "entry_zone_high": 101.0},
         }
-        retest = {"timeframe": "5m", "volume_ratio": 1.5,
-                  "last_closed_candle": {"timestamp": 300000, "open": 100.1, "high": 100.8,
+        retest = {"timeframe": "1m",
+                  "last_closed_candle": {"timestamp": 60000, "open": 100.4, "high": 100.8,
                                           "low": 100.0, "close": 100.6}}
         self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, retest))
         self.assertEqual(snapshot["entry_confirmation_state"], "RETEST_SEEN")
-        breakout = {"timeframe": "5m", "volume_ratio": 1.3,
-                    "last_closed_candle": {"timestamp": 600000, "open": 100.8, "high": 101.5,
+        # A 5m close cannot be used to impose the former 10-minute entry wait.
+        five_minute = {"timeframe": "5m", "volume_ratio": 2.0,
+                       "last_closed_candle": {"timestamp": 300000, "open": 100.8, "high": 101.5,
+                                               "low": 100.7, "close": 101.3}}
+        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, five_minute))
+        breakout = {"timeframe": "1m",
+                    "last_closed_candle": {"timestamp": 120000, "open": 100.8, "high": 101.5,
                                             "low": 100.7, "close": 101.3}}
         self.assertTrue(main._advance_scenario_entry_confirmation(snapshot, breakout))
         self.assertEqual(snapshot["entry_confirmation_state"], "CONFIRMED")
+        self.assertEqual(snapshot["entry_condition_confirmed_timeframe"], "1m")
         self.assertEqual(snapshot["lifecycle_status"], "WAITING_FOR_ENTRY")
         self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, breakout))
 
