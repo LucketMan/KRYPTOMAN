@@ -6538,7 +6538,9 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
         direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "")
         if direction != continuation_side:
             return False
-    # 30m is optional context; only a clear opposite structure break vetoes.
+    # 30m is a mandatory local-structure frame; a confirmed opposing
+    # BOS/MSS/CHoCH vetoes the pullback continuation. Missing-frame coverage
+    # is rejected by the shared six-frame MTF admission gate upstream.
     frame30 = frames.get("30m")
     if isinstance(frame30, dict):
         direction30 = str(frame30.get("direction") or frame30.get("bias") or "").upper().replace(" BIAS", "")
@@ -7749,13 +7751,14 @@ def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings
 
 
 def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
-    """Collapse timeframe-level analyses into exactly one scenario candidate per symbol.
+    """Collapse timeframe analyses into one candidate under the strict MTF hierarchy.
 
-    The unified scenario requires 5m direction + 15m confirmation and 4/5
-    independent family votes from that primary pair. 30m is optional context;
-    1h/2h/4h are senior risk context, with majority opposition hard-blocking
-    unless the confirmed structural-reversal exception is met. 1m times entry,
-    1d is background.
+    Fresh valid 4h/2h/1h/30m/15m/5m frames are all mandatory. 5m/15m establish
+    the working direction and 4-of-5 family evidence; 30m/1h/2h/4h are mandatory
+    structure/regime vetoes. Confirmed opposing BOS/MSS/CHoCH or strong opposing
+    structure blocks unless the confirmed structural-reversal exception passes.
+    The separate 1m counter-impulse -> Entry Zone -> pullback -> confirmed-return
+    lifecycle controls entry timing only; 1d is background.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:
@@ -7828,9 +7831,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         total_directional_score = long_score + short_score
         mtf_dominance = (max(long_score, short_score) / total_directional_score
                          if total_directional_score > 0 else 0.0)
-        # Current scalp policy requires fresh validated 5m and 15m primary data.
-        # 30m/senior frames do not dilute primary family votes; senior-majority
-        # conflict is a separate hard veto in the shared MTF consensus.
+        # All six decision frames are mandatory and fail closed when missing.
+        # 5m/15m provide working direction/family votes; 30m/senior frames are
+        # mandatory structural/regime gates and confirmed opposing breaks veto.
         required_timeframes = set(_MTF_REQUIRED_TIMEFRAMES)
         available_timeframes = {row[0] for row in usable}
         enough_coverage = required_timeframes.issubset(available_timeframes)
