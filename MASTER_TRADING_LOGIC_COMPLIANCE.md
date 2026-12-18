@@ -30,7 +30,7 @@ Every indicator belongs to one family only; correlated indicators cannot create 
 | PARTICIPATION — volume, relative volume, buyer/seller activity | 1.0 |
 | **Total** | **10.0** |
 
-A signal requires at least 4 of 5 families aligned to the same side. Each qualifying family must have directional support on both primary scalp frames, 5m and 15m; optional context frames do not dilute or override that vote.
+A signal requires at least 4 of 5 families aligned to the same side. Each qualifying family needs directional evidence on at least one primary scalp frame (5m or 15m); 5m/15m overall direction must agree, but a family is not required to duplicate a vote on both frames. Optional context frames do not dilute or override the 4-of-5 vote.
 
 ## 4. Mandatory signal gates
 All conditions must pass; otherwise return NO TRADE:
@@ -237,3 +237,8 @@ This policy supersedes earlier conflicting MTF/candle-count/senior-frame require
 - Telegram emits only approved LONG/SHORT trade cards. NO TRADE, weak, early, and developing candidates stay internal.
 
 This is a policy correction, not a guarantee of signal frequency or profitability. Verify runtime tests, Codespaces synchronization, live public-market validation, and historical replay separately.
+
+
+## 18 December 2026 — family-vote clarification
+
+The 4-of-5 technical-family gate counts each family once when it has directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree. Do not require each individual family to independently confirm the same direction on both frames; this duplicated subgate is removed.
