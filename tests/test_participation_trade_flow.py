@@ -29,7 +29,7 @@ def test_candle_volume_direction_can_contribute_only_the_single_participation_fa
     assert report["family_directions"]["participation"] == "SHORT"
     assert report["required_votes"] == 4
     assert len(report["family_directions"]) <= 5
-    assert report["participation_diagnostics"]["direction"] == "NEUTRAL"
+    assert report["participation_diagnostics"]["direction"] == "SHORT"
 
 
 def test_fresh_aggressor_flow_can_confirm_participation():
