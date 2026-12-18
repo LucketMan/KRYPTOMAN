@@ -95,3 +95,14 @@ Telegram sends only final fully approved LONG/SHORT cards. PREPARED_ENTRY_ZONE, 
 - Fresh public Bybit one-cycle dry run run `50394116403`: 10 symbols, 4 directional candidates, 4 final approved, 6 rejected/NO TRADE, 0 invariant violations, 0 exchange orders. Telegram delivery disabled.
 - Harness currently executes one immediate scan cycle; do not describe it as a three-cycle or three-distinct-5m-timestamp test. This is a pipeline smoke test, not a profitability or production reliability result.
 - Finalize run `50394371398`: read-only Telegram and Supabase preflight exit 0 each.
+
+
+## CRITICAL LOSS PREVENTION UPDATE — 18 DECEMBER 2026
+
+This amendment supersedes any earlier statement in this document that describes all 1h/2h/4h direction conflicts as context-only or says senior-timeframe direction can never veto a scalp.
+
+**Implemented in the audit branch:** the existing MAIN multi-timeframe consensus now hard-blocks a 5m/15m candidate when at least two of the available 1h, 2h and 4h frames oppose its direction. In particular, simultaneous opposing 2h and 4h structure cannot be ignored as a decorative warning. The candidate is withheld as NEUTRAL/NO TRADE before downstream scenario approval. A single opposing senior frame remains risk context and is not an automatic veto.
+
+**Narrow countertrend exception:** a majority-opposed senior context may be overridden only when 5m and 15m market-structure family votes agree with the candidate AND a candidate-direction CHoCH is present on 30m and on at least one of 1h/2h/4h. A 1m movement, RSI/MACD/EMA agreement alone, funding or Long/Short Ratio cannot satisfy this structural reversal exception. The 1m timeframe remains entry timing only; 1d remains background context.
+
+**Verification status:** the source and regression-test changes are on audit/critical-loss-entry-quality. They are not yet represented as a successful Codespaces Runner execution or production release until CI, merge-triggered Codespaces Apply/Finalize and the full live Codespaces audit complete. This amendment does not claim that every requirement in the Critical Loss Prevention & Entry Quality specification has already been implemented or that market losses can be eliminated. Remaining entry-quality, final pre-Telegram freshness, event-validation and performance-audit requirements must be verified against runtime code and tests before release.
