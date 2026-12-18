@@ -273,7 +273,7 @@ This implementation supplements, but does not weaken, the existing confirmation,
 - The qualified 5m/15m/30m and senior-frame consensus establishes the continuation side; 1m never votes for the trade direction.
 - An opposite 1m movement may be classified as a *candidate corrective pullback* only when the primary and senior continuation structure remains valid and the 1m move has not produced a confirmed structural break against that scenario.
 - The 1m counter-move is not automatically a veto, but it is also not automatically a pullback. If evidence is insufficient, keep the scenario internal and do not publish a limit-entry card.
-- A confirmed opposing CHoCH/BOS/MSS, loss of senior support, or hard risk/data failure invalidates the continuation setup and its pending entry zone.
+- A confirmed opposing primary-frame CHoCH/BOS/MSS, the dedicated strong opposing 30m structural veto, or hard risk/data failure invalidates the continuation setup and its pending entry zone.
 
 ### LONG / SHORT mirrored workflow
 - LONG continuation + short-term 1m sell-off: estimate a plausible pullback support/termination area and propose a LONG limit-entry zone below/near current price.
