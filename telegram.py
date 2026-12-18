@@ -2240,6 +2240,18 @@ def send_scanner_event(event_type: str, payload: dict, *, dedupe_key: Optional[s
     if kind == "SIGNAL_NEW":
         report = payload.get("report", payload)
         return send_signal_async(report, dedupe_key=dedupe_key, priority=_SCANNER_EVENT_PRIORITY[kind]) if asynchronous else send_signal(report, dedupe_key=dedupe_key)
+    if kind == "PREPARED_ENTRY_ZONE":
+        required = (
+            payload.get("forecast_validated") is True
+            and payload.get("signal_approved") is True
+            and bool(str(payload.get("forecast_id") or "").strip())
+            and str(payload.get("impulse_direction") or "").upper() in ("LONG", "SHORT")
+            and payload.get("entry_zone_low") is not None
+            and payload.get("entry_zone_high") is not None
+            and payload.get("invalidation_price") is not None
+        )
+        if not required:
+            return {"sent": False, "status": "SUPPRESSED_UNVALIDATED_PREPARED_ZONE", "event_type": kind}
     scenario_id = str(payload.get("scenario_id") or "").strip()
     symbol = str(payload.get("symbol") or "").strip().upper()
     if not scenario_id or not re.fullmatch(r"[A-Z0-9]{2,25}USDT", symbol):
