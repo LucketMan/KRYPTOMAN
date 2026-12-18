@@ -406,7 +406,7 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
     original = {
         "path": main.RUNTIME_STATE_PATH, "state": copy.deepcopy(main.RUNTIME_STATE),
         "loaded": main.RUNTIME_STATE_LOADED, "load_error": main.RUNTIME_STATE_LOAD_ERROR,
-        "committed"]: copy.deepcopy(main._RUNTIME_STATE_COMMITTED),
+        "committed": copy.deepcopy(main._RUNTIME_STATE_COMMITTED),
     }
     queued = []
     future = Future()
@@ -438,4 +438,4 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
         main.RUNTIME_STATE = original["state"]
         main.RUNTIME_STATE_LOADED = original["loaded"]
         main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
-        main._RUNTIME_STATE_COMMITTED = original["committed"
+        main._RUNTIME_STATE_COMMITTED = original["committed"]
