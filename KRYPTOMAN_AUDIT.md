@@ -445,7 +445,7 @@ This update supersedes earlier 17 December entries that cite older commits, queu
 - Snapshot code compiles; offline tests in the captured workspace pass: 257 passed, 10 skipped, 14 subtests. This is a test of the captured older workspace, not current main and not live trading quality.
 - Snapshot artifact still contains operator log 1.txt and local data/ SQLite files. Do not publish or treat this artifact as a clean source-only snapshot. Later workflow changes exclude root bin, runtime data/logs/backups/artifacts and user logs/state; a new snapshot after those commits is still required to confirm exclusions.
 - Current GitHub main includes the runtime changes in main.py: minimum structural stop buffer widened from 0.35 ATR to 0.75 ATR, and an opposing market-structure family on closed 5m or 15m is a hard NO TRADE veto. Regression tests were added. Position-risk regression run 50014231012 on commit fc8fa397 completed successfully. These changes do not certify profitability.
-- Multiple Codespaces apply/audit/snapshot runs remain queued on the self-hosted runner. No current live workspace sync, exact safe-file hash parity, current-main full audit, historical QQQUSDT replay, live Telegram/Supabase check, 24/7 soak, or production readiness is confirmed. Do not start MAIN as a production trading service until release gates pass.
+- Historical checkpoint only: the earlier runner queue and missing live-workspace audit described a previous revision. The current synchronized baseline and remaining release gates are recorded in the latest verification section below.
 - This status supersedes earlier queued-run snapshots/status notes above; historical audit records remain for traceability.
 
 ---
@@ -565,7 +565,7 @@ Telegram delivery is restricted to the final, fully approved LONG/SHORT trade ca
 - Codespace compile and offline suites: **262 passed, 10 skipped, 14 subtests passed**; integrated impulse/position/Telegram regressions: **47 passed**. Telegram and Supabase read-only preflight both returned exit 0. Final Git status was clean at the synced SHA.
 - Fresh public Bybit dry-run at the synced source: **10 symbols, 6 directional candidates, 4 final-approved scenarios, 6 rejected/NO TRADE, 0 validation violations, 0 exchange orders**. This was one dry-run scan; it is not historical profitability evidence, a 24/7 soak, or a guarantee of live signal outcomes.
 - Telegram policy is final approved LONG/SHORT cards only. Forecast zones and all progress/lifecycle events stay internal. No fixed 5m close-count or wait is used. User manually executes and manages exchange positions.
-- Final production gate: verify the newest apply/sync run reports exact current main SHA in Codespace, clean Git status, and rerun compile/regression after the workflow-only change. Do not claim profitability or automatic trading.
+- Final production gates still open: historical losing-trade replay, out-of-sample signal statistics, actual live Telegram and user-confirmed position lifecycle validation, realized close-fill capture, and a sustained 24/7 soak test. Codespaces sync, source-hash audit, compilation and regression suites have now passed.
 
 ## Final release gate — 18 Dec 2026 21:15 UTC
 
@@ -598,7 +598,7 @@ CURRENT VERIFIED CHECKPOINT — 18 DECEMBER 2026 21:17 UTC
 
 This amendment supersedes any earlier statement in this document that describes all 1h/2h/4h direction conflicts as context-only or says senior-timeframe direction can never veto a scalp.
 
-**Implemented on the audit branch in the existing MAIN pipeline:**
+**Implementation status:** merged into GitHub `main` and synchronized to `/workspaces/KRYPTOMAN`; the active runtime policy is described below.
 - A candidate is hard-blocked when at least two of the available 1h, 2h and 4h frames oppose its direction. Simultaneous opposing 2h and 4h structure cannot be ignored as a decorative warning. A single opposing senior frame remains risk context.
 - The narrow countertrend exception requires aligned 5m+15m market-structure family votes AND candidate-direction CHoCH on 30m and at least one of 1h/2h/4h. 1m movement, RSI/MACD/EMA agreement alone, funding or Long/Short Ratio cannot satisfy it.
 - Telegram release is suppressed if the unified 5m scenario has no valid, direction-matched 1m counter-impulse forecast. Existing persisted forecast state is reused; missing forecast no longer falls through to direct signal delivery. The existing lifecycle must still confirm zone touch, exhaustion/rejection and a later directional break.
@@ -607,7 +607,7 @@ This amendment supersedes any earlier statement in this document that describes 
 
 The 1m timeframe remains entry timing only; 1d remains background context. No fixed 5m candle-close count is added. The bot remains manual-execution only.
 
-**Verification status:** these source and regression-test changes are on audit/critical-loss-entry-quality. CI and Codespaces Runner execution are still pending; this is not yet a production release. The broader specification still requires complete audit of structure-based levels, scenario supersession/freshness, TP/SL events, signal-performance persistence and every Telegram route. This amendment does not claim that every requirement is complete or that market losses can be eliminated.
+**Verification status:** the source is merged to `main`, synchronized to Codespaces, and passed the latest full source-hash audit, compile/import, MD/TXT alignment, regression suites and one-cycle public Bybit dry run. Historical replay, out-of-sample performance, actual live Telegram/position lifecycle and 24/7 soak remain release gates. This does not claim profitability or eliminate market risk.
 
 
 ## ACTIVE CRITICAL LOSS PREVENTION POLICY — 18 DECEMBER 2026
@@ -620,3 +620,13 @@ This policy supersedes earlier conflicting summary statements in this file. Hist
 
 
 Performance tracking: pre-entry scenarios and user-confirmed positions persist MFE/MAE percentages and, when initial risk is known, R-multiples. Manual close without a reported fill leaves realized PnL explicitly UNKNOWN; last observed unrealized PnL is stored separately. Historical backtesting and profitability remain unverified.
+
+## CURRENT VERIFIED BASELINE — 18 DECEMBER 2026 23:10 UTC
+
+- Source revision: GitHub `main` and Codespace `/workspaces/KRYPTOMAN` both at `f5decea30f6e0342e4e8d7dd510c1beeb525e3b4`. Codespaces Apply run `50407420872` and Finalize run `50407476324` succeeded. Finalize read-only Telegram identity and Supabase PostgreSQL preflight passed; its focused smoke suite reported 98 passed.
+- Full Codespaces audit run `50407508156` succeeded: 85 safe files inventoried; 0 missing and 0 different files; reference and live Git HEAD identical; tracked worktree clean; Python compile and MAIN import passed; Markdown/TXT master-spec section and feature-anchor alignment passed.
+- Codespaces root regression groups: 81 passed, 1 skipped, 14 subtests; 65 passed; 131 passed, 9 skipped. Combined: 277 passed, 10 skipped, 14 subtests. Integrated impulse/entry regression suite: 48 passed.
+- Fresh public Bybit dry run `50407422454` succeeded in one scan cycle: 10 instruments analyzed, 3 directional candidates, 1 final-approved analysis scenario, 9 NO TRADE/rejected, 0 invariant violations and 0 exchange orders. This was a dry run: no live Telegram delivery and no trade execution. A single scan is not a multi-cycle or profitability test.
+- Clean source snapshot artifact from audit run `50407508156`: artifact ID `17276185685`. It excludes secrets, environment credentials, Runner installation/state and local database/runtime data.
+- Still unverified: historical replay of the reported losing trades with complete post-entry candles; out-of-sample predictive performance and TP1-before-SL statistics; actual live Telegram delivery and full user-confirmed position lifecycle; reliable realized close-fill capture; and a sustained 24/7 soak test. No profitability claim, production certification or guarantee of loss prevention is made. Exchange execution remains manual.
+
