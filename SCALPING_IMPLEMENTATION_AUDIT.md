@@ -20,7 +20,7 @@ Repository: `LucketMan/KRYPTOMAN`, branch `main`. This report records a source-l
 
 - `_MTF_REQUIRED_TIMEFRAMES` is now `{5, 15}`. Universe preflight validates 5m and 15m primary data only; 30m/senior frames are not mandatory admission dependencies.
 - `_evaluate_mtf_family_consensus()`: 5m is the primary scalp direction; 15m must confirm. Final directional score is anchored to 5m/15m. Neutral or directionally opposing 30m alone does not veto; only a strong 30m opposing structural break with structure-family opposition and at least 4/5 opposing families blocks.
-- 1h/2h/4h are senior risk frames: an opposing majority (at least two available frames) hard-blocks unless the documented structural-reversal exception is confirmed. Missing, neutral, direction, senior CHoCH or senior majority alone do not automatically veto.
+- 1h/2h/4h are senior risk frames: an opposing majority (at least two available frames) hard-blocks unless the documented structural-reversal exception is confirmed. One opposing frame is context; missing/neutral frames are not votes.
 - The independent 4-of-5 technical-family requirement remains; each family can vote from either primary 5m or 15m, with overall frame direction aligned. This is a quality gate, not a candle timer.
 - Removed the redundant final requirement that Trend, Momentum and Participation each individually confirm on BOTH primary frames. Data presence/validity, primary direction agreement, structure conflict and synchronized strong opposing impulse safety checks remain.
 - Funding missing is now an explicit warning/unknown estimate, not an automatic rejection. Known funding is still included in scenario cost calculation.
