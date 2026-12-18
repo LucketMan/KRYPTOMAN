@@ -243,6 +243,25 @@ jobs:
             echo "PRESERVED_AUXILIARY_TESTS=absent"
           fi
           echo "This audit does not import an untracked forecast module into MAIN or delete local files."
+          python3 - <<'PY'
+          from pathlib import Path
+          needles = ("impulse_forecast_statistics", "PREPARED ENTRY ZONE", "Fibonacci Confluence", "def _format_operational_event", "forecast_accuracy")
+          files = [Path("impulse_forecast.py"), Path("main.py"), Path("telegram.py")]
+          files += list(Path("tests").glob("test_impulse_forecast*.py")) if Path("tests").exists() else []
+          for path in files:
+              if not path.exists():
+                  continue
+              lines = path.read_text(errors="replace").splitlines()
+              hits = [i for i, line in enumerate(lines) if any(n.lower() in line.lower() for n in needles)]
+              if hits:
+                  print(f"\n--- LOCAL SOURCE CONTEXT: {path} ---")
+                  seen = set()
+                  for i in hits[:12]:
+                      for k in range(max(0, i-4), min(len(lines), i+9)):
+                          if k not in seen:
+                              print(f"{k+1}: {lines[k]}")
+                              seen.add(k)
+          PY
 
       - name: Remove this job's temporary checkout after completion
         if: always()
