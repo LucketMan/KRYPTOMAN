@@ -1,21 +1,11 @@
-## CURRENT REPOSITORY / CODESPACES STATUS — 17 DECEMBER 2026
+## CURRENT REPOSITORY / CODESPACES STATUS — 18 DECEMBER 2026
 
-- Current repository main HEAD: `816578c853f7eaca10cf899af6ea7e957c998562`. This commit corrects the documentation audit workflow only; trading/runtime code is unchanged from the already merged and regression-tested runtime commit `770166931be88864a28cb0743ee5ebf569330691`.
-- Runtime source was applied to Codespaces at `770166931be88864a28cb0743ee5ebf569330691`; that apply/finalize and regression workflow passed, including compile, 258 passed / 10 skipped / 14 subtests, and main import.
-- The latest documentation/audit-workflow commits still need to complete their own Apply → Finalize → Full Audit chain. Do not claim Codespaces HEAD equals `816578c` until the fresh hash audit confirms it.
-- A full audit on `7701669` found a false failure in the MD/TXT parity checker: it compared English Markdown headings against the Russian TXT edition literally. The checker has been made language-aware; the new audit must pass before declaring complete.
-- Fresh public Bybit dry-run and historical signal-quality replay remain separate verification gates. Offline tests and source synchronization do not prove profitability, Telegram delivery, or production reliability.
+- Current trading policy and runtime MTF gates were revised during the 18 December scalping audit. Use the latest `main` branch commit shown by GitHub as the source-of-truth SHA; the Codespaces Apply workflow must confirm the same `SYNCED_HEAD`.
+- 5m establishes scalp direction, 15m confirms. 30m is context and blocks only a strong opposing structural break; 1h/2h/4h are risk/context only.
+- No mandatory one/two closed-5m wait, candle count, temporal hysteresis, or fresh-5m timestamp is allowed.
+- 1m corrective structure forecasts an entry zone; a zone retest followed by a distinct later 1m recovery candle confirms entry timing.
+- The latest source changes still require successful Codespaces Apply, compile, full regression tests and fresh public Bybit dry-run. Offline tests do not prove profitability, Telegram delivery, or production reliability.
 
-# KRYPTOMAN AI — MASTER TRADING LOGIC & SYSTEM REQUIREMENTS
-
-**Дата:** 16 декабря 2026 года  
-**Адаптация:** KRYPTOMAN (отдельный бот и репозиторий)  
-**Рынок:** Bybit USDT Perpetual  
-**Режим:** 24/7  
-**Внутренний выход решения:** LONG / SHORT / NO TRADE  
-**Торговые карточки Telegram:** только LONG / SHORT; NO TRADE и неподтверждённые кандидаты остаются внутри системы, без сообщения пользователю.
-
-Этот документ — единственный управляющий стандарт торговой логики. Все изменения кода, тестов и документации KRYPTOMAN должны соответствовать ему. При расхождении старые правила считаются отменёнными.
 
 ## 1. Главная цель
 Непрерывно находить качественные внутридневные сценарии, отсеивать слабые и противоречивые условия, рассчитывать реалистичные Entry, Stop Loss и три Take Profit, учитывать торговые расходы, сопровождать только подтверждённые пользователем позиции и своевременно предупреждать о потере импульса/развороте. Качество важнее количества сигналов.
