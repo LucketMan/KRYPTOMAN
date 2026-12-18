@@ -1339,6 +1339,11 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertIn("Technical Families:", short_message)
         self.assertIn("Directional Confluence:", short_message)
         self.assertIn("Confirmation: 5m + 15m (30m context)", short_message)
+        confirmed_report = dict(report)
+        confirmed_report["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
+        confirmed_message, _, confirmed_error = telegram._build_signal_message(confirmed_report)
+        self.assertIsNone(confirmed_error)
+        self.assertIn("Entry timing: 1m impulse forecast + pullback confirmed", confirmed_message)
         self.assertIn("Net R/R (TP2): 2.000", short_message)
 
     def test_watch_signal_button_reveals_actual_fill_confirmation(self):
