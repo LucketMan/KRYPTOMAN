@@ -7671,6 +7671,7 @@ def _run_market_scan_impl() -> None:
                     scenario["risk_management"] = _risk_module_status(report, scenario)
                     if scenario["risk_management"].get("status") == "CRITICAL_MARKET_RISK":
                         scenario.setdefault("warnings", []).append("Критический рыночный риск: сценарий не проходит риск-фильтр.")
+                _update_impulse_forecast_lifecycle(report)
                 _save_market_memory(report)
                 market_reports.append(report)
                 print_report(report)
