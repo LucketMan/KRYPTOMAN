@@ -462,7 +462,7 @@ Regression coverage was extended in the existing pullback test module for the re
 
 This correction supersedes older wording in this document that required mandatory 5m close-count wait (superseded; no timer; 5m direction + 15m confirmation) for final signal timing or entry confirmation.
 
-- The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Existing 5m/15m/30m directional agreement, 4-of-5 technical-family consensus, senior frames are context only, not mandatory support, structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
+- The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Primary 5m/15m directional agreement and 4-of-5 family votes based only on the primary pair; optional 30m context with strong structural veto only; senior frames are risk/context only; primary structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
 - After an already-approved scenario reaches its Entry Zone, entry timing is confirmed on 1m: a 1m candle retests/touches the zone, then a distinct later closed 1m candle confirms renewed movement in the scenario direction by closing beyond the zone with directional candle structure.
 - The entry-confirmation function accepts 1m candles only. A 5m candle cannot be used to hold an Entry Zone scenario in RETEST_SEEN while waiting for the former extra 5m close.
 - No fixed wait for two newly closed 5m candles is allowed after the Entry Zone is reached. The bot must not chase price after it has moved too far from the planned zone; current risk, structural invalidation and R/R gates remain mandatory.
@@ -472,7 +472,7 @@ This correction supersedes older wording in this document that required mandator
 This is a source-policy correction, not proof of profitable forecasting. Compile, offline regression, Codespaces synchronization and fresh public-market validation must be checked separately before runtime/production status is claimed.
 
 
-## 18 December 2026 — scalping correction: NO mandatory closed-5m temporal wait
+## 18 December 2026 — historical scalping correction: NO mandatory closed-5m temporal wait
 
 This rule supersedes any earlier requirement for one or two newly closed 5m candles, consecutive 5m closes, 5m temporal hysteresis, or waiting for a fresh 5m timestamp before a directional candidate can proceed.
 
@@ -488,7 +488,7 @@ Source correction is committed to main.py and the existing regression test. Comp
 
 ## 18 December 2026 — audit correction: 5m evidence is not a timer
 
-The active runtime uses the latest available closed 5m/15m/30m candles as MTF analysis inputs. The 5m frame remains a required intraday context and can legitimately veto a conflicting structure; however, no signal path may wait for historical 5m candle-count check (superseded; no 5m wait/count), or require a fresh 5m timestamp solely as temporal confirmation. Entry timing after an approved setup is handled on 1m via zone retest and a distinct later recovery candle. A naturally not-yet-closed candle is not treated as closed data, but its closure is not an extra timer beyond the normal data refresh. This policy is documentation-aligned with the current runtime temporal gate set to zero; compile/offline tests do not establish signal quality or profitability.
+The active runtime requires fresh validated 5m/15m primary data; 30m/senior frames are optional context. The 5m frame remains a required intraday context and can legitimately veto a conflicting structure; however, no signal path may wait for historical 5m candle-count check (superseded; no 5m wait/count), or require a fresh 5m timestamp solely as temporal confirmation. Entry timing after an approved setup is handled on 1m via zone retest and a distinct later recovery candle. A naturally not-yet-closed candle is not treated as closed data, but its closure is not an extra timer beyond the normal data refresh. This policy is documentation-aligned with the current runtime temporal gate set to zero; compile/offline tests do not establish signal quality or profitability.
 
 
 ## 18 DECEMBER 2026 — SCALPING MTF POLICY OVERRIDE (AUTHORITATIVE)
