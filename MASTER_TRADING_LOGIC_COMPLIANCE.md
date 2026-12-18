@@ -41,7 +41,7 @@ All conditions must pass; otherwise return NO TRADE:
 - Both closed 5m and 15m independently confirm Trend, Momentum and Participation for the same side; missing/neutral confirmation means NO TRADE.
 - At least two senior frames among 1h/2h/4h support the candidate, including 1h or 4h; senior majority opposition means NO TRADE.
 - At least 1h or 4h supports the candidate.
-- Two consecutive, distinct, contiguous, completed 5m candles confirm the same direction.
+- Evaluate the latest available closed 5m/15m/30m MTF evidence immediately. These closed candles are analysis inputs only: do not require two consecutive 5m closes, a fresh 5m timestamp, or any 5m temporal count before allowing an otherwise-qualified candidate to proceed.
 - No critical structural contradiction.
 - A justified entry zone and explicit entry confirmation exist.
 - Structural SL and three ordered structural targets exist.
