@@ -285,3 +285,8 @@ This is a policy correction, not a guarantee of signal frequency or profitabilit
 - 5m establishes the candidate; 15m confirms. 30m is optional context and blocks only a strong opposing structural break (opposing structure family + 4/5 opposing 30m family directions).
 - 1h/2h/4h are risk/context only; senior support is not required and senior direction/CHoCH alone is not a veto.
 - No candle-count wait on 5m; 1m structural pullback zone and later distinct 1m recovery candle provide entry timing.
+
+
+## 18 December 2026 — family-vote clarification
+
+The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
