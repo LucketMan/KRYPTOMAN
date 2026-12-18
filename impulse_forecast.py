@@ -172,8 +172,9 @@ def build_impulse_forecast(
     if not symbol:
         return None
     forecast_id = "|".join((
-        symbol, trade_direction, f"{target:.12g}", f"{invalidation:.12g}",
-        str(candle_ts),
+        symbol, trade_direction, impulse_direction,
+        str(impulse_event.get("signature") or "COUNTER_IMPULSE"),
+        f"{target:.12g}", f"{invalidation:.12g}",
     ))
     return {
         "forecast_id": forecast_id,
