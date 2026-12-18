@@ -6913,8 +6913,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         })
         base["decisions_report"] = decision
         base["mtf_frame_details"] = frame_details
-        # Intraday frames 5m through 4h contribute to structure vetoes.
-        # 1m timing and 1d context remain visible but never vote or veto.
+        # Only the 5m/15m primary pair feeds the direct CHoCH veto.
+        # 30m strong conflict is evaluated by the unified MTF policy; 1h/2h/4h are risk context.
         all_structure_events = [frame_details[name].get("structure_event") for name in directional_frames]
         primary_structure_events = [frame_details[name].get("structure_event")
                                     for name in ("5m", "15m") if name in frame_details]
@@ -6923,7 +6923,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                                         for name in veto_structure_frames if name in frame_details]
         candidate_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
         opposite_choch = ("CHOCH_BEARISH" if candidate_side == "LONG" else "CHOCH_BULLISH") if candidate_side else None
-        opposite_choch_count = sum(1 for event in all_structure_events if event == opposite_choch)
+        opposite_choch_count = primary_opposite_choch_count
         primary_opposite_choch_count = sum(1 for event in primary_structure_events if event == opposite_choch)
         senior_opposite_choch_frames = [name for name in veto_structure_frames
                                         if name in frame_details
@@ -6932,15 +6932,15 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "bollinger_squeezes": sum(1 for data in frame_details.values() if data.get("bollinger_state") == "SQUEEZE"),
             "bollinger_confirmed_breakouts": sum(1 for data in frame_details.values() if data.get("bollinger_state") in ("CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN")),
             "fibonacci_reactions": sum(1 for data in frame_details.values() if data.get("fibonacci_reaction") is True),
-            # Either 5m+15m opposite CHoCH together or any 30m/1h/2h/4h
-            # opposite CHoCH blocks a new scenario.
-            "structure_events": primary_structure_events + senior_veto_structure_events,
+            # Only primary 5m/15m events are hard CHoCH diagnostics here.
+            # Higher frames remain in all_structure_events as contextual data.
+            "structure_events": primary_structure_events,
             "all_structure_events": all_structure_events,
             "opposite_choch_count": opposite_choch_count,
             "primary_opposite_choch_count": primary_opposite_choch_count,
             "senior_opposite_choch_frames": senior_opposite_choch_frames,
             "structure_conflict": primary_opposite_choch_count >= 2 or bool(senior_opposite_choch_frames),
-            "interpretation": "5M_15M_PAIR_AND_30M_1H_2H_4H_OPPOSING_CHOCH_VETO",
+            "interpretation": "5M_15M_PRIMARY_PAIR_VETO; 30M_STRONG_CONFLICT_ONLY; 1H_2H_4H_CONTEXT",
         }
         base["mtf_coverage_complete"] = enough_coverage
         base["mtf_required_coverage"] = len(available_timeframes & required_timeframes)
