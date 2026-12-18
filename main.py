@@ -627,6 +627,58 @@ def _build_signal_performance_snapshot(report: dict, scenario: dict, created_at:
     }
 
 
+def _record_signal_performance_price_event(
+    state: dict,
+    position: dict,
+    event: str,
+    price: Any,
+    price_basis: str = "LAST_PRICE",
+    observed_at: Optional[str] = None,
+) -> bool:
+    """Record a price-level observation without claiming an order fill or realized outcome."""
+    if not isinstance(state, dict) or not isinstance(position, dict):
+        return False
+    event = str(event or "").upper()
+    allowed = {
+        "STOP_LEVEL_REACHED", "TP1_LEVEL_REACHED",
+        "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED",
+    }
+    value = safe_float(price)
+    scenario_id = str(position.get("scenario_id") or "")
+    if event not in allowed or value is None or value <= 0 or not scenario_id:
+        return False
+    snapshot = state.get("scenarios", {}).get(scenario_id)
+    if not isinstance(snapshot, dict):
+        return False
+    performance = snapshot.setdefault("signal_performance", {})
+    if not isinstance(performance, dict):
+        return False
+    events = performance.setdefault("observed_price_events", [])
+    if not isinstance(events, list):
+        events = []
+        performance["observed_price_events"] = events
+    if any(isinstance(item, dict) and item.get("event") == event for item in events):
+        return False
+    occurred_at = observed_at or utc_now()
+    events.append({
+        "event": event,
+        "price": value,
+        "price_basis": str(price_basis or "LAST_PRICE").upper(),
+        "observed_at": occurred_at,
+        "execution_or_fill_confirmed": False,
+    })
+    if len(events) > 50:
+        del events[:-50]
+    performance["last_observed_outcome_event"] = event
+    performance["last_observed_outcome_event_at"] = occurred_at
+    if event == "STOP_LEVEL_REACHED":
+        performance["outcome_status"] = "SL_PRICE_REACHED_NOT_CONFIRMED_CLOSE"
+    else:
+        performance["outcome_status"] = f"{event.replace('_LEVEL_REACHED', '')}_PRICE_REACHED_NOT_CONFIRMED_FILL"
+    performance["realized_pnl_status"] = performance.get("realized_pnl_status") or "NOT_REPORTED"
+    return True
+
+
 def _build_confirmed_position_record(position: dict) -> dict:
     """Normalize a user-confirmed position; actual entry price is the only user input."""
     if not isinstance(position, dict):
@@ -1794,6 +1846,13 @@ def _position_monitor_once() -> None:
                     # and persist a one-way hit flag for every newly reached level.
                     events.extend(_position_target_level_events(direction, last_trade, live))
                 for event in events:
+                    if event in (
+                        "STOP_LEVEL_REACHED", "TP1_LEVEL_REACHED",
+                        "TP2_LEVEL_REACHED", "TP3_LEVEL_REACHED",
+                    ):
+                        _record_signal_performance_price_event(
+                            state, live, event, last_trade, "LAST_PRICE"
+                        )
                     alert_key = _position_alert_dedupe_key(
                         identity, event, technical_assessment, reversal,
                         live.get("profit_protection") or {}, live.get("profit_milestone") or {}, pnl_bucket

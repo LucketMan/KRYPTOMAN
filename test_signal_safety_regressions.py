@@ -326,6 +326,29 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(performance["realized_pnl_status"], "NOT_REPORTED")
         self.assertIn("observed_price_events", performance)
 
+    def test_tp_and_sl_price_events_are_logged_without_claiming_execution_or_realized_pnl(self):
+        state = {"scenarios": {"SCN-1": {"signal_performance": {
+            "outcome_status": "OPEN", "realized_pnl_status": "NOT_REPORTED",
+            "observed_price_events": [],
+        }}}}
+        position = {"scenario_id": "SCN-1"}
+        self.assertTrue(main._record_signal_performance_price_event(
+            state, position, "TP1_LEVEL_REACHED", 102.0, "LAST_PRICE", "2026-12-19T00:01:00+00:00"
+        ))
+        performance = state["scenarios"]["SCN-1"]["signal_performance"]
+        self.assertEqual(performance["outcome_status"], "TP1_PRICE_REACHED_NOT_CONFIRMED_FILL")
+        self.assertEqual(performance["realized_pnl_status"], "NOT_REPORTED")
+        self.assertFalse(performance["observed_price_events"][0]["execution_or_fill_confirmed"])
+        self.assertFalse(main._record_signal_performance_price_event(
+            state, position, "TP1_LEVEL_REACHED", 102.1, "LAST_PRICE", "2026-12-19T00:02:00+00:00"
+        ))
+        self.assertEqual(len(performance["observed_price_events"]), 1)
+        self.assertTrue(main._record_signal_performance_price_event(
+            state, position, "STOP_LEVEL_REACHED", 98.0, "LAST_PRICE", "2026-12-19T00:03:00+00:00"
+        ))
+        self.assertEqual(performance["outcome_status"], "SL_PRICE_REACHED_NOT_CONFIRMED_CLOSE")
+        self.assertEqual(performance["realized_pnl"], None)
+
     def test_position_excursion_metrics_track_mfe_mae_without_realized_pnl_claim(self):
         record = {"initial_risk_pct": 1.0}
         main._update_excursion_metrics(record, 102.0, 100.0, "LONG")
