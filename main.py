@@ -3966,11 +3966,10 @@ def get_all_linear_usdt_perpetuals(force_refresh: bool = False) -> list[str]:
 
 
 def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) -> tuple[list[str], int, list[tuple[str, str]]]:
-    """Select top-ranked contracts with fresh 5m/15m/30m intraday history.
+    """Select top-ranked contracts with fresh 5m/15m primary scalp history.
 
-    Missing, short, stale or invalid mandatory execution/confirmation candles
-    reject a candidate and the next ranked contract is tried. Higher frames are
-    validated during the scan; 1h or 4h support is required for a signal.
+    Missing, short, stale or invalid 5m/15m primary data reject a candidate.
+    30m and senior frames are optional context and cannot veto admission.
     Successful snapshots are cached to avoid duplicate REST requests.
     """
     if not isinstance(ranked_symbols, list) or not isinstance(top_n, int) or isinstance(top_n, bool) or top_n < 1:
@@ -3980,7 +3979,7 @@ def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) ->
     selected: list[str] = []
     rejected: list[tuple[str, str]] = []
     checked = 0
-    required_frames = ("5", "15", "30")
+    required_frames = ("5", "15")
     for symbol in ranked_symbols:
         if len(selected) >= top_n:
             break
