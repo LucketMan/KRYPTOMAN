@@ -36,7 +36,7 @@ A signal requires at least 4 of 5 families aligned to the same side. Each qualif
 All conditions must pass; otherwise return NO TRADE:
 - Valid, fresh, non-stale required market data. Missing/stale values are excluded, never converted into neutral evidence.
 - At least 4/5 independent families align to the same direction.
-- Each counted family confirms on at least two intraday timeframes.
+- Each counted a family may contribute directional evidence from either primary 5m or 15m frame; overall 5m/15m direction must agree and 4/5 families must vote.
 - 5m, 15m and 30m agree directionally.
 - 5m establishes direction and 15m confirms; no duplicated family checklist on both frames for the same side; missing/neutral confirmation means NO TRADE.
 - 1h/2h/4h are risk/context only; senior support is not mandatory and senior opposition alone is not NO TRADE.
