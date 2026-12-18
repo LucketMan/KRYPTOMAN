@@ -319,3 +319,17 @@ When a countertrend 1m move passes the conservative continuation classifier, the
 - After the user manually confirms a position and supplies the actual fill, position monitoring sends TP1/TP2/TP3 notifications only after the target is armed by a fresh Last Price observed on its unhit side and a subsequent crossing. Each target is marked hit and alerted once. Price reaching a target does not prove that an exchange order or position was filled/closed.
 - The bot has no private exchange order status, so it reports observed market-price milestones only. It never submits, cancels, modifies, or closes an exchange order.
 - Tests must cover one-shot approach alerts with current price/zone details, mirrored pullback pivot retrieval, target arming/crossing, duplicate suppression, scenario invalidation/expiry, and manual-entry boundaries.
+
+
+## 18 December 2026 — authoritative correction: remove the two-closed-5m entry wait
+
+This correction supersedes older wording in this document that required two consecutive closed 5m candles for final signal timing or entry confirmation.
+
+- The unified MTF direction/quality gate now uses one fresh closed 5m observation for temporal continuity. This does NOT replace the existing 5m/15m/30m agreement, 4-of-5 technical-family consensus, senior-frame support, structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, or Net R/R checks.
+- After an already-approved scenario reaches its Entry Zone, entry timing is confirmed on 1m: a 1m candle retests/touches the zone, then a distinct later closed 1m candle confirms renewed movement in the scenario direction by closing beyond the zone with directional candle structure.
+- The entry-confirmation function accepts 1m candles only. A 5m candle cannot be used to hold an Entry Zone scenario in RETEST_SEEN while waiting for the former extra 5m close.
+- No fixed wait for two newly closed 5m candles is allowed after the Entry Zone is reached. The bot must not chase price after it has moved too far from the planned zone; current risk, structural invalidation and R/R gates remain mandatory.
+- A green 1m candle alone is not a LONG; a red 1m candle alone is not a SHORT. Confirmation requires prior zone retest, later distinct candle, direction-consistent close beyond the zone, and continued validity of the approved MTF scenario.
+- Regression tests now cover first-fresh-5m temporal approval, 1m retest followed by a later 1m confirmation, rejection of 5m as an entry-timing confirmation, duplicate-candle suppression and no confirmation without a prior zone retest.
+
+This is a source-policy correction, not proof of profitable forecasting. Compile, offline regression, Codespaces synchronization and fresh public-market validation must be checked separately before runtime/production status is claimed.
