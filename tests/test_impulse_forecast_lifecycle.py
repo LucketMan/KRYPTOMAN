@@ -460,8 +460,8 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
         "scenario_created": True, "approved": True, "signal_approved": True,
         "scenario_status": "APPROVED", "entry_price": 99.0,
         "entry_zone_low": 98.8, "entry_zone_high": 99.2,
-        "stop_loss": 97.0, "take_profit_1": 101.0,
-        "take_profit_2": 102.0, "take_profit_3": 103.0,
+        "stop_loss": 97.0, "take_profit_1": 101.5,
+        "take_profit_2": 103.5, "take_profit_3": 105.0,
     }
     material = "|".join(str(x) for x in (
         "TESTUSDT", "5m", "LONG BIAS", scenario["entry_price"],
