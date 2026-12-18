@@ -9,7 +9,7 @@ on:
       - completed
 
 concurrency:
-  group: kryptoman-fresh-market-validation
+  group: kryptoman-codespace-runner-exclusive
   cancel-in-progress: false
 
 permissions:

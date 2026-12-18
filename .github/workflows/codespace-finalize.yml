@@ -8,6 +8,10 @@ on:
     types:
       - completed
 
+concurrency:
+  group: kryptoman-codespace-runner-exclusive
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
