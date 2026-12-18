@@ -259,6 +259,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertFalse(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
 
     def test_validated_1m_countermove_forecasts_structural_entry_zone(self):
+        """Regression: a 1m countertrend forecast creates a zone, not a 5m wait."""
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report["analysis_role"] = "MAIN_AGGREGATED"
         report["symbol"] = "TESTUSDT"
