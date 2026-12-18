@@ -263,7 +263,7 @@ Current entry flow: approved 5m/15m MTF continuation → opposing 1m corrective 
 
 ## 18 Dec 2026 — impulse forecast and deferred signal release
 
-Integrated MAIN flow: approved 5m direction + 15m confirmation → 1m corrective impulse forecast → structural target/entry zone with Fibonacci confluence where available → one-shot PREPARED ENTRY ZONE notice → persisted zone touch → distinct 1m exhaustion/rejection candle → later separate 1m directional break → final approved LONG/SHORT card. The forecast notice is preparation only; final trade card stays deferred until confirmed. Structural invalidation, material forecast revision, opposite impulse, stale data and expiry cancel the pending signal. No 5m close-count wait. All structural, risk, freshness, costs and net R/R gates remain; user executes manually.
+Integrated MAIN flow: approved 5m direction + 15m confirmation → 1m corrective impulse forecast → structural target/entry zone with Fibonacci confluence where available → internal PREPARED ENTRY ZONE state (no Telegram notice) → persisted zone touch → distinct 1m exhaustion/rejection candle → later separate 1m directional break → final approved LONG/SHORT card. The forecast notice is preparation only; final trade card stays deferred until confirmed. Structural invalidation, material forecast revision, opposite impulse, stale data and expiry cancel the pending signal. No 5m close-count wait. All structural, risk, freshness, costs and net R/R gates remain; user executes manually.
 
 
 ## 18 December 2026 — integrated 1m impulse forecast and delayed final signal
