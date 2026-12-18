@@ -2639,7 +2639,7 @@ def _record_scenario(report: dict) -> str:
                           "entry_retest_close_timestamp", "entry_retest_timeframe",
                           "entry_last_processed_candle_timestamp", "entry_last_processed_candle_timestamps",
                           "entry_confirmation_notified", "entry_condition_confirmed_at",
-                          "entry_condition_confirmed_price", "entry_retest_candle_close"):
+                          "entry_condition_confirmed_price", "entry_retest_candle_close", "signal_performance"):
                 if field in existing:
                     snapshot[field] = existing[field]
         state["scenarios"][scenario_id] = snapshot
