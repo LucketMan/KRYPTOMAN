@@ -1,6 +1,6 @@
 ## CURRENT REPOSITORY / CODESPACES STATUS — 18 DECEMBER 2026
 
-- Current repository main HEAD: `2fea3e38974f3649c5b916e8c4b47bf158170972`; it includes the updated MTF scalp decision gates and integrated 1m structural pullback-zone forecast in `main.py`.
+- Current repository main HEAD: `2b638221818e08fc8a4ac64619ce35141c80d180`; it includes the updated MTF scalp decision gates and integrated 1m structural pullback-zone forecast in `main.py`.
 - The latest source changes remove redundant per-frame Trend/Momentum/Participation confirmation on BOTH primary frames, remove automatic senior-frame direction/CHoCH vetoes, and require only 5m/15m primary data at universe preflight. 5m establishes the scalp direction; 15m confirms; 30m may be neutral and blocks only a strong opposing structural break. 1h/2h/4h are risk/context only. A validated opposing 1m move produces a structural pullback entry-zone forecast; after zone retest, a distinct later 1m recovery candle confirms entry timing.
 - No mandatory 5m close count, temporal wait, or fresh-5m timestamp is used to qualify an entry.
 - This commit still requires a fresh Apply → Compile → Regression → Codespaces hash verification before claiming the workspace is synchronized.
@@ -93,7 +93,7 @@ The previous fresh public Bybit validation run `50024403397` completed successfu
 
 RELEASE GATES STILL OPEN: fresh safe-file/hash audit against this exact SHA; historical QQQUSDT loss replay against complete post-entry candles; out-of-sample predictive performance and TP1-before-SL statistics; controlled Telegram delivery and incident replay; sustained 24/7 soak; and equivalence of Order Book legacy scoring to the user's reference implementation. Offline tests and a successful dry-run do not certify profitability or production reliability. No real-money production approval is claimed.
 
-Further audit detail and historical findings are recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). The open requirements and evidence matrix are in [SPEC_COMPLIANCE_MATRIX.md](SPEC_COMPLIANCE_MATRIX.md). Runner storage rules are in [RUNNER_MAINTENANCE.md](RUNNER_MAINTENANCE.md).
+Further audit detail and historical findings are recorded in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). The open requirements and evidence matrix are in [SPEC_COMPLIANCE_MATRIX.md](SPEC_COMPLIANCE_MATRIX.md). Scalping source findings and verification gates are in [SCALPING_IMPLEMENTATION_AUDIT.md](SCALPING_IMPLEMENTATION_AUDIT.md). Runner storage rules are in [RUNNER_MAINTENANCE.md](RUNNER_MAINTENANCE.md).
 
 
 ## 18 December 2026 — authoritative correction: remove the two-closed-5m entry wait
