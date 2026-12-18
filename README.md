@@ -1,12 +1,14 @@
-## CURRENT REPOSITORY / CODESPACES VERIFICATION — 18 DECEMBER 2026 21:43 UTC
+## CURRENT VERIFIED REPOSITORY / CODESPACES CHECKPOINT — 18 DECEMBER 2026 21:47 UTC
 
-- Latest verified code baseline: `bdb6183efedfb222fe14190165bec06438daec32`. Apply, Finalize Git Sync and Full Codespaces Audit passed on this exact revision; live Codespace branch is `main`, HEAD matches, and tracked worktree is clean.
-- Full audit run `50394214059`: 84 safe project files hash-compared; 0 missing and 0 differing. Python compile passed, MAIN import passed, full suite **310 passed, 10 skipped, 14 subtests passed**. Inventory: 19 Markdown/TXT documents; MASTER_TRADING_SPEC.md/.txt required sections and feature anchors passed language-aware alignment.
-- Apply run `50394116403`: root regression suite **263 passed, 10 skipped, 14 subtests passed**; integrated impulse/entry/position/Telegram suite **47 passed**. Fresh public Bybit dry run: 10 symbols, 4 directional candidates, 4 final approvals, 6 rejected/NO TRADE, 0 reported violations, 0 exchange orders. One scan cycle only.
-- Finalize run `50394371398`: read-only Telegram and Supabase configuration preflight both returned exit 0. No secrets were printed or database data changed.
-- Current policy: 5m establishes scalp direction, 15m confirms; 30m is context and can veto only a strong opposing structural break; 1h/2h/4h/1d are optional context. No two-closed-5m wait, timer, candle count, or fresh-5m timestamp gate.
-- 1m forecast/pullback/structural entry zone/retest/distinct recovery is integrated into MAIN; 1m cannot set direction. Forecast and lifecycle events remain internal; Telegram gate admits final approved LONG/SHORT only.
-- Dry-run Telegram delivery and exchange execution were disabled. This proves compile/regression and a point-in-time market pipeline scan, not live Telegram delivery, order fills, predictive profitability, or 24/7 reliability.
+This checkpoint supersedes older status snapshots in this document. Historical audit entries and run counts below are retained for traceability, not as the latest state.
+
+- Current GitHub `main` and live Codespace `/workspaces/KRYPTOMAN` HEAD: `a2ed6fc336d27c0d5facf7fe6f1745fce67228ba`; exact SHA match, branch `main`, tracked worktree clean. Runtime/trading code baseline remains `bdb6183efedfb222fe14190165bec06438daec32`; the later `a2ed6fc` commit is documentation/status-only.
+- Apply `50394653383`, Finalize `50394915354`, and Full Codespaces Audit `50394968086` completed SUCCESS on `a2ed6fc`. Audit: 84 safe files hash-compared, 0 missing / 0 differing; compile exit 0; full suite **310 passed, 10 skipped, 14 subtests passed**; MAIN import PASS; 19 Markdown/TXT inventory entries; required MASTER_TRADING_SPEC MD/TXT sections and anchors passed.
+- Fresh public Bybit dry-run `50394968054` on the same SHA: **10 symbols, 6 directional candidates, 4 final-approved scenarios, 6 rejected/NO TRADE, 0 invariant violations, 0 exchange orders**. It is one immediate scan cycle only.
+- Telegram delivery and exchange execution were disabled in the market dry-run. Read-only Telegram/Supabase configuration preflight in Finalize run `50394371398` returned exit 0; this is not an end-to-end live Telegram send or a database-write test.
+- Current active rules: 5m establishes direction, 15m confirms, 4-of-5 technical families; 30m only vetoes on a strong independently evidenced opposing structural break; 1h/2h/4h/1d are context. No two-closed-5m wait, timer, candle-count or fresh-5m timestamp gate. 1m forecast/pullback zone/retest/distinct recovery is entry timing only, never global direction. Forecast and NO TRADE/developing scanner events stay internal; final approved LONG/SHORT trade cards only. TP alerts require a fresh Last Price observed on the unhit side followed by a later crossing. Position fills and execution remain manual; no exchange orders, wallet/private API, bot-set size or leverage.
+- Still unverified: actual live Telegram delivery, full live position lifecycle under real user-confirmed fills, historical signal/outcome replay, TP1-before-SL statistics, sustained 24/7 reliability, and predictive profitability. This checkpoint is not a production or profitability certification.
+
 
 # KRYPTOMAN AI
 
