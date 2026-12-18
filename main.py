@@ -5,7 +5,7 @@ Version 3.2.36
 
 Deterministic Python-only analysis of Bybit USDT linear perpetuals.
 Public market data only. Uses the supplied modules in this project directory.
-The canonical ADAPTER/MODELS contract is loaded locally and validated on every market snapshot. DECISIONS 4.1.5 FIVE-FAMILY MTF AGGREGATION + TEMPORAL CONFIRMATION and Telegram v1.36.17 are integrated for strictly approved signals, user-confirmed positions, durable queue recovery, and allow-listed commands.
+The canonical ADAPTER/MODELS contract is loaded locally and validated on every market snapshot. DECISIONS five-family MTF aggregation (no final candle-count wait) and Telegram v1.36.17 are integrated for approved scalping signals, user-confirmed positions, durable queue recovery, and allow-listed commands.
 No LLM, Ollama, or AI APIs. Public Bybit market data only; no private account access and no order execution. All trade levels are estimates for manual review.
 """
 from __future__ import annotations
