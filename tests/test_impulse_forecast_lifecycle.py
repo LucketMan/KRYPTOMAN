@@ -426,6 +426,7 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
         main.RUNTIME_STATE_LOAD_ERROR = None
         main._RUNTIME_STATE_COMMITTED = copy.deepcopy(main.RUNTIME_STATE)
         breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
+        breakout["timeframe"] = "1m"
         breakout["early_market_warning"] = None
         main._update_impulse_forecast_lifecycle(breakout)
         current = main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]
