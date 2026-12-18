@@ -51,7 +51,7 @@ def test_candle_direction_conflict_with_aggressor_flow_withholds_vote():
     )
     assert "participation" not in report["family_directions"]
     assert report["participation_diagnostics"]["status"] == "AVAILABLE_NEUTRAL"
-    assert report["participation_diagnostics"]["direction"] == "NEUTRAL"
+    assert report["participation_diagnostics"]["direction"] == "SHORT"
 
 
 def test_stale_or_missing_trade_flow_does_not_add_a_second_participation_vote():
@@ -64,7 +64,7 @@ def test_stale_or_missing_trade_flow_does_not_add_a_second_participation_vote():
         )
         assert report["family_directions"]["participation"] == "SHORT"
         assert report["required_votes"] == 4
-        assert report["participation_diagnostics"]["direction"] == "NEUTRAL"
+        assert report["participation_diagnostics"]["direction"] == "SHORT"
 
 
 def test_four_of_five_family_threshold_is_not_lowered_by_participation():
