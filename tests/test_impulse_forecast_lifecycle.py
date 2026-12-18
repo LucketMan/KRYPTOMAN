@@ -365,3 +365,77 @@ def test_single_strong_bounce_candle_is_not_enough_to_confirm_pullback():
     state, events = advance_impulse_forecast(state, forecast, bounce, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
     assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
+
+
+def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmation(tmp_path, monkeypatch):
+    import copy
+    from concurrent.futures import Future
+    import main
+
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    state.update({
+        "status": "WAITING_FOR_PULLBACK",
+        "pullback_exhaustion_timestamp": 180,
+        "pullback_exhaustion_high": 99.15,
+        "pullback_exhaustion_low": 98.90,
+        "last_candle_timestamp": 180,
+        "last_candle_high": 99.15,
+        "last_candle_low": 98.90,
+        "last_candle_close": 99.05,
+        "last_candle_open": 99.0,
+    })
+    pending_payload = {
+        "symbol": "TESTUSDT", "direction": "LONG BIAS", "scenario_id": "forecast-test",
+        "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
+        "critic_available": True, "financial_scenario_valid": True, "final_status": "APPROVED",
+        "profitability_scenario": {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "scenario_id": "forecast-test",
+            "entry_price": 99.0, "stop_loss": 97.0,
+            "take_profit_1": 101.0, "take_profit_2": 102.0, "take_profit_3": 103.0,
+        },
+    }
+    record = {
+        "forecast_id": forecast["forecast_id"], "symbol": "TESTUSDT",
+        "trade_direction": "LONG", "forecast": forecast, "state": state,
+        "pending_signal_payload": pending_payload,
+        "pending_signal_dedupe_key": "signal:forecast-test:initial",
+        "scenario_id": "forecast-test", "signal_delivery_status": "WAITING_FOR_1M_PULLBACK",
+    }
+    original = {
+        "path": main.RUNTIME_STATE_PATH, "state": copy.deepcopy(main.RUNTIME_STATE),
+        "loaded": main.RUNTIME_STATE_LOADED, "load_error": main.RUNTIME_STATE_LOAD_ERROR,
+        "committed"]: copy.deepcopy(main._RUNTIME_STATE_COMMITTED),
+    }
+    queued = []
+    future = Future()
+    future.set_result({"sent": True, "status": "QUEUED"})
+    monkeypatch.setattr(main.telegram_component, "send_signal_async", lambda payload, dedupe_key=None: queued.append((payload, dedupe_key)) or future)
+    monkeypatch.setattr(main, "_track_telegram_delivery", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main, "_queue_telegram_operational_event", lambda *args, **kwargs: True)
+    try:
+        main.RUNTIME_STATE_PATH = tmp_path / "kryptoman_runtime_state.json"
+        main.RUNTIME_STATE = {
+            "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+            "pending_reversal_scans": {}, "decision_history": {},
+            "impulse_forecasts": {"TESTUSDT": record},
+            "impulse_forecast_statistics": {},
+        }
+        main.RUNTIME_STATE_LOADED = True
+        main.RUNTIME_STATE_LOAD_ERROR = None
+        main._RUNTIME_STATE_COMMITTED = copy.deepcopy(main.RUNTIME_STATE)
+        breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
+        breakout["early_market_warning"] = None
+        main._update_impulse_forecast_lifecycle(breakout)
+        current = main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]
+        assert current["state"]["status"] == "CONFIRMED"
+        assert current["pending_signal_payload"] is None
+        assert main.RUNTIME_STATE["impulse_forecast_statistics"]["TESTUSDT"]["pullbacks_confirmed"] == 1
+        assert queued and queued[0][1] == "signal:forecast-test:initial"
+    finally:
+        main.RUNTIME_STATE_PATH = original["path"]
+        main.RUNTIME_STATE = original["state"]
+        main.RUNTIME_STATE_LOADED = original["loaded"]
+        main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
+        main._RUNTIME_STATE_COMMITTED = original["committed"
