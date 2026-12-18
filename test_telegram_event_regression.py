@@ -103,6 +103,8 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
             "scenario_id": "scenario-entry-zone-test", "symbol": "BTCUSDT",
             "direction": "LONG", "event_id": "entry-zone-prepared-test",
             "occurred_at": "2026-12-18T20:00:00+00:00",
+            "forecast_id": "BTCUSDT|LONG|SHORT|98000|98100",
+            "forecast_validated": True, "signal_approved": True,
             "impulse_direction": "SHORT", "impulse_target_low": 98000.0,
             "impulse_target_high": 98100.0, "entry_zone_low": 98000.0,
             "entry_zone_high": 98100.0, "invalidation_price": 97900.0,
