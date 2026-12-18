@@ -630,3 +630,14 @@ Performance tracking: pre-entry scenarios and user-confirmed positions persist M
 - Clean source snapshot artifact from audit run `50408485044`: artifact ID `17275767122`. It excludes secrets, environment credentials, Runner installation/state and local database/runtime data.
 - Still unverified: historical replay of the reported losing trades with complete post-entry candles; out-of-sample predictive performance and TP1-before-SL statistics; actual live Telegram delivery and full user-confirmed position lifecycle; reliable realized close-fill capture; and a sustained 24/7 soak test. No profitability claim, production certification or guarantee of loss prevention is made. Exchange execution remains manual.
 
+
+
+## CRITICAL LOSS PREVENTION & ENTRY QUALITY — authoritative update (2026-12-19)
+
+This section is the current controlling addendum. If an older paragraph in this document conflicts with it, this addendum takes precedence; historical notes are not evidence of current runtime behavior.
+
+Before a final LONG/SHORT Telegram signal, MAIN.PY must revalidate the fresh ticker, unchanged direction, current 5m+15m agreement, MTF conflict flags, 2h+4h opposition, crowding/exhaustion cluster, Entry Zone, SL/TP geometry, TP1 not already passed, and Net R/R to TP2 after costs. Missing MTF context or missing/insufficient TP2 Net R/R fails closed. The minimum TP2 Net R/R is the existing `MIN_REWARD_TO_RISK = 1.5`; target prices must remain structure-derived and must not be moved to manufacture a passing ratio.
+
+The final gate must reject a newly detected opposing CHoCH, strong 30m conflict, hard higher-timeframe conflict, unconfirmed senior reversal, 5m/15m disagreement, or a crowded/exhausted setup. A simultaneous opposing 2h and 4h regime blocks unless the configured confirmed senior structural-reversal exception is satisfied. 1m remains an entry-timing/forecast timeframe and never sets global direction.
+
+This update records the final pre-Telegram safety-gate implementation and its regression coverage. It does NOT certify full compliance with every item in the complete specification, profitability, or production readiness. Full status is determined only by the complete regression run, review of remaining TP/SL event and performance-audit paths, and Codespace synchronization verification.
