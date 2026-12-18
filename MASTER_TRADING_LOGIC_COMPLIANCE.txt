@@ -121,7 +121,7 @@ Confirmation-button startup recovery is diagnostic and fail-safe: already-sent c
 - Final 5m/15m impulse gates are evaluated only on MAIN_AGGREGATED symbol reports. Per-timeframe reports remain preliminary and are not treated as final unified evidence.
 - Missing 5m/15m frame data is reported separately from present-but-neutral or opposing family evidence. Missing/invalid fields remain fail-closed; no absent value is converted into confirmation.
 - Added a final approval consistency guard: signal_approved, final_approved, validation status and scenario approval must all agree before a report can remain approved. Any mismatch is rejected and cannot be queued as a trade signal.
-- The 4/5 family consensus is based on the primary 5m/15m pair; 30m/senior frames are context, with only a strong opposing 30m structural break as a veto. Structural Entry/SL/TP and Net R/R floor remain. No consecutive 5m candle count or temporal wait is required; 5m remains an analysis frame, not an entry timer.
+- The 4/5 family consensus is based on the primary 5m/15m pair; 30m can veto on a strong opposing structural break; two or more opposing available 1h/2h/4h frames also hard-block unless the confirmed structural-reversal exception is satisfied. Structural Entry/SL/TP and Net R/R floor remain. No consecutive 5m candle count or temporal wait is required; 5m remains an analysis frame, not an entry timer.
 - Added regression coverage for preliminary-vs-unified diagnostics and contradictory final/scenario approval flags.
 
 
