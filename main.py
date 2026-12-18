@@ -2700,7 +2700,7 @@ def _record_scenario(report: dict) -> str:
                 print(f"TELEGRAM FAILED-DELIVERY RETRY ERROR | {report.get('symbol')} | {report.get('timeframe')} | {type(retry_exc).__name__}: {retry_exc}")
         should_notify = (
             telegram_eligible
-            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN", "DEFERRED_1M_PULLBACK", "FORECAST_CANCELLED")
+            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN", "FORECAST_CANCELLED")
             and retry_allowed
             and failed_retry_ready
         )
@@ -2735,10 +2735,52 @@ def _record_scenario(report: dict) -> str:
                     and str(existing_forecast_record.get("forecast_id") or "") == forecast_id
                 )
                 if same_forecast and existing_forecast_status == "CONFIRMED":
-                    # The 1m confirmation already happened. Retry the final card
-                    # through normal durable delivery if its earlier enqueue failed;
-                    # never restart a confirmed forecast lifecycle.
+                    # 1m confirms timing only. The next unified 5m scan must
+                    # revalidate current MTF/structure, scenario identity and
+                    # fresh price before the final Telegram card can be queued.
                     forecast_pending = False
+                    forecast_record = existing_forecast_record
+                    pending_payload = forecast_record.get("pending_signal_payload")
+                    pending_scenario_id = (
+                        str(pending_payload.get("scenario_id") or "")
+                        if isinstance(pending_payload, dict) else ""
+                    )
+                    same_scenario = (
+                        str(forecast_record.get("scenario_id") or "") == str(scenario_id)
+                        and pending_scenario_id == str(scenario_id)
+                    )
+                    if not same_scenario:
+                        should_notify = False
+                        forecast_pending = True
+                        forecast_record["pending_signal_payload"] = None
+                        forecast_record["signal_delivery_status"] = "CANCELLED_SUPERSEDED_SCENARIO"
+                        state.setdefault("alerted", {})[alert_key] = {
+                            "status": "FORECAST_CANCELLED", "updated_at": now,
+                            "reason": "SCENARIO_SUPERSEDED_BEFORE_FINAL_MTF_REVALIDATION",
+                        }
+                    else:
+                        market_ok, market_reason = _final_pretelegram_market_gate(
+                            report, scenario, report_direction, impulse_forecast
+                        )
+                        if not market_ok:
+                            should_notify = False
+                            forecast_pending = True
+                            forecast_record["pending_signal_payload"] = None
+                            forecast_record["signal_delivery_status"] = "SUPPRESSED_FINAL_MARKET_GATE"
+                            forecast_record["final_market_gate_reason"] = market_reason
+                            state.setdefault("alerted", {})[alert_key] = {
+                                "status": "FORECAST_CANCELLED", "updated_at": now,
+                                "reason": market_reason,
+                            }
+                        else:
+                            forecast_record["signal_delivery_status"] = "FINAL_MTF_REVALIDATED"
+                            forecast_record["final_mtf_revalidated_at"] = now
+                            forecast_record["pending_signal_payload"]["multi_timeframe_alignment"] = copy.deepcopy(
+                                report.get("multi_timeframe_alignment")
+                            )
+                            forecast_record["pending_signal_payload"]["decisions_report"] = copy.deepcopy(
+                                report.get("decisions_report")
+                            )
                 elif same_forecast and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
                     forecast_pending = True
                     forecast_record = existing_forecast_record
@@ -3080,34 +3122,16 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
         prior_stats = stats_map.get(symbol) if isinstance(stats_map.get(symbol), dict) else {}
         stats_map[symbol] = impulse_forecast_component.update_forecast_statistics(prior_stats, events)
         if any(item.get("status") == "PULLBACK_CONFIRMED" for item in events if isinstance(item, dict)):
-            signal_payload = record.get("pending_signal_payload")
-            signal_payload = copy.deepcopy(signal_payload) if isinstance(signal_payload, dict) else None
-            signal_dedupe_key = str(record.get("pending_signal_dedupe_key") or "")
-            if signal_payload is not None:
-                signal_payload["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
-                pending_scenario = signal_payload.get("profitability_scenario")
-                pending_forecast = signal_payload.get("impulse_forecast")
-                market_ok, market_reason = _final_pretelegram_market_gate(
-                    report, pending_scenario if isinstance(pending_scenario, dict) else {},
-                    str(signal_payload.get("direction") or ""), pending_forecast if isinstance(pending_forecast, dict) else forecast,
-                )
-                if not market_ok:
-                    print(f"1M PULLBACK CONFIRMED BUT TELEGRAM RELEASE BLOCKED | {symbol} | reason={market_reason}")
-                    signal_payload = None
-                    record["signal_delivery_status"] = "SUPPRESSED_FINAL_MARKET_GATE"
-                    record["final_market_gate_reason"] = market_reason
-                    if signal_dedupe_key:
-                        state.setdefault("alerted", {})[signal_dedupe_key] = {
-                            "status": "FORECAST_CANCELLED", "updated_at": utc_now(),
-                            "reason": market_reason,
-                        }
-                else:
-                    record["signal_delivery_status"] = "QUEUED_AFTER_1M_PULLBACK"
-                    if signal_dedupe_key:
-                        state.setdefault("alerted", {})[signal_dedupe_key] = {"status": "PENDING", "updated_at": utc_now()}
+            pending_payload = record.get("pending_signal_payload")
+            if isinstance(pending_payload, dict):
+                pending_payload = copy.deepcopy(pending_payload)
+                pending_payload["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
+                pending_payload["entry_confirmation_timestamp"] = report.get("last_closed_candle_timestamp")
+                pending_payload["entry_confirmation_price"] = safe_float(report.get("price"))
+                record["pending_signal_payload"] = pending_payload
+                record["signal_delivery_status"] = "READY_FOR_FINAL_MTF_REVALIDATION"
             else:
                 record["signal_delivery_status"] = "SUPPRESSED_MISSING_PENDING_SIGNAL"
-            record["pending_signal_payload"] = None
         elif any(item.get("status") == "CANCELLED" for item in events if isinstance(item, dict)):
             record["pending_signal_payload"] = None
             record["signal_delivery_status"] = "CANCELLED_BY_FORECAST"
@@ -3131,13 +3155,8 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
                 f"INTERNAL 1M IMPULSE FORECAST EVENT | {symbol} | {status} | "
                 f"forecast={event.get('forecast_id')} | reason={event.get('reason') or status}"
             )
-    if signal_payload and signal_dedupe_key:
-        try:
-            future = telegram_component.send_signal_async(signal_payload, dedupe_key=signal_dedupe_key)
-            _track_telegram_delivery(signal_dedupe_key, future, "approved signal after 1m pullback")
-            print(f"TELEGRAM SIGNAL RELEASED AFTER 1M PULLBACK | {symbol} | scenario={forecast_record.get('scenario_id')}")
-        except Exception as exc:
-            print(f"TELEGRAM SIGNAL RELEASE ERROR AFTER 1M PULLBACK | {symbol} | {type(exc).__name__}: {exc}")
+    # No Telegram send occurs from the 1m worker. A later unified 5m scan
+    # must pass the complete current MTF/final approval and fresh-price gates.
 
 
 def _update_existing_scenarios(report: dict) -> None:
