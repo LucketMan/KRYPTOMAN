@@ -2161,6 +2161,9 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
         if detail: lines.append(f"Условие: {re.sub(r'\s+', ' ', str(detail)).strip()[:130]}")
         invalidation = payload.get("invalidation_condition")
         if invalidation: lines.append(f"Отмена: {re.sub(r'\s+', ' ', str(invalidation)).strip()[:100]}")
+        if kind == "SCENARIO_CANCELLED":
+            cancel_reason = str(payload.get("reason") or "UNSPECIFIED")[:90]
+            lines.append(f"Сценарий CANCELLED: {cancel_reason}")
         if kind in ("ENTRY_CONDITION_CONFIRMED","ENTRY_CONFIRMED"):
             lines.append("Это не подтверждает открытие сделки. Если вход выполнен вручную — подтверди его на исходной карточке.")
         else:
