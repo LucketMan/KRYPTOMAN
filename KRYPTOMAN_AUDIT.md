@@ -40,7 +40,7 @@ Correction:
 - Added an explicit safe interpretation for the pending state. The monitor can remain pending while waiting for fully post-entry 5m/15m candles.
 
 ## Signal-quality and MTF review
-The unified scanner continues to require the configured 4-of-5 technical-family consensus, primary 5m/15m/30m agreement, 1h-or-4h support, opposing-CHoCH vetoes, mandatory timeframe coverage, and the existing structural/risk/data checks. No two-closed-5m timer is applied. The 1m frame is entry timing/pullback context only and the daily frame remains context only. Deterministic regression tests verify these gates, but they do not establish historical predictive accuracy or guarantee profitable signals.
+Current main uses 5m direction + 15m confirmation; directional scoring and the 4-of-5 family vote are anchored to that primary pair. 30m is optional context and only a strong opposing structural break can block. 1h/2h/4h are risk/context only, with no required senior support or senior-direction/CHoCH-only veto. No 5m close-count wait exists. 1m forecasts corrective pullback zones and confirms entry timing; it cannot set direction. Structural/risk/data checks remain. Deterministic regression tests verify these gates, but they do not establish historical predictive accuracy or guarantee profitable signals.
 
 ## Verification
 - Python compilation of `main.py`, `emergency_risk.py`, and `telegram.py`: **PASS**.
@@ -458,7 +458,7 @@ The existing one-shot scenario lifecycle alert ENTRY_APPROACH now includes curre
 Regression coverage was extended in the existing pullback test module for the real MTF 1m pivot keys and Telegram approach-alert details. This change was merged to main at commit 770166931be88864a28cb0743ee5ebf569330691 on 17 Dec 2026. Regression workflow and Codespaces Apply/synchronization workflows completed successfully for that exact merge SHA. The fresh public-market dry-run is being validated separately; do not treat source sync or regression tests as proof of profitability or production reliability. Do not start MAIN as a production service solely on these results.
 
 
-## 18 December 2026 — authoritative correction: remove the two-closed-5m entry wait
+## 18 December 2026 — historical correction: remove the two-closed-5m entry wait
 
 This correction supersedes older wording in this document that required mandatory 5m close-count wait (superseded; no timer; 5m direction + 15m confirmation) for final signal timing or entry confirmation.
 
@@ -502,3 +502,16 @@ This policy supersedes earlier conflicting MTF/candle-count/senior-frame require
 - Telegram emits only approved LONG/SHORT trade cards. NO TRADE, weak, early, and developing candidates stay internal.
 
 This is a policy correction, not a guarantee of signal frequency or profitability. Verify runtime tests, Codespaces synchronization, live public-market validation, and historical replay separately.
+
+
+## 18 December 2026 — CURRENT IMPLEMENTATION OVERRIDE (main)
+
+This section is the current active source-policy summary. Older audit chronology records former rules and must not be interpreted as active requirements.
+
+- 5m establishes scalp direction; 15m confirms. Both primary frames are required, fresh and valid.
+- 4-of-5 independent technical-family votes are evaluated from 5m/15m only. Senior/context frames cannot dilute the primary family score. No separate Trend+Momentum+Participation confirmation checklist is stacked on BOTH frames.
+- 30m is optional context. Neutral or ordinary opposing direction does not veto; only a strong opposing 30m structural break with market-structure opposition and at least 4/5 opposing family directions can block.
+- 1h/2h/4h are risk/context only: no mandatory support, senior direction veto, or senior CHoCH-only veto.
+- No 5m candle-close timer/count/fresh-timestamp wait. 1m provides corrective pullback forecast/entry zone, retest and distinct later recovery candle; it never chooses direction alone.
+- Structural Entry/SL/TP, real risk geometry, data validity, fees/slippage and Net R/R remain intentional quality gates. Missing funding is an explicit unknown-cost warning, not a standalone signal veto.
+- Source edits and offline regression are not live-signal-frequency, profitability or 24/7 reliability proof. Fresh dry-run, Codespaces sync and historical replay must be verified separately.
