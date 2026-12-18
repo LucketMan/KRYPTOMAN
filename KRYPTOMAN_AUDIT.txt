@@ -523,3 +523,11 @@ The integrated source now loads impulse_forecast.py from MAIN, stores forecast a
 Current Telegram release rule — 18 December 2026
 
 Telegram delivery is restricted to the final, fully approved LONG or SHORT signal card. Forecast impulse, prepared entry zone, approach/touch, exhaustion/recovery progress, early/developing warnings, NO TRADE, weak setups, and scanner lifecycle events remain internal and are suppressed at the Telegram gateway. This rule supersedes any older section that described sending prepared-zone or approach/touch notices to Telegram. No 5m candle-close count, artificial timer, mandatory 30m/senior alignment, or duplicate frame-by-frame family gate is allowed. The primary directional gate remains 5m structure plus 15m confirmation, with 30m and senior frames as optional context and only objectively strong structural conflict allowed to veto.
+
+## Final verification checkpoint — 18 Dec 2026 21:07 UTC
+
+- Latest source/docs checkpoint before this audit update: GitHub main e011662670b29fdff536d7c6187b06e5b3552054; Codespace /workspaces/KRYPTOMAN was verified on 2cdb57a47218045321aadadf7860d0fb9f25c658. The remaining difference was a workflow-only change in .github/workflows/codespace-apply.yml; a fresh apply run is queued for the newer SHA.
+- Codespace compile and offline suites: **262 passed, 10 skipped, 14 subtests passed**; integrated impulse/position/Telegram regressions: **47 passed**. Telegram and Supabase read-only preflight both returned exit 0. Final Git status was clean at the synced SHA.
+- Fresh public Bybit dry-run at the synced source: **10 symbols, 6 directional candidates, 4 final-approved scenarios, 6 rejected/NO TRADE, 0 validation violations, 0 exchange orders**. This was one dry-run scan; it is not historical profitability evidence, a 24/7 soak, or a guarantee of live signal outcomes.
+- Telegram policy is final approved LONG/SHORT cards only. Forecast zones and all progress/lifecycle events stay internal. No fixed 5m close-count or wait is used. User manually executes and manages exchange positions.
+- Final production gate: verify the newest apply/sync run reports exact current main SHA in Codespace, clean Git status, and rerun compile/regression after the workflow-only change. Do not claim profitability or automatic trading.
