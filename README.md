@@ -1,11 +1,12 @@
-## CURRENT REPOSITORY / CODESPACES STATUS — 18 DECEMBER 2026
+## CURRENT REPOSITORY / CODESPACES VERIFICATION — 18 DECEMBER 2026 21:43 UTC
 
-- Current verified GitHub main / Codespaces source SHA: `7c7093d3c682274bb274345e54f3a40e624499ae`. Codespaces Apply, Finalize Git Sync, Full Codespaces Audit, compile, regression suite, MAIN import and Telegram/Supabase read-only preflight completed successfully on this revision.
-- Fresh public Bybit data dry-run completed successfully on this revision: 10 contracts analyzed in one scan cycle, 5 directional candidates, 2 final approvals, 8 rejected/NO TRADE, zero reported invariant violations. Telegram delivery and exchange order execution were explicitly disabled; this is not a live Telegram delivery test or a long-duration reliability/profitability test.
-- Current trading policy: 5m establishes scalp direction, 15m confirms. 30m is context and blocks only a strong opposing structural break; 1h/2h/4h are risk/context only.
-- No mandatory one/two closed-5m wait, candle count, temporal hysteresis, or fresh-5m timestamp is allowed.
-- 1m corrective structure forecasts an entry zone; a zone retest followed by a distinct later 1m recovery candle confirms entry timing. Forecast/pre-entry events remain internal; Telegram cards are final approved LONG/SHORT only.
-- Release caveat: a one-cycle dry-run and passing offline regression do not prove 24/7 reliability, actual Telegram delivery, order fills, or profitability. Do not treat this checkpoint as a trading-performance guarantee.
+- Latest verified code baseline: `bdb6183efedfb222fe14190165bec06438daec32`. Apply, Finalize Git Sync and Full Codespaces Audit passed on this exact revision; live Codespace branch is `main`, HEAD matches, and tracked worktree is clean.
+- Full audit run `50394214059`: 84 safe project files hash-compared; 0 missing and 0 differing. Python compile passed, MAIN import passed, full suite **310 passed, 10 skipped, 14 subtests passed**. Inventory: 19 Markdown/TXT documents; MASTER_TRADING_SPEC.md/.txt required sections and feature anchors passed language-aware alignment.
+- Apply run `50394116403`: root regression suite **263 passed, 10 skipped, 14 subtests passed**; integrated impulse/entry/position/Telegram suite **47 passed**. Fresh public Bybit dry run: 10 symbols, 4 directional candidates, 4 final approvals, 6 rejected/NO TRADE, 0 reported violations, 0 exchange orders. One scan cycle only.
+- Finalize run `50394371398`: read-only Telegram and Supabase configuration preflight both returned exit 0. No secrets were printed or database data changed.
+- Current policy: 5m establishes scalp direction, 15m confirms; 30m is context and can veto only a strong opposing structural break; 1h/2h/4h/1d are optional context. No two-closed-5m wait, timer, candle count, or fresh-5m timestamp gate.
+- 1m forecast/pullback/structural entry zone/retest/distinct recovery is integrated into MAIN; 1m cannot set direction. Forecast and lifecycle events remain internal; Telegram gate admits final approved LONG/SHORT only.
+- Dry-run Telegram delivery and exchange execution were disabled. This proves compile/regression and a point-in-time market pipeline scan, not live Telegram delivery, order fills, predictive profitability, or 24/7 reliability.
 
 # KRYPTOMAN AI
 

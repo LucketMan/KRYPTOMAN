@@ -68,3 +68,12 @@ Telegram sends only final fully approved LONG/SHORT cards. PREPARED_ENTRY_ZONE, 
 - Fresh public Bybit data dry run on this exact source: 10 symbols, 5 directional candidates, 3 final-approved scenarios, 7 rejected/NO TRADE, 0 validation violations, 0 exchange orders. One live-data scan only; no profitability, historical edge or 24/7 guarantee.
 - Telegram sends only final fully approved LONG/SHORT cards. Forecast, prepared entry zone and lifecycle progress remain internal. No artificial 5m close-count or wait; primary MTF is 5m/15m with 4-of-5 family vote, optional higher-timeframe context and objective structural vetoes.
 - Execution remains manual. This verifies compilation, deterministic regressions and one live public-data pipeline scan; it is not a profitability claim or auto-trading release.
+
+
+## Latest source/test/market checkpoint — 18 December 2026 21:43 UTC
+
+- Code baseline SHA bdb6183efedfb222fe14190165bec06438daec32 is synced between GitHub main and Codespaces; full live workspace audit run 50394214059 passed (84 safe files; 0 missing/different; clean tracked Git status).
+- Compile and MAIN import passed; full suite 310 passed, 10 skipped, 14 subtests. Root suite 263 passed, 10 skipped, 14 subtests; integrated 1m forecast/entry/position/Telegram suite 47 passed.
+- Fresh public Bybit one-cycle dry run run 50394116403: 10 symbols, 4 directional candidates, 4 final approved, 6 rejected/NO TRADE, 0 invariant violations, 0 exchange orders. Telegram delivery disabled.
+- Harness currently executes one immediate scan cycle; do not describe it as a three-cycle or three-distinct-5m-timestamp test. This is a pipeline smoke test, not a profitability or production reliability result.
+- Finalize run 50394371398: read-only Telegram and Supabase preflight exit 0 each.

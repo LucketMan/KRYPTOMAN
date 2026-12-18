@@ -573,3 +573,11 @@ CURRENT VERIFIED CHECKPOINT — 18 DECEMBER 2026 21:17 UTC
 - Telegram sends only final fully approved LONG/SHORT trade cards. Forecast, prepared entry zone, approach/touch, 1m exhaustion/recovery, weak/developing warnings, NO TRADE and scanner lifecycle stay internal. No artificial 5m candle-close count/wait. Primary MTF is 5m direction + 15m confirmation, 4-of-5 technical family gate; 30m/senior context optional except objective structural conflict veto.
 - 1m handles corrective impulse forecast, entry zone retest and distinct later recovery candle; it cannot set direction alone. Structural Entry/SL/TP, risk, fees/slippage and net R/R gates remain.
 - Execution remains manual: no exchange orders, wallet/private API, position sizing or leverage selection by the bot. This checkpoint verifies compile, regression and one live public-data pipeline scan, not profitability or future trade outcomes.
+
+## Latest exact Codespaces verification — 18 December 2026 21:43 UTC
+
+- Verified code baseline SHA: `bdb6183efedfb222fe14190165bec06438daec32`; GitHub main and `/workspaces/KRYPTOMAN` match exactly on branch `main`; tracked Git status clean.
+- Full Codespaces audit run `50394214059`: 84 safe files compared, no missing or differing files; compile exit 0; full suite 310 passed, 10 skipped, 14 subtests; MAIN import PASS; 19 Markdown/TXT files inventoried; required MASTER_TRADING_SPEC.md/.txt sections and feature anchors aligned.
+- Apply run `50394116403`: root suite 263 passed, 10 skipped, 14 subtests; integrated forecast/entry/position/Telegram suite 47 passed; fresh public Bybit one-cycle dry run analyzed 10 symbols, 4 directional candidates, 4 approved, 6 rejected/NO TRADE, 0 invariant violations, 0 exchange orders.
+- Finalize run `50394371398`: Telegram and Supabase read-only preflight exit 0 each. Telegram delivery was disabled in the market dry run; this is not an end-to-end live send.
+- This verification is a point-in-time pipeline/regression check, not historical signal accuracy, profitability, fill quality, or 24/7 soak evidence. Keep these production gates open until independently measured.
