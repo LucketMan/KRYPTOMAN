@@ -2418,8 +2418,8 @@ def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str
         return False, "LONG_FORECAST_INVALIDATION_GEOMETRY"
     if direction == "SHORT" and not invalidation > high:
         return False, "SHORT_FORECAST_INVALIDATION_GEOMETRY"
-    if report.get("timeframe") != "5m" or report.get("analysis_role") != "MAIN_AGGREGATED":
-        return False, "FORECAST_NOT_ATTACHED_TO_UNIFIED_5M_SCENARIO"
+    if report.get("timeframe") != "5m":
+        return False, "FORECAST_NOT_ATTACHED_TO_5M_SCENARIO"
     if not str(forecast.get("forecast_id") or "").strip():
         return False, "FORECAST_ID_MISSING"
     return True, "VALIDATED_1M_COUNTER_IMPULSE_FORECAST"
@@ -2436,11 +2436,16 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     if age is None or age < 0 or age > MAX_TICKER_AGE_SECONDS:
         return False, "FINAL_TICKER_AGE_OUT_OF_RANGE"
     price = safe_float(report.get("price"))
+    forecast_data = forecast if isinstance(forecast, dict) else {}
     low = safe_float(scenario.get("entry_zone_low"))
+    if low is None:
+        low = safe_float(forecast_data.get("entry_zone_low"))
     high = safe_float(scenario.get("entry_zone_high"))
+    if high is None:
+        high = safe_float(forecast_data.get("entry_zone_high"))
     stop = safe_float(scenario.get("stop_loss"))
     tp1 = safe_float(scenario.get("take_profit_1"))
-    atr = safe_float((forecast or {}).get("atr")) if isinstance(forecast, dict) else None
+    atr = safe_float(forecast_data.get("atr"))
     if atr is None:
         atr = safe_float(report.get("atr14"))
     if None in (price, low, high, stop, tp1, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
