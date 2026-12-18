@@ -4628,8 +4628,12 @@ def apply_mtf_gate(report: dict) -> None:
     status = alignment.get("status")
     report["mtf_conflict_weight"] = 1.0 if status == "CONFLICT" else 0.5 if status == "PARTIAL" else 0.0
     if alignment.get("hard_higher_conflict") is True:
+        strong_frames = alignment.get("strong_single_senior_conflict_frames") or []
         report.setdefault("warnings", []).append(
-            "CRITICAL MTF BLOCK: at least two available 1h/2h/4h frames oppose the candidate; shared MTF consensus withheld the trade direction."
+            "CRITICAL MTF BLOCK: "
+            + ("strong opposing senior structure on " + ", ".join(str(x) for x in strong_frames) + "; "
+               if strong_frames else "senior-frame majority opposes the candidate; ")
+            + "shared MTF consensus withheld the trade direction."
         )
     elif status == "CONFLICT":
         report.setdefault("warnings", []).append(
