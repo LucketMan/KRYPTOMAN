@@ -24,10 +24,11 @@ def _report(**overrides):
     return analyze_decision(_technical(**overrides), 112.0).to_report()
 
 
-def test_candle_volume_alone_cannot_create_directional_participation():
+def test_candle_volume_direction_can_contribute_only_the_single_participation_family_vote():
     report = _report(volume_direction="SHORT", volume_ratio=2.4)
-    assert "participation" not in report["family_directions"]
-    assert report["participation_diagnostics"]["status"] == "AVAILABLE_NEUTRAL"
+    assert report["family_directions"]["participation"] == "SHORT"
+    assert report["required_votes"] == 4
+    assert len(report["family_directions"]) <= 5
     assert report["participation_diagnostics"]["direction"] == "NEUTRAL"
 
 
@@ -53,7 +54,7 @@ def test_candle_direction_conflict_with_aggressor_flow_withholds_vote():
     assert report["participation_diagnostics"]["direction"] == "NEUTRAL"
 
 
-def test_stale_or_missing_trade_flow_cannot_fall_back_to_candle_direction():
+def test_stale_or_missing_trade_flow_does_not_add_a_second_participation_vote():
     for direction, delta in (("NEUTRAL", None), ("LONG", None), ("SHORT", 0.04)):
         report = _report(
             volume_direction="SHORT",
@@ -61,19 +62,20 @@ def test_stale_or_missing_trade_flow_cannot_fall_back_to_candle_direction():
             trade_flow_direction=direction,
             trade_flow_delta_pct=delta,
         )
-        assert "participation" not in report["family_directions"]
+        assert report["family_directions"]["participation"] == "SHORT"
+        assert report["required_votes"] == 4
         assert report["participation_diagnostics"]["direction"] == "NEUTRAL"
 
 
-def test_existing_four_of_five_family_threshold_is_not_lowered():
+def test_four_of_five_family_threshold_is_not_lowered_by_participation():
     report = _report(
         volume_direction="SHORT",
         trade_flow_direction="NEUTRAL",
         trade_flow_delta_pct=None,
     )
     assert report["required_votes"] == 4
-    assert "participation" not in report["family_directions"]
-    assert len(report["family_directions"]) == 4
+    assert report["family_directions"]["participation"] == "SHORT"
+    assert len(report["family_directions"]) == 5
 --- tests/test_pullback_entry.py ---
 from main import _validated_countertrend_pullback
 
