@@ -2025,7 +2025,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             if extension_text:
                 lines.append(f"Fibonacci Extension (контекст): {extension_text[:140]}")
         lines.append("Предварительная зона по структуре; это не подтверждение сделки. Торговые действия вручную.")
-        return "\\n".join(lines)
+        return "\n".join(lines)
     if domain == "SCANNER" and kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_MISSED", "SCENARIO_EXPIRED"):
         identity = f"Scenario ID: {entity}" if entity and entity != "None" else "Scenario"
         short_lines = [f"🔎 {symbol} · {direction}"]
