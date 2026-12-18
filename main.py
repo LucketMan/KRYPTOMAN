@@ -813,9 +813,10 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     required_primary = {5, 15}
     required_coverage = required_primary.issubset(usable)
     family_tfs = {tf: usable[tf] for tf in (5, 15, 30, 60, 120, 240) if tf in usable}
-    total_weight = sum(weights[tf] for tf in family_tfs)
-    long_score = sum(row["long"] * weights[tf] for tf, row in family_tfs.items()) / total_weight if total_weight else 0.0
-    short_score = sum(row["short"] * weights[tf] for tf, row in family_tfs.items()) / total_weight if total_weight else 0.0
+    primary_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
+    total_weight = sum(weights[tf] for tf in primary_tfs)
+    long_score = sum(row["long"] * weights[tf] for tf, row in primary_tfs.items()) / total_weight if total_weight else 0.0
+    short_score = sum(row["short"] * weights[tf] for tf, row in primary_tfs.items()) / total_weight if total_weight else 0.0
     total = long_score + short_score
     dominance = max(long_score, short_score) / total if total > 0 else 0.0
     family_aggregate = {}
