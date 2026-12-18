@@ -2385,6 +2385,54 @@ def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str
     return True, "VALIDATED_1M_COUNTER_IMPULSE_FORECAST"
 
 
+def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
+                                  forecast: Optional[dict] = None) -> tuple[bool, str]:
+    """Revalidate live price and remaining entry value immediately before release."""
+    if not isinstance(report, dict) or not isinstance(scenario, dict):
+        return False, "MISSING_FINAL_MARKET_CONTEXT"
+    if report.get("live_price_status") != "FRESH_TICKER":
+        return False, "FINAL_TICKER_NOT_FRESH"
+    age = safe_float(report.get("live_price_age_seconds"))
+    if age is None or age < 0 or age > MAX_TICKER_AGE_SECONDS:
+        return False, "FINAL_TICKER_AGE_OUT_OF_RANGE"
+    price = safe_float(report.get("price"))
+    low = safe_float(scenario.get("entry_zone_low"))
+    high = safe_float(scenario.get("entry_zone_high"))
+    stop = safe_float(scenario.get("stop_loss"))
+    tp1 = safe_float(scenario.get("take_profit_1"))
+    atr = safe_float((forecast or {}).get("atr")) if isinstance(forecast, dict) else None
+    if atr is None:
+        atr = safe_float(report.get("atr14"))
+    if None in (price, low, high, stop, tp1, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
+        return False, "FINAL_PRICE_OR_LEVELS_INVALID"
+    side = str(direction or "").upper().replace(" BIAS", "")
+    if side == "LONG":
+        if not stop < low <= high < tp1:
+            return False, "FINAL_LONG_LEVEL_GEOMETRY_INVALID"
+        if price <= stop:
+            return False, "FINAL_LONG_INVALIDATED_AT_STOP"
+        if price >= tp1:
+            return False, "FINAL_LONG_TP1_ALREADY_REACHED"
+        if price < low - 0.15 * atr:
+            return False, "FINAL_LONG_PRICE_FELL_BELOW_ENTRY_ZONE"
+        if price > high + max(0.35 * atr, price * 0.001):
+            return False, "FINAL_LONG_ENTRY_TOO_LATE_OUTSIDE_ZONE"
+    elif side == "SHORT":
+        if not stop > high >= low > tp1:
+            return False, "FINAL_SHORT_LEVEL_GEOMETRY_INVALID"
+        if price >= stop:
+            return False, "FINAL_SHORT_INVALIDATED_AT_STOP"
+        if price <= tp1:
+            return False, "FINAL_SHORT_TP1_ALREADY_REACHED"
+        if price > high + 0.15 * atr:
+            return False, "FINAL_SHORT_PRICE_ROSE_ABOVE_ENTRY_ZONE"
+        if price < low - max(0.35 * atr, price * 0.001):
+            return False, "FINAL_SHORT_ENTRY_TOO_LATE_OUTSIDE_ZONE"
+    else:
+        return False, "FINAL_DIRECTION_INVALID"
+    return True, "FINAL_PRETELEGRAM_MARKET_CHECK_PASSED"
+
+
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -2976,13 +3024,32 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
         if any(item.get("status") == "PULLBACK_CONFIRMED" for item in events if isinstance(item, dict)):
             signal_payload = record.get("pending_signal_payload")
             signal_payload = copy.deepcopy(signal_payload) if isinstance(signal_payload, dict) else None
+            signal_dedupe_key = str(record.get("pending_signal_dedupe_key") or "")
             if signal_payload is not None:
                 signal_payload["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
-            signal_dedupe_key = str(record.get("pending_signal_dedupe_key") or "")
+                pending_scenario = signal_payload.get("profitability_scenario")
+                pending_forecast = signal_payload.get("impulse_forecast")
+                market_ok, market_reason = _final_pretelegram_market_gate(
+                    report, pending_scenario if isinstance(pending_scenario, dict) else {},
+                    str(signal_payload.get("direction") or ""), pending_forecast if isinstance(pending_forecast, dict) else forecast,
+                )
+                if not market_ok:
+                    print(f"1M PULLBACK CONFIRMED BUT TELEGRAM RELEASE BLOCKED | {symbol} | reason={market_reason}")
+                    signal_payload = None
+                    record["signal_delivery_status"] = "SUPPRESSED_FINAL_MARKET_GATE"
+                    record["final_market_gate_reason"] = market_reason
+                    if signal_dedupe_key:
+                        state.setdefault("alerted", {})[signal_dedupe_key] = {
+                            "status": "FORECAST_CANCELLED", "updated_at": utc_now(),
+                            "reason": market_reason,
+                        }
+                else:
+                    record["signal_delivery_status"] = "QUEUED_AFTER_1M_PULLBACK"
+                    if signal_dedupe_key:
+                        state.setdefault("alerted", {})[signal_dedupe_key] = {"status": "PENDING", "updated_at": utc_now()}
+            else:
+                record["signal_delivery_status"] = "SUPPRESSED_MISSING_PENDING_SIGNAL"
             record["pending_signal_payload"] = None
-            record["signal_delivery_status"] = "QUEUED_AFTER_1M_PULLBACK"
-            if signal_dedupe_key:
-                state.setdefault("alerted", {})[signal_dedupe_key] = {"status": "PENDING", "updated_at": utc_now()}
         elif any(item.get("status") == "CANCELLED" for item in events if isinstance(item, dict)):
             record["pending_signal_payload"] = None
             record["signal_delivery_status"] = "CANCELLED_BY_FORECAST"
