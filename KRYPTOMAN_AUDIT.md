@@ -159,7 +159,7 @@ The repeated user-reported failure mode is a short counter-move being promoted t
 - MTF weights were rebalanced: 5m/15m reduced; 1h/2h/4h increased.
 - A candidate now needs support from at least two available senior frames among 1h/2h/4h, including 1h or 4h. Senior-frame context only (no mandatory two-frame support) against the candidate veto the scenario.
 - 5m establishes direction and 15m confirms; no duplicated Trend/Momentum/Participation checklist on both frames in the same direction. Missing diagnostics or neutral/opposing confirmation returns NO TRADE.
-- Existing 5m/15m/30m agreement, four-of-five family consensus, CHoCH vetoes, structural Entry/SL/TP and cost checks remain in force. The former two-closed-5m temporal confirmation is removed.
+- Existing 5m direction + 15m confirmation; 30m context/strong-conflict only, four-of-five family consensus, CHoCH vetoes, structural Entry/SL/TP and cost checks remain in force. The former two-closed-5m temporal confirmation is removed.
 - Regression tests were updated for the stricter senior-frame and synchronized-impulse requirements.
 
 This is a quality filter, not a forecast guarantee. It deliberately reduces signal frequency and may miss some fast reversals. GitHub Actions run `49823612461` passed Python compilation, undefined-name checks and 249 offline regression tests (10 optional skipped). The branch is not merged to main or applied to the active Codespace. Historical replay of the XAUUSDT and BARDUSDT incidents is still required before production use.
@@ -462,7 +462,7 @@ Regression coverage was extended in the existing pullback test module for the re
 
 This correction supersedes older wording in this document that required mandatory 5m close-count wait (superseded; no timer; 5m direction + 15m confirmation) for final signal timing or entry confirmation.
 
-- The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Existing 5m/15m/30m directional agreement, 4-of-5 technical-family consensus, senior-frame support, structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
+- The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Existing 5m/15m/30m directional agreement, 4-of-5 technical-family consensus, senior frames are context only, not mandatory support, structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
 - After an already-approved scenario reaches its Entry Zone, entry timing is confirmed on 1m: a 1m candle retests/touches the zone, then a distinct later closed 1m candle confirms renewed movement in the scenario direction by closing beyond the zone with directional candle structure.
 - The entry-confirmation function accepts 1m candles only. A 5m candle cannot be used to hold an Entry Zone scenario in RETEST_SEEN while waiting for the former extra 5m close.
 - No fixed wait for two newly closed 5m candles is allowed after the Entry Zone is reached. The bot must not chase price after it has moved too far from the planned zone; current risk, structural invalidation and R/R gates remain mandatory.
