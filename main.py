@@ -2429,7 +2429,7 @@ def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str
 
 def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
                                   forecast: Optional[dict] = None) -> tuple[bool, str]:
-    """Revalidate live price and remaining entry value immediately before release."""
+    """Fail closed on live entry, current MTF structure, exhaustion and net-R/R before Telegram."""
     if not isinstance(report, dict) or not isinstance(scenario, dict):
         return False, "MISSING_FINAL_MARKET_CONTEXT"
     if report.get("live_price_status") != "FRESH_TICKER":
@@ -2437,6 +2437,55 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     age = safe_float(report.get("live_price_age_seconds"))
     if age is None or age < 0 or age > MAX_TICKER_AGE_SECONDS:
         return False, "FINAL_TICKER_AGE_OUT_OF_RANGE"
+
+    side = str(direction or "").upper().replace(" BIAS", "")
+    report_side = str(report.get("direction") or "").upper().replace(" BIAS", "")
+    if side not in ("LONG", "SHORT") or report_side != side:
+        return False, "FINAL_DIRECTION_CHANGED_OR_INVALID"
+
+    # Revalidate the actual latest MTF snapshot; an earlier approved flag is not
+    # authority to send after a new senior conflict or opposing structure event.
+    alignment = report.get("multi_timeframe_alignment")
+    if not isinstance(alignment, dict):
+        return False, "FINAL_MTF_CONTEXT_MISSING"
+    if alignment.get("opposite_choch_block") is True:
+        return False, "FINAL_OPPOSITE_CHOCH_BLOCK"
+    if alignment.get("strong_30m_conflict") is True:
+        return False, "FINAL_STRONG_30M_STRUCTURE_CONFLICT"
+    if alignment.get("hard_higher_conflict") is True:
+        return False, "FINAL_HARD_HIGHER_TIMEFRAME_CONFLICT"
+    if (alignment.get("higher_majority_opposition") is True
+            and alignment.get("confirmed_senior_reversal") is not True):
+        return False, "FINAL_UNCONFIRMED_SENIOR_REVERSAL"
+    frames = alignment.get("timeframes")
+    if not isinstance(frames, dict):
+        return False, "FINAL_MTF_FRAMES_MISSING"
+
+    def _frame_side(value):
+        return str(value or "").upper().replace(" BIAS", "").strip()
+
+    for timeframe in ("5m", "15m"):
+        frame = frames.get(timeframe)
+        if not isinstance(frame, dict) or _frame_side(frame.get("direction")) != side:
+            return False, "FINAL_PRIMARY_MTF_CONFLICT_" + timeframe.upper()
+
+    # A simultaneous 2h+4h opposition is a hard regime conflict even if a
+    # previously calculated aggregate flag was stale or incomplete.
+    senior_opposite = []
+    for timeframe in ("2h", "4h"):
+        frame = frames.get(timeframe)
+        if isinstance(frame, dict) and _frame_side(frame.get("direction")) in ("LONG", "SHORT"):
+            if _frame_side(frame.get("direction")) != side:
+                senior_opposite.append(timeframe)
+    if len(senior_opposite) == 2 and alignment.get("confirmed_senior_reversal") is not True:
+        return False, "FINAL_2H_4H_OPPOSING_REGIME"
+
+    # Recompute the crowding/exhaustion cluster from this same fresh report.
+    crowding = _crowding_exhaustion_gate(report, side)
+    report["final_crowding_exhaustion_diagnostics"] = crowding
+    if crowding.get("blocked") is True:
+        return False, "FINAL_CROWDING_EXHAUSTION_BLOCK"
+
     price = safe_float(report.get("price"))
     forecast_data = forecast if isinstance(forecast, dict) else {}
     low = safe_float(scenario.get("entry_zone_low"))
@@ -2452,7 +2501,12 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         atr = safe_float(report.get("atr14"))
     if None in (price, low, high, stop, tp1, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
         return False, "FINAL_PRICE_OR_LEVELS_INVALID"
-    side = str(direction or "").upper().replace(" BIAS", "")
+
+    # Do not let an approved scenario bypass the minimum net R/R after costs.
+    net_rr_tp2 = safe_float(scenario.get("net_reward_to_risk_tp2"))
+    if net_rr_tp2 is None or net_rr_tp2 < MIN_REWARD_TO_RISK:
+        return False, "FINAL_NET_RR_TP2_BELOW_MINIMUM_OR_MISSING"
+
     if side == "LONG":
         if not stop < low <= high < tp1:
             return False, "FINAL_LONG_LEVEL_GEOMETRY_INVALID"
@@ -2464,7 +2518,7 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
             return False, "FINAL_LONG_PRICE_FELL_BELOW_ENTRY_ZONE"
         if price > high + max(0.35 * atr, price * 0.001):
             return False, "FINAL_LONG_ENTRY_TOO_LATE_OUTSIDE_ZONE"
-    elif side == "SHORT":
+    else:
         if not stop > high >= low > tp1:
             return False, "FINAL_SHORT_LEVEL_GEOMETRY_INVALID"
         if price >= stop:
@@ -2475,10 +2529,7 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
             return False, "FINAL_SHORT_PRICE_ROSE_ABOVE_ENTRY_ZONE"
         if price < low - max(0.35 * atr, price * 0.001):
             return False, "FINAL_SHORT_ENTRY_TOO_LATE_OUTSIDE_ZONE"
-    else:
-        return False, "FINAL_DIRECTION_INVALID"
     return True, "FINAL_PRETELEGRAM_MARKET_CHECK_PASSED"
-
 
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
