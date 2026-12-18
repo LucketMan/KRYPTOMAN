@@ -1866,6 +1866,8 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         "Confirmation: 5m + 15m (30m context)",
         f"Net R/R (TP2): {rr_tp2}",
     ]
+    if report.get("entry_confirmation_state") == "1M_PULLBACK_CONFIRMED":
+        lines.insert(lines.index(f"Net R/R (TP2): {rr_tp2}"), "Entry timing: 1m impulse forecast + pullback confirmed")
     reversal_from = str(report.get("reversal_from_direction") or "").upper()
     if reversal_from in ("LONG", "SHORT"):
         lines.append(f"Закрой прежний {reversal_from} вручную; новый вход подтверждай отдельно.")
