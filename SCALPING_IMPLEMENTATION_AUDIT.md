@@ -84,7 +84,7 @@ Telegram sends only final fully approved LONG/SHORT cards. PREPARED_ENTRY_ZONE, 
 - GitHub `main` and Codespace `/workspaces/KRYPTOMAN` are synced exactly to `b4e744f5f9a93941b3faf9ff467d7a8505f85ced`; branch is `main`; initial and final Git status were clean. Codespaces Apply and Finalize workflows passed.
 - Final Codespace compile and offline suites: **263 passed, 10 skipped, 14 subtests passed**; integrated impulse/position/Telegram regression suite: **47 passed**. Telegram and Supabase read-only preflight: exit **0** each.
 - Fresh public Bybit data dry run on this exact source: **10 symbols, 5 directional candidates, 3 final-approved scenarios, 7 rejected/NO TRADE, 0 validation violations, 0 exchange orders**. One live-data scan only; no profitability, historical edge or 24/7 guarantee.
-- Telegram sends only final fully approved LONG/SHORT cards. Forecast, prepared entry zone and lifecycle progress remain internal. No artificial 5m close-count or wait; primary MTF is 5m/15m with 4-of-5 family vote, optional higher-timeframe context and objective structural vetoes.
+- Telegram sends only final fully approved LONG/SHORT cards. Forecast, prepared entry zone and lifecycle progress remain internal; the 1m worker never sends the final card. The next unified 5m scan revalidates current MTF direction, structural conflicts, scenario identity and fresh price before delivery. No artificial 5m close-count or wait; primary MTF is 5m/15m with 4-of-5 family vote, and a majority of opposing 1h/2h/4h frames is a hard veto unless the confirmed structural reversal exception passes.
 - Execution remains manual. This verifies compilation, deterministic regressions and one live public-data pipeline scan; it is not a profitability claim or auto-trading release.
 
 
