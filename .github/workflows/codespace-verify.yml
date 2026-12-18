@@ -3,6 +3,10 @@ name: Verify KRYPTOMAN in the active Codespace
 on:
   workflow_dispatch:
 
+concurrency:
+  group: kryptoman-codespace-runner-exclusive
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
