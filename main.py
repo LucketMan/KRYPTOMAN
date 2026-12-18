@@ -5450,7 +5450,7 @@ def _prioritize_ranked_symbols(ranked_symbols: list[str], top_n: int, decision_h
 
 
 def _validated_countertrend_pullback(report: dict, continuation_side: Optional[str], early_event: Optional[dict]) -> bool:
-    """Conservative classifier: 1m counter-move is timing context only if closed MTF structure stays aligned."""
+    """Validate 1m counter-move as a scalp pullback against 5m direction confirmed by 15m."""
     if continuation_side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
         return False
     if early_event.get("direction") not in ("LONG", "SHORT") or early_event.get("direction") == continuation_side:
@@ -5459,25 +5459,23 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
     if not isinstance(frames, dict):
         return False
-    for tf in ("5m", "15m", "30m"):
+    for tf in ("5m", "15m"):
         frame = frames.get(tf)
         if not isinstance(frame, dict):
             return False
         direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "")
         if direction != continuation_side:
             return False
-    senior_support = 0
-    for tf in ("1h", "2h", "4h"):
-        frame = frames.get(tf)
-        if not isinstance(frame, dict):
-            continue
-        direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "").strip()
-        if direction == continuation_side:
-            senior_support += 1
-        elif direction in ("LONG", "SHORT"):
+    # 30m is optional context; only a clear opposite structure break vetoes.
+    frame30 = frames.get("30m")
+    if isinstance(frame30, dict):
+        direction30 = str(frame30.get("direction") or frame30.get("bias") or "").upper().replace(" BIAS", "")
+        structure30 = str(frame30.get("structure_event") or frame30.get("event") or "").upper()
+        if direction30 in ("LONG", "SHORT") and direction30 != continuation_side and any(
+            token in structure30 for token in ("CHOCH", "MSS", "BOS")
+        ):
             return False
-    if senior_support < 1:
-        return False
+    # Senior frames are context/risk only; do not require support or veto by direction.
     mtf = report.get("indicator_context_mtf")
     structure_events = mtf.get("structure_events", []) if isinstance(mtf, dict) else []
     if isinstance(structure_events, list):
@@ -5485,7 +5483,7 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
         for item in structure_events:
             event_text = (str(item.get("event") or item.get("type") or item).upper()
                           if isinstance(item, dict) else str(item).upper())
-            if opposite_event in event_text and any(token in event_text for token in ("CHOCH", "MSS", "BOS")):
+            if opposite_event in event_text and any(token in event_text for token in ("CHOCH", "MSS", "BOS")) and str(item.get("timeframe") if isinstance(item, dict) else "").lower() in ("5m", "15m"):
                 return False
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     event = str(structure.get("event") or "").upper()
