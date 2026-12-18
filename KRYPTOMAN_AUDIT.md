@@ -312,7 +312,7 @@ The signal-quality function could return a rejected candidate while leaving its 
 ## Current verified state — 16 December 2026 (supersedes earlier deployment-status notes)
 
 - PR #23, `Distinguish neutral 5m/15m participation from missing diagnostics`, is merged into `main` at `7ed7c533970ca01ef604dea450faa18407215570`.
-- The fix records valid but weak/non-directional participation as NEUTRAL without creating a directional vote. Missing/invalid participation inputs remain absent and fail closed; neutral cannot satisfy the required 5m/15m same-side participation gate.
+- Historical implementation note (superseded by the 18 December family-vote policy): valid weak/non-directional participation is NEUTRAL and does not vote; the family can now contribute on either primary 5m or 15m frame, without a duplicated both-frame participation subgate. Missing/invalid inputs remain absent.
 - GitHub Actions run [49876190354](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876190354) passed core compilation, undefined-name checks and 263 tests; 10 optional blockchain tests were skipped.
 - Codespaces apply run [49876324319](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876324319) is queued. Workspace synchronization is NOT YET VERIFIED. Inspect the run's backup path, applied commit manifest, compile/test results and final Git status before claiming it is synchronized.
 - The separate Codespaces snapshot run [49876269607](https://github.com/LucketMan/KRYPTOMAN/actions/runs/49876269607) targets the `port/kryptoman-full-source` working branch; it is not evidence that the canonical `main` source has been applied.
