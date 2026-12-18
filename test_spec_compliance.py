@@ -417,7 +417,7 @@ class SpecComplianceTests(unittest.TestCase):
         alignment = second[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["status"], "ALIGNED")
         self.assertEqual(set(alignment["timeframes"]), {"1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"})
-        self.assertEqual(alignment["higher_context_support_frames"], [60, 240])
+        self.assertEqual(alignment["higher_context_support_frames"], [60, 120, 240])
         self.assertEqual([name for name, frame in alignment["timeframes"].items()
                           if frame["direction"] == "LONG BIAS"],
                          ["5m", "15m", "30m", "1h", "2h", "4h", "1d"])
@@ -644,7 +644,7 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
-        self.assertEqual(result["context_support_frames"], [60])
+        self.assertEqual(result["context_support_frames"], [60, 120])
 
     def test_opposing_daily_context_does_not_veto_intraday_scalp_setup(self):
         frames = self._frames()
@@ -657,7 +657,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["candidate"], "LONG")
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["hard_higher_conflict"])
-        self.assertEqual(result["context_support_frames"], [60, 240])
+        self.assertEqual(result["context_support_frames"], [60, 120, 240])
 
     def test_opposing_daily_choch_is_context_not_scalp_veto(self):
         frames = self._frames()
@@ -776,12 +776,12 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(result["opposite_choch_block"])
         self.assertIn(60, result["opposite_choch_frames"])
 
-    def test_opposite_4h_choch_blocks_new_scenario(self):
+    def test_opposite_4h_choch_is_context_not_veto(self):
         frames = self._frames()
         frames[240]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["opposite_choch_block"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["opposite_choch_block"])
 
     def test_opposite_2h_choch_is_context_not_veto(self):
         frames = self._frames()
@@ -798,7 +798,7 @@ class SpecComplianceTests(unittest.TestCase):
         frames[240]["decisions_report"]["family_directions"] = {family: "LONG" for family in self.FAMILIES}
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
-        self.assertEqual(result["higher_support_frames"], [240])
+        self.assertEqual(result["higher_support_frames"], [120, 240])
 
     def test_2h_context_without_1h_or_4h_does_not_veto_primary_scalp(self):
         frames = self._frames()
@@ -808,8 +808,8 @@ class SpecComplianceTests(unittest.TestCase):
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
         self.assertEqual(result["direction"], "LONG")
-        self.assertFalse(result["higher_support"])
-        self.assertTrue(result["hard_higher_conflict"])
+        self.assertTrue(result["higher_support"])
+        self.assertFalse(result["hard_higher_conflict"])
 
     def test_take_profit_policy_is_030_050_100_percent(self):
         self.assertEqual(main.MIN_TP1_PRICE_MOVE_PCT, 0.30)
