@@ -157,8 +157,8 @@ The uploaded snapshot was created at **2026-12-16 13:36:37 UTC**.
 The repeated user-reported failure mode is a short counter-move being promoted to SHORT shortly before a materially larger move in the opposite direction. This is a signal-quality defect, not a Telegram wording issue. The following fail-closed gates were added on branch `fix/strong-impulse-signal-quality`:
 
 - MTF weights were rebalanced: 5m/15m reduced; 1h/2h/4h increased.
-- A candidate now needs support from at least two available senior frames among 1h/2h/4h, including 1h or 4h. Two senior frames against the candidate veto the scenario.
-- Both closed 5m and 15m frames must independently confirm Trend, Momentum and Participation in the same direction. Missing diagnostics or neutral/opposing confirmation returns NO TRADE.
+- A candidate now needs support from at least two available senior frames among 1h/2h/4h, including 1h or 4h. Senior-frame context only (no mandatory two-frame support) against the candidate veto the scenario.
+- 5m establishes direction and 15m confirms; no duplicated Trend/Momentum/Participation checklist on both frames in the same direction. Missing diagnostics or neutral/opposing confirmation returns NO TRADE.
 - Existing 5m/15m/30m agreement, four-of-five family consensus, CHoCH vetoes, structural Entry/SL/TP and cost checks remain in force. The former two-closed-5m temporal confirmation is removed.
 - Regression tests were updated for the stricter senior-frame and synchronized-impulse requirements.
 
@@ -460,7 +460,7 @@ Regression coverage was extended in the existing pullback test module for the re
 
 ## 18 December 2026 — authoritative correction: remove the two-closed-5m entry wait
 
-This correction supersedes older wording in this document that required two consecutive closed 5m candles for final signal timing or entry confirmation.
+This correction supersedes older wording in this document that required mandatory 5m close-count wait (superseded; no timer; 5m direction + 15m confirmation) for final signal timing or entry confirmation.
 
 - The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Existing 5m/15m/30m directional agreement, 4-of-5 technical-family consensus, senior-frame support, structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
 - After an already-approved scenario reaches its Entry Zone, entry timing is confirmed on 1m: a 1m candle retests/touches the zone, then a distinct later closed 1m candle confirms renewed movement in the scenario direction by closing beyond the zone with directional candle structure.
@@ -488,7 +488,7 @@ Source correction is committed to main.py and the existing regression test. Comp
 
 ## 18 December 2026 — audit correction: 5m evidence is not a timer
 
-The active runtime uses the latest available closed 5m/15m/30m candles as MTF analysis inputs. The 5m frame remains a required intraday context and can legitimately veto a conflicting structure; however, no signal path may wait for two consecutive 5m closes, count newly closed 5m candles, or require a fresh 5m timestamp solely as temporal confirmation. Entry timing after an approved setup is handled on 1m via zone retest and a distinct later recovery candle. A naturally not-yet-closed candle is not treated as closed data, but its closure is not an extra timer beyond the normal data refresh. This policy is documentation-aligned with the current runtime temporal gate set to zero; compile/offline tests do not establish signal quality or profitability.
+The active runtime uses the latest available closed 5m/15m/30m candles as MTF analysis inputs. The 5m frame remains a required intraday context and can legitimately veto a conflicting structure; however, no signal path may wait for historical 5m candle-count check (superseded; no 5m wait/count), or require a fresh 5m timestamp solely as temporal confirmation. Entry timing after an approved setup is handled on 1m via zone retest and a distinct later recovery candle. A naturally not-yet-closed candle is not treated as closed data, but its closure is not an extra timer beyond the normal data refresh. This policy is documentation-aligned with the current runtime temporal gate set to zero; compile/offline tests do not establish signal quality or profitability.
 
 
 ## 18 DECEMBER 2026 — SCALPING MTF POLICY OVERRIDE (AUTHORITATIVE)
