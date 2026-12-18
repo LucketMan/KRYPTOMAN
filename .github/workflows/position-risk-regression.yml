@@ -45,6 +45,9 @@ jobs:
       - name: Compile core modules
         run: |
           python -m py_compile main.py emergency_risk.py telegram.py
+      - name: Compile regression test files
+        run: |
+          python -m py_compile test_*.py
       - name: Check undefined Python names
         run: |
           python -m pip install ruff
