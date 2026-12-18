@@ -11,15 +11,26 @@ def frame(direction="LONG", votes=4, event="NONE"):
             "family_directions": family_map, "status": "PRELIMINARY_SIGNAL"},
             "market_structure": {"event": event}}
 
+def neutral_frame():
+    return {"decisions_report": {"score_long": 4.0, "score_short": 4.0,
+            "family_directions": {name: "NEUTRAL" for name in FAMILIES},
+            "status": "PRELIMINARY_SIGNAL"}, "market_structure": {"event": "NONE"}}
+
 def frames(votes=4):
     return {5: frame(votes=votes), 15: frame(votes=votes), 30: frame(votes=votes),
-            60: frame(votes=votes), 240: frame(votes=votes)}
+            60: frame(votes=votes), 120: frame(votes=votes), 240: frame(votes=votes)}
 
 class MTFPolicyFourOfFiveTests(unittest.TestCase):
     def test_four_of_five_families_and_primary_pair_pass_without_senior_support(self):
-        result = main._evaluate_mtf_family_consensus({5: frame(), 15: frame()})
+        data = frames()
+        data[30] = neutral_frame()
+        data[60] = neutral_frame()
+        data[120] = neutral_frame()
+        data[240] = neutral_frame()
+        result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "LONG")
         self.assertEqual(result["family_long_votes"], 4)
+        self.assertTrue(result["required_coverage"])
 
     def test_three_of_five_families_fail_closed(self):
         result = main._evaluate_mtf_family_consensus(frames(votes=3))
@@ -34,7 +45,11 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         self.assertTrue(result["execution_conflict"])
 
     def test_30m_neutral_or_opposite_direction_alone_does_not_veto(self):
-        data = {5: frame(), 15: frame(), 30: frame(direction="SHORT", votes=2)}
+        data = frames()
+        data[30] = frame(direction="SHORT", votes=2)
+        data[60] = neutral_frame()
+        data[120] = neutral_frame()
+        data[240] = neutral_frame()
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["strong_30m_conflict"])
@@ -78,10 +93,13 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertTrue(result["opposite_choch_block"])
 
-    def test_missing_15m_blocks_primary_confirmation(self):
-        result = main._evaluate_mtf_family_consensus({5: frame()})
+    def test_missing_any_higher_priority_frame_blocks_admission(self):
+        data = frames()
+        data.pop(240)
+        result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertFalse(result["required_coverage"])
+        self.assertEqual(result["missing_required_timeframes"], [240])
 
 if __name__ == "__main__":
     unittest.main()

@@ -513,13 +513,15 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(result["daily_context_available"])
         self.assertEqual(result["missing_required_timeframes"], [])
 
-    def test_missing_30m_and_senior_context_does_not_block_primary_scalp(self):
+    def test_missing_30m_or_senior_context_blocks_admission(self):
         frames = self._frames()
         for tf in (30, 60, 120, 240, 1440):
             frames.pop(tf, None)
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertTrue(result["complete"])
-        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["complete"])
+        self.assertFalse(result["required_coverage"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(set(result["missing_required_timeframes"]), {30, 60, 120, 240})
 
     def test_daily_candle_fetch_returns_short_history_for_optional_context(self):
         now_seconds = 1800000000.0
@@ -625,7 +627,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(main.timeframe_seconds("120"), 7200)
         self.assertEqual(main.timeframe_label("120"), "2h")
         self.assertEqual(main.timeframe_label_from_minutes(120), "2h")
-        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15}))
+        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60, 120, 240}))
 
     def test_mtf_family_vote_can_come_from_either_primary_frame(self):
         frames = self._frames()

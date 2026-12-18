@@ -1074,14 +1074,15 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Scalp policy: 5m establishes direction and 15m confirms.
+    """Strict 4h -> 2h -> 1h -> 30m -> 15m -> 5m admission hierarchy.
 
-    No 5m candle-close timer/count is used. A neutral 30m/senior frame is not a
-    veto. A strong opposing 30m break, a strong single 1h/2h/4h structural
-    conflict (opposing direction + opposing STRUCTURE + at least 4/5 opposing
-    families), or an opposing senior majority blocks unless the confirmed
-    structural-reversal exception is met. A mere single-frame direction
-    disagreement without that structural evidence remains context only.
+    All six decision frames must be present and valid. 5m/15m establish the
+    working scalp direction and five-family vote; 30m supplies local structure
+    and reversal control; 1h/2h/4h are mandatory regime/risk gates. Strong
+    opposing 30m/senior structure or an opposing senior majority blocks unless
+    the documented confirmed structural-reversal exception is met. 1m is
+    handled only by the separate pullback-entry lifecycle and never votes on
+    global direction; 1d is background only. No candle-close timer is implied.
     """
     weights = {1: 0.0, 5: 1.50, 15: 1.35, 30: 0.65, 60: 0.35, 120: 0.20, 240: 0.15, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -1103,8 +1104,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         usable[tf] = {"item": item, "decision": decision, "long": long_score, "short": short_score,
                       "direction": ("LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN
                       else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN else "NEUTRAL")}
-    required_primary = {5, 15}
-    required_coverage = required_primary.issubset(usable)
+    required_mtf_frames = set(_MTF_REQUIRED_TIMEFRAMES)
+    required_coverage = required_mtf_frames.issubset(usable)
     # Technical-family vote count is derived only from the primary scalp pair.
     # Senior/context frames cannot silently dilute the 5m+15m setup.
     family_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
@@ -1229,8 +1230,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         direction = candidate
     frame_directions = {tf: row["direction"] for tf, row in family_tfs.items()}
     return {"direction": direction, "candidate": candidate, "coverage": len(usable),
-        "required_coverage": required_coverage, "required_timeframes": sorted(required_primary),
-        "missing_required_timeframes": sorted(required_primary - set(usable)),
+        "required_coverage": required_coverage, "required_timeframes": sorted(required_mtf_frames),
+        "missing_required_timeframes": sorted(required_mtf_frames - set(usable)),
         "daily_context_available": 1440 in usable, "timing_frame_direction": usable.get(1, {}).get("direction"),
         "daily_context_direction": usable.get(1440, {}).get("direction"), "directional_frames": sorted(family_tfs),
         "complete": required_coverage, "family_aggregate": family_aggregate,
@@ -7632,9 +7633,10 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
 
 
 _MTF_WEIGHTS = {1: 0.10, 5: 1.00, 15: 1.00, 30: 0.80, 60: 0.90, 120: 0.80, 240: 0.70, 1440: 0.0}
-# Required primary scalp alignment: 5m direction + 15m confirmation.
-# 30m and 1h/2h/4h are optional context; 1m is entry timing; 1d is background.
-_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15})
+# Final admission requires the complete decision hierarchy: 4h, 2h, 1h,
+# 30m, 15m and 5m. 1m is mandatory in the separate pullback-entry lifecycle;
+# 1d remains background context and never votes on scalp direction.
+_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30, 60, 120, 240})
 
 
 _PRELIMINARY_ONLY_WARNING_MARKERS = (
