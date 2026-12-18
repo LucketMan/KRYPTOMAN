@@ -103,19 +103,28 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(above, [])
         self.assertTrue(all(x < 110 for x in below))
 
-    def _mtf_frames_for_senior_conflict(self, opposing=(60, 120, 240)):
+    def _mtf_frames_for_senior_conflict(self, opposing=(60, 120, 240), strong_opposing=()):
         family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
         frames = {}
         for tf in (5, 15, 30, 60, 120, 240):
             side = "SHORT" if tf in opposing else "LONG"
+            family_map = {name: side for name in family_names}
+            if tf in opposing and tf not in strong_opposing:
+                family_map = {
+                    "trend": side, "momentum": side,
+                    "volatility_location": "NEUTRAL",
+                    "market_structure": "LONG",
+                    "participation": "NEUTRAL",
+                }
+            structure_side = family_map["market_structure"]
             frames[tf] = {
                 "decisions_report": {
                     "score_long": 2.0 if side == "LONG" else 0.0,
                     "score_short": 2.0 if side == "SHORT" else 0.0,
                     "status": "PRELIMINARY_SIGNAL",
-                    "family_directions": {name: side for name in family_names},
+                    "family_directions": family_map,
                 },
-                "market_structure": {"event": "BOS_BULLISH" if side == "LONG" else "BOS_BEARISH"},
+                "market_structure": {"event": "BOS_BULLISH" if structure_side == "LONG" else "BOS_BEARISH"},
             }
         return frames
 
@@ -128,11 +137,21 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(result["hard_higher_conflict"])
         self.assertFalse(result["confirmed_senior_reversal"])
 
-    def test_single_opposing_senior_frame_is_context_not_automatic_veto(self):
+    def test_single_opposing_senior_frame_is_context_without_strong_structure(self):
         frames = self._mtf_frames_for_senior_conflict(opposing=(240,))
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["hard_higher_conflict"])
+        self.assertFalse(result["strong_single_senior_conflict"])
+
+    def test_strong_single_4h_structural_opposition_blocks_without_reversal(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(240,), strong_opposing=(240,))
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["candidate"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["strong_single_senior_conflict"])
+        self.assertEqual(result["strong_single_senior_conflict_frames"], [240])
+        self.assertTrue(result["hard_higher_conflict"])
 
     def test_countertrend_requires_confirmed_reversal_on_30m_and_senior_frame(self):
         frames = self._mtf_frames_for_senior_conflict(opposing=(120, 240))
