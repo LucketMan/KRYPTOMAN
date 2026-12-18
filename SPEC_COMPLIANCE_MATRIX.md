@@ -25,7 +25,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | Senior timeframe weighting | 5m/15m weight reduced and 1h/2h/4h weights increased; senior majority opposition is a hard veto. |
 | 5m + 15m + 30m agreement | Enforced; mandatory data coverage and agreement fail closed. |
 | Senior trend support | Strengthened: at least two of 1h/2h/4h must support the candidate, including 1h or 4h; two senior frames opposing the candidate hard-veto it. |
-| Two consecutive closed 5m candles | Implemented with distinct contiguous timestamps and persisted confirmation state. |
+| Two consecutive closed 5m candles | REMOVED — no 5m candle-count timer; evaluate current MTF evidence immediately. |
 | Opposing CHoCH veto | 30m/1h/2h/4h individually veto; both 5m and 15m together veto; 1m/1d are context only. |
 | Missing/stale required data | Invalid snapshots are excluded; mandatory coverage and validated 5m execution reference fail closed. |
 | Structural Entry and SL | Entry uses S/R or Fibonacci; SL must use a confirmed structural invalidation pivot with ATR/noise buffer. No structural pivot means NO TRADE; ATR-only SL is rejected. |
@@ -33,7 +33,7 @@ Controlling source: [MASTER_TRADING_SPEC.md](MASTER_TRADING_SPEC.md). The plain-
 | TP minimum movement | 0.30% / 0.50% / 1.00%, rechecked after conservative tick rounding. |
 | Costs and TP2 Net R/R | Taker fees, two-sided slippage and funding estimate included; TP2 Net R/R >= 1.50. Funding absence/invalidity blocks a new scenario. |
 | Profit protection | Activates after approx. +2% favorable underlying move; records favorable price and peak net PnL; material giveback plus fresh technical threat required; alert-only. |
-| One open position per symbol | **PASS** — confirmed OPEN position symbols are excluded from the entry scanner; same-symbol LONG and SHORT alerts and second registrations are suppressed until user-confirmed close. Position monitoring continues; Telegram reversal alerts require confirmed opposite MTF consensus after fresh post-entry 5m/15m closes. |
+| One open position per symbol | **PASS** — confirmed OPEN position symbols are excluded from the entry scanner; same-symbol LONG and SHORT alerts and second registrations are suppressed until user-confirmed close. Position monitoring continues; reversal alerts require confirmed opposite MTF consensus from fresh post-entry structural evidence, with no mandatory 5m candle-count wait. |
 | Telegram lifecycle | `ОТСЛЕЖИВАТЬ СИГНАЛ` -> manual fill -> `ОТКРЫЛ СДЕЛКУ` -> actual fill price -> position monitoring. |
 | Telegram trade-signal policy | Only qualified LONG/SHORT cards are sent; NO TRADE is internal and the bot stays silent when no setup passes. Position reversal alerts require CONFIRMED + OPPOSITE_CONFIRMED post-entry MTF evidence. Prices on low-priced contracts retain up to 10 decimal places. |
 | Entry-quality warning | A distinct ENTRY_QUALITY_WARNING remains deliverable when the actual user-confirmed fill differs from the planned scenario; reversal-related EXIT_WARNING remains suppressed. |
@@ -242,12 +242,12 @@ Regression coverage was extended in the existing pullback test module for the re
 
 This correction supersedes older wording in this document that required two consecutive closed 5m candles for final signal timing or entry confirmation.
 
-- The unified MTF direction/quality gate now uses one fresh closed 5m observation for temporal continuity. This does NOT replace the existing 5m/15m/30m agreement, 4-of-5 technical-family consensus, senior-frame support, structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, or Net R/R checks.
+- The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Existing 5m/15m/30m directional agreement, 4-of-5 technical-family consensus, senior-frame support, structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
 - After an already-approved scenario reaches its Entry Zone, entry timing is confirmed on 1m: a 1m candle retests/touches the zone, then a distinct later closed 1m candle confirms renewed movement in the scenario direction by closing beyond the zone with directional candle structure.
 - The entry-confirmation function accepts 1m candles only. A 5m candle cannot be used to hold an Entry Zone scenario in RETEST_SEEN while waiting for the former extra 5m close.
 - No fixed wait for two newly closed 5m candles is allowed after the Entry Zone is reached. The bot must not chase price after it has moved too far from the planned zone; current risk, structural invalidation and R/R gates remain mandatory.
 - A green 1m candle alone is not a LONG; a red 1m candle alone is not a SHORT. Confirmation requires prior zone retest, later distinct candle, direction-consistent close beyond the zone, and continued validity of the approved MTF scenario.
-- Regression tests now cover first-fresh-5m temporal approval, 1m retest followed by a later 1m confirmation, rejection of 5m as an entry-timing confirmation, duplicate-candle suppression and no confirmation without a prior zone retest.
+- Regression tests cover immediate evaluation without a 5m timer, a 1m zone retest followed by a distinct later 1m confirmation, rejection of 5m as entry-timing confirmation, duplicate-candle suppression, and no confirmation without a prior zone retest.
 
 This is a source-policy correction, not proof of profitable forecasting. Compile, offline regression, Codespaces synchronization and fresh public-market validation must be checked separately before runtime/production status is claimed.
 

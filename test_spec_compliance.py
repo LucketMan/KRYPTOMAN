@@ -413,6 +413,7 @@ class SpecComplianceTests(unittest.TestCase):
             second = main.build_unified_symbol_reports(second_reports)
         self.assertEqual(len(second), 1)
         self.assertEqual(second[0]["direction"], "LONG BIAS")
+        self.assertEqual(second[0]["direction"], first[0]["direction"])
         alignment = second[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["status"], "ALIGNED")
         self.assertEqual(set(alignment["timeframes"]), {"1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"})
@@ -606,7 +607,7 @@ class SpecComplianceTests(unittest.TestCase):
              patch.object(main, "_save_runtime_state"):
             first = main.build_unified_symbol_reports(reports)
             self.assertEqual(len(first), 1)
-            self.assertEqual(first[0]["direction"], "NEUTRAL")
+            self.assertEqual(first[0]["direction"], "LONG BIAS")
             second_reports = [dict(item) for item in reports]
             for item in second_reports:
                 if item["timeframe_minutes"] == 5:
@@ -1940,7 +1941,7 @@ class OptionalBlockchainIsolationTests(unittest.TestCase):
 
 
 class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
-    def test_one_minute_retest_can_be_confirmed_only_by_later_five_minute_close(self):
+    def test_one_minute_retest_can_be_confirmed_by_later_distinct_one_minute_close_without_five_minute_wait(self):
         snapshot = {"lifecycle_status": "WAITING_FOR_ENTRY", "direction": "LONG BIAS",
                     "entry_confirmation_state": "WAITING_FOR_RETEST",
                     "scenario": {"entry_zone_low": 99.0, "entry_zone_high": 101.0}}
@@ -1950,11 +1951,12 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
         self.assertEqual(snapshot["entry_confirmation_state"], "RETEST_SEEN")
         breakout_1m = {"timeframe": "1m", "last_closed_candle": {
             "timestamp": 1060, "open": 101.5, "high": 102.5, "low": 101.2, "close": 102.2}}
-        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, breakout_1m))
+        self.assertTrue(main._advance_scenario_entry_confirmation(snapshot, breakout_1m))
+        self.assertEqual(snapshot["entry_confirmation_state"], "CONFIRMED")
         breakout_5m = {"timeframe": "5m", "last_closed_candle": {
             "timestamp": 1200, "open": 101.2, "high": 103.0, "low": 101.0, "close": 102.5},
             "volume_ratio": 1.3}
-        self.assertTrue(main._advance_scenario_entry_confirmation(snapshot, breakout_5m))
+        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, breakout_5m))
 
     def test_same_five_minute_close_as_retest_cannot_confirm(self):
         snapshot = {"lifecycle_status": "WAITING_FOR_ENTRY", "direction": "LONG BIAS",
@@ -2054,7 +2056,9 @@ class EntryTimingPersistenceAndMissingLastPriceTests(unittest.TestCase):
              patch.object(main, "_save_runtime_state") as save:
             main._update_existing_scenarios(report)
         self.assertEqual(snapshot["entry_last_processed_candle_timestamps"]["1m"], 1060)
-        save.assert_called_once()
+        self.assertGreaterEqual(save.call_count, 1)
+        # Scenario timestamp persistence and queued Telegram-event persistence
+        # may both save the same runtime state; both are valid, neither may be skipped.
 
 
 class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
