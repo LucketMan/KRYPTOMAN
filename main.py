@@ -4929,17 +4929,17 @@ def calculate_support_resistance(
 
 
 def _build_entry_confirmation(direction: str, entry_low: float, entry_high: float) -> str:
-    """Describe a retest-first trigger; a close beyond the zone alone is insufficient."""
+    """Describe the internal 1m retest/recovery trigger; no 5m close wait."""
     if direction == "LONG BIAS":
         return (f"LONG: сначала цена должна вернуться в Entry Zone "
-                f"{entry_low:.8g}–{entry_high:.8g}; затем 5m-свеча должна закрыться "
-                f"выше {entry_high:.8g} при объёме >= 1.2x. Пробой без предварительного "
-                f"теста зоны не считается подтверждением.")
+                f"{entry_low:.8g}–{entry_high:.8g}; затем отдельная более поздняя 1m-свеча "
+                f"должна закрыться выше {entry_high:.8g} и своего открытия. "
+                f"Без предварительного теста зоны подтверждение не засчитывается.")
     if direction == "SHORT BIAS":
         return (f"SHORT: сначала цена должна вернуться в Entry Zone "
-                f"{entry_low:.8g}–{entry_high:.8g}; затем 5m-свеча должна закрыться "
-                f"ниже {entry_low:.8g} при объёме >= 1.2x. Продолжение падения без "
-                f"предварительного теста зоны не считается подтверждением.")
+                f"{entry_low:.8g}–{entry_high:.8g}; затем отдельная более поздняя 1m-свеча "
+                f"должна закрыться ниже {entry_low:.8g} и своего открытия. "
+                f"Без предварительного теста зоны подтверждение не засчитывается.")
     raise ValueError("Entry confirmation requires LONG BIAS or SHORT BIAS")
 
 
