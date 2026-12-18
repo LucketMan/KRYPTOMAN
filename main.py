@@ -2763,7 +2763,6 @@ def _record_scenario(report: dict) -> str:
                         )
                         if not market_ok:
                             should_notify = False
-                            forecast_pending = True
                             forecast_record["pending_signal_payload"] = None
                             forecast_record["signal_delivery_status"] = "SUPPRESSED_FINAL_MARKET_GATE"
                             forecast_record["final_market_gate_reason"] = market_reason
