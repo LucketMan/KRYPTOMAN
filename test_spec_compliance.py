@@ -1195,21 +1195,18 @@ class SpecComplianceTests(unittest.TestCase):
         sender.assert_called_once()
         self.assertEqual(state["alerted"]["scenario:SCENARIO123:ENTRY_APPROACH"]["status"], "PENDING")
 
-    def test_entry_approach_event_is_not_suppressed_and_is_purple(self):
+    def test_entry_approach_event_is_suppressed_as_internal_lifecycle(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
                    "direction": "LONG BIAS", "current_price": 100.5,
                    "approach_status": "APPROACHING",
                    "entry_zone_low": 100.0, "entry_zone_high": 101.0,
                    "event_id": "entry-approach-test", "occurred_at": "2026-12-11T12:00:00Z"}
-        with patch.object(telegram, "send_message_async", return_value={"sent": True}) as sender:
+        with patch.object(telegram, "send_message_async") as sender:
             result = telegram.send_scanner_event("ENTRY_APPROACH", payload,
                                                  dedupe_key="entry-approach-test", asynchronous=True)
-        self.assertTrue(result["sent"])
-        message = sender.call_args.args[0]
-        self.assertIn("🔎 BTCUSDT · LONG BIAS", message)
-        self.assertIn("Цена подошла к зоне входа.", message)
-        self.assertIn("Scenario ID: SCENARIO123", message)
-        self.assertLessEqual(len(message.splitlines()), 3)
+        sender.assert_not_called()
+        self.assertFalse(result["sent"])
+        self.assertEqual(result["status"], "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
 
     def test_entry_lifecycle_notices_are_short_and_actionable(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
