@@ -4975,12 +4975,11 @@ def get_all_linear_usdt_perpetuals(force_refresh: bool = False) -> list[str]:
 
 
 def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) -> tuple[list[str], int, list[tuple[str, str]]]:
-    """Select top-ranked contracts with fresh 5m/15m primary scalp history.
+    """Select contracts only when every required decision frame is fresh.
 
-    Missing, short, stale or invalid 5m/15m primary data reject a symbol during
-    universe preselection. 30m/senior frames are not required for this prefilter;
-    the later signal-approval MTF evaluator can still veto on structural conflict
-    or a senior-majority direction conflict.
+    Missing, short, stale or invalid 4h/2h/1h/30m/15m/5m data rejects a symbol
+    before analysis. The 1m pullback lifecycle is validated separately before
+    final signal release; 1d remains optional background context.
     Successful snapshots are cached to avoid duplicate REST requests.
     """
     if not isinstance(ranked_symbols, list) or not isinstance(top_n, int) or isinstance(top_n, bool) or top_n < 1:
@@ -4990,7 +4989,7 @@ def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) ->
     selected: list[str] = []
     rejected: list[tuple[str, str]] = []
     checked = 0
-    required_frames = ("5", "15")
+    required_frames = tuple(str(tf) for tf in sorted(_MTF_REQUIRED_TIMEFRAMES))
     for symbol in ranked_symbols:
         if len(selected) >= top_n:
             break

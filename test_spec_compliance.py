@@ -445,7 +445,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(third[0]["daily_context"]["vetoes_intraday_signal"])
         self.assertTrue(any("1d-контекст направлен против" in warning for warning in third[0]["warnings"]))
         self.assertEqual(third[0]["multi_timeframe_alignment"]["frames_expected"], 8)
-        self.assertEqual(third[0]["multi_timeframe_alignment"]["required_frames"], 2)
+        self.assertEqual(third[0]["multi_timeframe_alignment"]["required_frames"], 6)
 
     def test_position_monitor_uses_raw_frame_evidence_before_shared_mtf_gate(self):
         decision = {"status": "INSUFFICIENT_EVIDENCE", "approved": False,
@@ -541,7 +541,7 @@ class SpecComplianceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "(?i)insufficient completed candles"):
             main.analyze_market(candles, "BTCUSDT", "D")
 
-    def test_fresh_5m_15m_history_is_required_for_universe_admission(self):
+    def test_all_required_intraday_history_is_required_for_universe_admission(self):
         from types import SimpleNamespace
         ranked = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"]
         candles = [{"timestamp": 1, "open": 1.0, "high": 2.0, "low": 0.5,
@@ -553,7 +553,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(selected, ranked[:3])
         self.assertEqual(checked, 3)
         self.assertEqual(rejected, [])
-        self.assertEqual(fetch.call_count, 6)  # mandatory 5m/15m primary preflight per admitted symbol
+        self.assertEqual(fetch.call_count, 18)  # six mandatory decision frames per admitted symbol
 
     def test_universe_replaces_intraday_history_failure_with_next_ranked_coin(self):
         from types import SimpleNamespace
@@ -618,7 +618,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(len(second), 1)
         self.assertEqual(second[0]["direction"], "LONG BIAS")
         self.assertTrue(second[0]["mtf_coverage_complete"])
-        self.assertEqual(second[0]["mtf_required_coverage"], 2)
+        self.assertEqual(second[0]["mtf_required_coverage"], 6)
         self.assertFalse(second[0]["mtf_daily_context_available"])
 
 
