@@ -2231,6 +2231,11 @@ def send_scanner_event(event_type: str, payload: dict, *, dedupe_key: Optional[s
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
     if not isinstance(payload, dict):
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
+    # Forecast/entry-zone lifecycle is internal. Telegram gets only the final
+    # approved trade card, never preliminary, approach, missed, cancelled,
+    # updated, technical-warning, or developing-reversal scanner noise.
+    if kind != "SIGNAL_NEW":
+        return {"sent": False, "status": "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE", "event_type": kind}
     if kind == "SIGNAL_NEW":
         report = payload.get("report", payload)
         return send_signal_async(report, dedupe_key=dedupe_key, priority=_SCANNER_EVENT_PRIORITY[kind]) if asynchronous else send_signal(report, dedupe_key=dedupe_key)
