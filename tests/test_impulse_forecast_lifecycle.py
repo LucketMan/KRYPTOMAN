@@ -395,8 +395,6 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
             "scenario_created": True, "approved": True, "signal_approved": True,
             "scenario_status": "APPROVED", "scenario_id": "forecast-test",
             "entry_price": 99.0, "entry_zone_low": 98.8, "entry_zone_high": 99.2, "stop_loss": 97.0,
-            "entry_zone_low": forecast["entry_zone_low"],
-            "entry_zone_high": forecast["entry_zone_high"],
             "take_profit_1": 101.0, "take_profit_2": 102.0, "take_profit_3": 103.0,
         },
     }
