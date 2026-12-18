@@ -672,6 +672,8 @@ def _record_signal_performance_price_event(
     performance.setdefault("realized_pnl", None)
     performance.setdefault("fees_paid", None)
     performance.setdefault("slippage_paid", None)
+    performance.setdefault("realized_pnl", None)
+    performance.setdefault("realized_pnl_status", "NOT_REPORTED")
     performance["last_observed_outcome_event"] = event
     performance["last_observed_outcome_event_at"] = occurred_at
     if event == "STOP_LEVEL_REACHED":
@@ -2711,11 +2713,22 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     side = str(direction or "").upper().replace(" BIAS", "")
     if side not in ("LONG", "SHORT"):
         return False, "FINAL_DIRECTION_INVALID"
-    if report.get("analysis_role") == "MAIN_AGGREGATED" and not isinstance(report.get("multi_timeframe_alignment"), dict):
+    if report.get("analysis_role") != "MAIN_AGGREGATED":
+        return False, "FINAL_REPORT_NOT_MAIN_AGGREGATED"
+    if report.get("signal_approved") is not True or report.get("final_approved") is not True:
+        return False, "FINAL_REPORT_NOT_APPROVED"
+    if (report.get("final_status") not in ("APPROVED", "APPROVED_WITH_WARNINGS")
+            or report.get("critic_available") is not True
+            or report.get("financial_scenario_valid") is not True):
+        return False, "FINAL_REPORT_CRITIC_OR_FINANCIAL_VALIDATION_FAILED"
+    critic_errors = report.get("critic_errors")
+    if not isinstance(critic_errors, list) or critic_errors:
+        return False, "FINAL_REPORT_HAS_CRITIC_ERRORS"
+    alignment = report.get("multi_timeframe_alignment")
+    if not isinstance(alignment, dict):
         return False, "FINAL_MTF_CONTEXT_MISSING"
-    alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
-    aligned_side = str(alignment.get("current_direction") or report.get("direction") or "").upper().replace(" BIAS", "")
-    if alignment and aligned_side != side:
+    aligned_side = str(alignment.get("current_direction") or "").upper().replace(" BIAS", "")
+    if aligned_side != side:
         return False, "FINAL_MTF_DIRECTION_CHANGED"
     if (alignment.get("hard_higher_conflict") is True
             or (alignment.get("higher_majority_opposition") is True
@@ -2723,11 +2736,14 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
             or alignment.get("opposite_choch_block") is True
             or alignment.get("strong_30m_conflict") is True):
         return False, "FINAL_MTF_STRUCTURAL_CONFLICT"
-    if (scenario.get("scenario_created") is False
-            or scenario.get("approved") is False
-            or scenario.get("signal_approved") is False
-            or scenario.get("scenario_status") not in (None, "APPROVED")):
+    if (scenario.get("scenario_created") is not True
+            or scenario.get("approved") is not True
+            or scenario.get("signal_approved") is not True
+            or scenario.get("scenario_status") != "APPROVED"):
         return False, "FINAL_SCENARIO_NOT_APPROVED"
+    scenario_reasons = scenario.get("reasons")
+    if isinstance(scenario_reasons, list) and scenario_reasons:
+        return False, "FINAL_SCENARIO_HAS_REJECTION_REASONS"
     crowding_gate = _crowding_exhaustion_gate(report, side)
     if crowding_gate.get("blocked") is True:
         return False, "FINAL_CROWDING_EXHAUSTION_BLOCK"
