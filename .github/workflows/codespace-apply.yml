@@ -262,7 +262,7 @@ jobs:
           validation_output="$(python3 tools/fresh_market_validation.py 2>&1)"
           validation_status=$?
           set -e
-          printf '%s\\n' "$validation_output"
+          printf '%s\n' "$validation_output"
           if [ "$validation_status" -eq 0 ]; then
             echo "FRESH_MARKET_VALIDATION=PASS"
           elif grep -Fq "HTTP Error 403: Forbidden" <<< "$validation_output"; then
