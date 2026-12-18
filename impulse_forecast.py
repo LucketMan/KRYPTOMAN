@@ -171,9 +171,10 @@ def build_impulse_forecast(
     symbol = str(report.get("symbol") or "").upper()
     if not symbol:
         return None
+    # Stable identity across repeated scans; event timestamps/signatures are
+    # diagnostic metadata, not a reason to resend the same entry-zone card.
     forecast_id = "|".join((
         symbol, trade_direction, impulse_direction,
-        str(impulse_event.get("signature") or "COUNTER_IMPULSE"),
         f"{target:.12g}", f"{invalidation:.12g}",
     ))
     return {
