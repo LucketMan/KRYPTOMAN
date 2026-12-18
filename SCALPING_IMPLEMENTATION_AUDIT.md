@@ -20,7 +20,7 @@ Repository: `LucketMan/KRYPTOMAN`, branch `main`. This report records a source-l
 
 - `_MTF_REQUIRED_TIMEFRAMES` is now `{5, 15}`. Universe preflight validates 5m and 15m primary data only; 30m/senior frames are not mandatory admission dependencies.
 - `_evaluate_mtf_family_consensus()`: 5m is the primary scalp direction; 15m must confirm. Final directional score is anchored to 5m/15m. Neutral or directionally opposing 30m alone does not veto; only a strong 30m opposing structural break with structure-family opposition and at least 4/5 opposing families blocks.
-- 1h/2h/4h are senior risk frames: an opposing majority (at least two available frames) hard-blocks unless the documented structural-reversal exception is confirmed. One opposing frame is context; missing/neutral frames are not votes.
+- 1h/2h/4h are senior risk frames: an opposing majority (at least two available frames) hard-blocks unless the documented structural-reversal exception is confirmed. One opposing frame without strong opposing structure is context; a single senior frame with opposing direction, opposing STRUCTURE and at least 4/5 opposing technical families hard-blocks; missing/neutral frames are not votes.
 - The independent 4-of-5 technical-family requirement remains; each family can vote from either primary 5m or 15m, with overall frame direction aligned. This is a quality gate, not a candle timer.
 - Removed the redundant final requirement that Trend, Momentum and Participation each individually confirm on BOTH primary frames. Data presence/validity, primary direction agreement, structure conflict and synchronized strong opposing impulse safety checks remain.
 - Funding missing is now an explicit warning/unknown estimate, not an automatic rejection. Known funding is still included in scenario cost calculation.
@@ -101,7 +101,7 @@ Telegram sends only final fully approved LONG/SHORT cards. PREPARED_ENTRY_ZONE, 
 This amendment supersedes any earlier statement in this document that describes all 1h/2h/4h direction conflicts as context-only or says senior-timeframe direction can never veto a scalp.
 
 **Implemented on the audit branch in the existing MAIN pipeline:**
-- A candidate is hard-blocked when at least two of the available 1h, 2h and 4h frames oppose its direction. Simultaneous opposing 2h and 4h structure cannot be ignored as a decorative warning. A single opposing senior frame remains risk context.
+- A candidate is hard-blocked when at least two of the available 1h, 2h and 4h frames oppose its direction. Simultaneous opposing 2h and 4h structure cannot be ignored as a decorative warning. A single opposing senior frame without strong opposing structure remains risk context; opposing direction plus opposing STRUCTURE and at least 4/5 opposing families on that frame hard-blocks.
 - The narrow countertrend exception requires aligned 5m+15m market-structure family votes AND candidate-direction CHoCH on 30m and at least one of 1h/2h/4h. 1m movement, RSI/MACD/EMA agreement alone, funding or Long/Short Ratio cannot satisfy it.
 - Telegram release is suppressed if the unified 5m scenario has no valid, direction-matched 1m counter-impulse forecast. Existing persisted forecast state is reused; missing forecast no longer falls through to direct signal delivery. The existing lifecycle must still confirm zone touch, exhaustion/rejection and a later directional break.
 - Immediately before releasing the deferred card, MAIN checks fresh ticker status/age, Entry Zone geometry, SL/TP1 validity and whether price has already invalidated the setup, reached TP1 or moved too far beyond the entry zone. A failed check suppresses the card.
@@ -114,7 +114,7 @@ The 1m timeframe remains entry timing only; 1d remains background context. No fi
 
 ## ACTIVE CRITICAL LOSS PREVENTION POLICY — 18 DECEMBER 2026
 
-The active senior-timeframe rule is a hard majority-conflict gate: at least two of the available 1h/2h/4h frames opposing the 5m+15m candidate block the scenario. One opposing senior frame is context, not an automatic veto. A countertrend exception requires aligned 5m+15m STRUCTURE family votes and candidate-direction CHoCH on both 30m and at least one of 1h/2h/4h. 1m is entry timing only; 1d is background context.
+The active senior-timeframe rule is a hard majority-conflict gate: at least two of the available 1h/2h/4h frames opposing the 5m+15m candidate block the scenario. One opposing senior frame without strong opposing structure is context, not an automatic veto; opposing direction plus opposing STRUCTURE and at least 4/5 opposing families on one senior frame is a hard block. A countertrend exception requires aligned 5m+15m STRUCTURE family votes and candidate-direction CHoCH on both 30m and at least one of 1h/2h/4h. 1m is entry timing only; 1d is background context.
 
 Final Telegram release requires a fresh, direction-matched 1m counter-impulse forecast, a valid structural Entry Zone, the existing pullback/retest and later directional confirmation lifecycle, and a fresh final price check. Stale price, invalidated geometry, TP1 already reached, or price too far beyond the planned zone suppresses delivery. Crowding only becomes a hard block when combined with at least two independent exhaustion risks; funding and Long/Short Ratio never determine direction alone. The bot remains manual-execution only.
 
