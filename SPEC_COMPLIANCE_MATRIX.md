@@ -236,3 +236,17 @@ The feature branch now carries confirmed 1m swing pivots from the actual timefra
 The existing one-shot scenario lifecycle alert ENTRY_APPROACH now includes current price and entry-zone bounds/reference price in the Telegram compact message. The runtime already tracks approach-notified state durably, and confirmed-position monitoring already emits one-shot TP1/TP2/TP3 crossing events after a fresh Last Price is observed on the unhit side. These are market-price observations, not proof of Bybit order fill or closure. No private API or order execution was added.
 
 Regression coverage was extended in the existing pullback test module for the real MTF 1m pivot keys and Telegram approach-alert details. This change was merged to main at commit 770166931be88864a28cb0743ee5ebf569330691 on 17 Dec 2026. Regression workflow and Codespaces Apply/synchronization workflows completed successfully for that exact merge SHA. The fresh public-market dry-run is being validated separately; do not treat source sync or regression tests as proof of profitability or production reliability. Do not start MAIN as a production service solely on these results.
+
+
+## 18 December 2026 — authoritative correction: remove the two-closed-5m entry wait
+
+This correction supersedes older wording in this document that required two consecutive closed 5m candles for final signal timing or entry confirmation.
+
+- The unified MTF direction/quality gate now uses one fresh closed 5m observation for temporal continuity. This does NOT replace the existing 5m/15m/30m agreement, 4-of-5 technical-family consensus, senior-frame support, structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, or Net R/R checks.
+- After an already-approved scenario reaches its Entry Zone, entry timing is confirmed on 1m: a 1m candle retests/touches the zone, then a distinct later closed 1m candle confirms renewed movement in the scenario direction by closing beyond the zone with directional candle structure.
+- The entry-confirmation function accepts 1m candles only. A 5m candle cannot be used to hold an Entry Zone scenario in RETEST_SEEN while waiting for the former extra 5m close.
+- No fixed wait for two newly closed 5m candles is allowed after the Entry Zone is reached. The bot must not chase price after it has moved too far from the planned zone; current risk, structural invalidation and R/R gates remain mandatory.
+- A green 1m candle alone is not a LONG; a red 1m candle alone is not a SHORT. Confirmation requires prior zone retest, later distinct candle, direction-consistent close beyond the zone, and continued validity of the approved MTF scenario.
+- Regression tests now cover first-fresh-5m temporal approval, 1m retest followed by a later 1m confirmation, rejection of 5m as an entry-timing confirmation, duplicate-candle suppression and no confirmation without a prior zone retest.
+
+This is a source-policy correction, not proof of profitable forecasting. Compile, offline regression, Codespaces synchronization and fresh public-market validation must be checked separately before runtime/production status is claimed.
