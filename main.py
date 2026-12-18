@@ -2790,6 +2790,9 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
             or not required_labels.issubset(frame_map)
             or any(not isinstance(frame_map.get(label), dict) for label in required_labels)):
         return False, "FINAL_MTF_REQUIRED_COVERAGE_INCOMPLETE"
+    symbol = str(report.get("symbol") or "").strip().upper()
+    if symbol and symbol in _open_confirmed_position_symbols():
+        return False, "FINAL_SYMBOL_ALREADY_HAS_OPEN_USER_POSITION"
     aligned_side = str(alignment.get("current_direction") or "").upper().replace(" BIAS", "")
     if aligned_side != side:
         return False, "FINAL_MTF_DIRECTION_CHANGED"
