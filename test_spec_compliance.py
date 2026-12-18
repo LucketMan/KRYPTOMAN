@@ -2089,3 +2089,15 @@ class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["already_attached"], 1)
         self.assertEqual(result["legacy_missing_markup"], 1)
         self.assertEqual(result["not_sent"], 1)
+
+
+class EntryConfirmationTimeframeTextRegressionTests(unittest.TestCase):
+    def test_generated_entry_confirmation_uses_1m_retest_and_recovery_not_5m_close(self):
+        long_text = main._build_entry_confirmation("LONG BIAS", 100.0, 100.2)
+        short_text = main._build_entry_confirmation("SHORT BIAS", 99.8, 100.0)
+        self.assertIn("1m", long_text)
+        self.assertIn("1m", short_text)
+        self.assertNotIn("5m", long_text)
+        self.assertNotIn("5m", short_text)
+        self.assertNotIn("1.2x", long_text)
+        self.assertNotIn("1.2x", short_text)
