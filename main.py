@@ -2345,7 +2345,9 @@ def _record_scenario(report: dict) -> str:
     # Last fail-safe before Telegram delivery: do not send a normal entry if
     # the latest persisted 1m warning still points strongly the other way.
     # Position-linked reversal scans are handled separately and remain eligible.
-    if not reversal_position_id and _active_early_market_warning_opposes(
+    pullback_context = report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
+    validated_pullback = pullback_context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
+    if not reversal_position_id and not validated_pullback and _active_early_market_warning_opposes(
         state, symbol, report_direction
     ):
         with RUNTIME_STATE_LOCK:
