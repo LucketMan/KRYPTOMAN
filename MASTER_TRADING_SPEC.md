@@ -270,7 +270,7 @@ RELEASE GATES STILL OPEN: fresh safe-file/hash audit against this exact SHA; his
 This implementation supplements, but does not weaken, the existing confirmation, data-quality, structural-invalidation, risk, and final-approval gates. It is implemented in the existing MAIN pipeline; no parallel scanner or trade-decision engine.
 
 ### Direction and counter-move
-- The qualified 5m/15m/30m and senior-frame consensus establishes the continuation side; 1m never votes for the trade direction.
+- The current authoritative direction gate is 5m primary direction + 15m same-side confirmation and 4-of-5 technical-family votes from either primary frame. 30m is optional context and can veto only with a strong independently evidenced opposing structural break; 1h/2h/4h are risk/context only. 1m never votes for trade direction. This 17 Dec addendum is historical and is superseded by the 18 Dec policy below.
 - An opposite 1m movement may be classified as a *candidate corrective pullback* only when the primary and senior continuation structure remains valid and the 1m move has not produced a confirmed structural break against that scenario.
 - The 1m counter-move is not automatically a veto, but it is also not automatically a pullback. If evidence is insufficient, keep the scenario internal and do not publish a limit-entry card.
 - A confirmed opposing primary-frame CHoCH/BOS/MSS, the dedicated strong opposing 30m structural veto, or hard risk/data failure invalidates the continuation setup and its pending entry zone.
