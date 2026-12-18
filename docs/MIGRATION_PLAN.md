@@ -4,7 +4,7 @@ KRYPTOMAN AI — CRITICAL LOSS PREVENTION & ENTRY QUALITY
 This is the active behavioral standard for the existing KRYPTOMAN AI project. It supersedes any conflicting legacy wording below, including older timeframe priorities, signal-admission rules, early Telegram alerts, Entry Zone handling, and TP/SL event rules. Preserve the existing architecture, Supabase, Telegram configuration, and manual-trading model; do not create another bot, engine, or signal system.
 
 MANDATORY DECISION ORDER
-4h regime/major structure → 2h confirmation/conflict → 1h structure/risk → 30m local structure/reversal → 15m working-direction confirmation → 5m main signal/impulse → 1m timing and pullback only. 1m must never set global direction. Confirmed opposing structure on senior frames is a hard veto unless a real structural reversal is confirmed on 30m and a senior frame with 5m/15m structure aligned.
+4h → 2h → 1h → 30m → 15m → 5m → 1m. Для допуска обязательны свежие валидные 4h/2h/1h/30m/15m/5m; 1m обязателен для цикла counter-impulse → Entry Zone → pullback → exhaustion/rejection → confirmed return, но не определяет глобальное направление. Подтверждённый встречный BOS/MSS/CHoCH или сильный структурный конфликт блокирует сценарий, кроме подтверждённого структурного разворота. 1d — только фон.
 
 A direction is not enough. Reject late/exhausted entries, price outside the valid Entry Zone, insufficient space to opposing S/R, weak or opposing market participation, dangerous crowding/reversal conditions, invalid structural invalidation, excessive/noisy SL, unreachable or level-conflicted TP, and inadequate Net R/R after fees/slippage. Never distort SL/TP to manufacture approval.
 
@@ -16,12 +16,12 @@ Run immediately before delivery on every signal path, not only the 1m-forecast p
 
 TP/SL events require actual direction-aware market-price touches; unrealized PnL or forecasts are not proof. Performance records include every delivered signal, including losses, with MAE/MFE and available fees/slippage/PnL. Tests must cover adverse cases and at least one valid setup. Never claim readiness or profitability without evidence from executed tests and representative performance data.
 
-АКТУАЛЬНАЯ ДЕЙСТВУЮЩАЯ СПЕЦИФИКАЦИЯ — 18.12.2026
+АКТУАЛЬНАЯ ДЕЙСТВУЮЩАЯ СПЕЦИФИКАЦИЯ — 19.12.2026
 Источник истины: текущий runtime-код `main.py` и тесты на GitHub `main`. Исторические записи ниже не являются действующими торговыми требованиями, если расходятся с этим блоком.
 
-- Направление скальпа определяется основным MTF анализом 5m (структура/направление) + 15m (контекст/структурное подтверждение). Обязательного совпадения всех старших ТФ нет.
-- 30m — структурный контекст: сильный встречный пробой блокирует сценарий. 1h/2h/4h — старший режим и риск-контекст: конфликт большинства доступных кадров (не менее двух из 1h/2h/4h) блокирует сценарий; один встречный старший кадр сам по себе не является автоматическим запретом. Контртрендовый допуск требует согласия структуры 5m+15m и CHoCH в сторону кандидата на 30m и минимум одном из 1h/2h/4h. 1d остаётся фоновым контекстом.
-- Нет обязательного ожидания двух закрытых 5m свечей, искусственного confirmation timer или дополнительного ожидания закрытия 5m перед выпуском сигнала.
+- MTF приоритет: 4h → 2h → 1h → 30m → 15m → 5m → 1m. Для допуска обязательны свежие валидные 4h/2h/1h/30m/15m/5m; 1m обязателен для pullback Entry Zone lifecycle, но не определяет направление. 1d — только фон.
+- 30m/1h/2h/4h — обязательные структурные и режимные фильтры. Подтверждённый встречный BOS/MSS/CHoCH или сильный конфликт старшей структуры блокирует сценарий; большинство встречных старших кадров блокирует, кроме подтверждённого структурного разворота.
+- Нет искусственного ожидания закрытия двух 5m свечей; однако свежесть и валидность всех шести обязательных MTF кадров проверяется перед анализом и повторно перед Telegram.
 - 1m не определяет глобальное направление. Он используется встроенным в MAIN механизмом прогноза встречного отката, расчёта entry zone, мониторинга подхода/касания зоны и распознавания завершения отката/возобновления движения.
 - Forecast / Entry Zone — внутреннее состояние, не самостоятельный сигнал и не Telegram-сообщение. Для заранее одобренного MTF сценария MAIN рассчитывает прогнозную цель, ручную entry zone, invalidation и Fibonacci-контекст, сохраняет состояние и отслеживает касание/завершение отката. Telegram получает только итоговую LONG/SHORT карточку после касания зоны, отдельной 1m свечи истощения/отказа и последующего 1m направленного пробоя плюс повторного финального risk/structure gate. Слабые/развивающиеся/NO TRADE/ранние reversal/entry-zone сообщения запрещены.
 - Entry, SL, TP1/TP2/TP3 должны иметь структурное основание с учётом комиссии/проскальзывания и R:R. TP считается достигнутым только при фактическом касании цены.
@@ -36,7 +36,7 @@ TP/SL events require actual direction-aware market-price touches; unrealized PnL
 Maintain a separate KRYPTOMAN deployment: repository `LucketMan/KRYPTOMAN`, Telegram bot `@KRYPTOMAN_AI_bot`, and its own Supabase project. The legacy KRYPTONITE agent/repository remains untouched.
 
 ## Controlling trading logic
-Use the 16 December 2026 MASTER TRADING LOGIC & SYSTEM REQUIREMENTS in `MASTER_TRADING_SPEC.md` and its aligned plain-text copy. The final decision gate is fail-closed: a mandatory signal-quality rejection also rejects the nested profitability scenario. The required primary scalp gate is 5m direction + 15m confirmation and 4/5 independent family votes based on primary 5m/15m evidence, each family may vote on either frame. 30m is structural context and a strong opposing break can block. A majority of available 1h/2h/4h frames opposing the candidate (at least two) is a hard veto; one opposing senior frame alone is context. The narrow countertrend exception requires aligned 5m+15m structure plus candidate-direction CHoCH on 30m and at least one of 1h/2h/4h. No 5m candle-close count, temporal wait or fresh-5m timestamp is required. 1m is pullback/entry timing only and 1d context-only. Evaluate available MTF evidence immediately; keep substantive MTF consensus, structure, data, risk, cost and Net R/R filters intact. Entry timing is 1m zone retest followed by a distinct later 1m directional recovery candle; never wait for a 5m close as an entry timer. Entry/SL/TP geometry is structural; fees, slippage and funding are included; TP2 Net R/R >=1.50. Profit protection activates after about +2% favorable price movement and is advisory only.
+Use the 19 December 2026 CRITICAL LOSS PREVENTION & ENTRY QUALITY policy at the top of `MASTER_TRADING_SPEC.md` and its aligned TXT copy. It requires fresh valid 4h/2h/1h/30m/15m/5m coverage, a 1m counter-impulse → Entry Zone → pullback → exhaustion/rejection → confirmed-return lifecycle, hard structural vetoes, late-entry rejection, participation/crowding controls, structural SL/TP, fee/slippage-aware Net R/R, and a live final pre-Telegram gate. Telegram emits only final LONG/SHORT; execution remains manual.
 
 ## Integrated components
 Python-only deterministic runtime: public Bybit USDT linear perpetual market data, validation, five-family decisions, structural risk, position monitoring, emergency monitoring, Telegram, local-first memory, news, Order Book and optional blockchain/whale context.
@@ -56,7 +56,7 @@ Python-only deterministic runtime: public Bybit USDT linear perpetual market dat
 ## Verification gates
 1. Python compilation and complete offline test suite.
 2. Component self-tests for memory, Telegram, news, risk, microstructure and Order Book.
-3. Strict 5m/15m primary MTF, 4-of-5 family, 1m entry lifecycle, CHoCH safety and scenario-geometry regression tests.
+3. Strict six-frame 4h/2h/1h/30m/15m/5m MTF coverage, 4-of-5 family evidence, 1m Entry Zone lifecycle, confirmed CHoCH/BOS/MSS vetoes and scenario-geometry regression tests.
 4. One-open-position-per-symbol enforcement, same-symbol signal suppression, persistence across restart, and per-position monitoring tests.
 5. Supabase connectivity and schema verification against the dedicated project.
 6. Telegram token/chat identity verification and a startup delivery receipt to the private owner chat.
@@ -69,7 +69,7 @@ Updates merged to `main` trigger the guarded Codespaces apply workflow. It synch
 The latest verified Codespaces inventory, source-hash comparison, offline test results and outstanding release gates are recorded in [KRYPTOMAN_AUDIT.md](../KRYPTOMAN_AUDIT.md). The controlling trading rules remain in [MASTER_TRADING_SPEC.md](../MASTER_TRADING_SPEC.md) and its aligned TXT counterpart.
 
 
-## 18 DECEMBER 2026 — SCALPING MTF POLICY OVERRIDE (AUTHORITATIVE)
+## HISTORICAL 18 DECEMBER MTF POLICY — SUPERSEDED BY 19 DECEMBER POLICY
 
 This policy supersedes earlier conflicting MTF/candle-count/senior-frame requirements in this file and in older audit notes:
 - 5m supplies the primary scalp direction; 15m must confirm the same side. These are evidence frames, not a candle-close timer. The scan evaluates available fresh data immediately; no one/two closed-5m wait, count, hysteresis, or fresh-5m timestamp is required.
