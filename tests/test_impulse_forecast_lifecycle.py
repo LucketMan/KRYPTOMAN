@@ -45,7 +45,7 @@ def test_downward_1m_impulse_prepares_long_zone_before_target_then_confirms_rebo
     exhaustion, _ = _report("LONG", ts=180, price=99.05, open_=99.0, high=99.15, low=98.9, close=99.05)
     state, events = advance_impulse_forecast(state, forecast, exhaustion, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
-    breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
+    breakout, _ = _report("LONG", ts=240, price=101.5, open_=101.2, high=101.6, low=101.0, close=101.5)
     state, events = advance_impulse_forecast(state, forecast, breakout, event)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
