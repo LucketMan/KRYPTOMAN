@@ -186,3 +186,8 @@ The active senior-timeframe rule is a hard majority-conflict gate: at least two 
 Final Telegram release requires a fresh, direction-matched 1m counter-impulse forecast, a valid structural Entry Zone, the existing pullback/retest and later directional confirmation lifecycle, and a fresh final price check. Stale price, invalidated geometry, TP1 already reached, or price too far beyond the planned zone suppresses delivery. Crowding only becomes a hard block when combined with at least two independent exhaustion risks; funding and Long/Short Ratio never determine direction alone. The bot remains manual-execution only.
 
 This policy supersedes earlier conflicting summary statements in this file. Historical dated checkpoints remain historical and are not claims about the current revision.
+
+
+## Signal performance tracking — 18 December 2026
+
+The existing runtime now persists pre-entry scenario and user-confirmed position excursion metrics: maximum favorable/adverse excursion (MFE/MAE) as percentages and, when initial risk is known, R-multiples. It records observation count, last observed price/time and excursion price. A user-confirmed manual close stores the last observed unrealized PnL separately and explicitly labels realized PnL UNKNOWN when the user has not supplied an actual closing fill. Do not treat unrealized PnL or a planned scenario's MFE/MAE as realized trade profit. Historical replay/backtesting, reliable actual close-fill capture and statistical profitability validation remain separate release requirements.
