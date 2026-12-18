@@ -9,7 +9,7 @@ Repository: `LucketMan/KRYPTOMAN`, branch `main`. This report records a source-l
 - `_MTF_REQUIRED_TIMEFRAMES` is now `{5, 15}`. Universe preflight validates 5m and 15m primary data only; 30m/senior frames are not mandatory admission dependencies.
 - `_evaluate_mtf_family_consensus()`: 5m is the primary scalp direction; 15m must confirm. Final directional score is anchored to 5m/15m. Neutral or directionally opposing 30m alone does not veto; only a strong 30m opposing structural break with structure-family opposition and at least 4/5 opposing families blocks.
 - 1h/2h/4h are risk/context only. Missing, neutral, direction, senior CHoCH or senior majority alone do not automatically veto.
-- The independent 4-of-5 technical-family requirement remains. This is a quality gate, not a candle timer.
+- The independent 4-of-5 technical-family requirement remains; each family can vote from either primary 5m or 15m, with overall frame direction aligned. This is a quality gate, not a candle timer.
 - Removed the redundant final requirement that Trend, Momentum and Participation each individually confirm on BOTH primary frames. Data presence/validity, primary direction agreement, structure conflict and synchronized strong opposing impulse safety checks remain.
 - Funding missing is now an explicit warning/unknown estimate, not an automatic rejection. Known funding is still included in scenario cost calculation.
 - A validated opposing 1m event may be classified as corrective pullback; 1m structural swings are used to forecast a continuation entry zone. Signal lifecycle then waits for zone retest and a distinct later 1m recovery candle. No 5m entry confirmation/count is used.
@@ -34,3 +34,8 @@ README, MASTER_TRADING_SPEC.md/.txt, MASTER_TRADING_LOGIC_COMPLIANCE.md, SPEC_CO
 - Fresh public Bybit dry-run should report symbol coverage, candidate counts, rejection reasons and approved LONG/SHORT count. This is diagnostic validation, not a profitability guarantee.
 - Historical log replay should measure whether approved signals actually reach Telegram, zone approach, 1m confirmation and subsequent TP/SL events without false target claims or contradictory follow-up.
 - No live production reliability or profitability is claimed from source edits or offline tests alone.
+
+
+## 18 December 2026 — family-vote clarification
+
+The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
