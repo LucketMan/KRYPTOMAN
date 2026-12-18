@@ -180,7 +180,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
         self.assertFalse(result["profitability_scenario"]["approved"])
-        self.assertTrue(any("market-structure family opposes the candidate" in reason
+        self.assertTrue(any("primary market structure opposes" in reason
                             for reason in result["signal_reasons"]))
 
     def test_synchronized_bullish_primary_impulse_blocks_countertrend_short(self):
@@ -227,7 +227,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(any("synchronized opposing primary impulse" in reason
                             for reason in result["signal_reasons"]))
 
-    def test_primary_participation_opposing_candidate_blocks_signal(self):
+    def test_primary_participation_opposition_is_not_a_stacked_hard_gate(self):
         report = self._quality_report_with_primary_participation("SHORT", "NEUTRAL")
         approved_scenario = {"scenario_created": True, "approved": True,
                              "signal_approved": True, "scenario_status": "APPROVED",
@@ -238,25 +238,25 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(any("Participation conflict on primary 5m/15m" in reason
                             for reason in result["signal_reasons"]))
 
-    def test_neutral_primary_participation_blocks_signal_without_impulse_confirmation(self):
+    def test_neutral_primary_participation_does_not_duplicate_mtf_family_gate(self):
         report = self._quality_report_with_primary_participation("NEUTRAL", "NEUTRAL")
         approved_scenario = {"scenario_created": True, "approved": True,
                              "signal_approved": True, "scenario_status": "APPROVED",
                              "reasons": [], "warnings": []}
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
-        self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
+        self.assertTrue(result["signal_approved"])
+        self.assertFalse(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
 
-    def test_one_aligned_primary_participation_vote_is_not_enough(self):
+    def test_one_aligned_primary_participation_vote_is_not_an_extra_final_gate(self):
         report = self._quality_report_with_primary_participation("NEUTRAL", "LONG")
         approved_scenario = {"scenario_created": True, "approved": True,
                              "signal_approved": True, "scenario_status": "APPROVED",
                              "reasons": [], "warnings": []}
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
-        self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
+        self.assertTrue(result["signal_approved"])
+        self.assertFalse(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
 
     def test_missing_primary_impulse_diagnostics_fail_closed(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
