@@ -2555,6 +2555,24 @@ def _record_scenario(report: dict) -> str:
                 elif same_forecast and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
                     forecast_pending = True
                     forecast_record = existing_forecast_record
+                    pending_scenario = copy.deepcopy(scenario)
+                    pending_scenario["scenario_id"] = scenario_id
+                    forecast_record["pending_signal_payload"] = {
+                        "symbol": report.get("symbol"), "timeframe": report.get("timeframe"),
+                        "timeframe_minutes": report.get("timeframe_minutes"), "direction": report.get("direction"),
+                        "scenario_id": scenario_id, "signal_approved": report.get("signal_approved"),
+                        "final_approved": report.get("final_approved"), "signal_status": report.get("signal_status"),
+                        "critic_available": report.get("critic_available"),
+                        "financial_scenario_valid": report.get("financial_scenario_valid"),
+                        "final_status": report.get("final_status"),
+                        "profitability_scenario": pending_scenario,
+                        "impulse_forecast": copy.deepcopy(impulse_forecast),
+                        "entry_confirmation_state": "WAITING_FOR_1M_PULLBACK",
+                        "multi_timeframe_alignment": copy.deepcopy(report.get("multi_timeframe_alignment")),
+                        "decisions_report": copy.deepcopy(report.get("decisions_report")),
+                    }
+                    forecast_record["pending_signal_dedupe_key"] = alert_key
+                    forecast_record["scenario_id"] = scenario_id
                 else:
                     forecast_pending = True
                     pending_scenario = copy.deepcopy(scenario)
