@@ -5,6 +5,31 @@ import decisions
 from tools.fresh_market_validation import normalize_timeframe_label
 from unittest.mock import patch
 
+def _confirmed_forecast(side="LONG", low=100.0, high=100.1, atr=0.5):
+    target = (low + high) / 2.0
+    origin = target + 0.5 if side == "LONG" else target - 0.5
+    predicted = abs(target - origin) / origin * 100.0
+    return {
+        "status": "CONFIRMED",
+        "pullback_confirmation_basis": "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK",
+        "trade_direction": side,
+        "symbol": "TESTUSDT",
+        "forecast_metrics_version": 1,
+        "impulse_start_price": origin,
+        "impulse_target_price": target,
+        "predicted_move_pct": predicted,
+        "forecast_move_progress_pct": 100.0,
+        "max_forecast_move_progress_pct": 100.0,
+        "forecast_move_remaining_pct": 0.0,
+        "distance_from_impulse_start_pct": 0.5,
+        "distance_to_impulse_target_pct": 0.0,
+        "max_distance_from_impulse_start_pct": 0.5,
+        "entry_zone_low": low,
+        "entry_zone_high": high,
+        "atr": atr,
+    }
+
+
 class SignalSafetyRegressionTests(unittest.TestCase):
     def test_fresh_validation_normalizes_numeric_timeframes_to_mtf_labels(self):
         configured = ("1", "5", "15", "30", "60", "120", "240", "D")
@@ -238,7 +263,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                     "entry_zone_low": 100.0, "entry_zone_high": 100.1,
                     "stop_loss": 99.0, "take_profit_1": 101.0,
                     "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0}
-        forecast = {"atr": 0.5}
+        forecast = _confirmed_forecast("LONG", 100.0, 100.1, 0.5)
         report = {
             "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
             "signal_approved": True, "final_approved": True,
@@ -325,7 +350,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "market_structure": {"event": "BOS_BEARISH"},
         }
         self.assertEqual(main._final_pretelegram_market_gate(
-            report, scenario, "SHORT", {"atr": 0.5})[1], "FINAL_SHORT_TP1_ALREADY_REACHED")
+            report, scenario, "SHORT", _confirmed_forecast("SHORT", 99.9, 100.0, 0.5))[1], "FINAL_SHORT_TP1_ALREADY_REACHED")
 
     def test_extreme_long_crowding_plus_exhaustion_and_weak_participation_blocks(self):
         report = {"derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
@@ -382,16 +407,16 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             },
             "market_structure": {"event": "BOS_BULLISH"},
         }
-        ok, reason = main._final_pretelegram_market_gate(report, scenario, "LONG", {"atr": 0.5})
+        ok, reason = main._final_pretelegram_market_gate(report, scenario, "LONG", _confirmed_forecast("LONG", 100.0, 100.1, 0.5))
         self.assertFalse(ok)
         self.assertEqual(reason, "FINAL_NET_RR_BELOW_MINIMUM")
         scenario["take_profit_2"] = 103.0
         scenario["take_profit_3"] = 104.0
-        ok, reason = main._final_pretelegram_market_gate(report, scenario, "LONG", {"atr": 0.5})
+        ok, reason = main._final_pretelegram_market_gate(report, scenario, "LONG", _confirmed_forecast("LONG", 100.0, 100.1, 0.5))
         self.assertTrue(ok, reason)
         report["multi_timeframe_alignment"]["hard_higher_conflict"] = True
         self.assertEqual(
-            main._final_pretelegram_market_gate(report, scenario, "LONG", {"atr": 0.5})[1],
+            main._final_pretelegram_market_gate(report, scenario, "LONG", _confirmed_forecast("LONG", 100.0, 100.1, 0.5))[1],
             "FINAL_MTF_STRUCTURAL_CONFLICT",
         )
 
@@ -445,6 +470,45 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             )
             self.assertFalse(ok)
             self.assertEqual(reason, "FINAL_SCENARIO_NOT_APPROVED")
+
+    def test_final_pretelegram_gate_requires_confirmed_matching_pullback_forecast(self):
+        scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
+            "entry_price": 100.0, "entry_zone_low": 100.0, "entry_zone_high": 100.1,
+            "stop_loss": 99.0, "take_profit_1": 101.0,
+            "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0,
+        }
+        report = {
+            "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
+            "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
+            "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
+            "critic_errors": [], "live_price_status": "FRESH_TICKER",
+            "live_price_age_seconds": 1.0, "price": 100.05, "atr14": 0.5,
+            "multi_timeframe_alignment": {
+                "current_direction": "LONG BIAS", "hard_higher_conflict": False,
+                "higher_majority_opposition": False, "confirmed_senior_reversal": False,
+                "opposite_choch_block": False,
+            },
+            "market_structure": {"event": "BOS_BULLISH"},
+        }
+        forecast = _confirmed_forecast("LONG", 100.0, 100.1, 0.5)
+        forecast["status"] = "WAITING_FOR_PULLBACK"
+        self.assertEqual(
+            main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
+            "FINAL_PULLBACK_NOT_CONFIRMED",
+        )
+        forecast = _confirmed_forecast("SHORT", 100.0, 100.1, 0.5)
+        self.assertEqual(
+            main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
+            "FINAL_FORECAST_DIRECTION_MISMATCH",
+        )
+        forecast = _confirmed_forecast("LONG", 100.0, 100.1, 0.5)
+        forecast["forecast_metrics_version"] = 0
+        self.assertEqual(
+            main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
+            "FINAL_FORECAST_PROGRESS_CONTEXT_MISSING",
+        )
 
     def test_crowding_gate_does_not_mark_confirmed_trade_flow_as_weak_volume(self):
         report = {

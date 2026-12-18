@@ -185,6 +185,17 @@ def build_impulse_forecast(
         "trade_direction": trade_direction,
         "impulse_direction": impulse_direction,
         "current_price": price,
+        "forecast_metrics_version": 1,
+        "impulse_start_price": price,
+        "impulse_target_price": target,
+        "predicted_move_pct": round(distance / price * 100.0, 6),
+        "forecast_move_progress_pct": 0.0,
+        "max_forecast_move_progress_pct": 0.0,
+        "forecast_move_remaining_pct": round(distance / price * 100.0, 6),
+        "distance_from_impulse_start_pct": 0.0,
+        "max_distance_from_impulse_start_pct": 0.0,
+        "distance_to_impulse_target_pct": round(distance / price * 100.0, 6),
+        "min_distance_to_impulse_target_pct": round(distance / price * 100.0, 6),
         "impulse_target_low": zone_low,
         "impulse_target_high": zone_high,
         "entry_zone_low": zone_low,
@@ -221,6 +232,15 @@ def _event(state: dict, status: str, reason: str | None = None) -> dict:
         "direction": state.get("trade_direction"),
         "impulse_direction": state.get("impulse_direction"),
         "current_price": state.get("current_price"),
+        "forecast_metrics_version": state.get("forecast_metrics_version"),
+        "impulse_start_price": state.get("impulse_start_price"),
+        "impulse_target_price": state.get("impulse_target_price"),
+        "predicted_move_pct": state.get("predicted_move_pct"),
+        "forecast_move_progress_pct": state.get("forecast_move_progress_pct"),
+        "max_forecast_move_progress_pct": state.get("max_forecast_move_progress_pct"),
+        "forecast_move_remaining_pct": state.get("forecast_move_remaining_pct"),
+        "distance_from_impulse_start_pct": state.get("distance_from_impulse_start_pct"),
+        "distance_to_impulse_target_pct": state.get("distance_to_impulse_target_pct"),
         "impulse_target_low": state.get("impulse_target_low"),
         "impulse_target_high": state.get("impulse_target_high"),
         "entry_zone_low": state.get("entry_zone_low"),
@@ -233,6 +253,63 @@ def _event(state: dict, status: str, reason: str | None = None) -> dict:
         "fibonacci_selected_price": state.get("fibonacci_selected_price"),
         "fibonacci_confluence_used": state.get("fibonacci_confluence_used", False),
     }
+
+
+def _update_forecast_progress(
+    state: dict,
+    current_price: Any,
+    extreme_price: Any = None,
+) -> bool:
+    """Track counter-impulse travel from its original price to the forecast zone."""
+    if not isinstance(state, dict) or state.get("forecast_metrics_version") != 1:
+        return False
+    origin = _num(state.get("impulse_start_price"))
+    target = _num(state.get("impulse_target_price"))
+    current = _num(current_price)
+    direction = str(state.get("trade_direction") or "").upper()
+    if origin is None or target is None or current is None or origin <= 0 or target <= 0 or origin == target:
+        return False
+    extreme = _num(extreme_price)
+    if direction == "LONG":
+        denominator = origin - target
+        progress = (origin - current) / denominator * 100.0
+        extreme_progress = (origin - extreme) / denominator * 100.0 if extreme is not None else progress
+    elif direction == "SHORT":
+        denominator = target - origin
+        progress = (current - origin) / denominator * 100.0
+        extreme_progress = (extreme - origin) / denominator * 100.0 if extreme is not None else progress
+    else:
+        return False
+    predicted_move_pct = _num(state.get("predicted_move_pct"))
+    if predicted_move_pct is None or predicted_move_pct <= 0:
+        predicted_move_pct = abs(target - origin) / origin * 100.0
+    previous_max = _num(state.get("max_forecast_move_progress_pct"))
+    max_progress = max(previous_max or 0.0, progress, extreme_progress)
+    previous_max_distance = _num(state.get("max_distance_from_impulse_start_pct")) or 0.0
+    current_distance = abs(current - origin) / origin * 100.0
+    extreme_distance = abs(extreme - origin) / origin * 100.0 if extreme is not None else current_distance
+    previous_min_target_distance = _num(state.get("min_distance_to_impulse_target_pct"))
+    current_target_distance = abs(target - current) / current * 100.0
+    extreme_target_distance = (
+        abs(target - extreme) / extreme * 100.0 if extreme is not None and extreme > 0
+        else current_target_distance
+    )
+    state["predicted_move_pct"] = round(predicted_move_pct, 6)
+    state["forecast_move_progress_pct"] = round(progress, 6)
+    state["max_forecast_move_progress_pct"] = round(max_progress, 6)
+    state["forecast_move_remaining_pct"] = round(
+        max(0.0, 100.0 - max_progress) * predicted_move_pct / 100.0, 6
+    )
+    state["distance_from_impulse_start_pct"] = round(current_distance, 6)
+    state["max_distance_from_impulse_start_pct"] = round(
+        max(previous_max_distance, current_distance, extreme_distance), 6
+    )
+    state["distance_to_impulse_target_pct"] = round(current_target_distance, 6)
+    state["min_distance_to_impulse_target_pct"] = round(
+        min(previous_min_target_distance if previous_min_target_distance is not None else current_target_distance,
+            current_target_distance, extreme_target_distance), 6
+    )
+    return True
 
 
 def advance_impulse_forecast(
@@ -252,7 +329,31 @@ def advance_impulse_forecast(
         return state, events
     current_price = _num(report.get("price"))
     stage_before_update = state.get("status")
+    if stage_before_update in ACTIVE_STAGES and state.get("forecast_metrics_version") != 1:
+        if isinstance(forecast, dict) and forecast.get("forecast_metrics_version") == 1:
+            state = dict(forecast)
+            state.update({
+                "status": "PREPARED",
+                "last_candle_timestamp": timestamp,
+                "current_price": current_price,
+                "last_candle_high": _num(candle.get("high")),
+                "last_candle_low": _num(candle.get("low")),
+                "last_candle_close": _num(candle.get("close")),
+                "last_candle_open": _num(candle.get("open")),
+            })
+            _update_forecast_progress(
+                state, current_price,
+                extreme_price=(_num(candle.get("low")) if state.get("trade_direction") == "LONG" else _num(candle.get("high"))),
+            )
+            events.append(_event(state, "PREPARED_ENTRY_ZONE", "FORECAST_PROGRESS_SCHEMA_UPGRADE"))
+            return state, events
+        state["status"] = "CANCELLED"
+        state["cancel_reason"] = "FORECAST_PROGRESS_CONTEXT_UPGRADE_REQUIRED"
+        state["current_price"] = current_price
+        events.append(_event(state, "CANCELLED", "FORECAST_PROGRESS_CONTEXT_UPGRADE_REQUIRED"))
+        return state, events
     if stage_before_update in ACTIVE_STAGES and current_price is not None:
+        _update_forecast_progress(state, current_price)
         live_invalidation = _num(state.get("invalidation_price"))
         live_direction = state.get("trade_direction")
         live_broken = (
@@ -292,6 +393,7 @@ def advance_impulse_forecast(
             state["zone_touched_timestamp"] = timestamp + 60
             state["pullback_wait_candles"] = 0
             state["current_price"] = current_price
+            _update_forecast_progress(state, current_price)
             events.append(_event(state, "IMPULSE_TARGET_REACHED"))
         elif stage_before_update == "PREPARED":
             live_approaching = (
@@ -306,6 +408,7 @@ def advance_impulse_forecast(
             if live_approaching:
                 state["status"] = "APPROACHING"
                 state["current_price"] = current_price
+                _update_forecast_progress(state, current_price)
                 events.append(_event(state, "ENTRY_ZONE_APPROACHING"))
     if prior_timestamp is not None and timestamp <= prior_timestamp:
         return state, events
@@ -345,12 +448,20 @@ def advance_impulse_forecast(
             "last_candle_close": close,
             "last_candle_open": open_price,
         })
+        _update_forecast_progress(
+            state, current_price,
+            extreme_price=(low if state.get("trade_direction") == "LONG" else high),
+        )
         events.append(_event(state, "PREPARED_ENTRY_ZONE"))
         return state, events
 
     state["age_candles"] = int(state.get("age_candles", 0) or 0) + 1
     state["current_price"] = current_price
     direction = state.get("trade_direction")
+    _update_forecast_progress(
+        state, current_price,
+        extreme_price=(low if direction == "LONG" else high),
+    )
     invalidation = _num(state.get("invalidation_price"))
     target_low, target_high = _num(state.get("entry_zone_low")), _num(state.get("entry_zone_high"))
     previous_high, previous_low = _num(state.get("last_candle_high")), _num(state.get("last_candle_low"))

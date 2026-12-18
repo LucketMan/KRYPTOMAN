@@ -612,3 +612,36 @@ def test_main_defers_final_card_and_stores_prepared_zone_internally(tmp_path, mo
         main.RUNTIME_STATE_LOADED = original["loaded"]
         main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
         main._RUNTIME_STATE_COMMITTED = original["committed"]
+
+def test_counter_impulse_progress_tracks_max_travel_before_recovery_for_both_sides():
+    for side in ("LONG", "SHORT"):
+        report, event, forecast = _forecast(side)
+        state, _ = advance_impulse_forecast({}, forecast, report, event)
+        assert state["forecast_metrics_version"] == 1
+        assert state["impulse_start_price"] == report["price"]
+        touched, _ = _report(
+            side, ts=120,
+            price=(98.95 if side == "LONG" else 101.05),
+            open_=(99.0 if side == "LONG" else 101.0),
+            high=(99.1 if side == "LONG" else 101.1),
+            low=(98.9 if side == "LONG" else 100.9),
+            close=(98.95 if side == "LONG" else 101.05),
+        )
+        state, _ = advance_impulse_forecast(state, forecast, touched, event)
+        max_progress = state["max_forecast_move_progress_pct"]
+        assert max_progress > 90.0, state
+        exhaustion, _ = _report(
+            side, ts=180,
+            price=(99.05 if side == "LONG" else 100.95),
+            open_=(99.0 if side == "LONG" else 101.0),
+            high=(99.15 if side == "LONG" else 101.15),
+            low=(98.9 if side == "LONG" else 100.85),
+            close=(99.05 if side == "LONG" else 100.95),
+        )
+        state, _ = advance_impulse_forecast(state, forecast, exhaustion, event)
+        assert state["forecast_move_progress_pct"] < max_progress, state
+        assert state["max_forecast_move_progress_pct"] == max_progress, state
+        assert state["forecast_move_remaining_pct"] >= 0.0, state
+        assert state["distance_from_impulse_start_pct"] > 0.0, state
+
+

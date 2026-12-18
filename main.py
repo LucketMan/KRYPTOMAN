@@ -597,6 +597,9 @@ def _build_signal_performance_snapshot(report: dict, scenario: dict, created_at:
             "primary_diagnostics": copy.deepcopy(participation) if isinstance(participation, dict) else {},
         },
         "crowding_exhaustion": copy.deepcopy(crowding) if isinstance(crowding, dict) else {},
+        "entry_timing_metrics": copy.deepcopy(scenario.get("final_entry_timing_metrics")) if isinstance(scenario.get("final_entry_timing_metrics"), dict) else {},
+        "rsi14": safe_float(report.get("rsi14")),
+        "stochastic": safe_float(report.get("stochastic")),
         "warnings": [str(item)[:500] for item in warnings[:80]],
         "approval_reasons": [str(item)[:500] for item in reasons[:40]],
         "rejected_alternative_reasons": [str(item)[:500] for item in rejected[:40]],
@@ -2819,6 +2822,32 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
             return False, "FINAL_OPPOSING_PARTICIPATION_CONFIRMED"
     price = safe_float(report.get("price"))
     forecast_data = forecast if isinstance(forecast, dict) else {}
+    if not forecast_data:
+        return False, "FINAL_FORECAST_MISSING"
+    if forecast_data.get("status") != "CONFIRMED":
+        return False, "FINAL_PULLBACK_NOT_CONFIRMED"
+    if forecast_data.get("pullback_confirmation_basis") != "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK":
+        return False, "FINAL_PULLBACK_CONFIRMATION_BASIS_INVALID"
+    forecast_direction = str(forecast_data.get("trade_direction") or "").upper().replace(" BIAS", "")
+    if forecast_direction != side:
+        return False, "FINAL_FORECAST_DIRECTION_MISMATCH"
+    report_symbol = str(report.get("symbol") or "").upper()
+    forecast_symbol = str(forecast_data.get("symbol") or "").upper()
+    if report_symbol and forecast_symbol and report_symbol != forecast_symbol:
+        return False, "FINAL_FORECAST_SYMBOL_MISMATCH"
+    if forecast_data.get("forecast_metrics_version") != 1:
+        return False, "FINAL_FORECAST_PROGRESS_CONTEXT_MISSING"
+    impulse_origin = safe_float(forecast_data.get("impulse_start_price"))
+    impulse_target = safe_float(forecast_data.get("impulse_target_price"))
+    predicted_counter_move_pct = safe_float(forecast_data.get("predicted_move_pct"))
+    current_counter_progress_pct = safe_float(forecast_data.get("forecast_move_progress_pct"))
+    max_counter_progress_pct = safe_float(forecast_data.get("max_forecast_move_progress_pct"))
+    remaining_counter_move_pct = safe_float(forecast_data.get("forecast_move_remaining_pct"))
+    if (None in (impulse_origin, impulse_target, predicted_counter_move_pct,
+                 current_counter_progress_pct, max_counter_progress_pct, remaining_counter_move_pct)
+            or impulse_origin <= 0 or impulse_target <= 0 or predicted_counter_move_pct <= 0
+            or remaining_counter_move_pct < 0):
+        return False, "FINAL_FORECAST_PROGRESS_METRICS_INVALID"
     low = safe_float(scenario.get("entry_zone_low"))
     if low is None:
         low = safe_float(forecast_data.get("entry_zone_low"))
@@ -2834,6 +2863,11 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         atr = safe_float(report.get("atr14"))
     if None in (price, low, high, stop, tp1, tp2, tp3, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
         return False, "FINAL_PRICE_OR_LEVELS_INVALID"
+    forecast_low = safe_float(forecast_data.get("entry_zone_low"))
+    forecast_high = safe_float(forecast_data.get("entry_zone_high"))
+    if (forecast_low is None or forecast_high is None
+            or forecast_high < low - 0.15 * atr or forecast_low > high + 0.15 * atr):
+        return False, "FINAL_FORECAST_ENTRY_ZONE_MISMATCH"
     if side == "LONG":
         if not stop < low <= high < tp1 < tp2 < tp3:
             return False, "FINAL_LONG_LEVEL_GEOMETRY_INVALID"
@@ -2897,6 +2931,11 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     scenario["final_net_reward_to_risk_tp2"] = round(net_rr_tp2, 8) if net_rr_tp2 is not None else None
     if net_reward_tp2 <= 0 or net_rr_tp2 is None or net_rr_tp2 < MIN_REWARD_TO_RISK:
         return False, "FINAL_NET_RR_BELOW_MINIMUM"
+    remaining_target_pcts = {
+        "TP1": abs(tp1 - price) / price * 100.0,
+        "TP2": abs(tp2 - price) / price * 100.0,
+        "TP3": abs(tp3 - price) / price * 100.0,
+    }
     for target, floor, label in (
         (tp1, MIN_TP1_PRICE_MOVE_PCT, "TP1"),
         (tp2, MIN_TP2_PRICE_MOVE_PCT, "TP2"),
@@ -2905,6 +2944,31 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         remaining_pct = abs(target - price) / price * 100.0
         if remaining_pct < floor:
             return False, f"FINAL_{label}_REMAINING_POTENTIAL_TOO_SMALL"
+    risk_flags = [str(item) for item in (crowding_gate.get("risk_flags") or [])]
+    scenario["final_entry_timing_metrics"] = {
+        "impulse_start_price": impulse_origin,
+        "impulse_target_price": impulse_target,
+        "predicted_counter_impulse_move_pct": predicted_counter_move_pct,
+        "counter_impulse_move_progress_pct": current_counter_progress_pct,
+        "max_counter_impulse_move_progress_pct": max_counter_progress_pct,
+        "counter_impulse_move_remaining_pct": remaining_counter_move_pct,
+        "distance_from_impulse_start_pct": abs(price - impulse_origin) / impulse_origin * 100.0,
+        "max_distance_from_impulse_start_pct": safe_float(forecast_data.get("max_distance_from_impulse_start_pct")),
+        "distance_to_impulse_target_pct": safe_float(forecast_data.get("distance_to_impulse_target_pct")),
+        "remaining_trade_potential_tp1_pct": remaining_target_pcts["TP1"],
+        "remaining_trade_potential_tp2_pct": remaining_target_pcts["TP2"],
+        "remaining_trade_potential_tp3_pct": remaining_target_pcts["TP3"],
+        "live_net_rr_tp2": net_rr_tp2,
+        "nearest_opposing_level": crowding_gate.get("nearest_opposing_level"),
+        "nearest_opposing_distance_atr": crowding_gate.get("distance_atr"),
+        "atr": atr,
+        "rsi14": safe_float(report.get("rsi14")),
+        "stochastic": safe_float(report.get("stochastic")),
+        "volume_ratio": safe_float(report.get("volume_ratio")),
+        "correction_risk_flags": risk_flags,
+        "correction_risk_score": len(risk_flags),
+        "correction_risk_score_type": "HEURISTIC_FLAG_COUNT_NOT_CALIBRATED_PROBABILITY",
+    }
     return True, "FINAL_PRETELEGRAM_MARKET_CHECK_PASSED"
 
 
