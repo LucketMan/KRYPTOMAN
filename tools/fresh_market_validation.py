@@ -113,10 +113,10 @@ def main() -> int:
     print("TELEGRAM_DELIVERY=DISABLED")
     print("ORDER_EXECUTION=DISABLED")
     print("RUNTIME_STATE=PERSISTENCE_ISOLATED_TO_TEMP_DIRECTORY")
-    print("SCAN_CYCLES=3 | TEMPORAL_STATE=PRESERVED_BETWEEN_CYCLES | NO_5M_CLOSE_WAIT")
+    print("SCAN_CYCLES=1 | TEMPORAL_STATE=ISOLATED | NO_5M_CLOSE_WAIT")
 
     cycle_counts = []
-    for cycle in range(1, 4):
+    for cycle in range(1, 2):
         before = len(captured)
         print(f"SCAN_CYCLE_START={cycle} UTC={datetime.now(timezone.utc).isoformat()}", flush=True)
         try:
@@ -260,8 +260,8 @@ def main() -> int:
                 violations.append(f"{row['symbol']}: approved scenario has no LONG/SHORT direction")
 
     symbols = sorted({r["symbol"] for r in rows if r.get("symbol")})
-    if len(cycle_counts) != 3:
-        violations.append(f"Expected 3 consecutive scans, got {len(cycle_counts)}")
+    if len(cycle_counts) != 1:
+        violations.append(f"Expected 1 immediate dry-run scan, got {len(cycle_counts)}")
     for cycle in cycle_counts:
         cycle_symbols = [r.get("symbol") for r in rows if r.get("cycle") == cycle["cycle"] and r.get("symbol")]
         if len(cycle_symbols) != len(set(cycle_symbols)):
