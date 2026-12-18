@@ -41,7 +41,7 @@ README, MASTER_TRADING_SPEC.md/.txt, MASTER_TRADING_LOGIC_COMPLIANCE.md, SPEC_CO
 The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
 
 
-- The fresh-market dry-run harness (`tools/fresh_market_validation.py`) now runs three state-preserving scans without waiting for a 5m candle close or requiring distinct 5m timestamps; it verifies pipeline invariants and is not a profitability test.
+- The fresh-market dry-run harness (`tools/fresh_market_validation.py`) currently runs one immediate public-data scan (cycle count is fixed at one) without waiting for a 5m candle close or requiring distinct 5m timestamps; it verifies pipeline invariants and is not a profitability test.
 
 ## Integrated 1m forecast and Codespaces audit — 18 December 2026
 
