@@ -140,11 +140,6 @@ This current rule supersedes older README wording about mandatory senior-frame s
 
 This policy describes intended source behavior, not proof of profitability or 24/7 reliability. Exact-HEAD tests, Codespaces sync and dry-run validation remain release checks.
 
-## 1m impulse forecast and signal release (18 Dec 2026)
-
-For an already-approved MTF direction, a corrective opposing 1m impulse can produce a bounded structural/Fibonacci forecast and a one-shot PREPARED ENTRY ZONE Telegram notice. This is a preparation/forecast, not a final trade card. The forecast is persisted and tracks the zone touch, a distinct 1m exhaustion/rejection candle, then a later 1m directional break. The final approved LONG/SHORT Telegram signal is deferred until that sequence confirms; invalidation, target revision, opposite impulse or expiry cancels it. 1m never sets direction alone, and no fixed 5m candle-close wait exists. Structural SL/TP, data, costs and net R/R approval remain in force.
-
-
 ## 18 December 2026 — integrated 1m impulse forecast and delayed final signal
 
 The tracked `impulse_forecast.py` helper is loaded and called by MAIN as an entry-timing lifecycle component, not a second scanner or directional decision engine. Only an already-approved 5m/15m continuation with the 4-of-5 family gate can prepare a forecast. A validated opposing 1m impulse creates one deduplicated PREPARED ENTRY ZONE Telegram notice with target, manual entry zone, invalidation and Fibonacci context. The final approved LONG/SHORT card is held until the zone is touched, a later 1m exhaustion/rejection candle forms, and a separate 1m directional break confirms the pullback. Forecast state and accuracy counters persist across restart; invalidation, material zone revision, opposite impulse or expiry cancels the pending signal. No 5m close-count or wait is introduced; all SL/TP, costs, net R/R and manual-execution gates remain intact.
