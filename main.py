@@ -2802,6 +2802,21 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     crowding_gate = _crowding_exhaustion_gate(report, side)
     if crowding_gate.get("blocked") is True:
         return False, "FINAL_CROWDING_EXHAUSTION_BLOCK"
+    primary_participation = report.get("primary_participation_diagnostics")
+    if isinstance(primary_participation, dict):
+        opposite_confirmed = []
+        for timeframe in ("5m", "15m"):
+            item = primary_participation.get(timeframe)
+            if not isinstance(item, dict):
+                continue
+            status = str(item.get("status") or "").upper()
+            participation_direction = str(item.get("direction") or "").upper().replace(" BIAS", "")
+            if (status == "CONFIRMED"
+                    and participation_direction in ("LONG", "SHORT")
+                    and participation_direction != side):
+                opposite_confirmed.append(timeframe)
+        if len(opposite_confirmed) == 2:
+            return False, "FINAL_OPPOSING_PARTICIPATION_CONFIRMED"
     price = safe_float(report.get("price"))
     forecast_data = forecast if isinstance(forecast, dict) else {}
     low = safe_float(scenario.get("entry_zone_low"))

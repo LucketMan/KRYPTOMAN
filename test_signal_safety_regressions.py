@@ -261,6 +261,50 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
                          "FINAL_TICKER_AGE_OUT_OF_RANGE")
 
+    def test_final_pretelegram_gate_rejects_confirmed_opposite_participation(self):
+        scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
+                    "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
+                    "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0,
+                    "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0}
+        report = {
+            "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
+            "signal_approved": True, "final_approved": True, "final_status": "APPROVED",
+            "critic_available": True, "financial_scenario_valid": True, "critic_errors": [],
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "price": 100.0, "volume_ratio": 1.5,
+            "multi_timeframe_alignment": {"current_direction": "LONG BIAS",
+                "hard_higher_conflict": False, "higher_majority_opposition": False,
+                "confirmed_senior_reversal": False, "opposite_choch_block": False},
+            "primary_participation_diagnostics": {
+                "5m": {"status": "CONFIRMED", "direction": "SHORT"},
+                "15m": {"status": "CONFIRMED", "direction": "SHORT"},
+            },
+        }
+        self.assertEqual(main._final_pretelegram_market_gate(
+            report, scenario, "LONG", {"atr": 0.5})[1],
+            "FINAL_OPPOSING_PARTICIPATION_CONFIRMED")
+
+    def test_final_pretelegram_gate_rejects_stale_scenario(self):
+        scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
+                    "scenario_status": "APPROVED", "scenario_created_at": (
+                        main.datetime.now(main.timezone.utc) - main.timedelta(hours=25)
+                    ).isoformat(),
+                    "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0,
+                    "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0}
+        report = {
+            "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
+            "signal_approved": True, "final_approved": True, "final_status": "APPROVED",
+            "critic_available": True, "financial_scenario_valid": True, "critic_errors": [],
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.0,
+            "multi_timeframe_alignment": {"current_direction": "LONG BIAS",
+                "hard_higher_conflict": False, "higher_majority_opposition": False,
+                "confirmed_senior_reversal": False, "opposite_choch_block": False},
+        }
+        self.assertEqual(main._final_pretelegram_market_gate(
+            report, scenario, "LONG", {"atr": 0.5})[1], "FINAL_SCENARIO_STALE")
+
     def test_final_pretelegram_gate_rejects_short_after_tp1(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
                     "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(), "entry_price": 100.0,
