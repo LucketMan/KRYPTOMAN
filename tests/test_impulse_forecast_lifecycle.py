@@ -520,9 +520,16 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
             "live_price_age_seconds": 1.0,
             "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
             "critic_available": True, "financial_scenario_valid": True,
-            "final_status": "APPROVED", "profitability_scenario": copy.deepcopy(scenario),
+            "final_status": "APPROVED", "critic_errors": [],
+            "profitability_scenario": copy.deepcopy(scenario),
             "impulse_forecast": copy.deepcopy(forecast),
-            "multi_timeframe_alignment": {"status": "ALIGNED", "direction": "LONG"},
+            "multi_timeframe_alignment": {
+                "status": "ALIGNED", "direction": "LONG", "current_direction": "LONG BIAS",
+                "hard_higher_conflict": False, "higher_majority_opposition": False,
+                "confirmed_senior_reversal": False, "opposite_choch_block": False,
+                "strong_30m_conflict": False, "strong_senior_structure_conflict": False,
+            },
+            "market_structure": {"event": "BOS_BULLISH"},
             "decisions_report": {"family_votes": 4, "required_votes": 4},
             "warnings": [],
         }
