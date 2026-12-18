@@ -37,7 +37,7 @@ Corrections:
 The normal state `POST_ENTRY_CONFIRMATION_PENDING` was produced before the required post-fill candles existed, but its interpretation string was missing. That caused a KeyError during technical reassessment.
 
 Correction:
-- Added an explicit safe interpretation for the pending state. The monitor can remain pending while waiting for fully post-entry 5m/15m candles.
+- Added an explicit safe interpretation for the pending state. This was a historical crash fix only; the former post-entry 5m/15m candle-wait behavior is superseded and is not an active signal/entry timer. Current entry confirmation is 1m zone retest plus a distinct later 1m recovery candle.
 
 ## Signal-quality and MTF review
 Current main uses 5m direction + 15m confirmation; directional scoring and the 4-of-5 family vote are anchored to that primary pair. 30m is optional context and only a strong opposing structural break can block. 1h/2h/4h are risk/context only, with no required senior support or senior-direction/CHoCH-only veto. No 5m close-count wait exists. 1m forecasts corrective pullback zones and confirms entry timing; it cannot set direction. Structural/risk/data checks remain. Deterministic regression tests verify these gates, but they do not establish historical predictive accuracy or guarantee profitable signals.
