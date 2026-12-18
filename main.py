@@ -4445,8 +4445,10 @@ def get_all_linear_usdt_perpetuals(force_refresh: bool = False) -> list[str]:
 def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) -> tuple[list[str], int, list[tuple[str, str]]]:
     """Select top-ranked contracts with fresh 5m/15m primary scalp history.
 
-    Missing, short, stale or invalid 5m/15m primary data reject a candidate.
-    30m and senior frames are optional context and cannot veto admission.
+    Missing, short, stale or invalid 5m/15m primary data reject a symbol during
+    universe preselection. 30m/senior frames are not required for this prefilter;
+    the later signal-approval MTF evaluator can still veto on structural conflict
+    or a senior-majority direction conflict.
     Successful snapshots are cached to avoid duplicate REST requests.
     """
     if not isinstance(ranked_symbols, list) or not isinstance(top_n, int) or isinstance(top_n, bool) or top_n < 1:
@@ -6570,7 +6572,9 @@ def build_component_consensus(report: dict, symbol_news: dict) -> dict:
     context["blockchain"] = {"status": blockchain.get("status", "UNAVAILABLE"),
                              "interpretation": "RAW_NATIVE_TRANSFERS_ARE_NOT_MARKET_FLOWS"}
 
-    # Multi-timeframe disagreement is a penalty, not a categorical veto.
+    # This secondary/context score treats disagreement as a penalty only;
+    # the shared technical MTF evaluator separately enforces structural and
+    # senior-majority hard vetoes before any final direction can be approved.
     mtf = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
     mtf_status = mtf.get("status")
     if mtf_status == "CONFLICT":
