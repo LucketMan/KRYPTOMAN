@@ -70,7 +70,7 @@ All conditions must pass; otherwise return NO TRADE:
 - Structural SL and three ordered structural targets exist.
 - Net R/R to TP2 is at least 1.50 after costs.
 
-Opposing CHoCH on both primary 5m and 15m blocks a new scenario. 30m blocks only when accompanied by the explicit strong opposing structural break (market-structure family opposing and at least 4/5 opposing 30m families). 1h/2h/4h CHoCH and 1m/1d CHoCH are context only and do not veto alone.
+Opposing CHoCH on both primary 5m and 15m blocks a new scenario. 30m blocks only when accompanied by the explicit strong opposing structural break (market-structure family opposing and at least 4/5 opposing 30m families). A single 1h/2h/4h CHoCH is context only; two or more opposing available senior directions hard-block unless the confirmed countertrend structural-reversal exception is satisfied. 1m/1d never decide direction.
 
 5. Entry, stop and targets
 Entry must be justified by confirmed Support/Resistance or Fibonacci structure; no price-only/ATR placeholder entry. SL uses structural invalidation, swing structure, ATR/noise buffer and liquidity context. If no confirmed structural invalidation pivot exists, reject the setup; ATR may only add a buffer, never act as a standalone stop. TP1/TP2/TP3 must be real opposing structural objectives (S/R, swing pivots or Fibonacci extensions), not synthetic ATR/R-multiple targets.
