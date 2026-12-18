@@ -456,7 +456,7 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
     import main
 
     _, _, forecast = _forecast("LONG")
-    confirmed_forecast = copy.deepcopy(confirmed_forecast)
+    confirmed_forecast = copy.deepcopy(forecast)
     confirmed_forecast.update({
         "status": "CONFIRMED",
         "pullback_confirmation_basis": "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK",
