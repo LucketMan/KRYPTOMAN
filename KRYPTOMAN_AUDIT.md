@@ -158,7 +158,7 @@ The repeated user-reported failure mode is a short counter-move being promoted t
 
 - MTF weights were rebalanced: 5m/15m reduced; 1h/2h/4h increased.
 - A candidate now needs support from at least two available senior frames among 1h/2h/4h, including 1h or 4h. Senior-frame context only (no mandatory two-frame support) against the candidate veto the scenario.
-- 5m establishes direction and 15m confirms; no duplicated Trend/Momentum/Participation checklist on both frames in the same direction. Missing diagnostics or neutral/opposing confirmation returns NO TRADE.
+- Historical gate note (superseded): current 5m establishes direction and 15m confirms, with 4-of-5 families voting from either primary frame; missing one non-core family alone is not a veto, while missing/invalid core primary data or overall direction conflict blocks.
 - Existing 5m direction + 15m confirmation; 30m context/strong-conflict only, four-of-five family consensus, CHoCH vetoes, structural Entry/SL/TP and cost checks remain in force. The former two-closed-5m temporal confirmation is removed.
 - Regression tests were updated for the stricter senior-frame and synchronized-impulse requirements.
 
