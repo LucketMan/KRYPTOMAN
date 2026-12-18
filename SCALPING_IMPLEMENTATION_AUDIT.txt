@@ -89,3 +89,19 @@ Telegram sends only final fully approved LONG/SHORT cards. PREPARED_ENTRY_ZONE, 
 - Fresh public Bybit one-cycle dry run run 50394116403: 10 symbols, 4 directional candidates, 4 final approved, 6 rejected/NO TRADE, 0 invariant violations, 0 exchange orders. Telegram delivery disabled.
 - Harness currently executes one immediate scan cycle; do not describe it as a three-cycle or three-distinct-5m-timestamp test. This is a pipeline smoke test, not a profitability or production reliability result.
 - Finalize run 50394371398: read-only Telegram and Supabase preflight exit 0 each.
+
+
+CRITICAL LOSS PREVENTION UPDATE — 18 DECEMBER 2026
+
+This amendment supersedes any earlier statement in this document that describes all 1h/2h/4h direction conflicts as context-only or says senior-timeframe direction can never veto a scalp.
+
+Implemented on the audit branch in the existing MAIN pipeline:
+- A candidate is hard-blocked when at least two of the available 1h, 2h and 4h frames oppose its direction. Simultaneous opposing 2h and 4h structure cannot be ignored as a decorative warning. A single opposing senior frame remains risk context.
+- The narrow countertrend exception requires aligned 5m+15m market-structure family votes AND candidate-direction CHoCH on 30m and at least one of 1h/2h/4h. 1m movement, RSI/MACD/EMA agreement alone, funding or Long/Short Ratio cannot satisfy it.
+- Telegram release is suppressed if the unified 5m scenario has no valid, direction-matched 1m counter-impulse forecast. Persisted forecast state is reused; missing forecast no longer falls through to direct signal delivery. The existing lifecycle must still confirm zone touch, exhaustion/rejection and a later directional break.
+- Immediately before releasing the deferred card, MAIN checks fresh ticker status/age, Entry Zone geometry, SL/TP1 validity and whether price has invalidated the setup, reached TP1 or moved too far beyond the entry zone. A failed check suppresses the card.
+- Extreme directional crowding becomes a hard block when combined with at least two independent exhaustion risks: oscillator extension, weak volume participation, proximity to opposing structure, or opposing higher-timeframe context/CHoCH. Crowding alone is not an automatic veto.
+
+The 1m timeframe remains entry timing only; 1d remains background context. No fixed 5m candle-close count is added. The bot remains manual-execution only.
+
+Verification status: these source and regression-test changes are on audit/critical-loss-entry-quality. CI and Codespaces Runner execution are still pending; this is not yet a production release. The broader specification still requires complete audit of structure-based levels, scenario supersession/freshness, TP/SL events, signal-performance persistence and every Telegram route. This amendment does not claim that every requirement is complete or that market losses can be eliminated.
