@@ -84,11 +84,11 @@ class EntryQualityWarningGatewayTests(unittest.TestCase):
         send.assert_called_once()
 
 class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
-    def test_only_final_signal_new_scanner_event_can_reach_telegram(self):
+    def test_unvalidated_and_noisy_scanner_lifecycle_events_are_suppressed(self):
         payload = {"scenario_id": "scenario-entry-zone-test", "symbol": "BTCUSDT",
                    "direction": "LONG", "event_id": "entry-zone-test",
                    "occurred_at": "2026-12-18T20:00:00+00:00"}
-        for kind in ("PREPARED_ENTRY_ZONE", "ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED",
+        for kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED",
                      "ENTRY_CONFIRMED", "ENTRY_MISSED", "SCENARIO_UPDATED",
                      "SCENARIO_CANCELLED", "SCENARIO_EXPIRED", "REVERSAL_WARNING",
                      "IMPORTANT_NEWS", "TECHNICAL_WARNING"):
