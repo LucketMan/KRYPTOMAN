@@ -156,8 +156,8 @@ jobs:
           import re
           md=Path("MASTER_TRADING_SPEC.md").read_text(encoding="utf-8",errors="replace")
           txt=Path("MASTER_TRADING_SPEC.txt").read_text(encoding="utf-8",errors="replace")
-          md_sections=set(re.findall(r"^##\\s+(\\d+(?:\\.\\d+)?)\\.",md,re.M))
-          txt_sections=set(re.findall(r"^РАЗДЕЛ\\s+(\\d+(?:\\.\\d+)?)\\.",txt,re.M))
+          md_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",md,re.M))
+          txt_sections=set(re.findall(r"^РАЗДЕЛ\s+(\d+(?:\.\d+)?)\.",txt,re.M))
           required={"17","18"}
           missing_md=sorted(required-md_sections)
           missing_txt=sorted(required-txt_sections)
