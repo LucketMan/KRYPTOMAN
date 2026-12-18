@@ -2751,7 +2751,6 @@ def _record_scenario(report: dict) -> str:
                     )
                     if not same_scenario:
                         should_notify = False
-                        forecast_pending = True
                         forecast_record["pending_signal_payload"] = None
                         forecast_record["signal_delivery_status"] = "CANCELLED_SUPERSEDED_SCENARIO"
                         state.setdefault("alerted", {})[alert_key] = {
