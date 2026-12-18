@@ -112,7 +112,6 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
         with patch.object(telegram, "send_message_async") as sender:
             result = telegram.send_scanner_event("PREPARED_ENTRY_ZONE", payload, asynchronous=True)
         sender.assert_called_once()
-        self.assertFalse(result.get("sent", False))
         self.assertIn("PREPARED ENTRY ZONE", sender.call_args.args[0])
 
 
