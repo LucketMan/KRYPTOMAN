@@ -442,3 +442,68 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
         main.RUNTIME_STATE_LOADED = original["loaded"]
         main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
         main._RUNTIME_STATE_COMMITTED = original["committed"]
+
+
+def test_main_defers_final_card_and_queues_one_validated_prepared_zone(tmp_path, monkeypatch):
+    import copy
+    from unittest.mock import Mock
+    import main
+
+    one_minute_report, impulse_event, forecast = _forecast("LONG")
+    scenario = {
+        "scenario_created": True, "approved": True, "signal_approved": True,
+        "scenario_status": "APPROVED", "scenario_id": "forecast-defer-test",
+        "entry_price": 99.0, "entry_zone_low": 98.8, "entry_zone_high": 99.2,
+        "stop_loss": 97.0, "take_profit_1": 101.0, "take_profit_2": 102.0,
+        "take_profit_3": 103.0, "reward_to_risk": 2.0,
+    }
+    report = {
+        "symbol": "TESTUSDT", "timeframe": "5m", "timeframe_minutes": 5,
+        "direction": "LONG BIAS", "price": 100.0,
+        "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
+        "critic_available": True, "financial_scenario_valid": True,
+        "final_status": "APPROVED_WITH_WARNINGS",
+        "profitability_scenario": copy.deepcopy(scenario),
+        "pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+        "one_minute_forecast_source": copy.deepcopy(one_minute_report),
+        "early_market_warning": copy.deepcopy(impulse_event),
+        "impulse_forecast": copy.deepcopy(forecast),
+        "multi_timeframe_alignment": {"timeframes": {"5m": {"direction": "LONG"}, "15m": {"direction": "LONG"}}},
+        "decisions_report": {"family_votes": 4, "required_votes": 4},
+        "warnings": [],
+    }
+    original = {
+        "path": main.RUNTIME_STATE_PATH, "state": copy.deepcopy(main.RUNTIME_STATE),
+        "loaded": main.RUNTIME_STATE_LOADED, "load_error": main.RUNTIME_STATE_LOAD_ERROR,
+        "committed": copy.deepcopy(main._RUNTIME_STATE_COMMITTED),
+    }
+    events = []
+    sender = Mock()
+    monkeypatch.setattr(main, "_queue_telegram_operational_event", lambda domain, kind, payload, dedupe: events.append((domain, kind, payload, dedupe)) or True)
+    monkeypatch.setattr(main.telegram_component, "send_signal_async", sender)
+    monkeypatch.setattr(main.memory_component, "save_knowledge", lambda *args, **kwargs: True)
+    try:
+        main.RUNTIME_STATE_PATH = tmp_path / "kryptoman_runtime_state.json"
+        main.RUNTIME_STATE = {
+            "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
+            "pending_reversal_scans": {}, "decision_history": {},
+            "impulse_forecasts": {}, "impulse_forecast_statistics": {},
+        }
+        main.RUNTIME_STATE_LOADED = True
+        main.RUNTIME_STATE_LOAD_ERROR = None
+        main._RUNTIME_STATE_COMMITTED = copy.deepcopy(main.RUNTIME_STATE)
+        outcome = main._record_scenario(report)
+        assert outcome == "FORECAST_PENDING"
+        sender.assert_not_called()
+        prepared = [item for item in events if item[1] == "PREPARED_ENTRY_ZONE"]
+        assert len(prepared) == 1
+        assert prepared[0][2]["forecast_validated"] is True
+        assert prepared[0][2]["signal_approved"] is True
+        assert main.RUNTIME_STATE["alerted"][f"scenario:{report['profitability_scenario']['scenario_id']}"]["status"] == "DEFERRED_1M_PULLBACK"
+        assert main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]["pending_signal_payload"] is not None
+    finally:
+        main.RUNTIME_STATE_PATH = original["path"]
+        main.RUNTIME_STATE = original["state"]
+        main.RUNTIME_STATE_LOADED = original["loaded"]
+        main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
+        main._RUNTIME_STATE_COMMITTED = original["committed"]
