@@ -1338,7 +1338,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertIn("SHORT", short_message)
         self.assertIn("Technical Families:", short_message)
         self.assertIn("Directional Confluence:", short_message)
-        self.assertIn("Confirmation: 5m + 15m + 30m", short_message)
+        self.assertIn("Confirmation: 5m + 15m (30m context)", short_message)
         self.assertIn("Net R/R (TP2): 2.000", short_message)
 
     def test_watch_signal_button_reveals_actual_fill_confirmation(self):
