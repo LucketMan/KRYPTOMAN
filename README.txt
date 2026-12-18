@@ -161,7 +161,7 @@ CURRENT VERIFIED CHECKPOINT — 18 DECEMBER 2026 21:17 UTC
 
 This amendment supersedes any earlier statement in this document that describes all 1h/2h/4h direction conflicts as context-only or says senior-timeframe direction can never veto a scalp.
 
-**Implemented on the audit branch in the existing MAIN pipeline:**
+**Implementation status:** merged into GitHub `main` and synchronized to `/workspaces/KRYPTOMAN`; the active runtime policy is described below.
 - A candidate is hard-blocked when at least two of the available 1h, 2h and 4h frames oppose its direction. Simultaneous opposing 2h and 4h structure cannot be ignored as a decorative warning. A single opposing senior frame remains risk context.
 - The narrow countertrend exception requires aligned 5m+15m market-structure family votes AND candidate-direction CHoCH on 30m and at least one of 1h/2h/4h. 1m movement, RSI/MACD/EMA agreement alone, funding or Long/Short Ratio cannot satisfy it.
 - Telegram release is suppressed if the unified 5m scenario has no valid, direction-matched 1m counter-impulse forecast. Existing persisted forecast state is reused; missing forecast no longer falls through to direct signal delivery. The existing lifecycle must still confirm zone touch, exhaustion/rejection and a later directional break.
@@ -170,7 +170,7 @@ This amendment supersedes any earlier statement in this document that describes 
 
 The 1m timeframe remains entry timing only; 1d remains background context. No fixed 5m candle-close count is added. The bot remains manual-execution only.
 
-**Verification status:** these source and regression-test changes are on audit/critical-loss-entry-quality. CI and Codespaces Runner execution are still pending; this is not yet a production release. The broader specification still requires complete audit of structure-based levels, scenario supersession/freshness, TP/SL events, signal-performance persistence and every Telegram route. This amendment does not claim that every requirement is complete or that market losses can be eliminated.
+**Verification status:** the source is merged to `main`, synchronized to Codespaces, and passed the latest full source-hash audit, compile/import, MD/TXT alignment, regression suites and one-cycle public Bybit dry run. Historical replay, out-of-sample performance, actual live Telegram/position lifecycle and 24/7 soak remain release gates. This does not claim profitability or eliminate market risk.
 
 
 ## ACTIVE CRITICAL LOSS PREVENTION POLICY — 18 DECEMBER 2026
@@ -185,3 +185,8 @@ This policy supersedes earlier conflicting summary statements in this file. Hist
 ## Signal performance tracking — 18 December 2026
 
 The existing runtime now persists pre-entry scenario and user-confirmed position excursion metrics: maximum favorable/adverse excursion (MFE/MAE) as percentages and, when initial risk is known, R-multiples. It records observation count, last observed price/time and excursion price. A user-confirmed manual close stores the last observed unrealized PnL separately and explicitly labels realized PnL UNKNOWN when the user has not supplied an actual closing fill. Do not treat unrealized PnL or a planned scenario's MFE/MAE as realized trade profit. Historical replay/backtesting, reliable actual close-fill capture and statistical profitability validation remain separate release requirements.
+
+## CURRENT VERIFICATION BASELINE — 18 DECEMBER 2026 23:14 UTC
+
+GitHub `main` and Codespace `/workspaces/KRYPTOMAN` are synchronized to `6eb3e814546fa2f3dcbd6bd6ad60c91395c01e95`. Full Codespaces audit `50408485044` passed: 85 safe files, 0 missing/different, clean worktree, Python compile/import and MD/TXT alignment passed. Regression results: 277 passed, 10 skipped, 14 subtests; integrated suite 48 passed. Public Bybit dry run `50408105510`: 10 instruments, 1 final-approved analysis scenario, 9 NO TRADE/rejected, 0 invariant violations, 0 orders. No live Telegram delivery or trade execution was performed. Historical replay, out-of-sample performance, actual Telegram/position lifecycle and 24/7 soak remain unverified. See [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md) for the full verification record; these tests do not establish profitability or production certification.
+
