@@ -455,17 +455,18 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
     from concurrent.futures import Future
     import main
 
-    _, _, forecast = _forecast("LONG")
-    confirmed_forecast = copy.deepcopy(forecast)
-    confirmed_forecast.update({
-        # Forecast remains PREPARED; pullback confirmation is tracked separately
-        # by the persisted lifecycle state and pending payload.
-        "status": "PREPARED",
-        "pullback_confirmation_basis": "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK",
-        "forecast_move_progress_pct": 100.0,
-        "max_forecast_move_progress_pct": 100.0,
-        "forecast_move_remaining_pct": 0.0,
-    })
+    initial_report, impulse_event, forecast = _forecast("LONG")
+    confirmed_state, _ = advance_impulse_forecast({}, forecast, initial_report, impulse_event)
+    touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
+    confirmed_state, _ = advance_impulse_forecast(confirmed_state, forecast, touched, impulse_event)
+    exhaustion, _ = _report("LONG", ts=180, price=99.05, open_=99.0, high=99.15, low=98.9, close=99.05)
+    confirmed_state, _ = advance_impulse_forecast(confirmed_state, forecast, exhaustion, impulse_event)
+    breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
+    confirmed_state, confirmation_events = advance_impulse_forecast(
+        confirmed_state, forecast, breakout, impulse_event
+    )
+    assert confirmed_state["status"] == "CONFIRMED"
+    assert confirmation_events[-1]["status"] == "PULLBACK_CONFIRMED"
     scenario = {
         "scenario_created_at": main.utc_now(),
         "scenario_created": True, "approved": True, "signal_approved": True,
@@ -485,13 +486,13 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
         "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
         "critic_available": True, "financial_scenario_valid": True, "final_status": "APPROVED",
         "profitability_scenario": copy.deepcopy(scenario),
-        "impulse_forecast": copy.deepcopy(confirmed_forecast),
+        "impulse_forecast": copy.deepcopy(forecast),
         "entry_confirmation_state": "1M_PULLBACK_CONFIRMED",
     }
     forecast_record = {
         "forecast_id": forecast["forecast_id"], "symbol": "TESTUSDT",
-        "trade_direction": "LONG", "forecast": copy.deepcopy(confirmed_forecast),
-        "state": {"status": "CONFIRMED"},
+        "trade_direction": "LONG", "forecast": copy.deepcopy(forecast),
+        "state": copy.deepcopy(confirmed_state),
         "pending_signal_payload": pending_payload,
         "pending_signal_dedupe_key": f"scenario:{scenario_id}",
         "scenario_id": scenario_id,
@@ -533,7 +534,7 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
             "critic_available": True, "financial_scenario_valid": True,
             "final_status": "APPROVED", "critic_errors": [],
             "profitability_scenario": copy.deepcopy(scenario),
-            "impulse_forecast": copy.deepcopy(confirmed_forecast),
+            "impulse_forecast": copy.deepcopy(forecast),
             "multi_timeframe_alignment": {
                 "status": "ALIGNED", "direction": "LONG", "current_direction": "LONG BIAS",
                 "required_coverage": 6, "required_timeframes": [5, 15, 30, 60, 120, 240],
@@ -552,6 +553,8 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
         assert len(queued) == 1
         assert queued[0][1] == f"scenario:{scenario_id}"
         assert queued[0][0]["final_approved"] is True
+        assert queued[0][0]["impulse_forecast"]["status"] == "CONFIRMED"
+        assert queued[0][0]["profitability_scenario"]["final_entry_timing_metrics"]
         assert main.RUNTIME_STATE["alerted"][f"scenario:{scenario_id}"]["status"] == "PENDING"
     finally:
         main.RUNTIME_STATE_PATH = original["path"]
@@ -649,7 +652,7 @@ def test_counter_impulse_progress_tracks_max_travel_before_recovery_for_both_sid
             side, ts=180,
             price=(99.05 if side == "LONG" else 100.95),
             open_=(99.0 if side == "LONG" else 101.0),
-            high=(99.15 if side == "LONG" else 101.15),
+            high=(99.15 if side == "LONG" else 101.08),
             low=(98.9 if side == "LONG" else 100.85),
             close=(99.05 if side == "LONG" else 100.95),
         )

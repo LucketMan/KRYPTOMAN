@@ -3251,8 +3251,12 @@ def _record_scenario(report: dict) -> str:
                             "reason": "SCENARIO_SUPERSEDED_BEFORE_FINAL_MTF_REVALIDATION",
                         }
                     else:
+                        confirmed_forecast_state = (
+                            forecast_record.get("state")
+                            if isinstance(forecast_record.get("state"), dict) else None
+                        )
                         market_ok, market_reason = _final_pretelegram_market_gate(
-                            report, scenario, report_direction, impulse_forecast
+                            report, scenario, report_direction, confirmed_forecast_state
                         )
                         if not market_ok:
                             should_notify = False
@@ -3266,6 +3270,12 @@ def _record_scenario(report: dict) -> str:
                         else:
                             forecast_record["signal_delivery_status"] = "FINAL_MTF_REVALIDATED"
                             forecast_record["final_mtf_revalidated_at"] = now
+                            forecast_record["pending_signal_payload"]["impulse_forecast"] = copy.deepcopy(
+                                confirmed_forecast_state
+                            )
+                            forecast_record["pending_signal_payload"]["profitability_scenario"] = copy.deepcopy(
+                                scenario
+                            )
                             forecast_record["pending_signal_payload"]["multi_timeframe_alignment"] = copy.deepcopy(
                                 report.get("multi_timeframe_alignment")
                             )
