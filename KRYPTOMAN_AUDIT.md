@@ -522,7 +522,7 @@ The active runtime requires fresh validated 5m/15m primary data; 30m/senior fram
 This policy supersedes earlier conflicting MTF/candle-count/senior-frame requirements in this file and in older audit notes:
 - 5m supplies the primary scalp direction; 15m must confirm the same side. These are evidence frames, not a candle-close timer. The scan evaluates available fresh data immediately; no one/two closed-5m wait, count, hysteresis, or fresh-5m timestamp is required.
 - 30m may be neutral and is context only. A 30m opposing direction alone is not a veto; only a strong, independently evidenced opposing structural break can block the candidate.
-- 1h, 2h, and 4h are risk/context only. Their absence, neutral state, direction, or CHoCH alone cannot automatically veto a scalp.
+- 1h/2h/4h are senior risk frames: one opposing frame is context; two or more opposing available frames hard-block unless the confirmed structural-reversal exception is satisfied. Missing/neutral frames are not votes.
 - Keep the independent 4-of-5 technical-family quality rule, validated core data, structural Entry/SL/TP, fee/slippage-aware net reward/risk, and final approval consistency. Do not duplicate the requirement that Trend, Momentum, and Participation all individually confirm on BOTH primary frames as a second stacked gate.
 - A clear opposing structure on both 5m and 15m or synchronized strong opposing primary impulse may veto. 1m is forecast/pullback/entry timing only; it cannot set direction alone.
 - Telegram emits only approved LONG/SHORT trade cards. NO TRADE, weak, early, and developing candidates stay internal.
@@ -536,7 +536,7 @@ This section is the current active source-policy summary. Older audit chronology
 
 - 5m establishes scalp direction; 15m confirms. Both primary frames are required, fresh and valid.
 - 4-of-5 independent technical-family votes are evaluated from 5m/15m only. Senior/context frames cannot dilute the primary family score. No separate Trend+Momentum+Participation confirmation checklist is stacked on BOTH frames.
-- 30m is optional context. Neutral or ordinary opposing direction does not veto; only a strong opposing 30m structural break with market-structure opposition and at least 4/5 opposing family directions can block.
+- 30m is optional context. Neutral or ordinary opposing direction does not veto; only a strong opposing 30m structural break with market-structure opposition and at least 4/5 opposing family directions can block. Separately, an opposing majority of available 1h/2h/4h frames hard-blocks unless the confirmed structural-reversal exception is satisfied.
 - 1h/2h/4h are senior risk frames: no mandatory support; one opposing frame is context; an opposing majority (at least two available frames) hard-blocks unless the confirmed structural-reversal exception is satisfied.
 - No 5m candle-close timer/count/fresh-timestamp wait. 1m provides corrective pullback forecast/entry zone, retest and distinct later recovery candle; it never chooses direction alone.
 - Structural Entry/SL/TP, real risk geometry, data validity, fees/slippage and Net R/R remain intentional quality gates. Missing funding is an explicit unknown-cost warning, not a standalone signal veto.
