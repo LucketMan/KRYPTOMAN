@@ -136,10 +136,23 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "trend": "SHORT", "momentum": "LONG", "volatility_location": "LONG",
             "market_structure": "LONG", "participation": "LONG",
         }
+        frames[240]["market_structure"] = {"event": "BOS_BULLISH"}
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["hard_higher_conflict"])
         self.assertFalse(result["strong_senior_structure_conflict"])
+
+    def test_single_opposing_2h_confirmed_bos_is_a_hard_veto(self):
+        frames = self._mtf_frames_for_senior_conflict(opposing=(120,))
+        frames[120]["decisions_report"]["family_directions"] = {
+            "trend": "SHORT", "momentum": "LONG", "volatility_location": "LONG",
+            "market_structure": "LONG", "participation": "LONG",
+        }
+        frames[120]["market_structure"] = {"event": "BOS_BEARISH"}
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertTrue(result["strong_senior_structure_conflict"])
+        self.assertEqual(result["strong_senior_conflict_frames"], [120])
 
     def test_single_strong_opposing_4h_structure_is_a_hard_veto(self):
         frames = self._mtf_frames_for_senior_conflict(opposing=(240,))
@@ -221,7 +234,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
 
     def test_final_pretelegram_gate_rejects_stale_price_and_late_long(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
-                    "scenario_status": "APPROVED", "entry_price": 100.0,
+                    "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(), "entry_price": 100.0,
                     "entry_zone_low": 100.0, "entry_zone_high": 100.1,
                     "stop_loss": 99.0, "take_profit_1": 101.0,
                     "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0}
@@ -250,7 +263,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
 
     def test_final_pretelegram_gate_rejects_short_after_tp1(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
-                    "scenario_status": "APPROVED", "entry_price": 100.0,
+                    "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(), "entry_price": 100.0,
                     "entry_zone_low": 99.9, "entry_zone_high": 100.0,
                     "stop_loss": 101.0, "take_profit_1": 99.0,
                     "take_profit_2": 97.0, "take_profit_3": 96.0, "funding_rate": 0.0}
@@ -341,7 +354,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
     def test_final_pretelegram_gate_fails_closed_when_report_or_scenario_approval_is_missing(self):
         scenario = {
             "scenario_created": True, "approved": True, "signal_approved": True,
-            "scenario_status": "APPROVED", "entry_price": 100.0,
+            "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(), "entry_price": 100.0,
             "entry_zone_low": 100.0, "entry_zone_high": 100.1,
             "stop_loss": 99.0, "take_profit_1": 101.0,
             "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0,
@@ -693,7 +706,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                 "score_long": 3.9, "score_short": 0.0},
             "profitability_scenario": {
                 "scenario_created": True, "approved": True, "signal_approved": True,
-                "scenario_status": "APPROVED", "entry_price": 100.0,
+                "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(), "entry_price": 100.0,
                 "entry_zone_low": 99.9, "entry_zone_high": 100.1,
                 "stop_loss": 99.0, "take_profit_1": 101.0,
                 "take_profit_2": 102.0, "take_profit_3": 103.0,
@@ -718,7 +731,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "direction": "LONG", "timeframe": "5m", "price": 0.003537,
             "profitability_scenario": {
                 "scenario_created": True, "approved": True, "signal_approved": True,
-                "scenario_status": "APPROVED", "entry_price": 0.003537,
+                "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(), "entry_price": 0.003537,
                 "entry_zone_low": 0.003536, "entry_zone_high": 0.003538,
                 "stop_loss": 0.003500, "take_profit_1": 0.003600,
                 "take_profit_2": 0.003700, "take_profit_3": 0.003800,

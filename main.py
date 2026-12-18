@@ -1145,9 +1145,19 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # structure family and at least four independent families show a clear break.
     frame30 = usable.get(30, {})
     map30 = frame30.get("decision", {}).get("family_directions", {}) if frame30 else {}
+    frame30_structure = frame30.get("item", {}).get("market_structure") if frame30 else {}
+    frame30_event = str((frame30_structure or {}).get("event") or "").upper()
+    opposing_structure_events = (
+        {"BOS_BEARISH", "MSS_BEARISH", "CHOCH_BEARISH"}
+        if candidate == "LONG" else {"BOS_BULLISH", "MSS_BULLISH", "CHOCH_BULLISH"}
+    )
     strong_30m_conflict = candidate != "NEUTRAL" and frame30.get("direction") == opposite_side and (
-        map30.get("market_structure") == opposite_side and
-        sum(map30.get(name) == opposite_side for name in family_keys) >= 4)
+        frame30_event in opposing_structure_events
+        or (
+            map30.get("market_structure") == opposite_side
+            and sum(map30.get(name) == opposite_side for name in family_keys) >= 4
+        )
+    )
     opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
     primary_opposite_choch_frames = [tf for tf in (5, 15) if tf in usable and
         (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
@@ -1175,7 +1185,17 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             continue
         senior_families = row.get("decision", {}).get("family_directions", {})
         opposing_family_count = sum(senior_families.get(name) == opposite_side for name in family_keys)
-        if senior_families.get("market_structure") == opposite_side and opposing_family_count >= 4:
+        senior_structure = row.get("item", {}).get("market_structure")
+        senior_event = str((senior_structure or {}).get("event") or "").upper() if isinstance(senior_structure, dict) else ""
+        opposing_events = (
+            {"BOS_BEARISH", "MSS_BEARISH", "CHOCH_BEARISH"}
+            if candidate == "LONG" else {"BOS_BULLISH", "MSS_BULLISH", "CHOCH_BULLISH"}
+        )
+        # A confirmed opposing structure break on 4h/2h/1h is itself a
+        # material conflict; do not require four extra indicator-family votes
+        # to acknowledge a BOS/MSS/CHoCH already confirmed by structure.
+        if (senior_event in opposing_events
+                or (senior_families.get("market_structure") == opposite_side and opposing_family_count >= 4)):
             strong_senior_conflict_frames.append(tf)
     strong_senior_structure_conflict = bool(strong_senior_conflict_frames)
     candidate_choch_event = "CHOCH_BULLISH" if candidate == "LONG" else "CHOCH_BEARISH"
@@ -2745,11 +2765,20 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     if aligned_side != side:
         return False, "FINAL_MTF_DIRECTION_CHANGED"
     if (alignment.get("hard_higher_conflict") is True
+            or alignment.get("strong_senior_structure_conflict") is True
             or (alignment.get("higher_majority_opposition") is True
                 and alignment.get("confirmed_senior_reversal") is not True)
             or alignment.get("opposite_choch_block") is True
             or alignment.get("strong_30m_conflict") is True):
         return False, "FINAL_MTF_STRUCTURAL_CONFLICT"
+    live_structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    live_event = str(live_structure.get("event") or "").upper()
+    opposing_live_events = (
+        {"BOS_BEARISH", "MSS_BEARISH", "CHOCH_BEARISH"}
+        if side == "LONG" else {"BOS_BULLISH", "MSS_BULLISH", "CHOCH_BULLISH"}
+    )
+    if live_event in opposing_live_events:
+        return False, "FINAL_OPPOSING_MARKET_STRUCTURE_EVENT"
     if (scenario.get("scenario_created") is not True
             or scenario.get("approved") is not True
             or scenario.get("signal_approved") is not True
@@ -2758,6 +2787,18 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     scenario_reasons = scenario.get("reasons")
     if isinstance(scenario_reasons, list) and scenario_reasons:
         return False, "FINAL_SCENARIO_HAS_REJECTION_REASONS"
+    created_at = scenario.get("scenario_created_at") or scenario.get("created_at")
+    if not created_at:
+        return False, "FINAL_SCENARIO_TIMESTAMP_MISSING"
+    try:
+        created_dt = datetime.fromisoformat(str(created_at).replace("Z", "+00:00"))
+        if created_dt.tzinfo is None:
+            created_dt = created_dt.replace(tzinfo=timezone.utc)
+        scenario_age = (datetime.now(timezone.utc) - created_dt.astimezone(timezone.utc)).total_seconds()
+        if scenario_age < -MAX_TICKER_FUTURE_SKEW_SECONDS or scenario_age > SCENARIO_MAX_AGE_HOURS * 3600:
+            return False, "FINAL_SCENARIO_STALE"
+    except (TypeError, ValueError, OverflowError):
+        return False, "FINAL_SCENARIO_TIMESTAMP_INVALID"
     crowding_gate = _crowding_exhaustion_gate(report, side)
     if crowding_gate.get("blocked") is True:
         return False, "FINAL_CROWDING_EXHAUSTION_BLOCK"
@@ -2964,6 +3005,7 @@ def _record_scenario(report: dict) -> str:
             existing = None
             created_at = report.get("timestamp_utc") or now
             lifecycle_status = scenario.get("entry_state") if scenario.get("entry_state") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE") else "WAITING_FOR_ENTRY"
+        scenario["scenario_created_at"] = created_at
         try:
             created_dt = datetime.fromisoformat(str(created_at).replace("Z", "+00:00"))
             if created_dt.tzinfo is None:
@@ -3219,6 +3261,28 @@ def _record_scenario(report: dict) -> str:
                     state.setdefault("alerted", {})[alert_key] = {
                         "status": "DEFERRED_1M_PULLBACK", "updated_at": now
                     }
+        if should_notify:
+            # One mandatory, unconditional last market gate for every path
+            # (including scenarios without a 1m forecast). The forecast path
+            # above is rechecked here too, immediately before queue intent.
+            market_ok, market_reason = _final_pretelegram_market_gate(
+                report, scenario, report_direction, impulse_forecast if isinstance(impulse_forecast, dict) else None
+            )
+            if not market_ok:
+                should_notify = False
+                state.setdefault("alerted", {})[alert_key] = {
+                    "status": "FORECAST_CANCELLED", "updated_at": now, "reason": market_reason,
+                }
+                print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason={market_reason}")
+            elif not reversal_position_id and _find_open_confirmed_position(symbol, state):
+                should_notify = False
+                print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason=OPEN_POSITION_APPEARED_BEFORE_DELIVERY")
+            elif reversal_position_id:
+                current_position = state.get("positions", {}).get(reversal_position_id)
+                if (not isinstance(current_position, dict) or current_position.get("status") != "OPEN"
+                        or current_position.get("confirmed_by_user") is not True):
+                    should_notify = False
+                    print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason=REVERSAL_SOURCE_POSITION_NO_LONGER_OPEN")
         if not telegram_eligible:
             print(f"TELEGRAM SIGNAL NOT QUEUED | {report.get('symbol')} | {report.get('timeframe')} | failed_gates={','.join(failed_gates)}")
         elif not should_notify:
