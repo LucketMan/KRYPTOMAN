@@ -210,6 +210,26 @@ jobs:
           cd /workspaces/KRYPTOMAN
           python3 -m pytest -q test_*.py
 
+      - name: Audit preserved local forecasting and auxiliary tests
+        if: steps.current_guard.outputs.is_current == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          if [ -f impulse_forecast.py ]; then
+            echo "LOCAL_EXTRA_MODULE=impulse_forecast.py (not tracked by main)"
+            python3 -m py_compile impulse_forecast.py
+          else
+            echo "LOCAL_EXTRA_MODULE=absent"
+          fi
+          if [ -d tests ] && find tests -maxdepth 1 -type f -name 'test_*.py' -print -quit | grep -q .; then
+            echo "RUNNING_PRESERVED_AUXILIARY_TESTS"
+            python3 -m pytest -q tests/
+          else
+            echo "PRESERVED_AUXILIARY_TESTS=absent"
+          fi
+          echo "This audit does not import an untracked forecast module into MAIN or delete local files."
+
       - name: Remove this job's temporary checkout after completion
         if: always()
         shell: bash
