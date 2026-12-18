@@ -395,6 +395,8 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
             "scenario_created": True, "approved": True, "signal_approved": True,
             "scenario_status": "APPROVED", "scenario_id": "forecast-test",
             "entry_price": 99.0, "stop_loss": 97.0,
+            "entry_zone_low": forecast["entry_zone_low"],
+            "entry_zone_high": forecast["entry_zone_high"],
             "take_profit_1": 101.0, "take_profit_2": 102.0, "take_profit_3": 103.0,
         },
     }
@@ -429,6 +431,8 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
         main._RUNTIME_STATE_COMMITTED = copy.deepcopy(main.RUNTIME_STATE)
         breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
         breakout["timeframe"] = "1m"
+        breakout["live_price_status"] = "FRESH_TICKER"
+        breakout["live_price_age_seconds"] = 1.0
         breakout["early_market_warning"] = None
         main._update_impulse_forecast_lifecycle(breakout)
         current = main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]
