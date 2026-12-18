@@ -444,7 +444,7 @@ def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmat
         main._RUNTIME_STATE_COMMITTED = original["committed"]
 
 
-def test_main_defers_final_card_and_queues_one_validated_prepared_zone(tmp_path, monkeypatch):
+def test_main_defers_final_card_and_stores_prepared_zone_internally(tmp_path, monkeypatch):
     import copy
     from unittest.mock import Mock
     import main
@@ -495,12 +495,12 @@ def test_main_defers_final_card_and_queues_one_validated_prepared_zone(tmp_path,
         outcome = main._record_scenario(report)
         assert outcome == "FORECAST_PENDING"
         sender.assert_not_called()
-        prepared = [item for item in events if item[1] == "PREPARED_ENTRY_ZONE"]
-        assert len(prepared) == 1
-        assert prepared[0][2]["forecast_validated"] is True
-        assert prepared[0][2]["signal_approved"] is True
+        assert events == []
+        forecast_record = main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]
+        assert forecast_record["prepared_zone_payload"]["forecast_validated"] is True
+        assert forecast_record["prepared_zone_payload"]["signal_approved"] is True
         assert any(item.get("status") == "DEFERRED_1M_PULLBACK" for item in main.RUNTIME_STATE["alerted"].values())
-        assert main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]["scenario_id"] in main.RUNTIME_STATE["scenarios"]
+        assert forecast_record["scenario_id"] in main.RUNTIME_STATE["scenarios"]
         assert main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]["pending_signal_payload"] is not None
     finally:
         main.RUNTIME_STATE_PATH = original["path"]
