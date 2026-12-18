@@ -175,12 +175,29 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(main._valid_final_entry_forecast(report, scenario)[1],
                          "FORECAST_IS_NOT_COUNTER_DIRECTIONAL")
 
+    def _final_gate_alignment(self, side):
+        return {
+            "hard_higher_conflict": False,
+            "higher_majority_opposition": False,
+            "confirmed_senior_reversal": False,
+            "opposite_choch_block": False,
+            "strong_30m_conflict": False,
+            "timeframes": {
+                "5m": {"direction": side},
+                "15m": {"direction": side},
+                "2h": {"direction": side},
+                "4h": {"direction": side},
+            },
+        }
+
     def test_final_pretelegram_gate_rejects_stale_price_and_late_long(self):
         scenario = {"entry_zone_low": 100.0, "entry_zone_high": 100.1,
-                    "stop_loss": 99.0, "take_profit_1": 101.0}
+                    "stop_loss": 99.0, "take_profit_1": 101.0,
+                    "net_reward_to_risk_tp2": 1.6}
         forecast = {"atr": 0.5}
         report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-                  "price": 100.2}
+                  "price": 100.2, "direction": "LONG BIAS",
+                  "multi_timeframe_alignment": self._final_gate_alignment("LONG")}
         self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[0])
         report["price"] = 100.5
         self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
@@ -192,11 +209,47 @@ class SignalSafetyRegressionTests(unittest.TestCase):
 
     def test_final_pretelegram_gate_rejects_short_after_tp1(self):
         scenario = {"entry_zone_low": 99.9, "entry_zone_high": 100.0,
-                    "stop_loss": 101.0, "take_profit_1": 99.0}
+                    "stop_loss": 101.0, "take_profit_1": 99.0,
+                    "net_reward_to_risk_tp2": 1.6}
         report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-                  "price": 98.9}
+                  "price": 98.9, "direction": "SHORT BIAS",
+                  "multi_timeframe_alignment": self._final_gate_alignment("SHORT")}
         self.assertEqual(main._final_pretelegram_market_gate(
             report, scenario, "SHORT", {"atr": 0.5})[1], "FINAL_SHORT_TP1_ALREADY_REACHED")
+
+    def test_final_pretelegram_gate_rejects_new_higher_timeframe_conflict(self):
+        scenario = {"entry_zone_low": 100.0, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0,
+                    "net_reward_to_risk_tp2": 1.6}
+        report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                  "price": 100.05, "direction": "LONG",
+                  "multi_timeframe_alignment": self._final_gate_alignment("LONG")}
+        report["multi_timeframe_alignment"]["hard_higher_conflict"] = True
+        self.assertEqual(main._final_pretelegram_market_gate(
+            report, scenario, "LONG", {"atr": 0.5})[1], "FINAL_HARD_HIGHER_TIMEFRAME_CONFLICT")
+
+    def test_final_pretelegram_gate_rejects_bad_net_rr(self):
+        scenario = {"entry_zone_low": 100.0, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0,
+                    "net_reward_to_risk_tp2": 0.5}
+        report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                  "price": 100.05, "direction": "LONG",
+                  "multi_timeframe_alignment": self._final_gate_alignment("LONG")}
+        self.assertEqual(main._final_pretelegram_market_gate(
+            report, scenario, "LONG", {"atr": 0.5})[1],
+            "FINAL_NET_RR_TP2_BELOW_MINIMUM_OR_MISSING")
+
+    def test_final_pretelegram_gate_rejects_primary_timeframe_disagreement(self):
+        scenario = {"entry_zone_low": 100.0, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0,
+                    "net_reward_to_risk_tp2": 1.6}
+        report = {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                  "price": 100.05, "direction": "LONG",
+                  "multi_timeframe_alignment": self._final_gate_alignment("LONG")}
+        report["multi_timeframe_alignment"]["timeframes"]["15m"]["direction"] = "SHORT"
+        self.assertEqual(main._final_pretelegram_market_gate(
+            report, scenario, "LONG", {"atr": 0.5})[1],
+            "FINAL_PRIMARY_MTF_CONFLICT_15M")
 
     def test_extreme_long_crowding_plus_exhaustion_and_weak_participation_blocks(self):
         report = {"derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
