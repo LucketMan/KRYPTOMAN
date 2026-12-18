@@ -16,7 +16,7 @@
 Select up to 10 suitable linear USDT perpetuals dynamically from the active exchange universe. Rank by 24h turnover, spread, executable top-of-book depth, open-interest notional, activity and volatility. Reject stale ticker data, missing executable depth, insufficient liquidity, or unusable mandatory candle history. Do not silently fall back to a fixed symbol list.
 
 ## 2. Timeframes
-Use 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 5m/15m/30m frames form the mandatory intraday directional agreement. Both closed 5m and 15m must independently confirm Trend, Momentum and Participation in the same direction. At least two available senior frames among 1h/2h/4h must support the candidate, including 1h or 4h; two senior frames opposing the candidate are a hard veto. MTF weights prioritize 1h/2h/4h over 5m/15m. 2h adds context and can carry a structure veto. 1m is internal timing/veto only; early observations are local-audit only and never sent to Telegram. A qualified opposite-side event blocks a conflicting candidate: either at least two independent families with score margin >=0.5 plus structural/participation/volatility evidence, or at least three families with margin >=1.0, a same-direction closed candle, RSI (>=55 LONG / <=45 SHORT) and confirming MACD histogram. Active warning state is checked again immediately before Telegram scenario enqueue and remains active until two clear 1m closes. It never creates an entry signal. 1d is global context only and never votes or vetoes an otherwise qualified intraday setup.
+Use 1m, 5m, 15m, 30m, 1h, 2h, 4h and 1d. The 5m/15m/30m frames form the mandatory intraday directional agreement. Both closed 5m and 15m must independently confirm Trend, Momentum and Participation in the same direction. At least two available senior frames among 1h/2h/4h must support the candidate, including 1h or 4h; senior frames are context only; no two-frame support veto opposing the candidate are a hard veto. MTF weights prioritize 1h/2h/4h over 5m/15m. 2h adds context and can carry a structure veto. 1m is internal timing/veto only; early observations are local-audit only and never sent to Telegram. A qualified opposite-side event blocks a conflicting candidate: either at least two independent families with score margin >=0.5 plus structural/participation/volatility evidence, or at least three families with margin >=1.0, a same-direction closed candle, RSI (>=55 LONG / <=45 SHORT) and confirming MACD histogram. Active warning state is checked again immediately before Telegram scenario enqueue and remains active until two clear 1m closes. It never creates an entry signal. 1d is global context only and never votes or vetoes an otherwise qualified intraday setup.
 
 ## 3. Five independent technical families
 Every indicator belongs to one family only; correlated indicators cannot create extra votes.
@@ -38,7 +38,7 @@ All conditions must pass; otherwise return NO TRADE:
 - At least 4/5 independent families align to the same direction.
 - Each counted family confirms on at least two intraday timeframes.
 - 5m, 15m and 30m agree directionally.
-- Both closed 5m and 15m independently confirm Trend, Momentum and Participation for the same side; missing/neutral confirmation means NO TRADE.
+- 5m establishes direction and 15m confirms; no duplicated family checklist on both frames for the same side; missing/neutral confirmation means NO TRADE.
 - At least two senior frames among 1h/2h/4h support the candidate, including 1h or 4h; senior majority opposition means NO TRADE.
 - At least 1h or 4h supports the candidate.
 - Evaluate the latest available closed 5m/15m/30m MTF evidence immediately. These closed candles are analysis inputs only: do not require two consecutive 5m closes, a fresh 5m timestamp, or any 5m temporal count before allowing an otherwise-qualified candidate to proceed.
@@ -201,7 +201,7 @@ Offline tests and a clean source sync do not prove profitability or production r
 
 ## 18 December 2026 — authoritative correction: remove the two-closed-5m entry wait
 
-This correction supersedes older wording in this document that required two consecutive closed 5m candles for final signal timing or entry confirmation.
+This correction supersedes older wording in this document that required mandatory 5m close-count wait (superseded; no timer; 5m direction + 15m confirmation) for final signal timing or entry confirmation.
 
 - The unified MTF direction/quality gate evaluates available fresh MTF evidence immediately. There is NO temporal wait for one or two new closed 5m candles, consecutive 5m closes, or a fresh 5m timestamp. Existing 5m/15m/30m directional agreement, 4-of-5 technical-family consensus, senior-frame support, structural conflict/CHoCH vetoes, data-quality checks, Entry/SL/TP geometry, cost checks, and Net R/R checks remain substantive gates.
 - After an already-approved scenario reaches its Entry Zone, entry timing is confirmed on 1m: a 1m candle retests/touches the zone, then a distinct later closed 1m candle confirms renewed movement in the scenario direction by closing beyond the zone with directional candle structure.
