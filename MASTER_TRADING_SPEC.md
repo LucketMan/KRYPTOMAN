@@ -290,7 +290,7 @@ This implementation supplements, but does not weaken, the existing confirmation,
 ### Required diagnostics and tests
 - Record main direction, 1m counter direction, pullback classification, structural evidence, proposed zone/basis, current scenario lifecycle and invalidation/expiry reason.
 - Test mirrored LONG and SHORT pullbacks; ordinary 1m counter-move; confirmed structural reversal; missing/stale candles; zone reached vs not reached; price gaps through zone; stale zone invalidation; no duplicate Telegram messages; and preservation of existing strict final signal gates.
-- Do not increase signal count by relaxing 5m/15m participation, family consensus, senior support, risk, data freshness or structural target rules.
+- Do not increase signal count by relaxing the 5m/15m primary-direction agreement, 4-of-5 independent technical-family gate, risk, data freshness, structural Entry/SL/TP, fee/slippage, or net R/R rules. Senior 1h/2h/4h support is not mandatory and their direction/CHoCH alone is not a veto; see the authoritative 18 Dec 2026 MTF policy below.
 
 
 ### Pullback-zone calculation implementation detail
