@@ -134,7 +134,7 @@ class PreparedImpulseZoneTelegramGateTests(unittest.TestCase):
             "fibonacci_selected_price": 98.9,
         }
 
-    def test_validated_prepared_zone_is_allowed_once_as_forecast_notice(self):
+    def test_validated_prepared_zone_is_suppressed_internal(self):
         payload = self._payload()
         with patch.object(telegram, "send_message_async", return_value={"sent": True}) as sender:
             result = telegram.send_scanner_event(
