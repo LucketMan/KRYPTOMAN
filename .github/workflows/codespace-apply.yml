@@ -155,10 +155,214 @@ jobs:
           print("No backup copy created. Secrets, databases, logs and Runner internals were preserved.")
           PY
 
-      - name: Align Codespaces Git metadata and record any preserved local differences
+      - name: Remove verified stale untracked feature workflows
         if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
+          set -euo pipefail
+          TARGET="/workspaces/KRYPTOMAN"
+          stale_files=(
+            ".github/workflows/codespace-feature-sync.yml:175febcebdf2a291bf1d974e39bd395f9e7ab3ed2d5174298475720106fcfe4a"
+            ".github/workflows/kryptoman-focused-regression.yml:166147730957cba506e4a3acf60f1db7ad32b1a70191a256dffa14fe0eaa8869"
+          )
+          for item in "${stale_files[@]}"; do
+            rel="${item%%:*}"
+            expected="${item##*:}"
+            file="$TARGET/$rel"
+            if [ -f "$file" ] && [ "$(sha256sum "$file" | awk '{print $1}')" = "$expected" ]; then
+              rm -f -- "$file"
+              echo "Removed verified obsolete untracked workflow: $rel"
+            elif [ -e "$file" ]; then
+              echo "Preserved changed/unverified local workflow: $rel"
+            fi
+          done
+          echo "Local artifacts and the 2.4 MB text file named '-' are preserved but ignored by repository git status."
+
+ 
+ 
+ 
+ 
+ 
+ 
+-
+ 
+n
+a
+m
+e
+:
+ 
+A
+l
+i
+g
+n
+ 
+C
+o
+d
+e
+s
+p
+a
+c
+e
+s
+ 
+G
+i
+t
+ 
+m
+e
+t
+a
+d
+a
+t
+a
+ 
+a
+n
+d
+ 
+r
+e
+c
+o
+r
+d
+ 
+a
+n
+y
+ 
+p
+r
+e
+s
+e
+r
+v
+e
+d
+ 
+l
+o
+c
+a
+l
+ 
+d
+i
+f
+f
+e
+r
+e
+n
+c
+e
+s
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+i
+f
+:
+ 
+s
+t
+e
+p
+s
+.
+c
+u
+r
+r
+e
+n
+t
+_
+g
+u
+a
+r
+d
+.
+o
+u
+t
+p
+u
+t
+s
+.
+i
+s
+_
+c
+u
+r
+r
+e
+n
+t
+ 
+=
+=
+ 
+'
+t
+r
+u
+e
+'
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+s
+h
+e
+l
+l
+:
+ 
+b
+a
+s
+h
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+r
+u
+n
+:
+ 
+|
           set +e
           TARGET="/workspaces/KRYPTOMAN"
           SOURCE="$GITHUB_WORKSPACE/_kryptoman_apply_source"
