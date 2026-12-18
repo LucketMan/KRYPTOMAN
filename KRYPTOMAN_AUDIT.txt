@@ -167,7 +167,7 @@ Current release gate: synchronize the latest fix/position-risk-reversal source i
 
 The repeated user-reported failure mode is a short counter-move being promoted to SHORT shortly before a materially larger move in the opposite direction. This is a signal-quality defect, not a Telegram wording issue. The following fail-closed gates were added on branch fix/strong-impulse-signal-quality:
 - MTF weights were rebalanced: 5m/15m reduced; 1h/2h/4h increased.
-- A candidate now needs support from at least two available senior frames among 1h/2h/4h, including 1h or 4h. Senior-frame context only (no mandatory two-frame support) against the candidate veto the scenario.
+- HISTORICAL / SUPERSEDED: an earlier audit described mandatory support from two senior frames and a veto from senior opposition. This is NOT current policy. Current rule: 1h/2h/4h are optional risk/context only; absence, ordinary opposition, or senior CHoCH alone cannot block a qualified primary 5m/15m signal. Only an independently validated strong structural conflict may veto under the current explicit risk gate.
 - Historical gate note (superseded): current 5m establishes direction and 15m confirms, with 4-of-5 families voting from either primary frame; missing one non-core family alone is not a veto, while missing/invalid core primary data or overall direction conflict blocks.
 - Existing 5m direction + 15m confirmation; 30m context/strong-conflict only, four-of-five family consensus, CHoCH vetoes, structural Entry/SL/TP and cost checks remain in force. The former two-closed-5m temporal confirmation is removed.
 - Regression tests were updated for the stricter senior-frame and synchronized-impulse requirements.
