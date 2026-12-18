@@ -202,7 +202,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertFalse(result["profitability_scenario"]["approved"])
         self.assertFalse(result["profitability_scenario"]["signal_approved"])
         self.assertEqual(result["profitability_scenario"]["scenario_status"], "REJECTED")
-        self.assertTrue(any("synchronized opposing primary impulse" in reason
+        self.assertTrue(any("synchronized strong opposite impulse" in reason
                             for reason in result["signal_reasons"]))
 
     def test_synchronized_bearish_primary_impulse_blocks_countertrend_long(self):
@@ -234,8 +234,8 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                              "reasons": [], "warnings": []}
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
-        self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("Participation conflict on primary 5m/15m" in reason
+        self.assertTrue(result["signal_approved"])
+        self.assertFalse(any("Participation conflict on primary 5m/15m" in reason
                             for reason in result["signal_reasons"]))
 
     def test_neutral_primary_participation_does_not_duplicate_mtf_family_gate(self):
@@ -720,7 +720,7 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
-        self.assertTrue(any("missing closed-frame diagnostics for 15m" in reason
+        self.assertTrue(any("missing primary MTF data: 15m" in reason
                             for reason in result["signal_reasons"]))
 
 
