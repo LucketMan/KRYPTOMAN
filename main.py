@@ -785,11 +785,12 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Enforce four-of-five family consensus, 5m/15m/30m agreement,
-    two-frame 1h/2h/4h support (including 1h or 4h), and opposing-CHoCH vetoes.
-    1m and 1d remain context only.
+    """Scalp policy: 5m establishes direction, 15m confirms; 30m/senior frames are context.
+
+    No 5m candle-close timer/count is used. A neutral 30m or senior frame cannot
+    veto a valid 5m+15m setup. Only a clear, strong opposing structure break can.
     """
-    weights = {1: 0.10, 5: 1.35, 15: 1.50, 30: 0.65, 60: 0.35, 120: 0.25, 240: 0.15, 1440: 0.0}
+    weights = {1: 0.0, 5: 1.50, 15: 1.35, 30: 0.65, 60: 0.35, 120: 0.20, 240: 0.15, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
     for raw_tf, item in (frame_reports or {}).items():
@@ -806,13 +807,12 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             continue
         if decision.get("status") in {"INVALID_INPUT", "INVALID_CONFIGURATION", "STALE_DATA", "INSUFFICIENT_DATA", "INVALID_REPORT_STATE"}:
             continue
-        usable[tf] = {"item": item, "decision": decision, "long": long_score,
-                      "short": short_score, "direction": ("LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN
+        usable[tf] = {"item": item, "decision": decision, "long": long_score, "short": short_score,
+                      "direction": ("LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN
                       else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN else "NEUTRAL")}
-    directional_tfs = (5, 15, 30, 60, 120, 240)
-    family_tfs = {tf: usable[tf] for tf in directional_tfs if tf in usable}
-    coverage = len(usable)
-    required_coverage = _MTF_REQUIRED_TIMEFRAMES.issubset(usable)
+    required_primary = {5, 15}
+    required_coverage = required_primary.issubset(usable)
+    family_tfs = {tf: usable[tf] for tf in (5, 15, 30, 60, 120, 240) if tf in usable}
     total_weight = sum(weights[tf] for tf in family_tfs)
     long_score = sum(row["long"] * weights[tf] for tf, row in family_tfs.items()) / total_weight if total_weight else 0.0
     short_score = sum(row["short"] * weights[tf] for tf, row in family_tfs.items()) / total_weight if total_weight else 0.0
@@ -827,85 +827,76 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         winner = "LONG" if long_weight > short_weight else "SHORT" if short_weight > long_weight else "NEUTRAL"
         winning_rows = long_rows if winner == "LONG" else short_rows if winner == "SHORT" else []
         qualifying = len(winning_rows) >= 2 and any(tf >= 15 for tf in winning_rows)
-        family_aggregate[family] = {
-            "direction": winner if qualifying else "NEUTRAL",
-            "raw_direction": winner,
+        family_aggregate[family] = {"direction": winner if qualifying else "NEUTRAL", "raw_direction": winner,
             "long_weight": round(long_weight, 4), "short_weight": round(short_weight, 4),
-            "frames_with_evidence": len(long_rows) + len(short_rows),
-            "winning_frames": sorted(winning_rows), "qualifying": qualifying,
-        }
+            "frames_with_evidence": len(long_rows) + len(short_rows), "winning_frames": sorted(winning_rows),
+            "qualifying": qualifying}
     family_long_votes = sum(v["direction"] == "LONG" for v in family_aggregate.values())
     family_short_votes = sum(v["direction"] == "SHORT" for v in family_aggregate.values())
     weighted_side = ("LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN and dominance >= DECISION_MIN_CONFIDENCE
                      else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN and dominance >= DECISION_MIN_CONFIDENCE
                      else "NEUTRAL")
-    candidate = weighted_side if ((weighted_side == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES)
-                                  or (weighted_side == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)) else "NEUTRAL"
+    primary = {tf: usable[tf]["direction"] for tf in (5, 15) if tf in usable}
+    primary_aligned = len(primary) == 2 and primary[5] in ("LONG", "SHORT") and primary[5] == primary[15]
+    candidate = primary[5] if primary_aligned and weighted_side == primary[5] and (
+        (primary[5] == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES) or
+        (primary[5] == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)) else "NEUTRAL"
+    opposite_side = "SHORT" if candidate == "LONG" else "LONG"
+    primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
+    execution_conflict = not primary_aligned or (candidate != "NEUTRAL" and weighted_side != candidate)
+    # 30m can be neutral/opposite without veto. It blocks only when its opposing
+    # structure family and at least four independent families show a clear break.
+    frame30 = usable.get(30, {})
+    map30 = frame30.get("decision", {}).get("family_directions", {}) if frame30 else {}
+    strong_30m_conflict = candidate != "NEUTRAL" and frame30.get("direction") == opposite_side and (
+        map30.get("market_structure") == opposite_side and
+        sum(map30.get(name) == opposite_side for name in family_keys) >= 4)
+    opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
+    primary_opposite_choch_frames = [tf for tf in (5, 15) if tf in usable and
+        (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
+    higher_opposite_choch_frames = [tf for tf in (30, 60, 120, 240) if tf in usable and
+        (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
+    opposite_choch_frames = sorted(primary_opposite_choch_frames + higher_opposite_choch_frames)
+    opposite_choch_block = candidate != "NEUTRAL" and (
+        len(primary_opposite_choch_frames) == 2 or
+        (30 in higher_opposite_choch_frames and strong_30m_conflict))
     higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
-    # Require two senior frames (1h/2h/4h) to support the candidate, including
-    # 1h or 4h. A majority of senior frames against the candidate is a hard veto.
-    # Keep the published 1h/4h support diagnostics stable; 2h may add a
-    # confirming senior vote but cannot replace 1h or 4h as the anchor.
-    support_frames = [tf for tf in (60, 240) if tf in usable and usable[tf]["direction"] == candidate]
-    senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable
-                             and usable[tf]["direction"] == candidate]
-    higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable
-                              and candidate != "NEUTRAL"
-                              and usable[tf]["direction"] == ("SHORT" if candidate == "LONG" else "LONG")]
-    senior_coverage = len(higher) >= 2
-    higher_support = (candidate != "NEUTRAL" and senior_coverage and len(senior_support_frames) >= 2
-                      and bool(support_frames))
-    higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
-    primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
-    execution_conflict = candidate != "NEUTRAL" and any(value != candidate for value in primary_directions.values())
-    opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
-    primary_opposite_choch_frames = [tf for tf in (5, 15) if tf in usable
-                                     and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
-    higher_opposite_choch_frames = [tf for tf in (30, 60, 120, 240) if tf in usable
-                                    and (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
-    opposite_choch_frames = sorted(primary_opposite_choch_frames + higher_opposite_choch_frames)
-    opposite_choch_block = candidate != "NEUTRAL" and (
-        len(primary_opposite_choch_frames) == 2 or bool(higher_opposite_choch_frames)
-    )
-    hard_higher_conflict = candidate != "NEUTRAL" and (not higher_support or higher_majority_opposition)
-    opposite_side = "SHORT" if candidate == "LONG" else "LONG"
-    context_opposite_frames = [tf for tf, row in usable.items()
-                               if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
+    senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable and usable[tf]["direction"] == candidate]
+    higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
+    # Senior timeframes are context/risk only; neither their absence nor their
+    # direction alone vetoes a scalp whose 5m and 15m agree.
+    higher_support = candidate != "NEUTRAL" and bool(senior_support_frames)
+    higher_majority_opposition = False
+    hard_higher_conflict = False
+    context_opposite_frames = [tf for tf, row in usable.items() if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
-    context_conflict = execution_conflict or hard_higher_conflict or opposite_choch_block
-    if not required_coverage or execution_conflict or hard_higher_conflict or opposite_choch_block:
+    context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block
+    if not required_coverage or not primary_aligned or candidate == "NEUTRAL" or strong_30m_conflict or opposite_choch_block:
         direction = "NEUTRAL"
     else:
         direction = candidate
     frame_directions = {tf: row["direction"] for tf, row in family_tfs.items()}
-    return {"direction": direction, "candidate": candidate, "coverage": coverage,
-            "required_coverage": required_coverage,
-            "required_timeframes": sorted(_MTF_REQUIRED_TIMEFRAMES),
-            "missing_required_timeframes": sorted(_MTF_REQUIRED_TIMEFRAMES - set(usable)),
-            "daily_context_available": 1440 in usable,
-            "timing_frame_direction": usable.get(1, {}).get("direction"),
-            "daily_context_direction": usable.get(1440, {}).get("direction"),
-            "directional_frames": sorted(family_tfs), "complete": required_coverage,
-            "family_aggregate": family_aggregate,
-            "family_long_votes": family_long_votes, "family_short_votes": family_short_votes,
-            "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
-            "dominance": round(dominance, 8), "higher_context": higher,
-            "higher_context_side": higher_side, "higher_context_counts": higher_counts,
-            "senior_coverage": senior_coverage, "senior_support_frames": senior_support_frames,
-            "higher_majority_opposition": higher_majority_opposition,
-            "higher_opposing_frames": higher_opposing_frames,
-            "hard_higher_conflict": hard_higher_conflict, "higher_support": higher_support,
-            "higher_support_frames": support_frames, "opposite_choch_block": opposite_choch_block,
-            "opposite_choch_frames": opposite_choch_frames,
-            "primary_opposite_choch_frames": primary_opposite_choch_frames,
-            "higher_opposite_choch_frames": higher_opposite_choch_frames,
-            "opposite_choch_context_only": False,
-            "primary_directions": primary_directions, "execution_conflict": execution_conflict,
-            "context_conflict": context_conflict, "context_support_frames": support_frames,
-            "context_disagrees": context_disagrees, "context_opposite_frames": context_opposite_frames,
-            "frame_directions": frame_directions, "weights": weights}
+    return {"direction": direction, "candidate": candidate, "coverage": len(usable),
+        "required_coverage": required_coverage, "required_timeframes": sorted(required_primary),
+        "missing_required_timeframes": sorted(required_primary - set(usable)),
+        "daily_context_available": 1440 in usable, "timing_frame_direction": usable.get(1, {}).get("direction"),
+        "daily_context_direction": usable.get(1440, {}).get("direction), "directional_frames": sorted(family_tfs),
+        "complete": required_coverage, "family_aggregate": family_aggregate,
+        "family_long_votes": family_long_votes, "family_short_votes": family_short_votes,
+        "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
+        "dominance": round(dominance, 8), "higher_context": higher, "higher_context_side": higher_side,
+        "higher_context_counts": higher_counts, "senior_coverage": bool(higher), "senior_support_frames": senior_support_frames,
+        "higher_majority_opposition": higher_majority_opposition, "higher_opposing_frames": higher_opposing_frames,
+        "hard_higher_conflict": hard_higher_conflict, "higher_support": higher_support,
+        "primary_directions": primary_directions, "execution_conflict": execution_conflict,
+        "opposite_choch_frames": opposite_choch_frames, "primary_opposite_choch_frames": primary_opposite_choch_frames,
+        "higher_opposite_choch_frames": higher_opposite_choch_frames, "opposite_choch_block": opposite_choch_block,
+        "strong_30m_conflict": strong_30m_conflict, "context_opposite_frames": context_opposite_frames,
+        "context_disagrees": context_disagrees, "context_conflict": context_conflict,
+        "family_directions": {name: data["direction"] for name, data in family_aggregate.items()},
+        "frame_directions": frame_directions, "status": "ALIGNED" if direction != "NEUTRAL" else "CONFLICT"}
 
 def _decision_frame_evidence(decision: dict) -> tuple[float, float, str]:
     """Return raw per-frame DECISIONS evidence for the shared MTF evaluator.
@@ -5580,147 +5571,59 @@ def evaluate_signal_quality(report: dict) -> dict:
                 f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
                 "нет подтверждённой коррекционной классификации — сценарий блокируется. NO TRADE."
             )
-    # Strong-impulse quality gate: BOTH closed primary frames (5m and 15m)
-    # must confirm Trend, Momentum and Participation in the candidate direction.
-    # Missing or neutral evidence fails closed; weak counter-moves are not signals.
+    # Final safety gate checks the required primary frame data exist and are valid.
+    # No duplicated per-frame Trend/Momentum/Participation checklist is imposed:
+    # direction is established by 5m, confirmed by 15m and family consensus above.
     alignment = report.get("multi_timeframe_alignment")
     alignment_frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
-    # Primary impulse checks are final-entry gates and therefore run only after
-    # MAIN has assembled the unified symbol snapshot. Per-timeframe reports are
-    # preliminary diagnostics; their flat MTF summary is not the 5m/15m contract.
     unified_final_scope = report.get("analysis_role") == "MAIN_AGGREGATED"
-    if final_side and unified_final_scope and not isinstance(alignment_frames, dict):
-        reasons.append("NO TRADE: unified 5m/15m impulse diagnostics are missing.")
-    if final_side and unified_final_scope and isinstance(alignment_frames, dict):
-        missing_primary_frames = [
-            primary_tf for primary_tf in ("5m", "15m")
-            if not isinstance(alignment_frames.get(primary_tf), dict)
-        ]
-        if missing_primary_frames:
-            reasons.append(
-                "NO TRADE: missing closed-frame diagnostics for "
-                + ", ".join(missing_primary_frames) + "."
-            )
-        primary_participation = {}
-        invalid_family_contracts = []
-        for primary_tf in ("5m", "15m"):
-            frame = alignment_frames.get(primary_tf)
-            family_map = frame.get("family_directions") if isinstance(frame, dict) else None
-            required_families = ("trend", "momentum", "participation")
-            if not isinstance(family_map, dict):
-                invalid_family_contracts.append(f"{primary_tf}:family_directions")
-                primary_participation[primary_tf] = "NEUTRAL"
-                continue
-            for family in required_families:
-                value = family_map.get(family)
-                if not isinstance(value, str) or value.upper() not in ("LONG", "SHORT", "NEUTRAL"):
-                    invalid_family_contracts.append(f"{primary_tf}:{family}")
-            participation_value = family_map.get("participation")
-            primary_participation[primary_tf] = (
-                participation_value.upper()
-                if isinstance(participation_value, str)
-                and participation_value.upper() in ("LONG", "SHORT", "NEUTRAL")
-                else "NEUTRAL"
-            )
-        if invalid_family_contracts:
-            reasons.append(
-                "NO TRADE: invalid or missing 5m/15m impulse fields: "
-                + ", ".join(sorted(set(invalid_family_contracts))) + "."
-            )
-        supporting_frames = [tf for tf, value in primary_participation.items() if value == final_side]
-        opposing_frames = [tf for tf, value in primary_participation.items()
-                           if value == ("SHORT" if final_side == "LONG" else "LONG")]
-        if opposing_frames:
-            reasons.append(
-                "Participation conflict on primary 5m/15m frame(s): "
-                + ", ".join(opposing_frames)
-                + f" oppose {final_side}; no scalp signal is issued."
-            )
-        elif len(supporting_frames) != 2:
-            reasons.append(
-                "NO TRADE: directional participation must confirm the same side on BOTH closed 5m and 15m frames."
-            )
-        # A directional primary-frame structure conflict is a hard NO TRADE.
-        # The QQQUSDT replay was approved SHORT while its closed 5m structure family
-        # was LONG; the 4-of-5 vote must not override that direct structure conflict.
-        opposite_primary_structure = []
-        opposite_side_for_structure = "SHORT" if final_side == "LONG" else "LONG"
-        for primary_tf in ("5m", "15m"):
-            frame = alignment_frames.get(primary_tf)
-            family_map = frame.get("family_directions") if isinstance(frame, dict) else None
-            structure_side = family_map.get("market_structure") if isinstance(family_map, dict) else None
-            if isinstance(structure_side, str) and structure_side.upper() == opposite_side_for_structure:
-                opposite_primary_structure.append(primary_tf)
-        if opposite_primary_structure:
-            reasons.append(
-                "NO TRADE: market-structure family opposes the candidate on closed primary frame(s): "
-                + ", ".join(opposite_primary_structure) + f" ({opposite_side_for_structure} structure vs {final_side})."
-            )
-        # Require a synchronized trend + momentum impulse on both primary frames.
-        # A small counter-move without this agreement is not a trade-quality setup.
-        for primary_tf in ("5m", "15m"):
-            frame = alignment_frames.get(primary_tf) if isinstance(alignment_frames, dict) else None
-            family_map = frame.get("family_directions") if isinstance(frame, dict) else {}
-            family_map = family_map if isinstance(family_map, dict) else {}
-            missing_families = [
-                family for family in ("trend", "momentum")
-                if isinstance(family_map.get(family), str)
-                and family_map.get(family).upper() != final_side
-            ]
-            if missing_families:
-                reasons.append(
-                    f"NO TRADE: {primary_tf} trend/momentum does not confirm {final_side} "
-                    f"({', '.join(missing_families)})."
-                )
-        # Countertrend reversal veto: do not let a lagging bearish/bullish
-        # family score override a fresh, synchronized impulse on BOTH closed
-        # primary frames. Price/EMA and MACD must agree; at least one of
-        # EMA alignment, RSI regime, or Supertrend must independently confirm.
-        opposite_impulse_frames = []
-        opposite_side = "SHORT" if final_side == "LONG" else "LONG"
-        for primary_tf in ("5m", "15m"):
-            frame = alignment_frames.get(primary_tf)
-            if not isinstance(frame, dict):
-                continue
-            price_value = safe_float(frame.get("price"))
-            ema20_value = safe_float(frame.get("ema20"))
-            ema50_value = safe_float(frame.get("ema50"))
-            rsi_value = safe_float(frame.get("rsi14"))
-            macd_value = safe_float(frame.get("macd_histogram"))
-            supertrend_value = str(frame.get("supertrend_direction") or "").upper()
-            if final_side == "SHORT":
-                price_ema_opposes = (price_value is not None and ema20_value is not None
-                                     and price_value > ema20_value)
-                macd_opposes = macd_value is not None and macd_value > 0
-                secondary_confirms = (
-                    (ema20_value is not None and ema50_value is not None and ema20_value > ema50_value)
-                    or (rsi_value is not None and rsi_value > 50)
-                    or supertrend_value == "LONG"
-                )
-            else:
-                price_ema_opposes = (price_value is not None and ema20_value is not None
-                                     and price_value < ema20_value)
-                macd_opposes = macd_value is not None and macd_value < 0
-                secondary_confirms = (
-                    (ema20_value is not None and ema50_value is not None and ema20_value < ema50_value)
-                    or (rsi_value is not None and rsi_value < 50)
-                    or supertrend_value == "SHORT"
-                )
-            if price_ema_opposes and macd_opposes and secondary_confirms:
-                opposite_impulse_frames.append(primary_tf)
-        if len(opposite_impulse_frames) == 2:
-            reasons.append(
-                "NO TRADE: synchronized opposing primary impulse on BOTH closed 5m/15m frames "
-                f"({opposite_side} pressure against {final_side}); wait for the reversal to resolve."
-            )
+    if final_side and unified_final_scope:
+        if not isinstance(alignment_frames, dict):
+            reasons.append("NO TRADE: unified primary 5m/15m diagnostics are missing.")
+        else:
+            missing_primary = [tf for tf in ("5m", "15m") if not isinstance(alignment_frames.get(tf), dict)]
+            if missing_primary:
+                reasons.append("NO TRADE: missing primary MTF data: " + ", ".join(missing_primary) + ".")
+            opposite_side = "SHORT" if final_side == "LONG" else "LONG"
+            opposite_structure = []
+            for tf in ("5m", "15m"):
+                frame = alignment_frames.get(tf)
+                family_map = frame.get("family_directions") if isinstance(frame, dict) else {}
+                if isinstance(family_map, dict) and str(family_map.get("market_structure", "")).upper() == opposite_side:
+                    opposite_structure.append(tf)
+            if len(opposite_structure) == 2:
+                reasons.append("NO TRADE: primary 5m and 15m market structure both oppose " + final_side + ".")
+            opposite_impulse_frames = []
+            for tf in ("5m", "15m"):
+                frame = alignment_frames.get(tf)
+                if not isinstance(frame, dict):
+                    continue
+                price_value, ema20_value = safe_float(frame.get("price")), safe_float(frame.get("ema20"))
+                rsi_value, macd_value = safe_float(frame.get("rsi14")), safe_float(frame.get("macd_histogram"))
+                ema50_value = safe_float(frame.get("ema50"))
+                st_direction = str(frame.get("supertrend_direction") or "").upper()
+                if final_side == "SHORT":
+                    price_ema_opposes = price_value is not None and ema20_value is not None and price_value > ema20_value
+                    macd_opposes = macd_value is not None and macd_value > 0
+                    extra = ((ema20_value is not None and ema50_value is not None and ema20_value > ema50_value)
+                             or (rsi_value is not None and rsi_value > 50) or st_direction == "LONG")
+                else:
+                    price_ema_opposes = price_value is not None and ema20_value is not None and price_value < ema20_value
+                    macd_opposes = macd_value is not None and macd_value < 0
+                    extra = ((ema20_value is not None and ema50_value is not None and ema20_value < ema50_value)
+                             or (rsi_value is not None and rsi_value < 50) or st_direction == "SHORT")
+                if price_ema_opposes and macd_opposes and extra:
+                    opposite_impulse_frames.append(tf)
+            if len(opposite_impulse_frames) == 2:
+                reasons.append("NO TRADE: a synchronized strong opposite impulse exists on both primary frames.")
     opposing_choch = ("CHOCH_BEARISH" if final_side == "LONG" else "CHOCH_BULLISH") if final_side else None
     opposing_choch_count = sum(1 for event in structure_events if event == opposing_choch) if opposing_choch else 0
     mtf_indicator_context["opposite_choch_count"] = opposing_choch_count
     mtf_indicator_context["structure_conflict"] = opposing_choch_count >= 2
     if mtf_indicator_context.get("structure_conflict") is True:
-        reasons.append("Market structure CHoCH opposes the final candidate direction on both primary 5m and 15m frames")
+        reasons.append("Market structure CHoCH opposes the final candidate direction on both primary frames")
     elif mtf_indicator_context.get("senior_opposite_choch_frames"):
-        warnings.append("Higher-timeframe CHoCH opposes the scalp direction; treat as elevated context risk, not an automatic veto")
+        warnings.append("Higher-timeframe CHoCH is contextual risk, not an automatic scalp veto")
     alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
     market_regime, regime_reason = _classify_primary_market_regime(alignment, final_side)
     if market_regime == "SIDEWAYS":
@@ -6598,7 +6501,7 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
 _MTF_WEIGHTS = {1: 0.10, 5: 1.00, 15: 1.00, 30: 0.80, 60: 0.90, 120: 0.80, 240: 0.70, 1440: 0.0}
 # Mandatory intraday alignment: 5m + 15m + 30m; at least 1h or 4h must support.
 # 1m is timing-only; 1d is context-only and never votes.
-_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30})
+_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15})
 
 
 _PRELIMINARY_ONLY_WARNING_MARKERS = (
