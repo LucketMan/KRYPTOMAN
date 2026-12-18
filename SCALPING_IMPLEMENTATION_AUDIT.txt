@@ -37,10 +37,10 @@ The 4-of-5 family rule counts a family with directional evidence on either prima
 
 - The fresh-market dry-run harness (`tools/fresh_market_validation.py`) now runs three state-preserving scans without waiting for a 5m candle close or requiring distinct 5m timestamps; it verifies pipeline invariants and is not a profitability test.
 
-## Supplemental Codespaces files — 18 December 2026 audit
+## Integrated 1m forecast and Codespaces audit — 18 December 2026
 
-- The tracked MAIN project suite passed: 258 passed, 10 skipped, 14 subtests; core Python compilation passed. The same results were independently reproduced against the Codespaces source snapshot and confirmed in Apply workflow `50382762544` on SHA `32f2b5eb506a53619151b7a81d5d301bf4db85f1`.
-- Codespaces also contains preserved untracked local extras: `impulse_forecast.py` and `tests/` supplemental tests. These are not tracked by `main`, and MAIN does not import the separate forecast module as a second decision engine.
-- Supplemental extras compile, but their separate pytest suite currently reports 38 passed and 7 failed. Failures include missing forecast-card diagnostics/Fibonacci fields, forecast-statistics persistence, and legacy participation evidence/family-gate assumptions. They are not represented as a passing release test suite. Apply workflow records the supplemental exit code and warning while preserving those local files; it does not let untracked legacy tests block tracked-source sync.
-- These extra files remain preserved, not silently deleted. Their integration/removal should be a deliberate separate change; the canonical live decision/entry logic remains in MAIN.
-- The current exact Codespaces sync was confirmed at SHA `32f2b5eb506a53619151b7a81d5d301bf4db85f1`; subsequent docs/tool changes require another sync and audit.
+- `impulse_forecast.py` is now tracked and loaded by MAIN as a lifecycle helper, not a parallel signal/decision engine. It builds a structural 1m pullback zone, stores forecast state/statistics durably, and requires zone touch plus later 1m exhaustion/recovery confirmation before final signal release.
+- The prior audit finding about untracked forecast/test extras is superseded: forecast module and its `tests/` regression suite are now part of the repository. The Codespaces Apply workflow treats `tests/` as a mandatory gate and fails the apply verification if it does not pass.
+- The tracked root suite previously passed 258 tests, 10 skipped, 14 subtests; core compilation passed. The newly integrated forecast lifecycle and nested tests must be confirmed on the latest main SHA before launch readiness is claimed.
+- The fresh-market dry-run harness now runs one immediate public Bybit scan with Telegram/order execution disabled and no 5m candle-close timer. Hosted GitHub validation returned HTTP 403 from Bybit public API; the Codespace runner's real Bybit dry-run result is the relevant next check. Dry-run invariants are not profitability proof.
+- No production reliability or profitability is claimed until the latest Codespace compile, root and nested test suites, exact SHA sync, and current market validation are complete.
