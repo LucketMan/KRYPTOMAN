@@ -5566,9 +5566,27 @@ def evaluate_signal_quality(report: dict) -> dict:
                 "continuation_direction": final_side,
                 "countermove_1m": early_event.get("direction"),
                 "stage": early_event.get("stage"),
-                "note": "1m counter-move retained as entry-timing context; not treated as trade direction.",
+                "forecast_type": "1M_COUNTERMOVE_TO_STRUCTURAL_PULLBACK_ZONE",
+                "forecast_direction": final_side,
+                "note": "Forecast the continuation entry zone from confirmed 1m swing structure; 1m counter-move does not vote on trade direction.",
             }
-            warnings.append("1m opposite move classified as a possible corrective pullback; structural limit zone still requires separate validation.")
+            forecast_price = safe_float(report.get("price"))
+            forecast_atr = safe_float(report.get("atr14"))
+            if forecast_price is not None and forecast_atr is not None and forecast_atr > 0:
+                forecast_candidates = _pullback_entry_candidates(
+                    report, is_long=(final_side == "LONG"), price=forecast_price, atr=forecast_atr
+                )
+                if forecast_candidates:
+                    _, forecast_level, forecast_basis = forecast_candidates[0]
+                    forecast_half_width = forecast_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
+                    report["pullback_entry_context"].update({
+                        "forecast_target_price": forecast_level,
+                        "forecast_entry_zone_low": max(0.0, forecast_level - forecast_half_width),
+                        "forecast_entry_zone_high": forecast_level + forecast_half_width,
+                        "forecast_entry_zone_basis": forecast_basis,
+                        "forecast_state": "ZONE_READY_WAITING_FOR_PRICE_APPROACH",
+                    })
+            warnings.append("1m counter-move classified as a corrective pullback; forecast zone is structural and entry confirmation still requires a later 1m recovery candle.")
         else:
             reasons.append(
                 f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
