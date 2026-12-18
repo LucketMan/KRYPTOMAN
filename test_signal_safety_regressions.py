@@ -506,13 +506,13 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         text = main._build_entry_confirmation("SHORT BIAS", 100.0, 101.0)
         self.assertIn("сначала цена должна вернуться", text)
         self.assertIn("ниже 100", text)
-        self.assertIn("без предварительного теста зоны не считается подтверждением", text)
+        self.assertIn("Без предварительного теста зоны подтверждение не засчитывается", text)
 
     def test_long_confirmation_requires_zone_retest_before_breakout(self):
         text = main._build_entry_confirmation("LONG BIAS", 100.0, 101.0)
         self.assertIn("сначала цена должна вернуться", text)
         self.assertIn("выше 101", text)
-        self.assertIn("без предварительного теста зоны не считается подтверждением", text)
+        self.assertIn("Без предварительного теста зоны подтверждение не засчитывается", text)
  
     def test_net_profit_protection_warns_before_giving_back_profit_for_both_sides(self):
         # The monitor receives signed net PnL, so LONG and SHORT share the same
