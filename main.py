@@ -6919,12 +6919,11 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         primary_structure_events = [frame_details[name].get("structure_event")
                                     for name in ("5m", "15m") if name in frame_details]
         veto_structure_frames = ("30m", "1h", "2h", "4h")
-        senior_veto_structure_events = [frame_details[name].get("structure_event")
-                                        for name in veto_structure_frames if name in frame_details]
+        # Senior CHoCH remains a diagnostic only; it is not a scalp hard veto.
         candidate_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
         opposite_choch = ("CHOCH_BEARISH" if candidate_side == "LONG" else "CHOCH_BULLISH") if candidate_side else None
-        opposite_choch_count = primary_opposite_choch_count
         primary_opposite_choch_count = sum(1 for event in primary_structure_events if event == opposite_choch)
+        opposite_choch_count = primary_opposite_choch_count
         senior_opposite_choch_frames = [name for name in veto_structure_frames
                                         if name in frame_details
                                         and frame_details[name].get("structure_event") == opposite_choch]
@@ -6939,7 +6938,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "opposite_choch_count": opposite_choch_count,
             "primary_opposite_choch_count": primary_opposite_choch_count,
             "senior_opposite_choch_frames": senior_opposite_choch_frames,
-            "structure_conflict": primary_opposite_choch_count >= 2 or bool(senior_opposite_choch_frames),
+            "structure_conflict": primary_opposite_choch_count >= 2,
             "interpretation": "5M_15M_PRIMARY_PAIR_VETO; 30M_STRONG_CONFLICT_ONLY; 1H_2H_4H_CONTEXT",
         }
         base["mtf_coverage_complete"] = enough_coverage
