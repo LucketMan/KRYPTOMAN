@@ -5878,6 +5878,56 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
     return True
 
 
+def _crowding_exhaustion_gate(report: dict, direction: str) -> dict:
+    """Block crowded, extended entries only when independent exhaustion risks cluster."""
+    side = str(direction or "").upper().replace(" BIAS", "")
+    if side not in ("LONG", "SHORT"):
+        return {"blocked": False, "crowded": False, "risk_flags": [], "reason": None}
+    derivatives = report.get("derivatives_report") if isinstance(report.get("derivatives_report"), dict) else {}
+    ratio = safe_float(derivatives.get("long_short_ratio"))
+    funding = safe_float(derivatives.get("funding_rate"))
+    crowded = (
+        (side == "LONG" and ((ratio is not None and ratio >= 1.8) or (funding is not None and funding >= 0.001)))
+        or (side == "SHORT" and ((ratio is not None and ratio <= 0.55) or (funding is not None and funding <= -0.001)))
+    )
+    rsi = safe_float(report.get("rsi14"))
+    stochastic = safe_float(report.get("stochastic"))
+    extended = (
+        (side == "LONG" and ((rsi is not None and rsi >= 70) or (stochastic is not None and stochastic >= 90)))
+        or (side == "SHORT" and ((rsi is not None and rsi <= 30) or (stochastic is not None and stochastic <= 10)))
+    )
+    volume_ratio = safe_float(report.get("volume_ratio"))
+    participation = volume_ratio is not None and volume_ratio < 1.0
+    atr = safe_float(report.get("atr14"))
+    price = safe_float(report.get("price"))
+    opposing_levels = report.get("resistance_levels" if side == "LONG" else "support_levels")
+    near_opposing_level = False
+    if atr is not None and atr > 0 and price is not None and price > 0 and isinstance(opposing_levels, (list, tuple)):
+        max_distance = max(0.75 * atr, price * 0.001)
+        near_opposing_level = any(
+            (level := safe_float(value)) is not None
+            and ((side == "LONG" and level > price and level - price <= max_distance)
+                 or (side == "SHORT" and level < price and price - level <= max_distance))
+            for value in opposing_levels
+        )
+    alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
+    senior_opposition = bool(alignment.get("context_opposite_frames"))
+    mtf_context = report.get("indicator_context_mtf") if isinstance(report.get("indicator_context_mtf"), dict) else {}
+    senior_choch = bool(mtf_context.get("senior_opposite_choch_frames"))
+    structure_risk = senior_opposition or senior_choch
+    flags = []
+    if extended: flags.append("PRICE_EXHAUSTION")
+    if participation: flags.append("WEAK_PARTICIPATION")
+    if near_opposing_level: flags.append("NEAR_OPPOSING_STRUCTURE")
+    if structure_risk: flags.append("OPPOSING_HIGHER_TIMEFRAME_CONTEXT")
+    blocked = crowded and len(flags) >= 2
+    return {
+        "blocked": blocked, "crowded": crowded, "risk_flags": flags,
+        "long_short_ratio": ratio, "funding_rate": funding,
+        "reason": (f"{side} crowding combined with {', '.join(flags)}" if blocked else None),
+    }
+
+
 def evaluate_signal_quality(report: dict) -> dict:
     reasons, warnings = [], []
     for field in ("warnings", "core_warnings", "technical_contract_warnings"):
@@ -5939,6 +5989,10 @@ def evaluate_signal_quality(report: dict) -> dict:
     mtf_indicator_context = report.get("indicator_context_mtf") if isinstance(report.get("indicator_context_mtf"), dict) else {}
     structure_events = mtf_indicator_context.get("structure_events") if isinstance(mtf_indicator_context.get("structure_events"), list) else []
     final_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
+    crowding_gate = _crowding_exhaustion_gate(report, final_side)
+    report["crowding_exhaustion_diagnostics"] = crowding_gate
+    if crowding_gate.get("blocked") is True:
+        reasons.append("NO TRADE: " + str(crowding_gate.get("reason") or "crowding/exhaustion risk cluster"))
     early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
     validated_pullback = _validated_countertrend_pullback(report, final_side, early_event)
     if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
