@@ -352,3 +352,8 @@ This is a policy correction, not a guarantee of signal frequency or profitabilit
 - 30m is optional context; only a strong opposing structural break can block. 1h/2h/4h are risk/context only and cannot dilute primary family votes or veto by direction/CHoCH alone.
 - No separate Trend/Momentum/Participation confirmation checklist is required on BOTH primary frames beyond the 4-of-5 family gate.
 - No 5m close-count or temporal wait. 1m structural pullback forecast/retest/recovery controls entry timing only.
+
+
+## 18 December 2026 — family-vote clarification
+
+The 4-of-5 family rule counts a family with directional evidence on either primary 5m or 15m frame. The overall 5m and 15m directions still must agree; each individual family is not forced to duplicate its vote on both frames.
