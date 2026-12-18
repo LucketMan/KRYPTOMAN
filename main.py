@@ -508,7 +508,7 @@ def _update_excursion_metrics(record: dict, current_price: Any, entry_price: Any
         record[f"{prefix}max_adverse_excursion_r"] = round(record[mae_key] / risk_pct, 8)
     record[f"{prefix}excursion_last_price"] = price
     record[f"{prefix}excursion_last_observed_at"] = utc_now()
-    record[f"{prefix}excursion_observations"] = int(record.get(f"{prefix}excursion_observations", 0) or 0) + 1
+    record[f"{prefix}excursion_observations"] = int(max(0.0, safe_float(record.get(f"{prefix}excursion_observations"), 0.0) or 0.0)) + 1
     return record
 
 
