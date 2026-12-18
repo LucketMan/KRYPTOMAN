@@ -4,7 +4,7 @@
 - 5m establishes scalp direction, 15m confirms. 30m is context and blocks only a strong opposing structural break; 1h/2h/4h are risk/context only.
 - No mandatory one/two closed-5m wait, candle count, temporal hysteresis, or fresh-5m timestamp is allowed.
 - 1m corrective structure forecasts an entry zone; a zone retest followed by a distinct later 1m recovery candle confirms entry timing.
-- The latest source changes still require successful Codespaces Apply, compile, full regression tests and fresh public Bybit dry-run. Offline tests do not prove profitability, Telegram delivery, or production reliability.
+- Verified current Codespaces source SHA `57bf83dd45773121b4d2b39b9db5a94167b2ac0e`: compile passed; root suite 258 passed / 10 skipped / 14 subtests; integrated 1m forecast suite 46 passed; Telegram/Supabase read-only preflight passed. Fresh public Bybit dry-run on this exact final SHA remains the last release check. Offline tests do not prove profitability or 24/7 reliability.
 
 
 # KRYPTOMAN AI
