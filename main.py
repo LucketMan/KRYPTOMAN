@@ -6745,45 +6745,17 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                 "Shared MTF evaluator withheld candidate: 5m/15m/30m agreement, two-frame family evidence, 1h-or-4h support, or opposing-CHoCH veto failed."
             )
         direction = raw_direction
-        temporal_status = "NO_CANDIDATE"
+        # Scalp signals are evaluated immediately from the current MTF evidence.
+        # Do NOT impose a wait for one/two newly closed 5m candles or 5m hysteresis.
+        # 5m remains an analytical timeframe; pullback/entry timing is handled on 1m.
+        temporal_status = "CONFIRMED" if raw_direction in ("LONG BIAS", "SHORT BIAS") else "NO_CANDIDATE"
         temporal_observations = 0
-        # One fresh closed 5m observation is sufficient for MTF temporal continuity.
-        # Entry timing is confirmed separately on 1m after the pullback retest.
-        temporal_required = 1
+        temporal_required = 0
         base_candle_ts = base_source.get("last_closed_candle_timestamp") if isinstance(base_source, dict) else None
-        if raw_direction in ("LONG BIAS", "SHORT BIAS") and enough_coverage and base_candle_ts is not None:
-            _load_runtime_state()
-            with RUNTIME_STATE_LOCK:
-                history = RUNTIME_STATE.setdefault("decision_history", {})
-                prior = history.get(symbol, {}) if isinstance(history.get(symbol), dict) else {}
-                updated, temporal_status, temporal_observations = _temporal_confirmation_step(
-                    prior, raw_direction, base_candle_ts, required=temporal_required, interval_seconds=300)
-                updated["updated_at"] = utc_now()
-                history[symbol] = updated
-                try:
-                    _save_runtime_state()
-                except Exception as state_exc:
-                    temporal_status = "STATE_PERSISTENCE_FAILED"
-                    direction = "NEUTRAL"
-                    base.setdefault("warnings", []).append(
-                        f"Decision history could not be persisted; confirmation withheld ({type(state_exc).__name__}).")
-                if temporal_status != "STATE_PERSISTENCE_FAILED":
-                    if temporal_status != "CONFIRMED":
-                        direction = "NEUTRAL"
-                        base.setdefault("warnings", []).append(
-                            f"EARLY/DEVELOPING: {raw_direction} detected, but temporal sequence is {temporal_status} ({temporal_observations}/{temporal_required} contiguous 5m closes); trade signal withheld.")
-        elif raw_direction in ("LONG BIAS", "SHORT BIAS"):
-            direction = "NEUTRAL"
-            if not enough_coverage:
-                temporal_status = "INSUFFICIENT_TIMEFRAME_COVERAGE"
-                base.setdefault("warnings", []).append(
-                    f"Temporal confirmation withheld: required intraday coverage is {len(available_timeframes & required_timeframes)}/{len(required_timeframes)} (1d is background context)."
-                )
-            else:
-                temporal_status = "TIMESTAMP_UNAVAILABLE"
-                base.setdefault("warnings", []).append(
-                    "Temporal confirmation withheld: validated 5m closed-candle timestamp is unavailable."
-                )
+        if raw_direction in ("LONG BIAS", "SHORT BIAS"):
+            # No temporal delay: current MTF consensus proceeds to the existing
+            # structural, risk, target, cost, R/R and final Telegram gates.
+            direction = raw_direction
         else:
             # Any neutral or hard-conflict snapshot resets candidate hysteresis.
             _load_runtime_state()
