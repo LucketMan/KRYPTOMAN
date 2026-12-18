@@ -2610,6 +2610,8 @@ def _record_scenario(report: dict) -> str:
                     )
                     prepared_payload = {
                         "scenario_id": scenario_id, "symbol": symbol, "direction": report_direction,
+                        "forecast_id": impulse_forecast.get("forecast_id"),
+                        "forecast_validated": True, "signal_approved": True,
                         "impulse_direction": impulse_forecast.get("impulse_direction"),
                         "impulse_target_low": impulse_forecast.get("impulse_target_low"),
                         "impulse_target_high": impulse_forecast.get("impulse_target_high"),
