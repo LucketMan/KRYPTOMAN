@@ -479,6 +479,39 @@ def _save_runtime_state() -> None:
             raise
 
 
+def _update_excursion_metrics(record: dict, current_price: Any, entry_price: Any,
+                              side: str, prefix: str = "") -> dict:
+    """Persist price-based MFE/MAE without treating unrealized values as realized PnL."""
+    if not isinstance(record, dict):
+        return record
+    price, entry = safe_float(current_price), safe_float(entry_price)
+    direction = str(side or "").upper()
+    if price is None or entry is None or price <= 0 or entry <= 0 or direction not in ("LONG", "SHORT"):
+        return record
+    signed_move_pct = ((price - entry) / entry * 100.0) * (1.0 if direction == "LONG" else -1.0)
+    mfe_key, mae_key = f"{prefix}max_favorable_excursion_pct", f"{prefix}max_adverse_excursion_pct"
+    mfe_price_key, mae_price_key = f"{prefix}max_favorable_excursion_price", f"{prefix}max_adverse_excursion_price"
+    prior_mfe = max(0.0, safe_float(record.get(mfe_key), 0.0) or 0.0)
+    prior_mae = max(0.0, safe_float(record.get(mae_key), 0.0) or 0.0)
+    favorable, adverse = max(0.0, signed_move_pct), max(0.0, -signed_move_pct)
+    if favorable >= prior_mfe:
+        record[mfe_key], record[mfe_price_key] = round(favorable, 8), price
+    else:
+        record[mfe_key] = prior_mfe
+    if adverse >= prior_mae:
+        record[mae_key], record[mae_price_key] = round(adverse, 8), price
+    else:
+        record[mae_key] = prior_mae
+    risk_pct = safe_float(record.get("initial_risk_pct"))
+    if risk_pct is not None and risk_pct > 0:
+        record[f"{prefix}max_favorable_excursion_r"] = round(record[mfe_key] / risk_pct, 8)
+        record[f"{prefix}max_adverse_excursion_r"] = round(record[mae_key] / risk_pct, 8)
+    record[f"{prefix}excursion_last_price"] = price
+    record[f"{prefix}excursion_last_observed_at"] = utc_now()
+    record[f"{prefix}excursion_observations"] = int(record.get(f"{prefix}excursion_observations", 0) or 0) + 1
+    return record
+
+
 def _build_confirmed_position_record(position: dict) -> dict:
     """Normalize a user-confirmed position; actual entry price is the only user input."""
     if not isinstance(position, dict):
@@ -555,6 +588,10 @@ def _build_confirmed_position_record(position: dict) -> dict:
             "initial_stop_loss": stop, "initial_risk_pct": (abs(entry - stop) / entry * 100.0) if stop is not None else None,
             "peak_r_multiple": None, "peak_net_pnl_pct": None,
             "peak_favorable_price": entry, "peak_price_move_pct": 0.0,
+             "max_favorable_excursion_pct": 0.0, "max_adverse_excursion_pct": 0.0,
+             "max_favorable_excursion_r": 0.0, "max_adverse_excursion_r": 0.0,
+             "max_favorable_excursion_price": entry, "max_adverse_excursion_price": entry,
+             "excursion_observations": 0,
             "last_profit_milestone_bucket": 0, "last_profit_giveback_alert_bucket": None}
 
 
@@ -598,6 +635,8 @@ def close_confirmed_position(position_id: str, reason: str = "USER_CONFIRMED_CLO
         state.setdefault("pending_reversal_scans", {}).pop(str(position_id), None)
         record["closed_at"] = utc_now()
         record["close_reason"] = str(reason)[:300]
+        record["last_observed_unrealized_pnl_pct_at_close"] = safe_float(record.get("unrealized_pnl_pct"))
+        record["realized_pnl_status"] = "UNKNOWN_MANUAL_CLOSE_PRICE_NOT_REPORTED"
         record["updated_at"] = utc_now()
         linked_scenario = state["scenarios"].get(record.get("scenario_id")) if record.get("scenario_id") else None
         if isinstance(linked_scenario, dict):
@@ -1495,6 +1534,7 @@ def _position_monitor_once() -> None:
                     live["pnl_estimate_excludes_funding"] = True
                     initial_risk_per_unit = abs(entry - stop_for_risk) if stop_for_risk is not None else None
                     live["r_multiple"] = ((mark - entry) * sign / initial_risk_per_unit) if initial_risk_per_unit and initial_risk_per_unit > 0 else None
+                    _update_excursion_metrics(live, mark, entry, direction)
                     profit_protection = _update_profit_protection_state(
                         live, live.get("r_multiple"), live.get("unrealized_pnl_pct"),
                         live.get("initial_risk_pct"), technical_assessment.get("atr_pct_5m"),
