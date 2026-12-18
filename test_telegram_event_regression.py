@@ -82,3 +82,18 @@ class EntryQualityWarningGatewayTests(unittest.TestCase):
         with patch.object(telegram, "send_message_async") as send:
             result = telegram.send_position_event("ENTRY_QUALITY_WARNING", payload, asynchronous=True)
         send.assert_called_once()
+
+class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
+    def test_only_final_signal_new_scanner_event_can_reach_telegram(self):
+        payload = {"scenario_id": "scenario-entry-zone-test", "symbol": "BTCUSDT",
+                   "direction": "LONG", "event_id": "entry-zone-test",
+                   "occurred_at": "2026-12-18T20:00:00+00:00"}
+        for kind in ("ENTRY_APPROACH", "ENTRY_CONDITION_CONFIRMED", "ENTRY_CONFIRMED",
+                     "ENTRY_MISSED", "SCENARIO_UPDATED", "SCENARIO_CANCELLED",
+                     "SCENARIO_EXPIRED", "REVERSAL_WARNING", "IMPORTANT_NEWS",
+                     "TECHNICAL_WARNING"):
+            with patch.object(telegram, "send_message_async") as sender:
+                result = telegram.send_scanner_event(kind, payload, asynchronous=True)
+            sender.assert_not_called()
+            self.assertFalse(result.get("sent", False), kind)
+            self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
