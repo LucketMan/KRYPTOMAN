@@ -2513,10 +2513,83 @@ def _record_scenario(report: dict) -> str:
                 print(f"TELEGRAM FAILED-DELIVERY RETRY ERROR | {report.get('symbol')} | {report.get('timeframe')} | {type(retry_exc).__name__}: {retry_exc}")
         should_notify = (
             telegram_eligible
-            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN")
+            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN", "DEFERRED_1M_PULLBACK", "FORECAST_CANCELLED")
             and retry_allowed
             and failed_retry_ready
         )
+        forecast_pending = False
+        prepared_payload = None
+        impulse_forecast = report.get("impulse_forecast")
+        forecast_source = report.get("one_minute_forecast_source")
+        impulse_event = report.get("early_market_warning")
+        if telegram_eligible and isinstance(impulse_forecast, dict) and not reversal_position_id:
+            try:
+                initial_forecast_state, initial_forecast_events = impulse_forecast_component.advance_impulse_forecast(
+                    {}, impulse_forecast, forecast_source if isinstance(forecast_source, dict) else {},
+                    impulse_event if isinstance(impulse_event, dict) else None,
+                )
+            except Exception as forecast_exc:
+                initial_forecast_state, initial_forecast_events = {}, []
+                report.setdefault("warnings", []).append(
+                    f"1m forecast lifecycle initialization failed: {type(forecast_exc).__name__}"
+                )
+            if initial_forecast_state.get("status") == "PREPARED":
+                forecast_pending = True
+                forecast_id = str(impulse_forecast.get("forecast_id") or "")
+                forecast_records = state.setdefault("impulse_forecasts", {})
+                existing_forecast_record = forecast_records.get(symbol)
+                if (isinstance(existing_forecast_record, dict)
+                        and str(existing_forecast_record.get("forecast_id") or "") == forecast_id
+                        and isinstance(existing_forecast_record.get("state"), dict)
+                        and existing_forecast_record.get("state", {}).get("status") in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK")):
+                    forecast_record = existing_forecast_record
+                else:
+                    pending_scenario = copy.deepcopy(scenario)
+                    pending_scenario["scenario_id"] = scenario_id
+                    pending_signal_payload = {
+                        "symbol": report.get("symbol"), "timeframe": report.get("timeframe"),
+                        "timeframe_minutes": report.get("timeframe_minutes"), "direction": report.get("direction"),
+                        "scenario_id": scenario_id, "signal_approved": report.get("signal_approved"),
+                        "final_approved": report.get("final_approved"), "signal_status": report.get("signal_status"),
+                        "critic_available": report.get("critic_available"),
+                        "financial_scenario_valid": report.get("financial_scenario_valid"),
+                        "final_status": report.get("final_status"),
+                        "profitability_scenario": pending_scenario,
+                        "multi_timeframe_alignment": copy.deepcopy(report.get("multi_timeframe_alignment")),
+                        "decisions_report": copy.deepcopy(report.get("decisions_report")),
+                    }
+                    forecast_record = {
+                        "forecast_id": forecast_id, "symbol": symbol,
+                        "trade_direction": report_direction, "forecast": copy.deepcopy(impulse_forecast),
+                        "state": copy.deepcopy(initial_forecast_state),
+                        "pending_signal_payload": pending_signal_payload,
+                        "pending_signal_dedupe_key": alert_key, "scenario_id": scenario_id,
+                        "signal_delivery_status": "WAITING_FOR_1M_PULLBACK", "created_at": now,
+                        "prepared_event_sent": False,
+                    }
+                    forecast_records[symbol] = forecast_record
+                    stats_map = state.setdefault("impulse_forecast_statistics", {})
+                    prior_stats = stats_map.get(symbol) if isinstance(stats_map.get(symbol), dict) else {}
+                    stats_map[symbol] = impulse_forecast_component.update_forecast_statistics(
+                        prior_stats, initial_forecast_events
+                    )
+                    prepared_payload = {
+                        "scenario_id": scenario_id, "symbol": symbol, "direction": report_direction,
+                        "impulse_direction": impulse_forecast.get("impulse_direction"),
+                        "impulse_target_low": impulse_forecast.get("impulse_target_low"),
+                        "impulse_target_high": impulse_forecast.get("impulse_target_high"),
+                        "entry_zone_low": impulse_forecast.get("entry_zone_low"),
+                        "entry_zone_high": impulse_forecast.get("entry_zone_high"),
+                        "invalidation_price": impulse_forecast.get("invalidation_price"),
+                        "fibonacci_selected_ratio": impulse_forecast.get("fibonacci_selected_ratio"),
+                        "fibonacci_selected_price": impulse_forecast.get("fibonacci_selected_price"),
+                        "fibonacci_extension_context_levels": impulse_forecast.get("fibonacci_extension_context_levels"),
+                        "reason": "Предварительная структурная зона по 1m; это не подтверждённый торговый сигнал.",
+                    }
+                should_notify = False
+                state.setdefault("alerted", {})[alert_key] = {
+                    "status": "DEFERRED_1M_PULLBACK", "updated_at": now
+                }
         if not telegram_eligible:
             print(f"TELEGRAM SIGNAL NOT QUEUED | {report.get('symbol')} | {report.get('timeframe')} | failed_gates={','.join(failed_gates)}")
         elif not should_notify:
