@@ -221,3 +221,6 @@ The MTF policy remains 4h -> 2h -> 1h -> 30m -> 15m -> 5m -> 1m. 5m establishes 
 Signal-performance snapshots capture decision context and outcome fields, including MAE/MFE; this is not proof of strategy profitability. TP/SL events must be grounded in actual price observations, not unrealized PnL. The bot does not execute trades; the user opens and manages positions manually.
 
 This addendum describes the current code path and its tests; it does NOT certify every specification item or production readiness. Final readiness requires the full regression suite, successful live-market data validation, TP/SL event-path verification, and Codespace synchronization confirmation. A live-market dry run that cannot obtain the dynamic universe because of HTTP/API access failure is inconclusive, not a pass.
+
+FINAL PARTICIPATION VETO — ACTIVE 2026-12-19
+The final pre-Telegram market gate must block a candidate when BOTH primary participation diagnostics (5m and 15m) are explicitly CONFIRMED in the direction opposite to the candidate. A single opposing frame or an AVAILABLE_NEUTRAL frame does not trigger this two-frame veto. This gate is independent of the 4-of-5 family vote and cannot be bypassed by an earlier approved scenario. Telegram receives no signal when this veto fires.
