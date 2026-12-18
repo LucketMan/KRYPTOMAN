@@ -206,6 +206,34 @@ jobs:
           cd /workspaces/KRYPTOMAN
           python -m pytest -q tests/
 
+      - name: Run fresh Bybit market data through real analysis and final gates (dry run)
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set +e
+          cd /workspaces/KRYPTOMAN
+          python3 tools/fresh_market_validation.py
+          RESULT=$?
+          echo "FRESH_MARKET_VALIDATION_EXIT=$RESULT"
+          if [ "$RESULT" -ne 0 ]; then
+            echo "FRESH_MARKET_VALIDATION=UNAVAILABLE_OR_FAILED; offline regression and source-integrity results remain separately reported."
+          else
+            echo "FRESH_MARKET_VALIDATION=COMPLETED"
+          fi
+          # A public Bybit outage/403 must be visible but must not erase the
+          # successful offline safety audit. The live-market result is not
+          # treated as proof of profitability or signal performance.
+          exit 0
+
+      - name: Upload fresh market validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kryptoman-fresh-market-validation
+          path: /workspaces/KRYPTOMAN/artifacts/fresh_market_validation.json
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Build clean source snapshot artifact
         if: success()
         shell: bash
