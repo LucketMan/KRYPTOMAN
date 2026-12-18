@@ -3281,6 +3281,12 @@ def _record_scenario(report: dict) -> str:
                                 "reason": market_reason,
                             }
                         else:
+                            # Carry the exact confirmed lifecycle snapshot into
+                            # the unconditional last gate below. Reusing the
+                            # earlier PREPARED report object here would fail the
+                            # final pullback-confirmation check.
+                            impulse_forecast = copy.deepcopy(confirmed_forecast_state)
+                            report["impulse_forecast"] = copy.deepcopy(confirmed_forecast_state)
                             forecast_record["signal_delivery_status"] = "FINAL_MTF_REVALIDATED"
                             forecast_record["final_mtf_revalidated_at"] = now
                             forecast_record["pending_signal_payload"]["impulse_forecast"] = copy.deepcopy(
