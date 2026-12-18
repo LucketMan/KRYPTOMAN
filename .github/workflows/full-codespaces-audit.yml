@@ -124,78 +124,55 @@ jobs:
           git -C "$TARGET" diff --cached --quiet
           echo "TRACKED_WORKTREE=CLEAN"
           echo
-          echo "=== PYTHON COMPILE CHECK ==="
-          cd "$TARGET"
-          python -m compileall -q *.py tools supabase tests
-          echo "COMPILE_EXIT=$?"
-          echo
-          echo "COMPILE_EXIT=0"
-          echo
-          echo "=== MAIN MODULE IMPORT CHECK ==="
-          python - <<'PY'
-          import importlib.util,sys
-          try:
-              spec=importlib.util.spec_from_file_location("kryptoman_main_audit","main.py")
-              mod=importlib.util.module_from_spec(spec)
-              sys.modules[spec.name]=mod
-              spec.loader.exec_module(mod)
-              print("MAIN_IMPORT=PASS")
-          except Exception as e:
-              print("MAIN_IMPORT=FAIL",type(e).__name__,str(e)[:400])
-              raise SystemExit(1)
-          PY
-          echo
-          echo "=== MARKDOWN AND TXT DOCUMENT INVENTORY ==="
-          python - <<'PY'
-          from pathlib import Path
-          docs=sorted(
-              p for p in Path(".").rglob("*")
-              if p.is_file()
-              and p.suffix.lower() in {".md",".txt"}
-              and not any(x in p.parts for x in {".git","_work","externals","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache",".venv","venv","node_modules","data","logs","backups","artifacts"})
-              and p.name not in {"CODESPACES_APPLIED_FIX_MANIFEST.txt","KRYPTOMAN_CODESPACE_VERIFICATION.txt"}
-          )
-          print("DOC_COUNT",len(docs))
-          for p in docs:
-              s=p.read_text(encoding="utf-8",errors="replace")
-              print(f"DOC {p} lines={len(s.splitlines())} chars={len(s)}")
-          for a,b in [("MASTER_TRADING_SPEC.md","MASTER_TRADING_SPEC.txt")]:
-              pa,pb=Path(a),Path(b)
-              if pa.exists() and pb.exists():
-                  x=pa.read_text(encoding="utf-8",errors="replace")
-                  y=pb.read_text(encoding="utf-8",errors="replace")
-                  print("SPEC_PAIR",a,b,"md_lines",len(x.splitlines()),"txt_lines",len(y.splitlines()))
-                  for term in ("LONG","SHORT","NO TRADE","TP1","TP2","TP3","1m","5m","15m","Last Price","reversal","разворот"):
-                      print(term,"MD",x.lower().count(term.lower()),"TXT",y.lower().count(term.lower()))
-                  import re
-                  md_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",x,re.M))
-                  txt_sections=set(re.findall(r"^РАЗДЕЛ\s+(\d+(?:\.\d+)?)\.",y,re.M))
-                  # The Markdown edition is English and the TXT edition is Russian.
-                  # Compare required section numbering and feature/safety anchors by language,
-                  # not identical headings or raw word counts.
-                  required_sections={"17","18"}
-                  missing_sections_md=sorted(required_sections-md_sections)
-                  missing_sections_txt=sorted(required_sections-txt_sections)
-                  md_anchors=("pullback","swing-low","entry-zone","tp1","manual","telegram")
-                  txt_anchors=("откат","swing-low","лимит","tp1","вручную","telegram")
-                  missing_md=[term for term in md_anchors if term.casefold() not in x.casefold()]
-                  missing_txt=[term for term in txt_anchors if term.casefold() not in y.casefold()]
-                  print("SPEC_MISSING_MD_SECTIONS",missing_sections_md)
-                  print("SPEC_MISSING_TXT_SECTIONS",missing_sections_txt)
-                  print("SPEC_MISSING_MD_FEATURE_ANCHORS",missing_md)
-                  print("SPEC_MISSING_TXT_FEATURE_ANCHORS",missing_txt)
-                  if missing_sections_md or missing_sections_txt or missing_md or missing_txt:
-                      print("SPEC_MD_SECTIONS",sorted(md_sections))
-                      print("SPEC_TXT_SECTIONS",sorted(txt_sections))
-                      raise SystemExit("MASTER_TRADING_SPEC.md and .txt are missing required pullback/Telegram sections or safety anchors")
-                  print("MASTER_SPEC_MD_TXT_LANGUAGE_AWARE_ALIGNMENT=PASS")
-                  print("MASTER_SPEC_REQUIRED_FEATURE_SECTIONS=PASS",sorted(required_sections))
-          PY
-          echo
           echo "=== SAFE CACHE CLEANUP ==="
           find "$TARGET" -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache \) -prune -exec rm -rf {} +
           find "$TARGET" -type f -name '*.pyc' -delete
           echo "Only generated Python/test caches removed."
+
+      - name: Compile core Python modules and import MAIN
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python -m compileall -q *.py tools supabase tests
+          python - <<'PY'
+          import importlib.util,sys
+          spec=importlib.util.spec_from_file_location("kryptoman_main_audit","main.py")
+          mod=importlib.util.module_from_spec(spec)
+          sys.modules[spec.name]=mod
+          spec.loader.exec_module(mod)
+          print("MAIN_IMPORT=PASS")
+          PY
+
+      - name: Validate Markdown and TXT specification alignment
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          md=Path("MASTER_TRADING_SPEC.md").read_text(encoding="utf-8",errors="replace")
+          txt=Path("MASTER_TRADING_SPEC.txt").read_text(encoding="utf-8",errors="replace")
+          md_sections=set(re.findall(r"^##\\s+(\\d+(?:\\.\\d+)?)\\.",md,re.M))
+          txt_sections=set(re.findall(r"^РАЗДЕЛ\\s+(\\d+(?:\\.\\d+)?)\\.",txt,re.M))
+          required={"17","18"}
+          missing_md=sorted(required-md_sections)
+          missing_txt=sorted(required-txt_sections)
+          md_anchors=("pullback","swing-low","entry-zone","tp1","manual","telegram")
+          txt_anchors=("откат","swing-low","лимит","tp1","вручную","telegram")
+          missing_md_anchors=[x for x in md_anchors if x.casefold() not in md.casefold()]
+          missing_txt_anchors=[x for x in txt_anchors if x.casefold() not in txt.casefold()]
+          print("SPEC_MISSING_MD_SECTIONS",missing_md)
+          print("SPEC_MISSING_TXT_SECTIONS",missing_txt)
+          print("SPEC_MISSING_MD_FEATURE_ANCHORS",missing_md_anchors)
+          print("SPEC_MISSING_TXT_FEATURE_ANCHORS",missing_txt_anchors)
+          if missing_md or missing_txt or missing_md_anchors or missing_txt_anchors:
+              raise SystemExit("MASTER_TRADING_SPEC.md/.txt missing required pullback/Telegram sections or anchors")
+          print("MASTER_SPEC_MD_TXT_LANGUAGE_AWARE_ALIGNMENT=PASS")
+          PY
 
       - name: Run Codespaces regression suite group 1
         timeout-minutes: 3
