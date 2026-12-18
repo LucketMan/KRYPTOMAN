@@ -265,8 +265,10 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         report["price"] = 100.0
         report["atr14"] = 0.5
         report["early_market_warning"] = {"direction": "SHORT", "stage": "EARLY WARNING"}
+        report["multi_timeframe_alignment"]["timeframes"]["5m"]["direction"] = "LONG"
+        report["multi_timeframe_alignment"]["timeframes"]["15m"]["direction"] = "LONG"
         report["multi_timeframe_alignment"]["timeframes"]["30m"] = {"direction": "LONG"}
-        report["mtf_structural_levels"] = {"swing_lows_1m": [99.2], "swing_highs_1m": [100.8]}
+        report["mtf_structural_levels" = {"swing_lows_1m": [99.2], "swing_highs_1m": [100.8]}
         report["market_structure"] = {"event": "NONE"}
         report["indicator_context_mtf"] = {"structure_events": []}
         approved_scenario = {"scenario_created": True, "approved": True,
