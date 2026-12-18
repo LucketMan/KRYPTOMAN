@@ -6668,7 +6668,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                Shared MTF evaluator withheld candidate: 5m/15m primary alignment, 4-of-5 primary family votes, strong 30m structural conflict, or primary opposing-CHoCH veto failed."
+                "Shared MTF evaluator withheld candidate: primary 5m/15m alignment, 4-of-5 family votes, strong 30m structural conflict, or primary opposing-CHoCH veto failed."
             )
         direction = raw_direction
         # Scalp signals are evaluated immediately from the current MTF evidence.
