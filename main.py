@@ -2601,10 +2601,11 @@ def _record_scenario(report: dict) -> str:
                         "fibonacci_extension_context_levels": impulse_forecast.get("fibonacci_extension_context_levels"),
                         "reason": "Предварительная структурная зона по 1m; это не подтверждённый торговый сигнал.",
                     }
-                should_notify = False
-                state.setdefault("alerted", {})[alert_key] = {
-                    "status": "DEFERRED_1M_PULLBACK", "updated_at": now
-                }
+                if forecast_pending:
+                    should_notify = False
+                    state.setdefault("alerted", {})[alert_key] = {
+                        "status": "DEFERRED_1M_PULLBACK", "updated_at": now
+                    }
         if not telegram_eligible:
             print(f"TELEGRAM SIGNAL NOT QUEUED | {report.get('symbol')} | {report.get('timeframe')} | failed_gates={','.join(failed_gates)}")
         elif not should_notify:
