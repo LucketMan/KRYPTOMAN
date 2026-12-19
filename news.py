@@ -682,7 +682,7 @@ DIRECT_FEEDS = [
     "https://decrypt.co/feed",
     "https://beincrypto.com/feed/",  # replacement for the feed returning HTTP 403 in the 19 Dec runtime log
     "https://www.theblock.co/rss.xml",
-    "https://bitcoinmagazine.com/feed/",
+    "https://bitcoinmagazine.com/feed",
     "https://blog.ethereum.org/feed.xml",
     "https://zippfeed.com/en-US/rss.xml",
     "https://app.chaingpt.org/rssfeeds.xml",
