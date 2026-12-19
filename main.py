@@ -7470,6 +7470,11 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
 
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     structure_trend = str(structure.get("trend") or "").upper()
+    structure_trend_side = (
+        "LONG" if structure_trend == "BULLISH"
+        else "SHORT" if structure_trend == "BEARISH"
+        else "NEUTRAL"
+    )
     structure_event = str(structure.get("event") or "NONE").upper()
     structure_side = (
         "LONG" if structure_event.endswith("BULLISH")
@@ -7487,21 +7492,24 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     keltner_upper = safe_float(keltner.get("upper"))
     keltner_lower = safe_float(keltner.get("lower"))
 
-    # First recognize a counter-impulse already supported by local structure,
-    # price location and momentum. It remains a timing event, not trade direction.
-    counter_side = None
-    if (structure_trend == "BEARISH" and price is not None and ema20 is not None
-            and macd_hist is not None and price < ema20 and macd_hist < 0):
-        counter_side = "SHORT"
-    elif (structure_trend == "BULLISH" and price is not None and ema20 is not None
-            and macd_hist is not None and price > ema20 and macd_hist > 0):
-        counter_side = "LONG"
-
     family_side = None
     if len(long_families) >= 2 and len(long_families) > len(short_families):
         family_side = "LONG"
     elif len(short_families) >= 2 and len(short_families) > len(long_families):
         family_side = "SHORT"
+
+    # Recognize an observed counter-impulse only when it is opposite to the
+    # prevailing 1m family direction. A same-side trend/EMA/MACD alignment is
+    # continuation context and must not mask the proactive pullback forecast.
+    counter_side = None
+    if (family_side == "LONG" and structure_trend_side == "SHORT"
+            and price is not None and ema20 is not None and macd_hist is not None
+            and price < ema20 and macd_hist < 0):
+        counter_side = "SHORT"
+    elif (family_side == "SHORT" and structure_trend_side == "LONG"
+            and price is not None and ema20 is not None and macd_hist is not None
+            and price > ema20 and macd_hist > 0):
+        counter_side = "LONG"
 
     # Anticipate a corrective impulse before a counter-direction candle sequence
     # is fully established. Require at least 3 of 4 independent extension facts
@@ -7514,21 +7522,22 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     extension_flags = []
     if (base_side in ("LONG", "SHORT") and price is not None and ema20 is not None
             and atr is not None and atr > 0 and structure_side in (base_side, "NEUTRAL")
-            and structure_trend in (base_side, "RANGE_OR_MIXED", "NEUTRAL", "")):
+            and structure_trend_side in (base_side, "NEUTRAL")
+            and structure_trend in ("BULLISH", "BEARISH", "RANGE_OR_MIXED", "NEUTRAL", "")):
         extension_atr = ((price - ema20) / atr if base_side == "LONG" else (ema20 - price) / atr)
         if base_side == "LONG":
             extension_flags = [
-                extension_atr >= 1.5,
+                extension_atr >= 1.0,
                 rsi is not None and rsi >= 65.0,
-                stochastic is not None and stochastic >= 90.0,
-                keltner_upper is not None and price >= keltner_upper,
+                stochastic is not None and stochastic >= 85.0,
+                keltner_upper is not None and price >= keltner_upper - (0.25 * atr),
             ]
         else:
             extension_flags = [
-                extension_atr >= 1.5,
+                extension_atr >= 1.0,
                 rsi is not None and rsi <= 35.0,
-                stochastic is not None and stochastic <= 10.0,
-                keltner_lower is not None and price <= keltner_lower,
+                stochastic is not None and stochastic <= 15.0,
+                keltner_lower is not None and price <= keltner_lower + (0.25 * atr),
             ]
         if sum(bool(flag) for flag in extension_flags) >= 3:
             proactive_counter_side = "SHORT" if base_side == "LONG" else "LONG"
