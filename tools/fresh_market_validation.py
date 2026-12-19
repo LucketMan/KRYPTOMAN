@@ -109,6 +109,10 @@ def main() -> int:
             if isinstance(item, dict)
         ]
         symbol = str(report.get("symbol") or "").upper()
+        one_minute_source = report.get("one_minute_forecast_source")
+        one_minute_source = one_minute_source if isinstance(one_minute_source, dict) else {}
+        early_event = one_minute_source.get("early_market_warning")
+        early_event = early_event if isinstance(early_event, dict) else {}
         forecast_records = app.RUNTIME_STATE.get("impulse_forecasts")
         forecast_records = forecast_records if isinstance(forecast_records, dict) else {}
         forecast_record = forecast_records.get(symbol)
@@ -123,6 +127,8 @@ def main() -> int:
             "result": result,
             "signal_approved": report.get("signal_approved") is True,
             "final_approved": report.get("final_approved") is True,
+            "one_minute_timing_classification": early_event.get("classification"),
+            "one_minute_counter_impulse_direction": early_event.get("direction"),
             "forecast_status": forecast_state.get("status") or forecast_definition.get("status"),
             "forecast_direction": forecast_definition.get("impulse_direction") or forecast_state.get("impulse_direction"),
             "entry_zone_low": forecast_definition.get("entry_zone_low") or forecast_state.get("entry_zone_low"),
@@ -366,8 +372,12 @@ def main() -> int:
             1 for item in scenario_results
             if str(item.get("forecast_status") or "").upper() in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK")
         ),
+        "forecast_pending_results": sum(1 for item in scenario_results if item.get("result") == "FORECAST_PENDING"),
         "final_signal_attempts_suppressed": sum(
             1 for item in scenario_results if "send_signal_async" in (item.get("telegram_suppressed_methods") or [])
+        ),
+        "entry_approach_attempts_suppressed": sum(
+            1 for item in scenario_results if "send_scanner_event" in (item.get("telegram_suppressed_methods") or [])
         ),
         "violations": violations,
         "telegram_notifications_suppressed": len(suppressed_notifications),
