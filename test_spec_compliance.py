@@ -514,6 +514,22 @@ class SpecComplianceTests(unittest.TestCase):
 
 
 
+    def test_main_direction_weights_senior_frames_above_execution_frames(self):
+        frames = self._frames()
+        # Senior 4h/2h/1h structure is LONG while 30m/15m/5m are SHORT.
+        # The lower execution pair cannot overturn the higher-timeframe bias.
+        for tf in (5, 15, 30):
+            frames[tf]["decisions_report"]["score_long"] = 1.0
+            frames[tf]["decisions_report"]["score_short"] = 4.5
+            frames[tf]["decisions_report"]["family_directions"] = {
+                family: "SHORT" for family in self.FAMILIES
+            }
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertGreater(result["weighted_score_long"], result["weighted_score_short"])
+        self.assertEqual(result["candidate"], "NEUTRAL")
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(list(result["frame_directions"]), [240, 120, 60, 30, 15, 5])
+
     def test_mtf_accepts_primary_pair_and_context_without_daily_data(self):
         frames = self._frames()
         frames.pop(1440)
