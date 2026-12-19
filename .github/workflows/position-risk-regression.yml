@@ -16,6 +16,7 @@ on:
       - "*.txt"
       - "docs/**"
       - "main.py"
+      - "tools/**"
       - "impulse_forecast.py"
       - "tests/**"
       - "emergency_risk.py"
