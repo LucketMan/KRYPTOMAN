@@ -79,4 +79,4 @@ def test_structural_forecast_accepts_validated_timing_without_1m_trade_vote():
     assert forecast is not None
     assert forecast["status"] == "PREPARED"
     assert forecast["trade_direction"] == "LONG"
-    assert build_impulse_forecast(source, "LONG", {"direction": "SHORT"}) is None
+    assert build_impulse_forecast(source, "LONG", {"direction": "LONG"}) is None
