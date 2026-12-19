@@ -1402,3 +1402,27 @@ class CoherentNoTradeStateRegressionTests(unittest.TestCase):
         self.assertEqual(report["profitability_scenario"]["scenario_status"], "REJECTED")
         self.assertFalse(any("FINAL_APPROVAL_CONTRACT_REJECTED" in reason
                              for reason in report.get("signal_reasons", [])))
+
+    def test_final_pretelegram_gate_rejects_late_entry_after_60_percent_tp1_path(self):
+        scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
+            "entry_price": 100.0, "entry_zone_low": 100.0, "entry_zone_high": 100.1,
+            "stop_loss": 95.0, "take_profit_1": 102.0,
+            "take_profit_2": 112.0, "take_profit_3": 120.0, "funding_rate": 0.0,
+        }
+        report = {
+            "symbol": "TESTUSDT", "analysis_role": "MAIN_AGGREGATED",
+            "direction": "LONG BIAS", "signal_approved": True, "final_approved": True,
+            "final_status": "APPROVED", "critic_available": True,
+            "financial_scenario_valid": True, "critic_errors": [],
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "price": 101.3, "atr14": 4.0,
+            "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
+            "market_structure": {"event": "BOS_BULLISH"},
+        }
+        ok, reason = main._final_pretelegram_market_gate(
+            report, scenario, "LONG", _confirmed_forecast("LONG", 100.0, 100.1, 4.0)
+        )
+        self.assertFalse(ok)
+        self.assertEqual(reason, "FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE")
