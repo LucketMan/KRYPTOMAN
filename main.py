@@ -6627,6 +6627,23 @@ def _validated_countertrend_pullback(report: dict, continuation_side: Optional[s
         return False
     if early_event.get("direction") not in ("LONG", "SHORT") or early_event.get("direction") == continuation_side:
         return False
+    # Only explicit 1m counter-impulse classifiers may prepare a corrective
+    # Entry Zone. Generic family-majority early warnings are context only.
+    classification = str(early_event.get("classification") or "").upper()
+    if classification == "COUNTER_IMPULSE_TIMING_ONLY":
+        evidence = early_event.get("evidence")
+        if not isinstance(evidence, list) or "COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT" not in evidence:
+            return False
+    elif classification == "PROACTIVE_COUNTER_IMPULSE_FORECAST":
+        try:
+            extension_flags_passed = int(early_event.get("extension_flags_passed", 0))
+        except (TypeError, ValueError, OverflowError):
+            return False
+        prevailing_side = str(early_event.get("prevailing_1m_direction") or "").upper()
+        if extension_flags_passed < 3 or prevailing_side != continuation_side:
+            return False
+    else:
+        return False
     alignment = report.get("multi_timeframe_alignment")
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
     if not isinstance(frames, dict):
