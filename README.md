@@ -46,3 +46,17 @@ The active correction-entry path is implemented inside `main.py`: validated 1m c
 - No LLM/Ollama/ChatGPT API in trading decisions.
 - Never commit credentials, local databases, Runner credentials or runtime logs.
 - Keep the separate KRYPTONITE project and repository unchanged.
+
+
+## T3 entry-timing specification (19.12.2026)
+
+The master trading spec now includes a bounded proactive pullback-entry requirement: internal correction forecast after MAIN direction approval, 1m/2m timing-only data, structure-derived Entry Zone, continuation confirmation, a maximum 120-second search window, scenario expiry/invalidation and final-only scanner Telegram. This is a target specification, not a claim that the runtime implementation or Codespace has already been updated. Check the current audit/release status before starting the scanner.
+
+
+### Implementation status — T3 integration branch
+
+Current partial integration in the existing MAIN pipeline: Bybit 2m candles are collected as entry-timing context only (not a directional MTF vote). Approved scenarios are kept internal while price is outside their structure-derived Entry Zone. The 120-second window is anchored to the wall-clock first creation, and scenario identity no longer changes when rolling entry/SL/TP estimates change. Zone touch alone is not an entry trigger: Telegram requires a fresh explicit continuation-confirmation field from the existing report layer, while the existing final MTF, critic, financial scenario, position-conflict and pre-Telegram market gates remain mandatory. Expiry and waiting states are logged; regression tests cover timing bounds, stable scenario identity, 2m directional isolation and no alert on zone touch alone.
+
+2m timing stream is now retained in unified MAIN reports with its price, ATR, closed-candle timestamp and 1m/2m swing diagnostics. It is explicitly marked internal-only (`forecast_is_signal=false`, `telegram_allowed=false`) and is skipped by weighted MTF scoring. This is diagnostic integration, not yet a live proactive correction/confirmation producer.
+
+**Still incomplete / not release-ready:** the producer of explicit continuation-confirmation evidence is not yet integrated with live 1m/2m candle monitoring; proactive correction forecasting before the zone, dedicated candle freshness validation, invalidation on higher-timeframe structural break, restart/re-entry lifecycle behavioral tests and actual CI execution remain outstanding. Codespace sync is not verified. Do not start the bot as if full T3 were complete.

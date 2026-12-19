@@ -269,8 +269,10 @@ MIN_24H_TURNOVER_USDT = 10_000_000.0
 MAX_TICKER_AGE_SECONDS = 15.0
 MAX_TICKER_FUTURE_SKEW_SECONDS = 5.0
 MAX_SPREAD_PCT = 0.35
-ANALYSIS_TIMEFRAMES = ("240", "120", "60", "30", "15", "5", "1", "D")
-TIMEFRAME_MINUTES = {"1": 1, "5": 5, "15": 15, "30": 30, "60": 60, "120": 120, "240": 240, "D": 1440}
+# 2m is collected for short-term entry timing only; it is never a primary direction/MTF vote.
+ANALYSIS_TIMEFRAMES = ("240", "120", "60", "30", "15", "5", "2", "1", "D")
+TIMEFRAME_MINUTES = {"1": 1, "2": 2, "5": 5, "15": 15, "30": 30, "60": 60, "120": 120, "240": 240, "D": 1440}
+ENTRY_SEARCH_MAX_SECONDS = 120
 CANDLE_LIMIT = 1000
 MIN_CANDLES_REQUIRED = 200
 # Minimum completed candles required before indicator/EMA analysis on a timeframe.
@@ -3057,15 +3059,21 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report.get('direction')} does not confirm required {pending_reversal.get('expected_direction')}; no opposite signal issued")
         return "REVERSAL_DIRECTION_NOT_CONFIRMED"
     # Final LONG/SHORT is based on the approved MTF scenario and its structural limit-entry zone.
-    material = "|".join(str(x) for x in (report.get("symbol"), report.get("timeframe"), report.get("direction"),
-        scenario.get("entry_price"), scenario.get("stop_loss"), scenario.get("take_profit_2"),
-        f"REVERSAL:{reversal_position_id}" if reversal_position_id else "NORMAL"))
+    # Stable lifecycle identity: rolling recalculation of entry/SL/TP must not
+    # create a fresh 120s clock on every scan. Keep normal and reversal paths
+    # distinct while preserving one scenario per symbol/timeframe/direction.
+    material = "|".join(str(x) for x in (
+        str(report.get("symbol") or "").upper(),
+        str(report.get("timeframe") or ""),
+        report_direction,
+        f"REVERSAL:{reversal_position_id}" if reversal_position_id else "NORMAL",
+    ))
     scenario_key = hashlib.sha256(material.encode("utf-8")).hexdigest()[:24]
     now = utc_now()
     with RUNTIME_STATE_LOCK:
         active_match = next(((sid, item) for sid, item in state["scenarios"].items()
                              if isinstance(item, dict) and item.get("scenario_key", sid) == scenario_key
-                             and item.get("lifecycle_status") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE")), None)
+                             and item.get("lifecycle_status") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE", "EXPIRED")), None)
         if active_match is not None:
             scenario_id, existing = active_match
             created_at = existing.get("created_at") or report.get("timestamp_utc") or now
@@ -3074,7 +3082,9 @@ def _record_scenario(report: dict) -> str:
             scenario_id = scenario_key if scenario_key not in state["scenarios"] else hashlib.sha256(
                 f"{scenario_key}|{now}|{uuid.uuid4().hex}".encode("utf-8")).hexdigest()[:24]
             existing = None
-            created_at = report.get("timestamp_utc") or now
+            # Wall-clock creation time anchors the hard 120-second search.
+            # Exchange candle timestamps may be older than the scan itself.
+            created_at = now
             lifecycle_status = scenario.get("entry_state") if scenario.get("entry_state") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE") else "WAITING_FOR_ENTRY"
         scenario["scenario_created_at"] = created_at
         try:
@@ -3183,6 +3193,47 @@ def _record_scenario(report: dict) -> str:
             and retry_allowed
             and failed_retry_ready
         )
+        # T3 bounded entry search: direction remains approved by the existing
+        # MTF gate; 1m/2m are timing context only. No Telegram signal until
+        # fresh price reaches the structure-derived entry zone, and no chasing
+        # after the 120-second window. The FINAL SIGNAL GATE is unchanged.
+        if should_notify:
+            entry_low = safe_float(scenario.get("entry_zone_low"))
+            entry_high = safe_float(scenario.get("entry_zone_high"))
+            live_price = safe_float(report.get("price"))
+            created_age = _timestamp_age_seconds(created_at)
+            if created_age is None or created_age > ENTRY_SEARCH_MAX_SECONDS:
+                should_notify = False
+                state["scenarios"][scenario_id]["lifecycle_status"] = "EXPIRED"
+                state["scenarios"][scenario_id]["entry_confirmation_state"] = "ENTRY_SEARCH_EXPIRED"
+                state["scenarios"][scenario_id]["cancel_reason"] = "T3_ENTRY_SEARCH_TIMEOUT_120S"
+                state["alerted"][alert_key] = {"status": "FORECAST_CANCELLED", "updated_at": now, "reason": "T3_ENTRY_SEARCH_TIMEOUT_120S"}
+                print(f"ENTRY SEARCH EXPIRED | {symbol} | scenario={scenario_id} | age={created_age}")
+            elif (entry_low is None or entry_high is None or live_price is None or entry_low <= 0 or entry_high < entry_low or not entry_low <= live_price <= entry_high):
+                should_notify = False
+                state["scenarios"][scenario_id]["entry_confirmation_state"] = "WAITING_FOR_ENTRY_ZONE"
+                state["scenarios"][scenario_id]["last_price"] = live_price
+                remaining = max(0.0, ENTRY_SEARCH_MAX_SECONDS - (created_age or 0.0))
+                print(f"ENTRY SEARCH WAITING | {symbol} | {report_direction} | price={live_price} | zone={entry_low}..{entry_high} | expires_in={remaining:.1f}s")
+            else:
+                # A zone touch is only a setup event, not an entry trigger.
+                # Require explicit continuation evidence from the existing
+                # report/confirmation layer; absent that, keep it internal.
+                continuation = report.get("entry_continuation_confirmed") is True
+                confirmation_timestamp = report.get("entry_continuation_timestamp")
+                fresh_confirmation_age = _timestamp_age_seconds(confirmation_timestamp)
+                if not continuation or fresh_confirmation_age is None or fresh_confirmation_age > 120:
+                    should_notify = False
+                    state["scenarios"][scenario_id]["lifecycle_status"] = "ENTRY_ZONE_ACTIVE"
+                    state["scenarios"][scenario_id]["entry_confirmation_state"] = "ZONE_TOUCHED_WAITING_CONTINUATION"
+                    state["scenarios"][scenario_id]["entry_zone_touched_at"] = now
+                    state["scenarios"][scenario_id]["last_price"] = live_price
+                    print(f"ENTRY ZONE TOUCHED | {symbol} | {report_direction} | awaiting fresh continuation confirmation; no Telegram")
+                else:
+                    state["scenarios"][scenario_id]["entry_confirmation_state"] = "ENTRY_CONTINUATION_CONFIRMED"
+                    state["scenarios"][scenario_id]["entry_condition_confirmed_at"] = confirmation_timestamp
+                    state["scenarios"][scenario_id]["entry_condition_confirmed_price"] = live_price
+                    print(f"ENTRY CONTINUATION CONFIRMED | {symbol} | {report_direction} | price={live_price}")
         if should_notify:
             # Final MTF, structural, freshness, limit-zone and Net R/R gate.
             market_ok, market_reason = _final_pretelegram_market_gate(
@@ -7594,7 +7645,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         symbol = item.get("symbol")
         minutes = item.get("timeframe_minutes")
         if (isinstance(symbol, str) and isinstance(minutes, int)
-                and not isinstance(minutes, bool) and minutes in _MTF_WEIGHTS):
+                and not isinstance(minutes, bool) and (minutes in _MTF_WEIGHTS or minutes == 2)):
+            # 2m is retained as entry-timing input only. It is never a weighted MTF vote.
             grouped.setdefault(symbol, {})[minutes] = item
 
     unified: list[dict] = []
@@ -7617,12 +7669,44 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # consensus below; a strong opposing 5m direction still triggers veto.
         base = copy.deepcopy(base_source)
         one_minute_source = frames.get(1)
-        if isinstance(one_minute_source, dict):
+        two_minute_source = frames.get(2)
+        if (isinstance(one_minute_source, dict)
+                and one_minute_source.get("core_validation_passed") is True
+                and one_minute_source.get("core_technical_contract_passed") is True):
             base["one_minute_forecast_source"] = copy.deepcopy(one_minute_source)
+        else:
+            one_minute_source = None
+        if (isinstance(two_minute_source, dict)
+                and two_minute_source.get("core_validation_passed") is True
+                and two_minute_source.get("core_technical_contract_passed") is True):
+            # Persist 2m diagnostics on the unified report for the existing entry
+            # lifecycle. They refine correction depth/timing, not the approved side.
+            base["two_minute_entry_timing_source"] = copy.deepcopy(two_minute_source)
+            two_structure = two_minute_source.get("market_structure") if isinstance(two_minute_source.get("market_structure"), dict) else {}
+            one_structure = one_minute_source.get("market_structure") if isinstance(one_minute_source, dict) and isinstance(one_minute_source.get("market_structure"), dict) else {}
+            base["entry_correction_forecast"] = {
+                "status": "INTERNAL_TIMING_CONTEXT",
+                "continuation_direction": "LONG" if raw_direction == "LONG BIAS" else "SHORT" if raw_direction == "SHORT BIAS" else "NONE",
+                "source_timeframes": ["1m", "2m"],
+                "price_1m": safe_float(one_minute_source.get("price")) if isinstance(one_minute_source, dict) else None,
+                "price_2m": safe_float(two_minute_source.get("price")),
+                "atr_1m": safe_float(one_minute_source.get("atr14")) if isinstance(one_minute_source, dict) else None,
+                "atr_2m": safe_float(two_minute_source.get("atr14")),
+                "swing_highs_1m": list(one_structure.get("swing_highs") or []) if isinstance(one_structure.get("swing_highs"), list) else [],
+                "swing_lows_1m": list(one_structure.get("swing_lows") or []) if isinstance(one_structure.get("swing_lows"), list) else [],
+                "swing_highs_2m": list(two_structure.get("swing_highs") or []) if isinstance(two_structure.get("swing_highs"), list) else [],
+                "swing_lows_2m": list(two_structure.get("swing_lows") or []) if isinstance(two_structure.get("swing_lows"), list) else [],
+                "last_closed_candle_timestamp_1m": one_minute_source.get("last_closed_candle_timestamp") if isinstance(one_minute_source, dict) else None,
+                "last_closed_candle_timestamp_2m": two_minute_source.get("last_closed_candle_timestamp"),
+                "forecast_is_signal": False,
+                "telegram_allowed": False,
+            }
         if isinstance(one_minute_source, dict) and isinstance(one_minute_source.get("early_market_warning"), dict):
             base["early_market_warning"] = copy.deepcopy(one_minute_source["early_market_warning"] )
         usable: list[tuple[int, dict, float, float, float]] = []
         for tf, item in sorted(frames.items()):
+            if tf == 2:
+                continue  # 2m is entry timing only; never score or direction-vote.
             decision = item.get("decisions_report") if isinstance(item.get("decisions_report"), dict) else {}
             long_value = safe_float(decision.get("score_long"))
             short_value = safe_float(decision.get("score_short"))

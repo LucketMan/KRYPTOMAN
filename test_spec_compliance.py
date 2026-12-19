@@ -483,7 +483,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(third[0]["daily_context"]["opposes_candidate"])
         self.assertFalse(third[0]["daily_context"]["vetoes_intraday_signal"])
         self.assertTrue(any("1d-контекст направлен против" in warning for warning in third[0]["warnings"]))
-        self.assertEqual(third[0]["multi_timeframe_alignment"]["frames_expected"], 8)
+        self.assertEqual(third[0]["multi_timeframe_alignment"]["frames_expected"], 9)  # 2m timing data is collected, not voted
         self.assertEqual(third[0]["multi_timeframe_alignment"]["required_frames"], 6)
 
     def test_position_monitor_uses_raw_frame_evidence_before_shared_mtf_gate(self):
@@ -683,7 +683,7 @@ class SpecComplianceTests(unittest.TestCase):
 
 
     def test_target_timeframe_configuration_and_optional_context(self):
-        self.assertEqual(main.ANALYSIS_TIMEFRAMES, ("240", "120", "60", "30", "15", "5", "1", "D"))
+        self.assertEqual(main.ANALYSIS_TIMEFRAMES, ("240", "120", "60", "30", "15", "5", "2", "1", "D"))
         self.assertEqual(main.timeframe_seconds("120"), 7200)
         self.assertEqual(main.timeframe_label("120"), "2h")
         self.assertEqual(main.timeframe_label_from_minutes(120), "2h")
@@ -2179,6 +2179,19 @@ class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["already_attached"], 1)
         self.assertEqual(result["legacy_missing_markup"], 1)
         self.assertEqual(result["not_sent"], 1)
+
+
+class TwoMinuteEntryTimingIsolationTests(unittest.TestCase):
+    def test_two_minute_is_retained_for_entry_timing_but_excluded_from_direction_votes(self):
+        import inspect
+        source = inspect.getsource(main.build_unified_symbol_reports)
+        self.assertIn("minutes in _MTF_WEIGHTS or minutes == 2", source)
+        self.assertIn("if tf == 2:", source)
+        self.assertIn("base[\"two_minute_entry_timing_source\"]", source)
+        self.assertIn("base[\"entry_correction_forecast\"]", source)
+        self.assertIn('"forecast_is_signal": False', source)
+        self.assertIn('"telegram_allowed": False', source)
+        self.assertIn("2m is entry timing only; never score or direction-vote", source)
 
 
 class EntryConfirmationTimeframeTextRegressionTests(unittest.TestCase):
