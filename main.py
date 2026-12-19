@@ -2925,6 +2925,19 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         ):
             return False, "FINAL_SHORT_SUPPORT_BEFORE_TP1"
 
+    # Prevent a technically valid but economically late signal. This uses
+    # the planned limit entry and structural TP1; it does not depend on a 1m
+    # exhaustion/reclaim lifecycle.
+    tp1_path = abs(tp1 - entry)
+    if tp1_path <= 0:
+        return False, "FINAL_PLANNED_ENTRY_TO_TP1_PATH_INVALID"
+    consumed_path_pct = (
+        (price - entry) / tp1_path * 100.0 if side == "LONG"
+        else (entry - price) / tp1_path * 100.0
+    )
+    if consumed_path_pct >= 60.0:
+        return False, "FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE"
+
     # Economics are measured from the planned limit entry, not the current
     # market price, because the signal asks the user to place a manual limit.
     cost_rate = TAKER_FEE_RATE + SLIPPAGE_RATE_PER_SIDE
@@ -2962,7 +2975,7 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         "entry_zone_distance_atr": round(
             max(0.0, (price - high) if side == "LONG" else (low - price)) / atr, 6
         ),
-        "planned_entry_to_tp1_path_progress_pct": None,
+        "planned_entry_to_tp1_path_progress_pct": consumed_path_pct,
         "remaining_trade_potential_tp1_pct": abs(tp1 - entry) / entry * 100.0,
         "remaining_trade_potential_tp2_pct": abs(tp2 - entry) / entry * 100.0,
         "remaining_trade_potential_tp3_pct": abs(tp3 - entry) / entry * 100.0,
