@@ -2709,47 +2709,8 @@ def _active_early_market_warning_opposes(state: dict, symbol: str, direction: st
 
 
 def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str]:
-    """Fail closed unless a fresh structural 1m counter-impulse forecast exists.
-
-    The forecast is preparation state only. The existing lifecycle must still
-    observe zone approach/touch, exhaustion/rejection and a later directional
-    break before Telegram can release the final card.
-    """
-    if not isinstance(report, dict) or not isinstance(scenario, dict):
-        return False, "MISSING_REPORT_OR_SCENARIO"
-    forecast = report.get("impulse_forecast")
-    if not isinstance(forecast, dict):
-        return False, "MISSING_1M_IMPULSE_FORECAST"
-    direction = str(report.get("direction") or "").upper().replace(" BIAS", "")
-    if direction not in ("LONG", "SHORT") or str(forecast.get("trade_direction") or "").upper() != direction:
-        return False, "FORECAST_DIRECTION_MISMATCH"
-    expected_impulse = "SHORT" if direction == "LONG" else "LONG"
-    if str(forecast.get("impulse_direction") or "").upper() != expected_impulse:
-        return False, "FORECAST_IS_NOT_COUNTER_DIRECTIONAL"
-    forecast_status = str(forecast.get("status") or "").upper()
-    if forecast_status not in ("PREPARED", "CONFIRMED"):
-        return False, "FORECAST_NOT_PREPARED_OR_CONFIRMED"
-    if (forecast_status == "CONFIRMED"
-            and forecast.get("pullback_confirmation_basis") !=
-            "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK"):
-        return False, "FORECAST_CONFIRMATION_BASIS_INVALID"
-    low = safe_float(forecast.get("entry_zone_low"))
-    high = safe_float(forecast.get("entry_zone_high"))
-    midpoint = safe_float(forecast.get("entry_zone_mid"))
-    invalidation = safe_float(forecast.get("invalidation_price"))
-    if (None in (low, high, midpoint, invalidation) or low <= 0 or high <= low
-            or not low <= midpoint <= high or invalidation <= 0):
-        return False, "INVALID_FORECAST_LEVELS"
-    if direction == "LONG" and not invalidation < low:
-        return False, "LONG_FORECAST_INVALIDATION_GEOMETRY"
-    if direction == "SHORT" and not invalidation > high:
-        return False, "SHORT_FORECAST_INVALIDATION_GEOMETRY"
-    if report.get("timeframe") != "5m":
-        return False, "FORECAST_NOT_ATTACHED_TO_5M_SCENARIO"
-    if not str(forecast.get("forecast_id") or "").strip():
-        return False, "FORECAST_ID_MISSING"
-    return True, "VALIDATED_1M_COUNTER_IMPULSE_FORECAST"
-
+    """Compatibility shim: a separate 1m forecast lifecycle is not required by the active policy."""
+    return True, "LEGACY_1M_FORECAST_NOT_REQUIRED"
 
 def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
                                   forecast: Optional[dict] = None) -> tuple[bool, str]:
