@@ -651,7 +651,7 @@ class SpecComplianceTests(unittest.TestCase):
 
 
     def test_target_timeframe_configuration_and_optional_context(self):
-        self.assertEqual(main.ANALYSIS_TIMEFRAMES, ("1", "5", "15", "30", "60", "120", "240", "D"))
+        self.assertEqual(main.ANALYSIS_TIMEFRAMES, ("240", "120", "60", "30", "15", "5", "1", "D"))
         self.assertEqual(main.timeframe_seconds("120"), 7200)
         self.assertEqual(main.timeframe_label("120"), "2h")
         self.assertEqual(main.timeframe_label_from_minutes(120), "2h")
