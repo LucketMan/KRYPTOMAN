@@ -8,6 +8,16 @@ Targets and zones must derive from validated structure, actual volatility and av
 
 Probability values remain hidden/unavailable until calibrated and independently validated. Collect outcome data and evaluate TP1 hit rate, TP1-before-SL, net expectancy/RR after costs, MAE/MFE, false forecasts, late entries, cancellations, regime, LONG/SHORT and horizon using leak-free out-of-sample historical replay against baseline. Do not enable a new model in signal admission or claim improved accuracy/profitability without demonstrated improvement. Tests must cover forecast → zone → pullback → exhaustion → reclaim → final gate, invalidation/expiry, late entry, adverse/conflicting setups and a valid approved setup. This policy supersedes conflicting legacy requirements below; preserve legacy material only as clearly labeled historical reference.
 
+## 19 DECEMBER 2026 — LOG FOLLOW-UP AND ENTRY-ZONE REMINDER FIX
+
+- Runtime follow-up is merged in commit `4b91e079ba63b85e85393cef31d0b9083aeb86ae`: the existing 1m lifecycle may send one deduplicated Entry Zone approach/touch reminder only when the linked scenario is still fully approved, active, symbol/direction-matched, and there is no user-confirmed open position for that symbol. The message explicitly says it is NOT a confirmed entry. Final LONG/SHORT still requires the later confirmed 1m pullback and fresh final MTF/risk/price gate.
+- The same change reports **pre-entry approval** separately from Telegram delivery-queue acceptance, so an approved candidate is no longer mislabeled as a delivered/final signal. Missing funding remains unknown and is reported as excluded, not included at zero cost.
+- The supplied `1 (10)(1).txt` runtime log shows 15 scan summaries; each reports 10 successful analyses, 0 failed analyses and 0 validation errors. It contains 88 `SCENARIO_NOT_CREATED` suppressions and 52 `MANDATORY_1M_ENTRY_FORECAST_MISSING` suppressions. Those are fail-closed admission outcomes, not exceptions to be bypassed. The log's final summary had 2 pre-entry approvals but 0 delivery-queue acceptances; this is precisely why the summary wording was corrected.
+- News collection was partial rather than fully clean: the final collector status reported 43/45 direct-feed requests successful, with CryptoSlate returning HTTP 403 and the Bitcoin Magazine URL redirecting to HTTP. The feed list now uses the current Bitcoin Magazine `/feed` endpoint and substitutes BeInCrypto's published `/feed/` endpoint for the blocked CryptoSlate URL. Community RSS 404/429/timeouts remain optional-source conditions and must never gate trading decisions.
+- PR #82 regression workflow passed 310 unittest cases (10 optional skips) and 60 pytest cases; compile and undefined-name checks passed. This is offline/source verification, not proof of live Telegram delivery, market profitability or 24/7 reliability. Codespaces synchronization is confirmed only by the Apply/Finalize workflow results for the resulting main commit.
+
+---
+
 ---
 
 CURRENT POLICY OVERRIDE — 2026-12-19
@@ -99,7 +109,7 @@ The existing MAIN pipeline loads `impulse_forecast.py`, stores forecast lifecycl
 
 
 ## Active Telegram gate — validated prepared-zone exception
-Telegram sends only final fully approved LONG/SHORT cards. PREPARED_ENTRY_ZONE, forecasts, approach/touch/exhaustion/recovery, NO TRADE, weak/developing warnings, cancellation/update/reversal and all scanner lifecycle events remain internal and are suppressed at the gateway. The final card is deferred until zone touch → distinct 1m exhaustion/rejection → later 1m directional break and final risk/structure approval.
+Telegram sends final fully approved LONG/SHORT cards. PREPARED_ENTRY_ZONE, forecasts, exhaustion/recovery, NO TRADE, weak/developing warnings, cancellation/update/reversal and other scanner lifecycle events remain internal. Exception: one deduplicated approach/touch reminder is allowed for a fully approved active scenario; it is informational, explicitly not an entry confirmation, and is suppressed when a user-confirmed position is already open for that symbol. The final card is deferred until zone touch → distinct 1m exhaustion/rejection → later 1m directional break and final risk/structure approval.
 
 ## Final verification checkpoint — 18 Dec 2026 21:07 UTC
 

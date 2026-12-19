@@ -680,9 +680,9 @@ DIRECT_FEEDS = [
     "https://www.coindesk.com/arc/outboundfeeds/rss/",
     "https://cointelegraph.com/rss",
     "https://decrypt.co/feed",
-    "https://cryptoslate.com/feed/",
+    "https://beincrypto.com/feed/",  # replacement for the feed returning HTTP 403 in the 19 Dec runtime log
     "https://www.theblock.co/rss.xml",
-    "https://bitcoinmagazine.com/.rss/full/",
+    "https://bitcoinmagazine.com/feed",
     "https://blog.ethereum.org/feed.xml",
     "https://zippfeed.com/en-US/rss.xml",
     "https://app.chaingpt.org/rssfeeds.xml",

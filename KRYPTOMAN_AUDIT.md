@@ -8,6 +8,16 @@ Targets and zones must derive from validated structure, actual volatility and av
 
 Probability values remain hidden/unavailable until calibrated and independently validated. Collect outcome data and evaluate TP1 hit rate, TP1-before-SL, net expectancy/RR after costs, MAE/MFE, false forecasts, late entries, cancellations, regime, LONG/SHORT and horizon using leak-free out-of-sample historical replay against baseline. Do not enable a new model in signal admission or claim improved accuracy/profitability without demonstrated improvement. Tests must cover forecast → zone → pullback → exhaustion → reclaim → final gate, invalidation/expiry, late entry, adverse/conflicting setups and a valid approved setup. This policy supersedes conflicting legacy requirements below; preserve legacy material only as clearly labeled historical reference.
 
+## 19 DECEMBER 2026 — LOG FOLLOW-UP AND ENTRY-ZONE REMINDER FIX
+
+- Runtime follow-up is merged in commit `4b91e079ba63b85e85393cef31d0b9083aeb86ae`: the existing 1m lifecycle may send one deduplicated Entry Zone approach/touch reminder only when the linked scenario is still fully approved, active, symbol/direction-matched, and there is no user-confirmed open position for that symbol. The message explicitly says it is NOT a confirmed entry. Final LONG/SHORT still requires the later confirmed 1m pullback and fresh final MTF/risk/price gate.
+- The same change reports **pre-entry approval** separately from Telegram delivery-queue acceptance, so an approved candidate is no longer mislabeled as a delivered/final signal. Missing funding remains unknown and is reported as excluded, not included at zero cost.
+- The supplied `1 (10)(1).txt` runtime log shows 15 scan summaries; each reports 10 successful analyses, 0 failed analyses and 0 validation errors. It contains 88 `SCENARIO_NOT_CREATED` suppressions and 52 `MANDATORY_1M_ENTRY_FORECAST_MISSING` suppressions. Those are fail-closed admission outcomes, not exceptions to be bypassed. The log's final summary had 2 pre-entry approvals but 0 delivery-queue acceptances; this is precisely why the summary wording was corrected.
+- News collection was partial rather than fully clean: the final collector status reported 43/45 direct-feed requests successful, with CryptoSlate returning HTTP 403 and the Bitcoin Magazine URL redirecting to HTTP. The feed list now uses the current Bitcoin Magazine `/feed` endpoint and substitutes BeInCrypto's published `/feed/` endpoint for the blocked CryptoSlate URL. Community RSS 404/429/timeouts remain optional-source conditions and must never gate trading decisions.
+- PR #82 regression workflow passed 310 unittest cases (10 optional skips) and 60 pytest cases; compile and undefined-name checks passed. This is offline/source verification, not proof of live Telegram delivery, market profitability or 24/7 reliability. Codespaces synchronization is confirmed only by the Apply/Finalize workflow results for the resulting main commit.
+
+---
+
 ---
 
 CURRENT POLICY OVERRIDE — 2026-12-19
@@ -585,7 +595,7 @@ The tracked `impulse_forecast.py` helper is loaded and called by MAIN as an entr
 The integrated source now loads `impulse_forecast.py` from MAIN, stores forecast and accuracy state durably, records a one-shot structural/Fibonacci PREPARED ENTRY ZONE internal state event for approved corrective-pullback candidates, defers the final trade card, and advances the lifecycle on validated 1m scan reports. The intended release sequence is zone touch → separate 1m exhaustion/rejection candle → later directional break candle. Forecast invalidation/revision/opposite impulse/expiry cancels pending release. Latest Codespaces SHA `12e594b97a5a4824832a5488bcc98b07944677cd` is synced; core compile, root suite 258 passed/10 skipped/14 subtests, integrated forecast suite 46 passed, and Telegram/Supabase read-only preflight passed. Fresh public Bybit dry-run and historical outcome replay remain unverified; no profitability/24-7 guarantee is claimed.
 
 
-## Current Telegram release rule — 18 December 2026
+## HISTORICAL — SUPERSEDED 19 DECEMBER 2026: Telegram release rule — 18 December 2026
 
 HISTORICAL — superseded 19 Dec 2026: 30m/senior frame availability and structural checks are mandatory; confirmed opposing structure blocks.
 
