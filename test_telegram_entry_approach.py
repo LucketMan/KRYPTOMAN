@@ -80,3 +80,18 @@ def test_main_1m_worker_routes_approach_and_touch_to_scenario_dedupe_key():
     assert '"SCANNER", "ENTRY_APPROACH"' in worker_source
     assert 'scenario:{scenario_id}:event:ENTRY_APPROACH' in worker_source
     assert 'scenario_snapshot.get("final_approved") is True' in worker_source
+
+
+def test_main_does_not_claim_unavailable_funding_was_included():
+    main_source = Path(__file__).with_name("main.py").read_text(encoding="utf-8")
+    tree = ast.parse(main_source)
+    scenario_builder = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "calculate_profitability_scenario"
+    )
+    builder_source = ast.get_source_segment(main_source, scenario_builder)
+
+    assert "funding_available = funding_rate is not None" in builder_source
+    assert '"funding_included": funding_available' in builder_source
+    assert "Funding rate unavailable; funding cost is unknown and excluded from the estimate." in builder_source
