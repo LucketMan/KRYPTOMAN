@@ -28,7 +28,13 @@ def _with_validated_pullback_entry_context(report):
     side = str(report.get("direction") or "LONG BIAS").upper().replace(" BIAS", "")
     price = float(report.get("price", 100.0))
     atr = float(report.get("atr14", 1.0))
-    level = price - max(atr * 0.10, price * 0.0001) if side == "LONG" else price + max(atr * 0.10, price * 0.0001)
+    anchor_key = "support_levels" if side == "LONG" else "resistance_levels"
+    anchors = [float(value) for value in report.get(anchor_key, [])
+               if isinstance(value, (int, float)) and value > 0
+               and (value < price if side == "LONG" else value > price)]
+    level = (max(anchors) if side == "LONG" else min(anchors)) if anchors else (
+        price - max(atr * 0.10, price * 0.0001) if side == "LONG"
+        else price + max(atr * 0.10, price * 0.0001))
     report["pullback_entry_context"] = {
         "status": "CANDIDATE_CORRECTIVE_PULLBACK",
         "continuation_direction": side,
@@ -907,7 +913,7 @@ class SpecComplianceTests(unittest.TestCase):
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
         with patch.dict(main._INSTRUMENT_DETAILS, {"BTCUSDT": {"tick_size": 0.1}}, clear=False):
-            result = main.calculate_profitability_scenario(report)
+            result = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertFalse(result["scenario_created"])
         self.assertTrue(any("После округления" in reason for reason in result["reasons"]))
 
