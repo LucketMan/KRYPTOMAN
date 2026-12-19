@@ -7645,7 +7645,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         symbol = item.get("symbol")
         minutes = item.get("timeframe_minutes")
         if (isinstance(symbol, str) and isinstance(minutes, int)
-                and not isinstance(minutes, bool) and minutes in _MTF_WEIGHTS):
+                and not isinstance(minutes, bool) and (minutes in _MTF_WEIGHTS or minutes == 2)):
+            # 2m is retained as entry-timing input only. It is never a weighted MTF vote.
             grouped.setdefault(symbol, {})[minutes] = item
 
     unified: list[dict] = []
@@ -7668,12 +7669,38 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # consensus below; a strong opposing 5m direction still triggers veto.
         base = copy.deepcopy(base_source)
         one_minute_source = frames.get(1)
+        two_minute_source = frames.get(2)
         if isinstance(one_minute_source, dict):
             base["one_minute_forecast_source"] = copy.deepcopy(one_minute_source)
+        if isinstance(two_minute_source, dict):
+            # Persist 2m diagnostics on the unified report for the existing entry
+            # lifecycle. They refine correction depth/timing, not the approved side.
+            base["two_minute_entry_timing_source"] = copy.deepcopy(two_minute_source)
+            two_structure = two_minute_source.get("market_structure") if isinstance(two_minute_source.get("market_structure"), dict) else {}
+            one_structure = one_minute_source.get("market_structure") if isinstance(one_minute_source, dict) and isinstance(one_minute_source.get("market_structure"), dict) else {}
+            base["entry_correction_forecast"] = {
+                "status": "INTERNAL_TIMING_CONTEXT",
+                "continuation_direction": "LONG" if raw_direction == "LONG BIAS" else "SHORT" if raw_direction == "SHORT BIAS" else "NONE",
+                "source_timeframes": ["1m", "2m"],
+                "price_1m": safe_float(one_minute_source.get("price")) if isinstance(one_minute_source, dict) else None,
+                "price_2m": safe_float(two_minute_source.get("price")),
+                "atr_1m": safe_float(one_minute_source.get("atr14")) if isinstance(one_minute_source, dict) else None,
+                "atr_2m": safe_float(two_minute_source.get("atr14")),
+                "swing_highs_1m": list(one_structure.get("swing_highs") or []) if isinstance(one_structure.get("swing_highs"), list) else [],
+                "swing_lows_1m": list(one_structure.get("swing_lows") or []) if isinstance(one_structure.get("swing_lows"), list) else [],
+                "swing_highs_2m": list(two_structure.get("swing_highs") or []) if isinstance(two_structure.get("swing_highs"), list) else [],
+                "swing_lows_2m": list(two_structure.get("swing_lows") or []) if isinstance(two_structure.get("swing_lows"), list) else [],
+                "last_closed_candle_timestamp_1m": one_minute_source.get("last_closed_candle_timestamp") if isinstance(one_minute_source, dict) else None,
+                "last_closed_candle_timestamp_2m": two_minute_source.get("last_closed_candle_timestamp"),
+                "forecast_is_signal": False,
+                "telegram_allowed": False,
+            }
         if isinstance(one_minute_source, dict) and isinstance(one_minute_source.get("early_market_warning"), dict):
             base["early_market_warning"] = copy.deepcopy(one_minute_source["early_market_warning"] )
         usable: list[tuple[int, dict, float, float, float]] = []
         for tf, item in sorted(frames.items()):
+            if tf == 2:
+                continue  # 2m is entry timing only; never score or direction-vote.
             decision = item.get("decisions_report") if isinstance(item.get("decisions_report"), dict) else {}
             long_value = safe_float(decision.get("score_long"))
             short_value = safe_float(decision.get("score_short"))
