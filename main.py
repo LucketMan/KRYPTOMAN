@@ -6814,15 +6814,17 @@ def evaluate_signal_quality(report: dict) -> dict:
     report["crowding_exhaustion_diagnostics"] = crowding_gate
     if crowding_gate.get("blocked") is True:
         reasons.append("NO TRADE: " + str(crowding_gate.get("reason") or "crowding/exhaustion risk cluster"))
-    early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+    raw_early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
     one_minute_source = report.get("one_minute_forecast_source")
     counter_impulse_event = impulse_forecast_component.build_counter_impulse_event(
         one_minute_source, final_side
     ) if final_side and isinstance(one_minute_source, dict) else None
-    # Only the validated three-factor event can serve as pullback evidence.
-    # Generic 1m early warnings remain diagnostics, regardless of their side.
-    early_event = counter_impulse_event
-    validated_pullback = _validated_countertrend_pullback(report, final_side, early_event)
+    # Only the validated three-factor event can qualify as a corrective
+    # pullback. A generic opposite 1m warning still vetoes the candidate.
+    early_event = counter_impulse_event or raw_early_event
+    validated_pullback = _validated_countertrend_pullback(
+        report, final_side, counter_impulse_event
+    )
     if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
         if validated_pullback:
             report["pullback_entry_context"] = {
