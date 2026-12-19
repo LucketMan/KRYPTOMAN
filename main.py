@@ -269,8 +269,10 @@ MIN_24H_TURNOVER_USDT = 10_000_000.0
 MAX_TICKER_AGE_SECONDS = 15.0
 MAX_TICKER_FUTURE_SKEW_SECONDS = 5.0
 MAX_SPREAD_PCT = 0.35
-ANALYSIS_TIMEFRAMES = ("240", "120", "60", "30", "15", "5", "1", "D")
-TIMEFRAME_MINUTES = {"1": 1, "5": 5, "15": 15, "30": 30, "60": 60, "120": 120, "240": 240, "D": 1440}
+# 2m is collected for short-term entry timing only; it is never a primary direction/MTF vote.
+ANALYSIS_TIMEFRAMES = ("240", "120", "60", "30", "15", "5", "2", "1", "D")
+TIMEFRAME_MINUTES = {"1": 1, "2": 2, "5": 5, "15": 15, "30": 30, "60": 60, "120": 120, "240": 240, "D": 1440}
+ENTRY_SEARCH_MAX_SECONDS = 120
 CANDLE_LIMIT = 1000
 MIN_CANDLES_REQUIRED = 200
 # Minimum completed candles required before indicator/EMA analysis on a timeframe.
