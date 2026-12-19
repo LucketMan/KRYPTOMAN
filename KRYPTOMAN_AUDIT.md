@@ -706,3 +706,13 @@ MANDATORY GUARDS:
 - Codespace and GitHub source must be verified by exact HEAD and file hashes; compile, import, full regression, live Telegram, sustained runtime and historical performance are distinct release checks.
 
 Do not create backup copies or duplicate documentation. Preserve secrets, user data, Supabase and Telegram identity/configuration.
+
+## 2026-12-19 — proactive target forecast and final-card update
+
+- User-approved proactive impulse / precision entry contract was added as the current authoritative behavior block to all 17 existing Markdown/TXT/README documentation files. No duplicate documents or project copies were created.
+- Existing MAIN profitability scenario now exposes a structural forecast object through fields: forecast direction, validated TP1 target, expected move from planned entry, stop/invalidation price, target basis, and explicit null probability/time horizon until calibration exists.
+- Final Telegram signal card now displays a compact Forecast line (TP1 target, expected move, invalidation) while preserving the existing short card layout. Forecast is a structural scenario, not a calibrated probability or exact-time prediction.
+- Regression workflow on source commit `cd286c444d0949ddd9507b6e603b4268a3814ce8` completed SUCCESS after the compact card correction. Compile and undefined-name checks passed; position/risk/reversal regression passed.
+- Earlier regression on `c285aa6b22f67fb5ce80c16bfd28c6337382a417` exposed two card-length/Telegram self-test failures; corrected in `cd286c4` by collapsing forecast display into one line.
+- Hosted public Bybit dry-run `50459801093` failed to retrieve market data because the runner received HTTP 403 from Bybit universe selection; this is an external-data access failure, not a successful live-market validation. No report/candidate data was produced, so current hosted market validation remains INCONCLUSIVE/FAILED.
+- Latest Codespace full audit on `cd286c4` did not pass source hash comparison, so do not claim latest commit is fully synced yet. Re-run Apply → Finalize → Full Audit and inspect final HEAD/hash/tests. No production readiness, profitability, live Telegram or 24/7 certification is implied.
