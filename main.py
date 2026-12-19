@@ -4523,7 +4523,7 @@ def apply_mtf_gate(report: dict) -> None:
         )
     elif status == "CONFLICT":
         report.setdefault("warnings", []).append(
-            "MTF conflict: required 4h/2h/1h/30m/15m/5m coverage, 5m/15m working alignment, or structural admission checks failed. Confirmed opposing 30m/senior BOS/MSS/CHoCH and an opposing senior majority block unless a confirmed structural reversal passes."
+            "MTF conflict: weighted 4h/2h/1h/30m/15m/5m main direction, 5m/15m execution confirmation, senior support, or structural admission checks failed. Confirmed opposing 30m/senior BOS/MSS/CHoCH and an opposing senior majority block unless a confirmed structural reversal passes."
         )
 
 
@@ -7991,7 +7991,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             direction = "NEUTRAL"
             base["direction"] = "NEUTRAL"
             base["warnings"] = unique_messages(base["warnings"] + [
-                "MTF: критическое противоречие между 5m и старшими таймфреймами; CONFIRMED SETUP заблокирован."
+                "MTF: пара 5m/15m не подтверждает взвешенное направление старших таймфреймов; торговый сценарий заблокирован."
             ])
         if direction == "NEUTRAL":
             base["warnings"] = unique_messages(base["warnings"] + [
