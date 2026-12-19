@@ -7619,6 +7619,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # Keep confirmed 1m pivots separately for entry timing only. They are
         # deliberately excluded from directional votes and senior objectives.
         pullback_swing_highs_1m, pullback_swing_lows_1m = [], []
+        pullback_liquidity_1m = {"status": "UNAVAILABLE", "event": "NONE", "direction": "NEUTRAL", "swept_level": None}
         for tf, item, _lv, _sv, _w in usable:
             structure_item = item.get("market_structure") if isinstance(item.get("market_structure"), dict) else {}
             if tf == 1:
@@ -7628,6 +7629,16 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                 pullback_swing_lows_1m.extend(
                     x for x in (structure_item.get("swing_lows") or []) if valid_number(x) and x > 0
                 )
+                micro_item = item.get("microstructure") if isinstance(item.get("microstructure"), dict) else {}
+                liquidity_item = micro_item.get("liquidity") if isinstance(micro_item.get("liquidity"), dict) else {}
+                if liquidity_item:
+                    pullback_liquidity_1m = {
+                        "status": liquidity_item.get("status", "UNAVAILABLE"),
+                        "event": liquidity_item.get("event", "NONE"),
+                        "direction": liquidity_item.get("direction", "NEUTRAL"),
+                        "swept_level": safe_float(liquidity_item.get("swept_level")),
+                        "failed_breakout": liquidity_item.get("failed_breakout") is True,
+                    }
                 continue
             if tf < 5:
                 continue
@@ -7645,6 +7656,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "swing_highs": sorted(set(mtf_swing_highs)), "swing_lows": sorted(set(mtf_swing_lows)),
             "swing_highs_1m": sorted(set(pullback_swing_highs_1m)),
             "swing_lows_1m": sorted(set(pullback_swing_lows_1m)),
+            "liquidity_sweep_1m": pullback_liquidity_1m,
             "fibonacci_extensions": sorted(set(mtf_fib_extensions)),
             "source_timeframes": [timeframe_label_from_minutes(tf) for tf, *_ in usable if tf >= 5],
         }
