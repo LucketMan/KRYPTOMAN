@@ -2232,8 +2232,17 @@ def send_scanner_event(event_type: str, payload: dict, *, dedupe_key: Optional[s
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
     if not isinstance(payload, dict):
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
-    # Forecast zones, 1m lifecycle progress, early/developing warnings,
-    # approach/missed/cancelled events, reversals, news and NO TRADE stay internal.
+    # The one-shot Entry Zone approach reminder is allowed only for a fully
+    # approved scenario. Forecast cards, unapproved zones and all other 1m
+    # lifecycle progress remain internal; final LONG/SHORT still needs its own gate.
+    if kind == "ENTRY_APPROACH":
+        if payload.get("scenario_approved") is not True or payload.get("final_approved") is not True:
+            return {"sent": False, "status": "SUPPRESSED_UNAPPROVED_ENTRY_APPROACH", "event_type": kind}
+        approach = str(payload.get("approach_status") or "").upper()
+        if approach not in ("APPROACHING", "IN_ZONE"):
+            return {"sent": False, "status": "SUPPRESSED_INVALID_ENTRY_APPROACH", "event_type": kind}
+        formatted = _format_operational_event("SCANNER", kind, payload)
+        return send_message_async(formatted, dedupe_key=dedupe_key, priority=_SCANNER_EVENT_PRIORITY[kind]) if asynchronous else send_message(formatted, dedupe_key=dedupe_key)
     if kind != "SIGNAL_NEW":
         return {"sent": False, "status": "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE", "event_type": kind}
     report = payload.get("report", payload)

@@ -3927,6 +3927,8 @@ def _update_existing_scenarios(report: dict) -> None:
             "occurred_at": utc_now(),
             "current_price": price,
             "approach_status": snapshot.get("entry_approach_status", "IN_ZONE" if snapshot.get("lifecycle_status") == "ENTRY_ZONE_ACTIVE" else "APPROACHING"),
+            "scenario_approved": snapshot.get("signal_approved") is True,
+            "final_approved": snapshot.get("final_approved") is True,
             "entry_price": scenario.get("entry_price"),
             "entry_zone_low": scenario.get("entry_zone_low"),
             "entry_zone_high": scenario.get("entry_zone_high"),
