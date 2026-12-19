@@ -261,21 +261,16 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             report, "LONG", {"direction": "SHORT"}
         ))
 
-    def test_final_entry_forecast_is_mandatory_and_directionally_validated(self):
+    def test_legacy_1m_forecast_is_not_required_or_directional_gate(self):
         report = {"timeframe": "5m", "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS"}
         scenario = {"entry_zone_low": 99.8, "entry_zone_high": 100.2}
-        self.assertEqual(main._valid_final_entry_forecast(report, scenario), (False, "MISSING_1M_IMPULSE_FORECAST"))
+        self.assertEqual(main._valid_final_entry_forecast(report, scenario),
+                         (True, "LEGACY_1M_FORECAST_NOT_REQUIRED"))
         report["impulse_forecast"] = {
-            "forecast_id": "TEST|LONG|SHORT", "status": "PREPARED",
-            "trade_direction": "LONG", "impulse_direction": "SHORT",
-            "entry_zone_low": 99.8, "entry_zone_high": 100.2,
-            "entry_zone_mid": 100.0, "invalidation_price": 99.0,
+            "forecast_id": "TEST|LONG|LONG", "status": "PREPARED",
+            "trade_direction": "SHORT", "impulse_direction": "LONG",
         }
         self.assertTrue(main._valid_final_entry_forecast(report, scenario)[0])
-        report["impulse_forecast"]["impulse_direction"] = "LONG"
-        self.assertEqual(main._valid_final_entry_forecast(report, scenario)[1],
-                         "FORECAST_IS_NOT_COUNTER_DIRECTIONAL")
-
     def test_final_pretelegram_gate_blocks_when_family_votes_fall_below_four_of_five(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
                     "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
@@ -333,7 +328,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                 report, scenario, "LONG", _confirmed_forecast("LONG"))[1],
                 "FINAL_SYMBOL_ALREADY_HAS_OPEN_USER_POSITION")
 
-    def test_final_pretelegram_gate_rejects_stale_1m_pullback_confirmation(self):
+    def test_final_pretelegram_gate_does_not_require_fresh_1m_reclaim_confirmation(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
                     "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
                     "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
@@ -345,40 +340,38 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-            "price": 100.0, "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
+            "price": 100.0, "atr14": 0.5,
+            "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
+            "market_structure": {"event": "BOS_BULLISH"},
         }
-        forecast = _confirmed_forecast("LONG")
-        forecast["confirmed_candle_timestamp"] = int(time.time()) - 181
-        self.assertEqual(
-            main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
-            "FINAL_PULLBACK_CONFIRMATION_STALE",
-        )
-
-    def test_final_pretelegram_gate_rejects_stale_price_and_late_long(self):
+        stale_forecast = _confirmed_forecast("LONG")
+        stale_forecast["confirmed_candle_timestamp"] = int(time.time()) - 181
+        ok, reason = main._final_pretelegram_market_gate(report, scenario, "LONG", stale_forecast)
+        self.assertTrue(ok, reason)
+    def test_final_pretelegram_gate_rejects_stale_price_and_consumed_tp1_path(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
                     "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(), "entry_price": 100.0,
                     "entry_zone_low": 100.0, "entry_zone_high": 100.1,
                     "stop_loss": 99.0, "take_profit_1": 101.0,
                     "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0}
-        forecast = _confirmed_forecast("LONG", 100.0, 100.1, 0.5)
         report = {
             "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
             "signal_approved": True, "final_approved": True,
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-            "price": 100.2, "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
+            "price": 100.2, "atr14": 0.5,
+            "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
         }
-        self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[0])
-        report["price"] = 100.5
-        self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
-                         "FINAL_LONG_ENTRY_TOO_LATE_OUTSIDE_ZONE")
+        self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG")[0])
+        report["price"] = 100.7
+        self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG")[1],
+                         "FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE")
         report["price"] = 100.2
         report["live_price_age_seconds"] = main.MAX_TICKER_AGE_SECONDS + 1
-        self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
+        self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "LONG")[1],
                          "FINAL_TICKER_AGE_OUT_OF_RANGE")
-
     def test_final_pretelegram_gate_rejects_confirmed_opposite_participation(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
                     "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
@@ -431,12 +424,12 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
             "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
-            "price": 98.9, "multi_timeframe_alignment": _valid_mtf_alignment("SHORT BIAS"),
+            "price": 98.9, "atr14": 0.5,
+            "multi_timeframe_alignment": _valid_mtf_alignment("SHORT BIAS"),
             "market_structure": {"event": "BOS_BEARISH"},
         }
-        self.assertEqual(main._final_pretelegram_market_gate(
-            report, scenario, "SHORT", _confirmed_forecast("SHORT", 99.9, 100.0, 0.5))[1], "FINAL_SHORT_TP1_ALREADY_REACHED")
-
+        self.assertEqual(main._final_pretelegram_market_gate(report, scenario, "SHORT")[1],
+                         "FINAL_SHORT_TP1_ALREADY_REACHED")
     def test_extreme_long_crowding_plus_exhaustion_and_weak_participation_blocks(self):
         report = {"derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
                   "rsi14": 74.0, "stochastic": 94.0, "volume_ratio": 0.72,
@@ -594,7 +587,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             self.assertFalse(ok)
             self.assertEqual(reason, "FINAL_SCENARIO_NOT_APPROVED")
 
-    def test_final_pretelegram_gate_requires_confirmed_matching_pullback_forecast(self):
+    def test_final_pretelegram_gate_accepts_structural_zone_without_1m_forecast(self):
         scenario = {
             "scenario_created": True, "approved": True, "signal_approved": True,
             "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
@@ -611,24 +604,9 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
         }
-        forecast = _confirmed_forecast("LONG", 100.0, 100.1, 0.5)
-        forecast["status"] = "WAITING_FOR_PULLBACK"
-        self.assertEqual(
-            main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
-            "FINAL_PULLBACK_NOT_CONFIRMED",
-        )
-        forecast = _confirmed_forecast("SHORT", 100.0, 100.1, 0.5)
-        self.assertEqual(
-            main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
-            "FINAL_FORECAST_DIRECTION_MISMATCH",
-        )
-        forecast = _confirmed_forecast("LONG", 100.0, 100.1, 0.5)
-        forecast["forecast_metrics_version"] = 0
-        self.assertEqual(
-            main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
-            "FINAL_FORECAST_PROGRESS_CONTEXT_MISSING",
-        )
-
+        self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG")[0])
+        report["impulse_forecast"] = {"status": "WAITING_FOR_PULLBACK", "trade_direction": "SHORT"}
+        self.assertTrue(main._final_pretelegram_market_gate(report, scenario, "LONG")[0])
     def test_crowding_gate_does_not_mark_confirmed_trade_flow_as_weak_volume(self):
         report = {
             "derivatives_report": {"long_short_ratio": 2.1, "funding_rate": 0.0012},
@@ -1079,34 +1057,19 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertEqual(meta["cooling_down"], 1)
         self.assertEqual(meta["periodic_recheck"], "BUSDT")
 
-    def test_one_minute_market_event_is_reported_without_waiting_for_primary_timeframes(self):
+    def test_one_minute_directional_vote_without_confirmed_counter_impulse_is_not_a_signal(self):
         report = {
             "symbol": "EDENUSDT", "timeframe_minutes": 1, "price": 0.12,
+            "ema20": 0.121, "macd_histogram": -0.001,
             "last_closed_candle_timestamp": 1800000000000,
             "last_closed_candle": {"open": 0.121, "close": 0.119, "high": 0.122, "low": 0.118},
             "volume_ratio": 1.8,
             "decisions_report": {"score_long": 0.2, "score_short": 2.4,
-                "family_directions": {"trend": "SHORT", "momentum": "SHORT",
-                                       "volatility_location": "SHORT", "market_structure": "NEUTRAL",
-                                       "participation": "NEUTRAL"}},
-            "market_structure": {"event": "CHOCH_BEARISH", "direction": "SHORT"},
-            "microstructure": {"liquidity": {"status": "READY", "event": "LIQUIDITY_SWEEP_HIGH", "direction": "SHORT"},
-                               "keltner": {"status": "READY", "direction": "NEUTRAL", "expanding": False}},
+                "family_directions": {"trend": "SHORT", "momentum": "SHORT", "volatility_location": "SHORT"}},
+            "market_structure": {"event": "CHOCH_BEARISH", "trend": "BEARISH"},
+            "microstructure": {"liquidity": {"status": "READY", "event": "LIQUIDITY_SWEEP_HIGH", "direction": "SHORT"}},
         }
-        event = main._build_early_market_warning(report)
-        self.assertIsNotNone(event)
-        self.assertEqual(event["direction"], "SHORT")
-        self.assertEqual(event["stage"], "DEVELOPING REVERSAL")
-        state, notification = main._advance_early_market_warning_state({}, event, report["last_closed_candle_timestamp"])
-        self.assertIsNotNone(notification)
-        same = dict(report); same["last_closed_candle_timestamp"] += 60000
-        state, notification = main._advance_early_market_warning_state(state, event, same["last_closed_candle_timestamp"])
-        self.assertIsNone(notification)
-        state, notification = main._advance_early_market_warning_state(state, None, same["last_closed_candle_timestamp"] + 60000)
-        self.assertIsNone(notification)
-        state, notification = main._advance_early_market_warning_state(state, None, same["last_closed_candle_timestamp"] + 120000)
-        self.assertEqual(state.get("stage"), "IDLE")
-
+        self.assertIsNone(main._build_early_market_warning(report))
     def test_new_approved_scenario_supersedes_old_unentered_scenario_but_not_open_position(self):
         state = {"scenarios": {
             "OLD-LONG": {"symbol": "EDENUSDT", "timeframe": "5m", "direction": "LONG BIAS",
@@ -1191,30 +1154,19 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             ["REVERSAL_WARNING", "TP1_LEVEL_REACHED", "PROFIT_GIVEBACK_WARNING"],
         )
 
-    def test_strong_one_minute_momentum_turn_is_detected_without_structure_event(self):
+    def test_strong_one_minute_momentum_turn_without_counter_structure_is_not_a_counter_impulse(self):
         report = {
-            "timeframe_minutes": 1,
-            "symbol": "BTCUSDT",
-            "price": 101.0,
-            "volume_ratio": 1.0,
-            "rsi14": 62.0,
-            "macd_histogram": 0.25,
-            "last_closed_candle": {"open": 100.0, "close": 101.0},
+            "timeframe_minutes": 1, "symbol": "BTCUSDT", "price": 101.0,
+            "ema20": 100.0, "macd_histogram": 0.25, "volume_ratio": 1.0,
+            "rsi14": 62.0, "last_closed_candle": {"open": 100.0, "close": 101.0},
             "decisions_report": {
-                "family_directions": {
-                    "trend": "LONG", "momentum": "LONG", "volatility_location": "LONG",
-                    "market_structure": "NEUTRAL", "participation": "NEUTRAL",
-                },
+                "family_directions": {"trend": "LONG", "momentum": "LONG", "volatility_location": "LONG"},
                 "score_long": 3.5, "score_short": 1.0,
             },
-            "market_structure": {"event": "NONE"},
+            "market_structure": {"event": "NONE", "trend": "BULLISH"},
             "microstructure": {},
         }
-        event = main._build_early_market_warning(report)
-        self.assertIsNotNone(event)
-        self.assertEqual(event["direction"], "LONG")
-        self.assertIn("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE", event["evidence"])
-
+        self.assertIsNone(main._build_early_market_warning(report))
     def test_active_opposite_early_warning_is_a_final_signal_dispatch_veto(self):
         state = {
             "decision_history": {
