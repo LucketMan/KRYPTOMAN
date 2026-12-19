@@ -1881,15 +1881,19 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     daily = _brief((mtf_frames.get("1d") or {}).get("direction") or "—", 12)
     pullback_context = report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
     counter_impulse = str(pullback_context.get("countermove_1m") or "").upper()
+    counter_depth = pullback_context.get("counter_impulse_depth")
+    counter_depth_atr = _finite_number(counter_depth.get("depth_atr")) if isinstance(counter_depth, dict) else None
     counter_line = (
         f"Встречный импульс 1m: {counter_impulse} (коррекция для {direction})"
+        + (f", глубина ~{counter_depth_atr:.2f} ATR" if counter_depth_atr is not None else "")
         if counter_impulse in ("LONG", "SHORT") else None
     )
     entry_basis = (
-        pullback_context.get("entry_zone_basis")
-        or scenario.get("entry_zone_basis")
+        scenario.get("entry_zone_basis")
         or scenario.get("entry_basis")
         or scenario.get("entry_source")
+        or pullback_context.get("entry_zone_basis")
+        or pullback_context.get("candidate_entry_zone_basis")
     )
     continuation = (
         f"Сценарий: завершение {counter_impulse}-коррекции → продолжение {direction}"
