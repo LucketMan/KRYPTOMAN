@@ -1,4 +1,5 @@
 import pytest
+import main
 
 from impulse_forecast import build_impulse_forecast, advance_impulse_forecast, update_forecast_statistics
 
