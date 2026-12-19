@@ -95,3 +95,12 @@ def test_main_does_not_claim_unavailable_funding_was_included():
     assert "funding_available = funding_rate is not None" in builder_source
     assert '"funding_included": funding_available' in builder_source
     assert "Funding rate unavailable; funding cost is unknown and excluded from the estimate." in builder_source
+
+
+def test_main_scan_summary_distinguishes_preentry_approval_from_final_delivery():
+    main_source = Path(__file__).with_name("main.py").read_text(encoding="utf-8")
+
+    assert "Pre-entry approved:" in main_source
+    assert "PRE-ENTRY TELEGRAM CANDIDATES:" in main_source
+    assert "TELEGRAM DELIVERY QUEUE:" in main_source
+    assert "confirmed 1m pullback and the fresh unconditional final market gate" in main_source
