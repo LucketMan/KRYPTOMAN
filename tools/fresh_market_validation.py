@@ -92,18 +92,67 @@ def main() -> int:
         "warnings": ["News source deliberately disabled in dry-run validation."],
     }
     app.get_last_run_report = lambda: {}
-    app._record_scenario = lambda report: captured.append(copy.deepcopy(report)) or "DRY_RUN_CAPTURED"
+    if hasattr(app.memory_component, "save_knowledge"):
+        app.memory_component.save_knowledge = lambda *args, **kwargs: True
+
+    scenario_results = []
+    original_record_scenario = app._record_scenario
+
+    def capture_and_record_scenario(report):
+        # Exercise the real final-entry/1m forecast/Telegram admission path.
+        # All state is isolated to temp_root and every Telegram send method is
+        # replaced below with a deterministic suppression stub.
+        result = original_record_scenario(report)
+        symbol = str(report.get("symbol") or "").upper()
+        forecast_records = app.RUNTIME_STATE.get("impulse_forecasts")
+        forecast_records = forecast_records if isinstance(forecast_records, dict) else {}
+        forecast_record = forecast_records.get(symbol)
+        forecast_record = forecast_record if isinstance(forecast_record, dict) else {}
+        forecast_state = forecast_record.get("state")
+        forecast_state = forecast_state if isinstance(forecast_state, dict) else {}
+        forecast_definition = forecast_record.get("forecast")
+        forecast_definition = forecast_definition if isinstance(forecast_definition, dict) else {}
+        result_row = {
+            "symbol": symbol,
+            "direction": report.get("direction"),
+            "result": result,
+            "signal_approved": report.get("signal_approved") is True,
+            "final_approved": report.get("final_approved") is True,
+            "forecast_status": forecast_state.get("status") or forecast_definition.get("status"),
+            "forecast_direction": forecast_definition.get("impulse_direction") or forecast_state.get("impulse_direction"),
+            "entry_zone_low": forecast_definition.get("entry_zone_low") or forecast_state.get("entry_zone_low"),
+            "entry_zone_high": forecast_definition.get("entry_zone_high") or forecast_state.get("entry_zone_high"),
+        }
+        scenario_results.append(result_row)
+        captured.append(copy.deepcopy(report))
+        print("SCENARIO_GATE_RESULT=" + json.dumps(result_row, ensure_ascii=False, default=str), flush=True)
+        return result
+
+    app._record_scenario = capture_and_record_scenario
 
     tg = app.telegram_component
-    def suppress(*args, **kwargs):
-        suppressed_notifications.append({"method": "suppressed"})
-        return {"status": "DRY_RUN_SUPPRESSED", "queued": False}
+    def suppress(method_name):
+        def _suppress(*args, **kwargs):
+            payload = args[0] if args and isinstance(args[0], dict) else {}
+            suppressed_notifications.append({
+                "method": method_name,
+                "symbol": str(payload.get("symbol") or "").upper() or None,
+                "direction": payload.get("direction"),
+            })
+            return {
+                "status": "DRY_RUN_SUPPRESSED",
+                "queued": False,
+                "sent": False,
+                "reason": "External Telegram delivery is disabled in this dry run.",
+            }
+        return _suppress
+
     for method in (
         "send_signal", "send_signal_async", "send_scanner_event",
         "send_position_event", "send_system_event",
     ):
         if hasattr(tg, method):
-            setattr(tg, method, suppress)
+            setattr(tg, method, suppress(method))
 
     print("KRYPTOMAN FRESH LIVE-MARKET VALIDATION")
     print("UTC_START=" + datetime.now(timezone.utc).isoformat())
