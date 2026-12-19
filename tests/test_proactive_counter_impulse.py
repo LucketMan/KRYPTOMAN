@@ -5,6 +5,8 @@ from main import (
     _validated_countertrend_pullback,
     _is_validated_1m_counter_impulse_event,
     _pullback_entry_candidates,
+    _entry_zone_confluence_sources,
+    _counter_impulse_depth_atr,
 )
 
 
@@ -155,3 +157,62 @@ def test_no_pullback_context_or_unreasonably_distant_swing_creates_no_zone():
         },
         is_long=True, price=100.0, atr=0.5
     )
+
+def test_direction_matched_1m_liquidity_sweep_can_define_a_correction_endpoint():
+    long_report = {
+        "mtf_structural_levels": {
+            "atr14_1m": 0.2,
+            "liquidity_sweep_1m": {
+                "status": "READY", "event": "LIQUIDITY_SWEEP_LOW",
+                "direction": "LONG", "swept_level": 99.4,
+            },
+        },
+    }
+    short_report = {
+        "mtf_structural_levels": {
+            "atr14_1m": 0.2,
+            "liquidity_sweep_1m": {
+                "status": "READY", "event": "LIQUIDITY_SWEEP_HIGH",
+                "direction": "SHORT", "swept_level": 100.6,
+            },
+        },
+    }
+    long_candidates = _pullback_entry_candidates(long_report, is_long=True, price=100.0, atr=0.5)
+    short_candidates = _pullback_entry_candidates(short_report, is_long=False, price=100.0, atr=0.5)
+    assert any(item[2] == "1M_LIQUIDITY_SWEEP" and item[1] == 99.4 for item in long_candidates)
+    assert any(item[2] == "1M_LIQUIDITY_SWEEP" and item[1] == 100.6 for item in short_candidates)
+
+
+def test_entry_zone_confluence_aggregates_structure_swing_and_liquidity_sources():
+    report = {
+        "support_levels": [99.0],
+        "mtf_structural_levels": {
+            "atr14_1m": 0.2,
+            "swing_lows_1m": [99.04],
+            "liquidity_sweep_1m": {
+                "status": "READY", "event": "LIQUIDITY_SWEEP_LOW",
+                "direction": "LONG", "swept_level": 99.02,
+            },
+        },
+    }
+    sources = _entry_zone_confluence_sources(report, 99.03, is_long=True, atr=0.5)
+    assert "SUPPORT_RESISTANCE" in sources
+    assert "1M_PULLBACK_SWING" in sources
+    assert "1M_LIQUIDITY_SWEEP" in sources
+
+
+def test_counter_impulse_depth_is_measured_against_confirmed_1m_pivot_and_atr():
+    report = {
+        "mtf_structural_levels": {
+            "swing_highs_1m": [101.0, 102.0],
+            "swing_lows_1m": [98.0],
+        },
+    }
+    long_depth = _counter_impulse_depth_atr(report, "LONG", price=100.0, atr=0.25)
+    short_depth = _counter_impulse_depth_atr(report, "SHORT", price=100.0, atr=0.25)
+    assert long_depth["counter_impulse_direction"] == "SHORT"
+    assert long_depth["reference_swing_price"] == 101.0
+    assert long_depth["depth_atr"] == 4.0
+    assert short_depth["counter_impulse_direction"] == "LONG"
+    assert short_depth["reference_swing_price"] == 98.0
+    assert short_depth["depth_atr"] == 8.0
