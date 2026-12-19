@@ -424,18 +424,11 @@ def _load_runtime_state() -> dict[str, Any]:
                     decision_history = raw.get("decision_history", {})
                     if not isinstance(decision_history, dict):
                         decision_history = {}
-                    impulse_forecasts = raw.get("impulse_forecasts", {})
-                    if not isinstance(impulse_forecasts, dict):
-                        impulse_forecasts = {}
-                    impulse_forecast_statistics = raw.get("impulse_forecast_statistics", {})
-                    if not isinstance(impulse_forecast_statistics, dict):
-                        impulse_forecast_statistics = {}
                     RUNTIME_STATE = {"schema_version": 1, "scenarios": raw["scenarios"],
                                      "positions": raw["positions"], "alerted": raw["alerted"],
                                      "pending_reversal_scans": pending_reversals,
                                      "decision_history": decision_history,
-                                     "impulse_forecasts": impulse_forecasts,
-                                     "impulse_forecast_statistics": impulse_forecast_statistics}
+                                     }
                 else:
                     RUNTIME_STATE_LOAD_ERROR = "Unsupported or malformed runtime-state schema"
                     print("RUNTIME STATE WARNING: unsupported schema; existing state file is read-only")
@@ -3393,13 +3386,6 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
     return True
 
 
-def _update_impulse_forecast_lifecycle(report: dict) -> None:
-    """Deprecated: the active policy uses 1m only to identify correction context and entry levels.
-
-    The separate forecast/touch/exhaustion/reclaim state machine is not part of
-    the approved signal path. Keep this no-op for compatibility with the scan loop.
-    """
-    return
 def _update_existing_scenarios(report: dict) -> None:
     """Advance pre-entry states and notify meaningful transitions durably."""
     symbol, timeframe = report.get("symbol"), report.get("timeframe")
@@ -5850,13 +5836,6 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # use its explicit confirmed local swing as a prospective limit-entry candidate.
     # This supplements—not replaces—the existing structural and Fibonacci candidates.
     candidates.extend(_pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr))
-    impulse_forecast = report.get("impulse_forecast")
-    forecast_entry = safe_float(impulse_forecast.get("entry_zone_mid")) if isinstance(impulse_forecast, dict) else None
-    if forecast_entry is not None and forecast_entry > 0:
-        forecast_distance = abs(forecast_entry - price)
-        forecast_on_correct_side = forecast_entry < price if is_long else forecast_entry > price
-        if forecast_on_correct_side and forecast_distance <= entry_structure_distance:
-            candidates.append((forecast_distance, forecast_entry, "1M_IMPULSE_FORECAST_STRUCTURE_FIBONACCI"))
     if not candidates:
         result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance или Fibonacci структуре")
         return result
@@ -8388,7 +8367,6 @@ def _run_market_scan_impl() -> None:
                     scenario["risk_management"] = _risk_module_status(report, scenario)
                     if scenario["risk_management"].get("status") == "CRITICAL_MARKET_RISK":
                         scenario.setdefault("warnings", []).append("Критический рыночный риск: сценарий не проходит риск-фильтр.")
-                _update_impulse_forecast_lifecycle(report)
                 _save_market_memory(report)
                 market_reports.append(report)
                 print_report(report)
