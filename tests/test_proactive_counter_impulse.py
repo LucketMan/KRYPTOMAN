@@ -73,3 +73,97 @@ def test_counter_impulse_detector_is_limited_to_one_minute():
     report = _report(timeframe_minutes=5)
 
     assert _build_early_market_warning(report) is None
+
+
+
+def test_forecasts_bearish_pullback_before_a_counter_direction_candle_sequence():
+    report = _report(
+        symbol="MMTUSDT",
+        price=0.18160,
+        ema20=0.17671,
+        macd_histogram=0.00047,
+        atr14=0.00238,
+        rsi14=68.73,
+        stochastic=90.5,
+        market_structure={"trend": "RANGE_OR_MIXED", "event": "BOS_BULLISH"},
+        microstructure={
+            "keltner": {
+                "status": "READY",
+                "upper": 0.18096,
+                "lower": 0.17246,
+                "direction": "LONG",
+                "expanding": True,
+            }
+        },
+        decisions_report={
+            "family_directions": {
+                "trend": "LONG",
+                "momentum": "LONG",
+                "volatility_location": "LONG",
+            },
+            "score_long": 5.64,
+            "score_short": 0.0,
+        },
+    )
+
+    event = _build_early_market_warning(report)
+
+    assert event is not None
+    assert event["direction"] == "SHORT"
+    assert event["classification"] == "PROACTIVE_COUNTER_IMPULSE_FORECAST"
+    assert event["prevailing_1m_direction"] == "LONG"
+    assert event["extension_flags_passed"] == 4
+
+
+def test_forecasts_bullish_pullback_before_a_counter_direction_candle_sequence():
+    report = _report(
+        symbol="BTCUSDT",
+        price=96.0,
+        ema20=100.0,
+        macd_histogram=-0.2,
+        atr14=2.0,
+        rsi14=30.0,
+        stochastic=8.0,
+        market_structure={"trend": "RANGE_OR_MIXED", "event": "BOS_BEARISH"},
+        microstructure={
+            "keltner": {
+                "status": "READY",
+                "upper": 103.0,
+                "lower": 96.5,
+                "direction": "SHORT",
+                "expanding": True,
+            }
+        },
+        decisions_report={
+            "family_directions": {
+                "trend": "SHORT",
+                "momentum": "SHORT",
+                "volatility_location": "SHORT",
+            },
+            "score_long": 0.0,
+            "score_short": 5.64,
+        },
+    )
+
+    event = _build_early_market_warning(report)
+
+    assert event is not None
+    assert event["direction"] == "LONG"
+    assert event["classification"] == "PROACTIVE_COUNTER_IMPULSE_FORECAST"
+    assert event["prevailing_1m_direction"] == "SHORT"
+    assert event["extension_flags_passed"] == 4
+
+
+def test_does_not_forecast_pullback_from_only_one_or_two_extension_flags():
+    report = _report(
+        price=0.1780,
+        ema20=0.17746,
+        atr14=0.00238,
+        rsi14=60.0,
+        stochastic=75.0,
+        microstructure={"keltner": {"status": "READY", "upper": 0.1800}},
+    )
+
+    event = _build_early_market_warning(report)
+
+    assert event is None or event["classification"] != "PROACTIVE_COUNTER_IMPULSE_FORECAST"
