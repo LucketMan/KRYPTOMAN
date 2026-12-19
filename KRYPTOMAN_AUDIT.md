@@ -763,3 +763,16 @@ Regression example: WLDUSDT LONG planned entry 0.2649, TP1 0.2697, live price 0.
 ## 19 DECEMBER 2026 — DRY-RUN TELEGRAM QUEUE DIAGNOSTICS
 
 The isolated live-market validator now calls MAIN's real `_record_scenario` path instead of replacing it with a capture-only stub. Telegram transport remains simulated and sends no external messages; order execution remains disabled. The report distinguishes a final technical/scenario approval from an actual queue-eligible outcome, including `FORECAST_PENDING`, `ENTRY_FORECAST_REQUIRED`, `QUEUE_REJECTED`, and simulated `QUEUED`. It also records whether a structural 1m forecast and Entry Zone exist. This prevents a dry-run from incorrectly presenting `final_approved=1` as proof that Telegram would have received a final signal. A forecast-pending result is expected until the 1m zone retest, exhaustion/rejection and later recovery are confirmed; a missing-forecast result identifies the exact remaining timing gate rather than bypassing it.
+
+
+## 19 December 2026 — preserve active impulse lifecycle across scenario refreshes
+
+A code-path review found that an active forecast was reused only when its full forecast ID matched. Because that ID includes calculated target/invalidation prices, a refreshed scenario could replace the per-symbol record and reset accumulated 1m pullback progress even when the same validated counter-impulse episode was still active.
+
+Correction on `fix/preserve-active-impulse-episode`:
+- Continue an active or confirmed lifecycle only when the stored and refreshed forecasts have the same non-empty impulse signature and trade direction.
+- A changed target/forecast ID no longer resets the active lifecycle for that same episode. The existing lifecycle state machine receives the refreshed forecast and applies its existing material target/invalidation revision cancellation rule.
+- A changed/missing impulse signature, changed direction, or terminal state does not inherit the old lifecycle.
+- Added regression tests for target-ID refresh preservation and fail-closed rejection of changed, missing, or terminal episode identity.
+
+This correction preserves existing MTF, structural, risk, and final Telegram gates. It does not relax admission thresholds or establish live-market profitability. It requires the branch regression workflow and subsequent Codespaces Apply/Finalize verification before deployment.
