@@ -5793,6 +5793,24 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             "direction": direction, "evidence": evidence, "warnings": warnings}
 
 # ------------------------------ SCENARIO ------------------------------
+def _has_confirmed_pullback_entry_context(report: dict, continuation_side: str) -> bool:
+    """Require a validated 1m counter-impulse and structural limit zone for signal entry."""
+    side = str(continuation_side or "").upper().replace(" BIAS", "").strip()
+    context = report.get("pullback_entry_context") if isinstance(report, dict) else None
+    return bool(
+        side in ("LONG", "SHORT")
+        and isinstance(context, dict)
+        and context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
+        and context.get("continuation_direction") == side
+        and context.get("entry_zone_state") == "STRUCTURAL_LIMIT_ZONE_READY"
+        and valid_number(context.get("candidate_entry_zone_price"))
+        and valid_number(context.get("candidate_entry_zone_low"))
+        and valid_number(context.get("candidate_entry_zone_high"))
+        and context.get("candidate_entry_zone_low") <= context.get("candidate_entry_zone_price")
+        <= context.get("candidate_entry_zone_high")
+    )
+
+
 def _counter_impulse_depth_atr(report: dict, continuation_side: str, price: float, atr: float) -> Optional[dict]:
     """Measure the observed 1m counter-move against the nearest confirmed impulse pivot."""
     if price <= 0 or atr <= 0:
@@ -5958,10 +5976,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     side = "below" if is_long else "above"
     structural = _nearest_level(side_levels, price, side)
     pullback_context = report.get("pullback_entry_context")
-    if not (isinstance(pullback_context, dict)
-            and pullback_context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
-            and pullback_context.get("continuation_direction") == ("LONG" if is_long else "SHORT")
-            and pullback_context.get("entry_zone_state") == "STRUCTURAL_LIMIT_ZONE_READY"):
+    if not _has_confirmed_pullback_entry_context(report, "LONG" if is_long else "SHORT"):
         result["reasons"].append(
             "NO TRADE: нет подтверждённого 1m встречного импульса и обоснованной коррекционной лимитной зоны "
             "для продолжения основного MTF-направления"
