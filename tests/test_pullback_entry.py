@@ -108,3 +108,29 @@ def test_entry_approach_telegram_includes_price_and_zone():
 def test_senior_bias_suffix_is_normalized_and_counts_as_support():
     report, event = _report("LONG")
     assert _validated_countertrend_pullback(report, "LONG", event)
+
+
+from main import _has_confirmed_pullback_entry_context
+
+
+def test_final_entry_requires_confirmed_counter_impulse_zone_for_long_and_short():
+    for side in ("LONG", "SHORT"):
+        report = {"pullback_entry_context": {
+            "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+            "continuation_direction": side,
+            "entry_zone_state": "STRUCTURAL_LIMIT_ZONE_READY",
+            "candidate_entry_zone_price": 99.0,
+            "candidate_entry_zone_low": 98.8,
+            "candidate_entry_zone_high": 99.2,
+        }}
+        assert _has_confirmed_pullback_entry_context(report, side)
+        report["pullback_entry_context"]["continuation_direction"] = "SHORT" if side == "LONG" else "LONG"
+        assert not _has_confirmed_pullback_entry_context(report, side)
+
+
+def test_final_entry_rejects_missing_or_unconfirmed_1m_zone():
+    assert not _has_confirmed_pullback_entry_context({}, "LONG")
+    assert not _has_confirmed_pullback_entry_context(
+        {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK",
+                                    "continuation_direction": "LONG",
+                                    "entry_zone_state": "WAITING_FOR_ZONE"}}, "LONG")
