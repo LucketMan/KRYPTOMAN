@@ -5957,22 +5957,26 @@ def calculate_profitability_scenario(report: dict) -> dict:
     side_levels = supports if is_long else resistances
     side = "below" if is_long else "above"
     structural = _nearest_level(side_levels, price, side)
-    fib_candidates = [x for x in _numeric_price_levels(report.get("fibonacci"))
-                      if (x < price if is_long else x > price) and abs(x - price) <= atr]
-    candidates = []
-    # A valid nearby structural level may be up to 2 ATR away (or 0.10% of
-    # price, whichever is wider). This permits a real pending retest zone while
-    # still rejecting distant pivots; no synthetic entry levels are fabricated.
-    entry_structure_distance = max(atr * 2.0, price * 0.001)
-    if structural is not None and abs(structural - price) <= entry_structure_distance:
-        candidates.append((abs(structural - price), structural, "SUPPORT_RESISTANCE"))
-    if fib_candidates:
-        fib_level = max(fib_candidates) if is_long else min(fib_candidates)
-        candidates.append((abs(fib_level - price), fib_level, "FIBONACCI"))
-    # If a qualified 1m counter-move was conservatively classified as a pullback,
-    # use its explicit confirmed local swing as a prospective limit-entry candidate.
-    # This supplements—not replaces—the existing structural and Fibonacci candidates.
-    candidates.extend(_pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr))
+    pullback_context = report.get("pullback_entry_context")
+    if not (isinstance(pullback_context, dict)
+            and pullback_context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
+            and pullback_context.get("continuation_direction") == ("LONG" if is_long else "SHORT")
+            and pullback_context.get("entry_zone_state") == "STRUCTURAL_LIMIT_ZONE_READY"):
+        result["reasons"].append(
+            "NO TRADE: нет подтверждённого 1m встречного импульса и обоснованной коррекционной лимитной зоны "
+            "для продолжения основного MTF-направления"
+        )
+        return result
+    # In the active policy, the 1m correction swing/sweep is the entry anchor.
+    # Higher-TF S/R and Fibonacci may confirm/confluence with that anchor, but
+    # must never replace it with a generic trend-chasing entry.
+    candidates = _pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr)
+    if not candidates:
+        result["reasons"].append(
+            "NO TRADE: 1m counter-impulse is present, but no confirmed local swing/liquidity level "
+            "supports a prospective pullback limit zone"
+        )
+        return result
     if not candidates:
         result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance, 1m swing, liquidity или Fibonacci confluence")
         return result
