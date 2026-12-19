@@ -9,7 +9,7 @@ The controlling trading specification is [MASTER_TRADING_SPEC.md](MASTER_TRADING
 - Determine the main market direction from a weighted structure/MTF consensus in senior-first order: **4h → 2h → 1h → 30m → 15m → 5m**, with the highest directional weight on 4h and progressively lower weight toward 5m.
 - The 5m/15m pair confirms execution of the already-established higher-timeframe bias; it cannot independently set or overturn global LONG/SHORT. If it disagrees with the weighted senior bias, no new signal is released.
 - Use 1m only to identify a local counter-impulse/correction, confirmed local swing extremes, liquidity interaction and a more precise limit-entry zone. 1m has no vote in main direction.
-- For a main LONG, look for a local SHORT correction; for a main SHORT, look for a local LONG correction.
+- For a main LONG, detect and validate a local SHORT counter-impulse/correction; for a main SHORT, detect and validate a local LONG counter-impulse/correction. A final scanner signal is permitted only when that 1m counter-impulse is classified as corrective and a real local swing/liquidity-based limit zone is ready. Generic S/R or Fibonacci cannot substitute for a missing 1m correction-entry anchor.
 - Build Entry Zone from confirmed structure, swing levels, liquidity, Support/Resistance, ATR/volatility and Fibonacci only when structurally confirmed. No fixed universal retracement, arbitrary levels or ATR-only entry.
 - Require all six working timeframes (4h/2h/1h/30m/15m/5m), agreement between 5m and 15m, at least 4/5 technical families on the execution pair, and senior support from at least two of 1h/2h/4h including 1h or 4h. Preserve structural vetoes and all existing data-quality, liquidity and risk gates; do not loosen them to increase signal count.
 - Telegram scanner messages are final LONG/SHORT cards only. No early warnings, prepared-zone messages, entry-approach reminders or intermediate correction confirmations.
@@ -37,7 +37,7 @@ python main.py
 
 Run `python main.py` only when intentionally starting the agent. Compilation and offline tests do not start the bot. Passing tests do not establish profitability, live signal quality, Telegram delivery, Supabase availability or 24/7 stability.
 
-Legacy `impulse_forecast.py` is retained only as an inactive historical helper; `main.py` does not import or call it, and its forecast → zone-touch → reclaim lifecycle is not part of the active signal path.
+The active correction-entry path is implemented inside `main.py`: validated 1m counter-impulse → confirmed local swing/liquidity candidate → structural limit-entry zone → full MTF, structural, cost and risk validation. `impulse_forecast.py` remains an inactive historical helper and must not be reconnected as a parallel engine or a Telegram intermediate-event source.
 
 ## Safety boundaries
 
