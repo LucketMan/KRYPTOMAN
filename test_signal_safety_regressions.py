@@ -887,10 +887,10 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             result = main.evaluate_signal_quality(report)
         context = report.get("pullback_entry_context", {})
         self.assertTrue(result["signal_approved"], result["signal_reasons"])
-        self.assertEqual(context.get("forecast_type"), "1M_COUNTERMOVE_TO_STRUCTURAL_PULLBACK_ZONE")
-        self.assertEqual(context.get("forecast_target_price"), 99.2)
-        self.assertLess(context.get("forecast_entry_zone_low"), 99.2)
-        self.assertGreater(context.get("forecast_entry_zone_high"), 99.2)
+        self.assertEqual(context.get("context_type"), "OBSERVED_1M_COUNTER_IMPULSE_TO_STRUCTURAL_ENTRY_ZONE")
+        self.assertEqual(context.get("candidate_entry_zone_price"), 99.2)
+        self.assertLess(context.get("candidate_entry_zone_low"), 99.2)
+        self.assertGreater(context.get("candidate_entry_zone_high"), 99.2)
 
     def test_missing_primary_impulse_diagnostics_fail_closed(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
@@ -953,7 +953,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         }
         message, _key, error = telegram._build_signal_message(report)
         self.assertIsNone(error)
-        self.assertIn("Entry: 0.003536 – 0.003538", message)
+        self.assertIn("Зона лимитного входа: 0.003536 – 0.003538", message)
         self.assertIn("SL: 0.0035 | TP1: 0.0036 | TP2: 0.0037 | TP3: 0.0038", message)
 
     def test_both_primary_frames_in_confirmed_range_are_no_trade(self):
