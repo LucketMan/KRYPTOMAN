@@ -188,6 +188,9 @@ def main() -> int:
         cursor += item["reports"]
     for report_index, report in enumerate(captured):
         scenario = report.get("profitability_scenario") if isinstance(report.get("profitability_scenario"), dict) else {}
+        pullback_context = scenario.get("pullback_entry_context") if isinstance(scenario.get("pullback_entry_context"), dict) else (
+            report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
+        )
         side = report.get("direction")
         alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
         alignment_frames = alignment.get("timeframes") if isinstance(alignment.get("timeframes"), dict) else {}
