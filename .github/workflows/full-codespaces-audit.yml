@@ -156,13 +156,14 @@ jobs:
           import re
           md=Path("MASTER_TRADING_SPEC.md").read_text(encoding="utf-8",errors="replace")
           txt=Path("MASTER_TRADING_SPEC.txt").read_text(encoding="utf-8",errors="replace")
-          md_sections=set(re.findall(r"^##\s+(\d+(?:\.\d+)?)\.",md,re.M))
-          txt_sections=set(re.findall(r"^РАЗДЕЛ\s+(\d+(?:\.\d+)?)\.",txt,re.M))
-          required={"17","18"}
+          section_pattern=r"^(?:##\s+|РАЗДЕЛ\s+)(\d+(?:\.\d+)?)\."
+          md_sections=set(re.findall(section_pattern,md,re.M))
+          txt_sections=set(re.findall(section_pattern,txt,re.M))
+          required={str(i) for i in range(1,10)}
           missing_md=sorted(required-md_sections)
           missing_txt=sorted(required-txt_sections)
-          md_anchors=("pullback","swing-low","entry-zone","tp1","manual","telegram")
-          txt_anchors=("откат","swing-low","лимит","tp1","вручную","telegram")
+          md_anchors=("counter-impulse","entry zone","swing","tp1","manual","telegram","4h","1m")
+          txt_anchors=("коррекц","встреч","лимит","tp1","вручную","telegram","4h","1m")
           missing_md_anchors=[x for x in md_anchors if x.casefold() not in md.casefold()]
           missing_txt_anchors=[x for x in txt_anchors if x.casefold() not in txt.casefold()]
           print("SPEC_MISSING_MD_SECTIONS",missing_md)
@@ -170,7 +171,7 @@ jobs:
           print("SPEC_MISSING_MD_FEATURE_ANCHORS",missing_md_anchors)
           print("SPEC_MISSING_TXT_FEATURE_ANCHORS",missing_txt_anchors)
           if missing_md or missing_txt or missing_md_anchors or missing_txt_anchors:
-              raise SystemExit("MASTER_TRADING_SPEC.md/.txt missing required pullback/Telegram sections or anchors")
+              raise SystemExit("MASTER_TRADING_SPEC.md/.txt missing required correction-entry/Telegram sections or anchors")
           print("MASTER_SPEC_MD_TXT_LANGUAGE_AWARE_ALIGNMENT=PASS")
           PY
 
@@ -218,11 +219,13 @@ jobs:
               if not pa.is_file() or not pb.is_file():
                   errors.append(f"PAIR MISSING {a} / {b}"); continue
               ta,tb=pa.read_text(encoding="utf-8"),pb.read_text(encoding="utf-8")
-              # Both editions must cover the current late-entry, impulse-forecast and pullback logic.
+              # Both editions must cover the active correction-entry policy, not the superseded proactive forecast lifecycle.
               required_groups=(
-                  ("late-entry","late entry","поздн"),
-                  ("impulse forecast","прогноз импульса","импульсный прогноз"),
-                  ("pullback","откат","pullback entry"),
+                  ("counter-impulse","correction","коррекц"),
+                  ("entry zone","entry-zone","лимитная зона"),
+                  ("final LONG/SHORT","итоговые карточки","telegram"),
+                  ("1m","1m"),
+                  ("4h","4h"),
               )
               for group in required_groups:
                   if not any(term.casefold() in ta.casefold() for term in group):
@@ -262,7 +265,7 @@ jobs:
           cd /workspaces/KRYPTOMAN
           python -m pytest -q test_spec_compliance.py test_telegram_event_regression.py
 
-      - name: Run integrated impulse and entry regression suite
+      - name: Run correction-entry and final-only Telegram regression suite
         timeout-minutes: 3
         shell: bash
         run: |
