@@ -48,6 +48,12 @@ def test_incomplete_three_part_alignment_is_rejected():
     ) is None
 
 
+def test_validated_timing_does_not_need_standalone_1m_directional_approval():
+    event = build_counter_impulse_event(report(core_technical_contract_passed=False), "LONG")
+    assert event is not None
+    assert event["direction"] == "SHORT"
+
+
 def test_invalid_or_non_1m_reports_are_rejected():
     assert build_counter_impulse_event(report(core_validation_passed=False), "LONG") is None
     assert build_counter_impulse_event(report(timeframe_minutes=5), "LONG") is None
