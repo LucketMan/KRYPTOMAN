@@ -36,6 +36,8 @@ python main.py
 
 Run python main.py only when intentionally starting the agent. Compilation and offline tests do not start the bot. Passing tests do not establish profitability, live signal quality, Telegram delivery, Supabase availability or 24/7 stability.
 
+Legacy `impulse_forecast.py` is retained only as an inactive historical helper; `main.py` does not import or call it, and its forecast → zone-touch → reclaim lifecycle is not part of the active signal path.
+
 ## Safety boundaries
 
 - Public Bybit market data only; no private exchange account or wallet access.
