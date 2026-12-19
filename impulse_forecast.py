@@ -1,9 +1,10 @@
-"""Deterministic 1m impulse-forecast and counter-pullback lifecycle.
+"""LEGACY / INACTIVE helper retained for historical regression only.
 
-This is a small state-machine helper used by MAIN; it is not a scanner or
-trade-decision engine. It consumes validated 1m reports and explicit
-structure/volatility levels, and never authorizes an order by itself.
+This module is not imported or called by main.py and is not part of the active
+correction-impulse entry policy. Do not reconnect its forecast -> zone touch ->
+exhaustion/reclaim lifecycle to signal admission or Telegram.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
