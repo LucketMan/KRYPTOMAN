@@ -193,3 +193,9 @@ MANDATORY GUARDS:
 - Codespace and GitHub source must be verified by exact HEAD and file hashes; compile, import, full regression, live Telegram, sustained runtime and historical performance are distinct release checks.
 
 Do not create backup copies or duplicate documentation. Preserve secrets, user data, Supabase and Telegram identity/configuration.
+
+## 2026-12-19 CURRENT IMPLEMENTATION STATUS — LATE ENTRY / TP1 PATH GUARD
+
+The existing MAIN final pre-Telegram gate now calculates direction-aware live progress from the scenario's planned entry to TP1. A candidate is rejected at 60% or more path consumption, independently of the ATR-expanded zone-edge check. Invalid planned-entry/TP1 geometry fails closed. Approved reports record `planned_entry_to_tp1_path_progress_pct` for auditability.
+
+Regression case: WLDUSDT LONG planned entry 0.2649, TP1 0.2697, live price 0.2689 is approximately 83.33% along the planned path and is rejected as late. This fixed threshold is a conservative guard, not a calibrated probability or proof of profitable edge. Historical replay, cost-aware TP1-before-SL statistics, and out-of-sample comparison remain required before any accuracy/profitability claim. Hosted public Bybit validation recently returned HTTP 403; a live-market result is not certified by that run.
