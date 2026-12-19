@@ -2183,7 +2183,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
         approach_status = str(payload.get("approach_status") or "IN_ZONE").upper()
         lines.append("Цена приближается к Entry Zone." if approach_status == "APPROACHING" else "Цена вошла в Entry Zone.")
     elif domain == "SCANNER" and kind == "ENTRY_CONDITION_CONFIRMED":
-        lines.append("Условие входа подтверждено на 1m после ретеста зоны и отдельной свечи истощения/реакции. 5m candle-close wait и обязательный volume-ratio gate не используются.")
+        lines.append("Условие входа подтверждено на 1m после ретеста зоны и отдельной свечи истощения/реакции. Это аналитическое подтверждение, не команда на открытие сделки.")
         lines.append("Это НЕ подтверждает открытие сделки. Если ты уже открыл её вручную, нажми «ОТКРЫЛ СДЕЛКУ» на исходной карточке.")
     lines.extend([f"Instrument: {symbol}", f"Direction: {direction}"])
     if entity and entity != "None":
@@ -2193,7 +2193,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
         ("entry_zone_low", "Entry zone low"), ("entry_zone_high", "Entry zone high"),
         ("entry_confirmation", "Entry confirmation"),
         ("entry_confirmation_state", "Entry condition state"),
-        ("entry_condition_confirmed_price", "Confirmed 5m close"),
+        ("entry_condition_confirmed_price", "Entry condition confirmed price"),
         ("invalidation_condition", "Invalidation"),
         ("stop_loss", "Stop Loss"), ("take_profit", "Take Profit"),
         ("take_profit_1", "TP1"), ("take_profit_2", "TP2"), ("take_profit_3", "TP3"),
