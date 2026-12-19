@@ -1,6 +1,10 @@
 """Regression tests for the 1m counter-impulse timing detector."""
 
-from main import _build_early_market_warning, _validated_countertrend_pullback
+from main import (
+    _build_early_market_warning,
+    _validated_countertrend_pullback,
+    _is_validated_1m_counter_impulse_event,
+)
 from impulse_forecast import build_impulse_forecast
 
 
@@ -319,3 +323,29 @@ def test_missing_or_conflicting_mtf_still_blocks_counter_impulse_forecast():
     blocked["multi_timeframe_alignment"]["hard_higher_conflict"] = True
     assert _validated_countertrend_pullback(blocked, "LONG", event) is False
     assert _validated_countertrend_pullback({}, "LONG", event) is False
+
+
+def test_generic_early_warning_is_not_admissible_for_forecast_lifecycle():
+    generic = {
+        "direction": "SHORT",
+        "classification": "EARLY_MARKET_CONTEXT",
+        "evidence": ["DIRECTIONAL_VOLUME_SPIKE_2.0X"],
+    }
+    assert _is_validated_1m_counter_impulse_event(generic, "LONG") is False
+
+
+def test_active_forecast_lifecycle_accepts_only_matching_counter_impulse_classification():
+    counter = {
+        "direction": "SHORT",
+        "classification": "COUNTER_IMPULSE_TIMING_ONLY",
+        "evidence": ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"],
+    }
+    proactive = {
+        "direction": "SHORT",
+        "classification": "PROACTIVE_COUNTER_IMPULSE_FORECAST",
+        "prevailing_1m_direction": "LONG",
+        "extension_flags_passed": 3,
+    }
+    assert _is_validated_1m_counter_impulse_event(counter, "LONG") is True
+    assert _is_validated_1m_counter_impulse_event(proactive, "LONG") is True
+    assert _is_validated_1m_counter_impulse_event(proactive, "SHORT") is False
