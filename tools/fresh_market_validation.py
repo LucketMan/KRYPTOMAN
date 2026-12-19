@@ -102,7 +102,12 @@ def main() -> int:
         # Exercise the real final-entry/1m forecast/Telegram admission path.
         # All state is isolated to temp_root and every Telegram send method is
         # replaced below with a deterministic suppression stub.
+        suppressed_before = len(suppressed_notifications)
         result = original_record_scenario(report)
+        suppressed_methods = [
+            item.get("method") for item in suppressed_notifications[suppressed_before:]
+            if isinstance(item, dict)
+        ]
         symbol = str(report.get("symbol") or "").upper()
         forecast_records = app.RUNTIME_STATE.get("impulse_forecasts")
         forecast_records = forecast_records if isinstance(forecast_records, dict) else {}
@@ -122,6 +127,14 @@ def main() -> int:
             "forecast_direction": forecast_definition.get("impulse_direction") or forecast_state.get("impulse_direction"),
             "entry_zone_low": forecast_definition.get("entry_zone_low") or forecast_state.get("entry_zone_low"),
             "entry_zone_high": forecast_definition.get("entry_zone_high") or forecast_state.get("entry_zone_high"),
+            "telegram_suppressed_methods": suppressed_methods,
+            "dry_run_result": (
+                "FINAL_SIGNAL_ATTEMPT_SUPPRESSED"
+                if "send_signal_async" in suppressed_methods
+                else "ENTRY_ZONE_OR_OTHER_NOTIFICATION_SUPPRESSED"
+                if suppressed_methods
+                else result
+            ),
         }
         scenario_results.append(result_row)
         captured.append(copy.deepcopy(report))
@@ -199,6 +212,10 @@ def main() -> int:
         print("RESULT=FAIL_NO_UNIFIED_SYMBOL_REPORTS")
         return 3
 
+    scenario_results_by_symbol = {
+        str(item.get("symbol") or "").upper(): item
+        for item in scenario_results if isinstance(item, dict) and item.get("symbol")
+    }
     rows = []
     violations = []
     cycle_by_index = {}
@@ -262,6 +279,15 @@ def main() -> int:
             "warnings": report.get("warnings", []),
             "preliminary_warnings": report.get("preliminary_warnings", []),
             "critic_errors": report.get("critic_errors", []),
+            "scenario_record_result": scenario_results_by_symbol.get(str(report.get("symbol") or "").upper(), {}).get("result"),
+            "dry_run_scenario_result": scenario_results_by_symbol.get(str(report.get("symbol") or "").upper(), {}).get("dry_run_result"),
+            "entry_forecast_status": scenario_results_by_symbol.get(str(report.get("symbol") or "").upper(), {}).get("forecast_status"),
+            "entry_forecast_direction": scenario_results_by_symbol.get(str(report.get("symbol") or "").upper(), {}).get("forecast_direction"),
+            "entry_zone_low": scenario_results_by_symbol.get(str(report.get("symbol") or "").upper(), {}).get("entry_zone_low"),
+            "entry_zone_high": scenario_results_by_symbol.get(str(report.get("symbol") or "").upper(), {}).get("entry_zone_high"),
+            "telegram_final_signal_attempt_suppressed": "send_signal_async" in (
+                scenario_results_by_symbol.get(str(report.get("symbol") or "").upper(), {}).get("telegram_suppressed_methods") or []
+            ),
         }
         rows.append(row)
 
@@ -331,6 +357,18 @@ def main() -> int:
         "final_approved": sum(r["final_approved"] for r in rows),
         "no_trade_or_rejected": sum(not r["final_approved"] for r in rows),
         "scenario_approved": sum(r["scenario_approved"] for r in rows),
+        "scenario_record_results": scenario_results,
+        "scenario_record_result_counts": {
+            status: sum(1 for item in scenario_results if item.get("result") == status)
+            for status in sorted({str(item.get("result")) for item in scenario_results})
+        },
+        "forecasts_prepared": sum(
+            1 for item in scenario_results
+            if str(item.get("forecast_status") or "").upper() in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK")
+        ),
+        "final_signal_attempts_suppressed": sum(
+            1 for item in scenario_results if "send_signal_async" in (item.get("telegram_suppressed_methods") or [])
+        ),
         "violations": violations,
         "telegram_notifications_suppressed": len(suppressed_notifications),
         "exchange_orders_placed": 0,
