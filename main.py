@@ -146,14 +146,6 @@ adapter_component = _load_local_component("adapter", ("adapter.py",))
 decisions_component = _load_local_component("decisions", ("decisions.py",))
 orderbook_component = _load_local_component("orderbook", ("orderbook.py",))
 microstructure_component = _load_local_component("microstructure", ("microstructure.py",))
-impulse_forecast_component = _load_local_component("impulse_forecast", ("impulse_forecast.py",))
-_IMPULSE_FORECAST_REQUIRED_API = (
-    "build_impulse_forecast", "advance_impulse_forecast", "update_forecast_statistics",
-    "favorable_tp1_progress_pct",
-)
-_impulse_forecast_missing_api = [name for name in _IMPULSE_FORECAST_REQUIRED_API if not callable(getattr(impulse_forecast_component, name, None))]
-if _impulse_forecast_missing_api:
-    raise ImportError("MAIN requires impulse_forecast.py APIs: " + ", ".join(_impulse_forecast_missing_api))
 _BLOCKCHAIN_REQUIRED_API = (
     "get_blockchain_status",
     "get_blockchain_network_health",
@@ -277,7 +269,7 @@ MIN_24H_TURNOVER_USDT = 10_000_000.0
 MAX_TICKER_AGE_SECONDS = 15.0
 MAX_TICKER_FUTURE_SKEW_SECONDS = 5.0
 MAX_SPREAD_PCT = 0.35
-ANALYSIS_TIMEFRAMES = ("1", "5", "15", "30", "60", "120", "240", "D")
+ANALYSIS_TIMEFRAMES = ("240", "120", "60", "30", "15", "5", "1", "D")
 TIMEFRAME_MINUTES = {"1": 1, "5": 5, "15": 15, "30": 30, "60": 60, "120": 120, "240": 240, "D": 1440}
 CANDLE_LIMIT = 1000
 MIN_CANDLES_REQUIRED = 200
@@ -356,7 +348,7 @@ DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families across
 # overwrites any supplied module/archive/database.
 RUNTIME_STATE_PATH = Path(__file__).resolve().with_name("kryptoman_runtime_state.json")
 RUNTIME_STATE_LOCK = threading.RLock()
-RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {}, "pending_reversal_scans": {}, "decision_history": {}, "impulse_forecasts": {}, "impulse_forecast_statistics": {}}
+RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {}, "pending_reversal_scans": {}, "decision_history": {}}
 _RUNTIME_STATE_COMMITTED: Optional[dict[str, Any]] = None
 RUNTIME_STATE_LOADED = False
 RUNTIME_STATE_LOAD_ERROR: Optional[str] = None
@@ -432,18 +424,11 @@ def _load_runtime_state() -> dict[str, Any]:
                     decision_history = raw.get("decision_history", {})
                     if not isinstance(decision_history, dict):
                         decision_history = {}
-                    impulse_forecasts = raw.get("impulse_forecasts", {})
-                    if not isinstance(impulse_forecasts, dict):
-                        impulse_forecasts = {}
-                    impulse_forecast_statistics = raw.get("impulse_forecast_statistics", {})
-                    if not isinstance(impulse_forecast_statistics, dict):
-                        impulse_forecast_statistics = {}
                     RUNTIME_STATE = {"schema_version": 1, "scenarios": raw["scenarios"],
                                      "positions": raw["positions"], "alerted": raw["alerted"],
                                      "pending_reversal_scans": pending_reversals,
                                      "decision_history": decision_history,
-                                     "impulse_forecasts": impulse_forecasts,
-                                     "impulse_forecast_statistics": impulse_forecast_statistics}
+                                     }
                 else:
                     RUNTIME_STATE_LOAD_ERROR = "Unsupported or malformed runtime-state schema"
                     print("RUNTIME STATE WARNING: unsupported schema; existing state file is read-only")
@@ -1077,17 +1062,16 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Strict 4h -> 2h -> 1h -> 30m -> 15m -> 5m admission hierarchy.
+    """Determine main direction from the full 4h → 2h → 1h → 30m → 15m → 5m hierarchy.
 
-    All six decision frames must be present and valid. 5m/15m establish the
-    working scalp direction and five-family vote; 30m supplies local structure
-    and reversal control; 1h/2h/4h are mandatory regime/risk gates. Strong
-    opposing 30m/senior structure or an opposing senior majority blocks unless
-    the documented confirmed structural-reversal exception is met. 1m is
-    handled only by the separate pullback-entry lifecycle and never votes on
-    global direction; 1d is background only. No candle-close timer is implied.
+    All six decision frames must be present and valid. Directional weighting
+    follows the stated senior-to-execution priority. The 5m/15m pair retains
+    the existing four-of-five technical-family quality gate and must agree;
+    30m supplies intermediate structure; 1h/2h/4h provide mandatory senior
+    support and structural vetoes. 1m is correction/entry context only and
+    never votes on global direction; 1d is background only.
     """
-    weights = {1: 0.0, 5: 1.50, 15: 1.35, 30: 0.65, 60: 0.35, 120: 0.20, 240: 0.15, 1440: 0.0}
+    weights = {1: 0.0, 5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
     for raw_tf, item in (frame_reports or {}).items():
@@ -1113,9 +1097,13 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # Senior/context frames cannot silently dilute the 5m+15m setup.
     family_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     primary_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
-    total_weight = sum(weights[tf] for tf in primary_tfs)
-    long_score = sum(row["long"] * weights[tf] for tf, row in primary_tfs.items()) / total_weight if total_weight else 0.0
-    short_score = sum(row["short"] * weights[tf] for tf, row in primary_tfs.items()) / total_weight if total_weight else 0.0
+    direction_tfs = {
+        tf: usable[tf] for tf in (240, 120, 60, 30, 15, 5)
+        if tf in usable and usable[tf].get("direction") in ("LONG", "SHORT")
+    }
+    total_weight = sum(weights[tf] for tf in direction_tfs)
+    long_score = sum(row["long"] * weights[tf] for tf, row in direction_tfs.items()) / total_weight if total_weight else 0.0
+    short_score = sum(row["short"] * weights[tf] for tf, row in direction_tfs.items()) / total_weight if total_weight else 0.0
     total = long_score + short_score
     dominance = max(long_score, short_score) / total if total > 0 else 0.0
     family_aggregate = {}
@@ -1142,12 +1130,30 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
                      else "NEUTRAL")
     primary = {tf: usable[tf]["direction"] for tf in (5, 15) if tf in usable}
     primary_aligned = len(primary) == 2 and primary[5] in ("LONG", "SHORT") and primary[5] == primary[15]
-    candidate = primary[5] if primary_aligned and weighted_side == primary[5] and (
-        (primary[5] == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES) or
-        (primary[5] == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)) else "NEUTRAL"
+    primary_candidate = primary[5] if primary_aligned else "NEUTRAL"
+    higher = {tf: usable[tf]["direction"] for tf in (240, 120, 60) if tf in usable}
+    senior_support_frames = [
+        tf for tf in (240, 120, 60)
+        if primary_candidate in ("LONG", "SHORT") and usable.get(tf, {}).get("direction") == primary_candidate
+    ]
+    # Require at least two senior frames, including 4h or 1h, to support the
+    # primary execution pair. A 5m/15m setup alone cannot define global bias.
+    higher_support = (
+        primary_candidate in ("LONG", "SHORT")
+        and len(senior_support_frames) >= 2
+        and (240 in senior_support_frames or 60 in senior_support_frames)
+    )
+    candidate = primary_candidate if (
+        primary_aligned and (
+            (primary_candidate == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES) or
+            (primary_candidate == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)
+        )
+    ) else "NEUTRAL"
     opposite_side = "SHORT" if candidate == "LONG" else "LONG"
     primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
-    execution_conflict = not primary_aligned or (candidate != "NEUTRAL" and weighted_side != candidate)
+    execution_conflict = not primary_aligned or (
+        candidate != "NEUTRAL" and weighted_side in ("LONG", "SHORT") and weighted_side != candidate
+    )
     # 30m can be neutral/opposite without veto. It blocks only when its opposing
     # structure family and at least four independent families show a clear break.
     frame30 = usable.get(30, {})
@@ -1168,6 +1174,10 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             and sum(map30.get(name) == opposite_side for name in family_keys) >= 4
         )
     )
+    if strong_30m_conflict:
+        # Keep the 30m structural veto distinct from a weighted directional
+        # disagreement; diagnostics should name the actual blocking condition.
+        execution_conflict = False
     opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
     primary_opposite_choch_frames = [tf for tf in (5, 15) if tf in usable and
         (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
@@ -1176,20 +1186,15 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     opposite_choch_frames = sorted(primary_opposite_choch_frames + higher_opposite_choch_frames)
     # A 30m CHoCH alone is context; only the full strong-structure test above vetoes.
     opposite_choch_block = candidate != "NEUTRAL" and len(primary_opposite_choch_frames) == 2
-    higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
-    senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable and usable[tf]["direction"] == candidate]
-    higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
-    # Senior support is optional. A single directional disagreement alone
-    # remains context, but a strong opposing senior structure is a hard veto:
-    # opposing frame direction + opposing STRUCTURE family + >=4/5 opposing
-    # technical families. Two or more opposing available senior frames are
-    # also a hard veto. 1m never votes in this decision.
-    higher_support = candidate != "NEUTRAL" and bool(senior_support_frames)
+    higher_opposing_frames = [tf for tf in (240, 120, 60) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
+    # Senior support is reported as context; a single opposing senior frame is
+    # context, while two opposing senior frames or a confirmed opposing
+    # structure break is a hard veto. 1m never votes in this decision.
     higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
     strong_senior_conflict_frames = []
-    for tf in (60, 120, 240):
+    for tf in (240, 120, 60):
         row = usable.get(tf)
         if not row or candidate == "NEUTRAL":
             continue
@@ -1232,11 +1237,13 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
     context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
     if (not required_coverage or not primary_aligned or candidate == "NEUTRAL"
+            or (not higher_support and not confirmed_senior_reversal)
+            or (execution_conflict and not confirmed_senior_reversal)
             or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
         direction = "NEUTRAL"
     else:
         direction = candidate
-    frame_directions = {tf: row["direction"] for tf, row in family_tfs.items()}
+    frame_directions = {tf: usable[tf]["direction"] for tf in (240, 120, 60, 30, 15, 5) if tf in usable}
     return {"direction": direction, "candidate": candidate, "coverage": len(usable),
         "required_coverage": required_coverage, "required_timeframes": sorted(required_mtf_frames),
         "missing_required_timeframes": sorted(required_mtf_frames - set(usable)),
@@ -2709,47 +2716,8 @@ def _active_early_market_warning_opposes(state: dict, symbol: str, direction: st
 
 
 def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str]:
-    """Fail closed unless a fresh structural 1m counter-impulse forecast exists.
-
-    The forecast is preparation state only. The existing lifecycle must still
-    observe zone approach/touch, exhaustion/rejection and a later directional
-    break before Telegram can release the final card.
-    """
-    if not isinstance(report, dict) or not isinstance(scenario, dict):
-        return False, "MISSING_REPORT_OR_SCENARIO"
-    forecast = report.get("impulse_forecast")
-    if not isinstance(forecast, dict):
-        return False, "MISSING_1M_IMPULSE_FORECAST"
-    direction = str(report.get("direction") or "").upper().replace(" BIAS", "")
-    if direction not in ("LONG", "SHORT") or str(forecast.get("trade_direction") or "").upper() != direction:
-        return False, "FORECAST_DIRECTION_MISMATCH"
-    expected_impulse = "SHORT" if direction == "LONG" else "LONG"
-    if str(forecast.get("impulse_direction") or "").upper() != expected_impulse:
-        return False, "FORECAST_IS_NOT_COUNTER_DIRECTIONAL"
-    forecast_status = str(forecast.get("status") or "").upper()
-    if forecast_status not in ("PREPARED", "CONFIRMED"):
-        return False, "FORECAST_NOT_PREPARED_OR_CONFIRMED"
-    if (forecast_status == "CONFIRMED"
-            and forecast.get("pullback_confirmation_basis") !=
-            "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK"):
-        return False, "FORECAST_CONFIRMATION_BASIS_INVALID"
-    low = safe_float(forecast.get("entry_zone_low"))
-    high = safe_float(forecast.get("entry_zone_high"))
-    midpoint = safe_float(forecast.get("entry_zone_mid"))
-    invalidation = safe_float(forecast.get("invalidation_price"))
-    if (None in (low, high, midpoint, invalidation) or low <= 0 or high <= low
-            or not low <= midpoint <= high or invalidation <= 0):
-        return False, "INVALID_FORECAST_LEVELS"
-    if direction == "LONG" and not invalidation < low:
-        return False, "LONG_FORECAST_INVALIDATION_GEOMETRY"
-    if direction == "SHORT" and not invalidation > high:
-        return False, "SHORT_FORECAST_INVALIDATION_GEOMETRY"
-    if report.get("timeframe") != "5m":
-        return False, "FORECAST_NOT_ATTACHED_TO_5M_SCENARIO"
-    if not str(forecast.get("forecast_id") or "").strip():
-        return False, "FORECAST_ID_MISSING"
-    return True, "VALIDATED_1M_COUNTER_IMPULSE_FORECAST"
-
+    """Compatibility shim: a separate 1m forecast lifecycle is not required by the active policy."""
+    return True, "LEGACY_1M_FORECAST_NOT_REQUIRED"
 
 def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
                                   forecast: Optional[dict] = None) -> tuple[bool, str]:
@@ -2860,78 +2828,35 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         if len(opposite_confirmed) == 2:
             return False, "FINAL_OPPOSING_PARTICIPATION_CONFIRMED"
     price = safe_float(report.get("price"))
-    forecast_data = forecast if isinstance(forecast, dict) else {}
-    if not forecast_data:
-        return False, "FINAL_FORECAST_MISSING"
-    if forecast_data.get("status") != "CONFIRMED":
-        return False, "FINAL_PULLBACK_NOT_CONFIRMED"
-    # Persisted terminal forecasts are not advanced by the lifecycle after
-    # confirmation. Reject stale 1m confirmation even if a fresh 5m scan and
-    # ticker still happen to pass the remaining gates.
-    confirmation_ts = safe_float(forecast_data.get("confirmed_candle_timestamp"))
-    if confirmation_ts is None or confirmation_ts <= 0:
-        return False, "FINAL_PULLBACK_CONFIRMATION_TIMESTAMP_MISSING"
-    if confirmation_ts > 10_000_000_000:
-        confirmation_ts /= 1000.0
-    confirmation_age = time.time() - confirmation_ts
-    if confirmation_age < -MAX_TICKER_FUTURE_SKEW_SECONDS:
-        return False, "FINAL_PULLBACK_CONFIRMATION_TIMESTAMP_FUTURE"
-    if confirmation_age > 180.0:
-        return False, "FINAL_PULLBACK_CONFIRMATION_STALE"
-    if forecast_data.get("pullback_confirmation_basis") != "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK":
-        return False, "FINAL_PULLBACK_CONFIRMATION_BASIS_INVALID"
-    forecast_direction = str(forecast_data.get("trade_direction") or "").upper().replace(" BIAS", "")
-    if forecast_direction != side:
-        return False, "FINAL_FORECAST_DIRECTION_MISMATCH"
-    report_symbol = str(report.get("symbol") or "").upper()
-    forecast_symbol = str(forecast_data.get("symbol") or "").upper()
-    if report_symbol and forecast_symbol and report_symbol != forecast_symbol:
-        return False, "FINAL_FORECAST_SYMBOL_MISMATCH"
-    if forecast_data.get("forecast_metrics_version") != 1:
-        return False, "FINAL_FORECAST_PROGRESS_CONTEXT_MISSING"
-    impulse_origin = safe_float(forecast_data.get("impulse_start_price"))
-    impulse_target = safe_float(forecast_data.get("impulse_target_price"))
-    predicted_counter_move_pct = safe_float(forecast_data.get("predicted_move_pct"))
-    current_counter_progress_pct = safe_float(forecast_data.get("forecast_move_progress_pct"))
-    max_counter_progress_pct = safe_float(forecast_data.get("max_forecast_move_progress_pct"))
-    remaining_counter_move_pct = safe_float(forecast_data.get("forecast_move_remaining_pct"))
-    if (None in (impulse_origin, impulse_target, predicted_counter_move_pct,
-                 current_counter_progress_pct, max_counter_progress_pct, remaining_counter_move_pct)
-            or impulse_origin <= 0 or impulse_target <= 0 or predicted_counter_move_pct <= 0
-            or remaining_counter_move_pct < 0):
-        return False, "FINAL_FORECAST_PROGRESS_METRICS_INVALID"
+    atr = safe_float(report.get("atr14"))
+    entry = safe_float(scenario.get("entry_price"))
     low = safe_float(scenario.get("entry_zone_low"))
-    if low is None:
-        low = safe_float(forecast_data.get("entry_zone_low"))
     high = safe_float(scenario.get("entry_zone_high"))
-    if high is None:
-        high = safe_float(forecast_data.get("entry_zone_high"))
     stop = safe_float(scenario.get("stop_loss"))
     tp1 = safe_float(scenario.get("take_profit_1"))
     tp2 = safe_float(scenario.get("take_profit_2"))
     tp3 = safe_float(scenario.get("take_profit_3"))
-    atr = safe_float(forecast_data.get("atr"))
-    if atr is None:
-        atr = safe_float(report.get("atr14"))
-    if None in (price, low, high, stop, tp1, tp2, tp3, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
-        return False, "FINAL_PRICE_OR_LEVELS_INVALID"
+    if None in (price, atr, entry, low, high, stop, tp1, tp2, tp3) or min(price, atr, entry, low, high, stop, tp1, tp2, tp3) <= 0:
+        return False, "FINAL_PRICE_OR_STRUCTURAL_LEVELS_MISSING"
+    if not low <= entry <= high:
+        return False, "FINAL_ENTRY_NOT_INSIDE_STRUCTURAL_ZONE"
 
-    forecast_low = safe_float(forecast_data.get("entry_zone_low"))
-    forecast_high = safe_float(forecast_data.get("entry_zone_high"))
-    if (forecast_low is None or forecast_high is None
-            or forecast_high < low - 0.15 * atr or forecast_low > high + 0.15 * atr):
-        return False, "FINAL_FORECAST_ENTRY_ZONE_MISMATCH"
+    # The approved signal carries a limit-entry zone before the correction
+    # reaches it. Do not require a completed 1m exhaustion/reclaim sequence.
+    # Reject only when the zone has already been passed or the market is too
+    # far away for the planned limit entry to remain practical.
+    max_zone_distance = max(2.5 * atr, price * 0.001)
     if side == "LONG":
-        if not stop < low <= high < tp1 < tp2 < tp3:
-            return False, "FINAL_LONG_LEVEL_GEOMETRY_INVALID"
+        if not stop < low <= entry <= high < tp1 < tp2 < tp3:
+            return False, "FINAL_LONG_STRUCTURAL_LEVEL_GEOMETRY_INVALID"
         if price <= stop:
-            return False, "FINAL_LONG_INVALIDATED_AT_STOP"
+            return False, "FINAL_LONG_SCENARIO_INVALIDATED_AT_STOP"
         if price >= tp1:
             return False, "FINAL_LONG_TP1_ALREADY_REACHED"
-        if price < low - 0.15 * atr:
-            return False, "FINAL_LONG_PRICE_FELL_BELOW_ENTRY_ZONE"
-        if price > high + max(0.35 * atr, price * 0.001):
-            return False, "FINAL_LONG_ENTRY_TOO_LATE_OUTSIDE_ZONE"
+        if price < low:
+            return False, "FINAL_LONG_CORRECTION_ZONE_ALREADY_PASSED"
+        if price - high > max_zone_distance:
+            return False, "FINAL_LONG_LIMIT_ZONE_TOO_FAR_FROM_MARKET"
         structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
         event = str(structure.get("event") or "").upper()
         opposing_levels = report.get("resistance_levels")
@@ -2945,16 +2870,16 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         ):
             return False, "FINAL_LONG_RESISTANCE_BEFORE_TP1"
     else:
-        if not stop > high >= low > tp1 > tp2 > tp3:
-            return False, "FINAL_SHORT_LEVEL_GEOMETRY_INVALID"
+        if not stop > high >= entry >= low > tp1 > tp2 > tp3:
+            return False, "FINAL_SHORT_STRUCTURAL_LEVEL_GEOMETRY_INVALID"
         if price >= stop:
-            return False, "FINAL_SHORT_INVALIDATED_AT_STOP"
+            return False, "FINAL_SHORT_SCENARIO_INVALIDATED_AT_STOP"
         if price <= tp1:
             return False, "FINAL_SHORT_TP1_ALREADY_REACHED"
-        if price > high + 0.15 * atr:
-            return False, "FINAL_SHORT_PRICE_ROSE_ABOVE_ENTRY_ZONE"
-        if price < low - max(0.35 * atr, price * 0.001):
-            return False, "FINAL_SHORT_ENTRY_TOO_LATE_OUTSIDE_ZONE"
+        if price > high:
+            return False, "FINAL_SHORT_CORRECTION_ZONE_ALREADY_PASSED"
+        if low - price > max_zone_distance:
+            return False, "FINAL_SHORT_LIMIT_ZONE_TOO_FAR_FROM_MARKET"
         structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
         event = str(structure.get("event") or "").upper()
         opposing_levels = report.get("support_levels")
@@ -2968,20 +2893,21 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         ):
             return False, "FINAL_SHORT_SUPPORT_BEFORE_TP1"
 
-    # Prevent a technically valid but economically late signal: the live price
-    # must not have consumed 60% or more of the planned entry-to-TP1 path.
-    # This is direction-aware and independent of the ATR zone-edge allowance.
-    planned_entry = safe_float(scenario.get("entry_price"))
-    tp1_path_progress_pct = impulse_forecast_component.favorable_tp1_progress_pct(
-        side, planned_entry, price, tp1
-    )
-    if tp1_path_progress_pct is None:
+    # Prevent a technically valid but economically late signal. This uses
+    # the planned limit entry and structural TP1; it does not depend on a 1m
+    # exhaustion/reclaim lifecycle.
+    tp1_path = abs(tp1 - entry)
+    if tp1_path <= 0:
         return False, "FINAL_PLANNED_ENTRY_TO_TP1_PATH_INVALID"
-    if tp1_path_progress_pct >= 60.0:
+    consumed_path_pct = (
+        (price - entry) / tp1_path * 100.0 if side == "LONG"
+        else (entry - price) / tp1_path * 100.0
+    )
+    if consumed_path_pct >= 60.0:
         return False, "FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE"
 
-    # Recalculate remaining potential from the live price, not the earlier
-    # planned entry. This catches a zone-edge fill whose TP2 net R/R has decayed.
+    # Economics are measured from the planned limit entry, not the current
+    # market price, because the signal asks the user to place a manual limit.
     cost_rate = TAKER_FEE_RATE + SLIPPAGE_RATE_PER_SIDE
     funding_rate = safe_float(scenario.get("funding_rate"))
     if funding_rate is None:
@@ -2989,41 +2915,43 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     funding_intervals = safe_float(scenario.get("funding_settlements_assumed"))
     if funding_intervals is None or funding_intervals <= 0:
         funding_intervals = float(FUNDING_SETTLEMENTS_ASSUMED)
-    funding_cost = price * funding_rate * funding_intervals * (1.0 if side == "LONG" else -1.0)
-    risk_unit = abs(price - stop) + price * cost_rate + stop * cost_rate + max(funding_cost, 0.0)
-    net_reward_tp2 = abs(tp2 - price) - price * cost_rate - tp2 * cost_rate - funding_cost
+    funding_cost = entry * funding_rate * funding_intervals * (1.0 if side == "LONG" else -1.0)
+    risk_unit = abs(entry - stop) + entry * cost_rate + stop * cost_rate + max(funding_cost, 0.0)
+    net_reward_tp2 = abs(tp2 - entry) - entry * cost_rate - tp2 * cost_rate - funding_cost
     net_rr_tp2 = net_reward_tp2 / risk_unit if risk_unit > 0 else None
     scenario["final_net_reward_to_risk_tp2"] = round(net_rr_tp2, 8) if net_rr_tp2 is not None else None
     if net_reward_tp2 <= 0 or net_rr_tp2 is None or net_rr_tp2 < MIN_REWARD_TO_RISK:
         return False, "FINAL_NET_RR_BELOW_MINIMUM"
-    remaining_target_pcts = {
-        "TP1": abs(tp1 - price) / price * 100.0,
-        "TP2": abs(tp2 - price) / price * 100.0,
-        "TP3": abs(tp3 - price) / price * 100.0,
-    }
+
     for target, floor, label in (
         (tp1, MIN_TP1_PRICE_MOVE_PCT, "TP1"),
         (tp2, MIN_TP2_PRICE_MOVE_PCT, "TP2"),
         (tp3, MIN_TP3_PRICE_MOVE_PCT, "TP3"),
     ):
-        remaining_pct = abs(target - price) / price * 100.0
+        remaining_pct = abs(target - entry) / entry * 100.0
         if remaining_pct < floor:
-            return False, f"FINAL_{label}_REMAINING_POTENTIAL_TOO_SMALL"
+            return False, f"FINAL_{label}_STRUCTURAL_DISTANCE_TOO_SMALL"
+
+    pullback_context = report.get("pullback_entry_context")
+    pullback_context = pullback_context if isinstance(pullback_context, dict) else {}
     risk_flags = [str(item) for item in (crowding_gate.get("risk_flags") or [])]
     scenario["final_entry_timing_metrics"] = {
-        "impulse_start_price": impulse_origin,
-        "impulse_target_price": impulse_target,
-        "predicted_counter_impulse_move_pct": predicted_counter_move_pct,
-        "counter_impulse_move_progress_pct": current_counter_progress_pct,
-        "max_counter_impulse_move_progress_pct": max_counter_progress_pct,
-        "counter_impulse_move_remaining_pct": remaining_counter_move_pct,
-        "distance_from_impulse_start_pct": abs(price - impulse_origin) / impulse_origin * 100.0,
-        "max_distance_from_impulse_start_pct": safe_float(forecast_data.get("max_distance_from_impulse_start_pct")),
-        "distance_to_impulse_target_pct": safe_float(forecast_data.get("distance_to_impulse_target_pct")),
-        "planned_entry_to_tp1_path_progress_pct": tp1_path_progress_pct,
-        "remaining_trade_potential_tp1_pct": remaining_target_pcts["TP1"],
-        "remaining_trade_potential_tp2_pct": remaining_target_pcts["TP2"],
-        "remaining_trade_potential_tp3_pct": remaining_target_pcts["TP3"],
+        "entry_basis": scenario.get("entry_basis") or scenario.get("entry_zone_basis"),
+        "counter_impulse_direction": pullback_context.get("countermove_1m"),
+        "counter_impulse_stage": pullback_context.get("stage"),
+        "counter_impulse_depth_atr": (
+            safe_float((pullback_context.get("counter_impulse_depth") or {}).get("depth_atr"))
+            if isinstance(pullback_context.get("counter_impulse_depth"), dict) else None
+        ),
+        "entry_zone_basis": scenario.get("entry_zone_basis"),
+        "pullback_context_status": pullback_context.get("status"),
+        "entry_zone_distance_atr": round(
+            max(0.0, (price - high) if side == "LONG" else (low - price)) / atr, 6
+        ),
+        "planned_entry_to_tp1_path_progress_pct": consumed_path_pct,
+        "remaining_trade_potential_tp1_pct": abs(tp1 - entry) / entry * 100.0,
+        "remaining_trade_potential_tp2_pct": abs(tp2 - entry) / entry * 100.0,
+        "remaining_trade_potential_tp3_pct": abs(tp3 - entry) / entry * 100.0,
         "live_net_rr_tp2": net_rr_tp2,
         "nearest_opposing_level": crowding_gate.get("nearest_opposing_level"),
         "nearest_opposing_distance_atr": crowding_gate.get("distance_atr"),
@@ -3036,8 +2964,6 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         "correction_risk_score_type": "HEURISTIC_FLAG_COUNT_NOT_CALIBRATED_PROBABILITY",
     }
     return True, "FINAL_PRETELEGRAM_MARKET_CHECK_PASSED"
-
-
 
 def _is_same_active_impulse_episode(existing_record: Any, new_forecast: Any, trade_direction: str) -> bool:
     """Keep lifecycle progress only while the same validated 1m counter-impulse episode remains active."""
@@ -3101,25 +3027,7 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
-    # Last fail-safe before Telegram delivery: do not send a normal entry if
-    # the latest persisted 1m warning still points strongly the other way.
-    # Position-linked reversal scans are handled separately and remain eligible.
-    pullback_context = report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
-    validated_pullback = pullback_context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
-    if not reversal_position_id and not validated_pullback and _active_early_market_warning_opposes(
-        state, symbol, report_direction
-    ):
-        with RUNTIME_STATE_LOCK:
-            warning_state = copy.deepcopy(
-                (state.get("decision_history", {}).get(symbol, {}) or {}).get("early_market_warning_state", {})
-            )
-        print(
-            f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | "
-            f"reason=ACTIVE_OPPOSITE_1M_EARLY_WARNING | "
-            f"candidate={report_direction} | warning={warning_state.get('direction')} "
-            f"stage={warning_state.get('stage')} clear_count={warning_state.get('clear_count')}"
-        )
-        return "ACTIVE_OPPOSITE_EARLY_MARKET_WARNING"
+    # A local 1m counter-impulse is context for the correction-entry zone, not a veto on the confirmed MTF direction.
     # A matched reversal scenario is explicitly tied to the still-open source
     # position. Ordinary entry scenarios remain blocked for every open symbol.
     if reversal_position_id:
@@ -3137,35 +3045,7 @@ def _record_scenario(report: dict) -> str:
     if pending_reversal and report.get("direction") != pending_reversal.get("expected_direction"):
         print(f"REVERSAL SCAN: {symbol} direction {report.get('direction')} does not confirm required {pending_reversal.get('expected_direction')}; no opposite signal issued")
         return "REVERSAL_DIRECTION_NOT_CONFIRMED"
-    # The lifecycle state is authoritative for the final 1m confirmation.
-    # The forecast definition may remain PREPARED while the persisted state has
-    # advanced through zone touch and the later exhaustion/recovery candle.
-    stored_forecasts = state.get("impulse_forecasts") if isinstance(state.get("impulse_forecasts"), dict) else {}
-    stored_record = stored_forecasts.get(symbol)
-    stored_forecast = stored_record.get("forecast") if isinstance(stored_record, dict) else None
-    stored_state = stored_record.get("state") if isinstance(stored_record, dict) else None
-    if (isinstance(stored_state, dict)
-            and str(stored_state.get("trade_direction") or "").upper() == report_direction
-            and str(stored_state.get("status") or "").upper() == "CONFIRMED"
-            and stored_state.get("pullback_confirmation_basis") ==
-            "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK"):
-        report["impulse_forecast"] = copy.deepcopy(stored_state)
-        report["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
-        report["entry_confirmation_timestamp"] = stored_state.get("confirmed_candle_timestamp")
-        report["entry_confirmation_price"] = stored_state.get("current_price")
-    elif not isinstance(report.get("impulse_forecast"), dict):
-        if (isinstance(stored_forecast, dict) and isinstance(stored_state, dict)
-                and str(stored_forecast.get("trade_direction") or "").upper() == report_direction
-                and str(stored_state.get("status") or "").upper() in
-                ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK")):
-            report["impulse_forecast"] = copy.deepcopy(stored_forecast)
-        else:
-            print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason=MANDATORY_1M_ENTRY_FORECAST_MISSING")
-            return "ENTRY_FORECAST_REQUIRED"
-    forecast_ok, forecast_reason = _valid_final_entry_forecast(report, scenario)
-    if not forecast_ok:
-        print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason={forecast_reason}")
-        return "ENTRY_FORECAST_INVALID"
+    # Final LONG/SHORT is based on the approved MTF scenario and its structural limit-entry zone.
     material = "|".join(str(x) for x in (report.get("symbol"), report.get("timeframe"), report.get("direction"),
         scenario.get("entry_price"), scenario.get("stop_loss"), scenario.get("take_profit_2"),
         f"REVERSAL:{reversal_position_id}" if reversal_position_id else "NORMAL"))
@@ -3288,184 +3168,14 @@ def _record_scenario(report: dict) -> str:
                 print(f"TELEGRAM FAILED-DELIVERY RETRY ERROR | {report.get('symbol')} | {report.get('timeframe')} | {type(retry_exc).__name__}: {retry_exc}")
         should_notify = (
             telegram_eligible
-            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN", "FORECAST_CANCELLED")
+            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN")
             and retry_allowed
             and failed_retry_ready
         )
-        forecast_pending = False
-        prepared_payload = None
-        impulse_forecast = report.get("impulse_forecast")
-        forecast_source = report.get("one_minute_forecast_source")
-        impulse_event = report.get("early_market_warning")
-        if (telegram_eligible and isinstance(impulse_forecast, dict) and not reversal_position_id
-                and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN", "FORECAST_CANCELLED")):
-            try:
-                initial_forecast_state, initial_forecast_events = impulse_forecast_component.advance_impulse_forecast(
-                    {}, impulse_forecast, forecast_source if isinstance(forecast_source, dict) else {},
-                    impulse_event if isinstance(impulse_event, dict) else None,
-                )
-            except Exception as forecast_exc:
-                initial_forecast_state, initial_forecast_events = {}, []
-                report.setdefault("warnings", []).append(
-                    f"1m forecast lifecycle initialization failed: {type(forecast_exc).__name__}"
-                )
-            if initial_forecast_state.get("status") == "PREPARED":
-                forecast_id = str(impulse_forecast.get("forecast_id") or "")
-                forecast_records = state.setdefault("impulse_forecasts", {})
-                existing_forecast_record = forecast_records.get(symbol)
-                existing_forecast_status = (
-                    existing_forecast_record.get("state", {}).get("status")
-                    if isinstance(existing_forecast_record, dict)
-                    and isinstance(existing_forecast_record.get("state"), dict) else None
-                )
-                same_forecast = (
-                    isinstance(existing_forecast_record, dict)
-                    and str(existing_forecast_record.get("forecast_id") or "") == forecast_id
-                )
-                same_impulse_episode = _is_same_active_impulse_episode(
-                    existing_forecast_record, impulse_forecast, report_direction
-                )
-                if same_forecast and same_impulse_episode and existing_forecast_status == "CONFIRMED":
-                    # 1m confirms timing only. The next unified 5m scan must
-                    # revalidate current MTF/structure, scenario identity and
-                    # fresh price before the final Telegram card can be queued.
-                    forecast_pending = False
-                    forecast_record = existing_forecast_record
-                    pending_payload = forecast_record.get("pending_signal_payload")
-                    pending_scenario_id = (
-                        str(pending_payload.get("scenario_id") or "")
-                        if isinstance(pending_payload, dict) else ""
-                    )
-                    same_scenario = (
-                        str(forecast_record.get("scenario_id") or "") == str(scenario_id)
-                        and pending_scenario_id == str(scenario_id)
-                    )
-                    if not same_scenario:
-                        should_notify = False
-                        forecast_record["pending_signal_payload"] = None
-                        forecast_record["signal_delivery_status"] = "CANCELLED_SUPERSEDED_SCENARIO"
-                        state.setdefault("alerted", {})[alert_key] = {
-                            "status": "FORECAST_CANCELLED", "updated_at": now,
-                            "reason": "SCENARIO_SUPERSEDED_BEFORE_FINAL_MTF_REVALIDATION",
-                        }
-                    else:
-                        confirmed_forecast_state = (
-                            forecast_record.get("state")
-                            if isinstance(forecast_record.get("state"), dict) else None
-                        )
-                        market_ok, market_reason = _final_pretelegram_market_gate(
-                            report, scenario, report_direction, confirmed_forecast_state
-                        )
-                        if not market_ok:
-                            should_notify = False
-                            forecast_record["pending_signal_payload"] = None
-                            forecast_record["signal_delivery_status"] = "SUPPRESSED_FINAL_MARKET_GATE"
-                            forecast_record["final_market_gate_reason"] = market_reason
-                            state.setdefault("alerted", {})[alert_key] = {
-                                "status": "FORECAST_CANCELLED", "updated_at": now,
-                                "reason": market_reason,
-                            }
-                        else:
-                            # Carry the exact confirmed lifecycle snapshot into
-                            # the unconditional last gate below. Reusing the
-                            # earlier PREPARED report object here would fail the
-                            # final pullback-confirmation check.
-                            impulse_forecast = copy.deepcopy(confirmed_forecast_state)
-                            report["impulse_forecast"] = copy.deepcopy(confirmed_forecast_state)
-                            forecast_record["signal_delivery_status"] = "FINAL_MTF_REVALIDATED"
-                            forecast_record["final_mtf_revalidated_at"] = now
-                            forecast_record["pending_signal_payload"]["impulse_forecast"] = copy.deepcopy(
-                                confirmed_forecast_state
-                            )
-                            forecast_record["pending_signal_payload"]["profitability_scenario"] = copy.deepcopy(
-                                scenario
-                            )
-                            forecast_record["pending_signal_payload"]["multi_timeframe_alignment"] = copy.deepcopy(
-                                report.get("multi_timeframe_alignment")
-                            )
-                            forecast_record["pending_signal_payload"]["decisions_report"] = copy.deepcopy(
-                                report.get("decisions_report")
-                            )
-                elif same_impulse_episode and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
-                    forecast_pending = True
-                    forecast_record = existing_forecast_record
-                    pending_scenario = copy.deepcopy(scenario)
-                    pending_scenario["scenario_id"] = scenario_id
-                    forecast_record["pending_signal_payload"] = {
-                        "symbol": report.get("symbol"), "timeframe": report.get("timeframe"),
-                        "timeframe_minutes": report.get("timeframe_minutes"), "direction": report.get("direction"),
-                        "scenario_id": scenario_id, "signal_approved": report.get("signal_approved"),
-                        "final_approved": report.get("final_approved"), "signal_status": report.get("signal_status"),
-                        "critic_available": report.get("critic_available"),
-                        "financial_scenario_valid": report.get("financial_scenario_valid"),
-                        "final_status": report.get("final_status"),
-                        "profitability_scenario": pending_scenario,
-                        "impulse_forecast": copy.deepcopy(impulse_forecast),
-                        "entry_confirmation_state": "WAITING_FOR_1M_PULLBACK",
-                        "multi_timeframe_alignment": copy.deepcopy(report.get("multi_timeframe_alignment")),
-                        "decisions_report": copy.deepcopy(report.get("decisions_report")),
-                    }
-                    forecast_record["pending_signal_dedupe_key"] = alert_key
-                    forecast_record["scenario_id"] = scenario_id
-                else:
-                    forecast_pending = True
-                    pending_scenario = copy.deepcopy(scenario)
-                    pending_scenario["scenario_id"] = scenario_id
-                    pending_signal_payload = {
-                        "symbol": report.get("symbol"), "timeframe": report.get("timeframe"),
-                        "timeframe_minutes": report.get("timeframe_minutes"), "direction": report.get("direction"),
-                        "scenario_id": scenario_id, "signal_approved": report.get("signal_approved"),
-                        "final_approved": report.get("final_approved"), "signal_status": report.get("signal_status"),
-                        "critic_available": report.get("critic_available"),
-                        "financial_scenario_valid": report.get("financial_scenario_valid"),
-                        "final_status": report.get("final_status"),
-                        "profitability_scenario": pending_scenario,
-                        "impulse_forecast": copy.deepcopy(impulse_forecast),
-                        "entry_confirmation_state": "WAITING_FOR_1M_PULLBACK",
-                        "multi_timeframe_alignment": copy.deepcopy(report.get("multi_timeframe_alignment")),
-                        "decisions_report": copy.deepcopy(report.get("decisions_report")),
-                    }
-                    forecast_record = {
-                        "forecast_id": forecast_id, "symbol": symbol,
-                        "trade_direction": report_direction, "forecast": copy.deepcopy(impulse_forecast),
-                        "state": copy.deepcopy(initial_forecast_state),
-                        "pending_signal_payload": pending_signal_payload,
-                        "pending_signal_dedupe_key": alert_key, "scenario_id": scenario_id,
-                        "signal_delivery_status": "WAITING_FOR_1M_PULLBACK", "created_at": now,
-                        "prepared_event_sent": False,
-                    }
-                    forecast_records[symbol] = forecast_record
-                    stats_map = state.setdefault("impulse_forecast_statistics", {})
-                    prior_stats = stats_map.get(symbol) if isinstance(stats_map.get(symbol), dict) else {}
-                    stats_map[symbol] = impulse_forecast_component.update_forecast_statistics(
-                        prior_stats, initial_forecast_events
-                    )
-                    prepared_payload = {
-                        "scenario_id": scenario_id, "symbol": symbol, "direction": report_direction,
-                        "forecast_id": impulse_forecast.get("forecast_id"),
-                        "forecast_validated": True, "signal_approved": True,
-                        "impulse_direction": impulse_forecast.get("impulse_direction"),
-                        "impulse_target_low": impulse_forecast.get("impulse_target_low"),
-                        "impulse_target_high": impulse_forecast.get("impulse_target_high"),
-                        "entry_zone_low": impulse_forecast.get("entry_zone_low"),
-                        "entry_zone_high": impulse_forecast.get("entry_zone_high"),
-                        "invalidation_price": impulse_forecast.get("invalidation_price"),
-                        "fibonacci_selected_ratio": impulse_forecast.get("fibonacci_selected_ratio"),
-                        "fibonacci_selected_price": impulse_forecast.get("fibonacci_selected_price"),
-                        "fibonacci_extension_context_levels": impulse_forecast.get("fibonacci_extension_context_levels"),
-                        "reason": "Предварительная структурная зона по 1m; это не подтверждённый торговый сигнал.",
-                    }
-                if forecast_pending:
-                    should_notify = False
-                    state.setdefault("alerted", {})[alert_key] = {
-                        "status": "DEFERRED_1M_PULLBACK", "updated_at": now
-                    }
         if should_notify:
-            # One mandatory, unconditional last market gate for every path
-            # (including scenarios without a 1m forecast). The forecast path
-            # above is rechecked here too, immediately before queue intent.
+            # Final MTF, structural, freshness, limit-zone and Net R/R gate.
             market_ok, market_reason = _final_pretelegram_market_gate(
-                report, scenario, report_direction, impulse_forecast if isinstance(impulse_forecast, dict) else None
+                report, scenario, report_direction, None
             )
             if not market_ok:
                 should_notify = False
@@ -3530,19 +3240,6 @@ def _record_scenario(report: dict) -> str:
             )
         except Exception as exc:
             report.setdefault("warnings", []).append(f"MEMORY scenario save warning: {type(exc).__name__}: {exc}")
-    if persistence_ok and forecast_pending:
-        if prepared_payload:
-            forecast_record["prepared_zone_payload"] = copy.deepcopy(prepared_payload)
-            with RUNTIME_STATE_LOCK:
-                RUNTIME_STATE.setdefault("impulse_forecasts", {})[symbol] = forecast_record
-                _save_runtime_state()
-            print(
-                f"INTERNAL PREPARED 1M ENTRY ZONE STORED | Telegram notice suppressed; "
-                f"{symbol} | {report_direction} | forecast={impulse_forecast.get('forecast_id')} | "
-                f"zone={prepared_payload.get('entry_zone_low')}–{prepared_payload.get('entry_zone_high')}"
-            )
-        print(f"TELEGRAM FINAL SIGNAL DEFERRED | {symbol} | reason=WAITING_FOR_CONFIRMED_1M_PULLBACK")
-        return "FORECAST_PENDING"
     if should_notify:
         print(
             f"KRYPTOMAN AI — approved signal | {report.get('symbol')} | "
@@ -3714,154 +3411,6 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
     snapshot["entry_condition_confirmed_price"] = close_price
     snapshot["entry_condition_confirmed_timeframe"] = "1m"
     return True
-
-
-def _update_impulse_forecast_lifecycle(report: dict) -> None:
-    """Advance the integrated 1m entry-zone forecast only on validated 1m reports."""
-    if (not isinstance(report, dict) or report.get("timeframe") != "1m"
-            or report.get("timeframe_minutes") != 1
-            or report.get("core_validation_passed") is not True):
-        return
-    symbol = str(report.get("symbol") or "").upper()
-    if not symbol:
-        return
-    state = _load_runtime_state()
-    signal_payload = None
-    signal_dedupe_key = None
-    events: list[dict] = []
-    forecast_record: dict = {}
-    with RUNTIME_STATE_LOCK:
-        records = state.setdefault("impulse_forecasts", {})
-        record = records.get(symbol)
-        if not isinstance(record, dict):
-            return
-        previous_state = record.get("state")
-        if not isinstance(previous_state, dict) or previous_state.get("status") not in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
-            return
-        forecast = record.get("forecast") if isinstance(record.get("forecast"), dict) else None
-        raw_impulse_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
-        # Generic family warnings are diagnostic context only. They must not
-        # rebuild or cancel an active forecast as if they were a new 1m impulse.
-        impulse_event = (
-            raw_impulse_event
-            if _is_validated_1m_counter_impulse_event(
-                raw_impulse_event, str(record.get("trade_direction") or "")
-            )
-            else None
-        )
-        revised_forecast = None
-        if impulse_event is not None:
-            try:
-                revised_forecast = impulse_forecast_component.build_impulse_forecast(
-                    report, str(record.get("trade_direction") or ""), impulse_event
-                )
-            except Exception as exc:
-                print(f"1M IMPULSE FORECAST REBUILD WARNING | {symbol} | {type(exc).__name__}: {exc}")
-        try:
-            updated_state, events = impulse_forecast_component.advance_impulse_forecast(
-                previous_state, revised_forecast if isinstance(revised_forecast, dict) else forecast,
-                report, impulse_event
-            )
-        except Exception as exc:
-            print(f"1M IMPULSE FORECAST LIFECYCLE ERROR | {symbol} | {type(exc).__name__}: {exc}")
-            return
-        record["state"] = updated_state
-        record["status"] = updated_state.get("status")
-        record["last_updated_at"] = utc_now()
-        records[symbol] = record
-        stats_map = state.setdefault("impulse_forecast_statistics", {})
-        prior_stats = stats_map.get(symbol) if isinstance(stats_map.get(symbol), dict) else {}
-        stats_map[symbol] = impulse_forecast_component.update_forecast_statistics(prior_stats, events)
-        if any(item.get("status") == "PULLBACK_CONFIRMED" for item in events if isinstance(item, dict)):
-            pending_payload = record.get("pending_signal_payload")
-            if isinstance(pending_payload, dict):
-                pending_payload = copy.deepcopy(pending_payload)
-                pending_payload["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
-                pending_payload["entry_confirmation_timestamp"] = report.get("last_closed_candle_timestamp")
-                pending_payload["entry_confirmation_price"] = safe_float(report.get("price"))
-                record["pending_signal_payload"] = pending_payload
-                record["signal_delivery_status"] = "READY_FOR_FINAL_MTF_REVALIDATION"
-            else:
-                record["signal_delivery_status"] = "SUPPRESSED_MISSING_PENDING_SIGNAL"
-        elif any(item.get("status") == "CANCELLED" for item in events if isinstance(item, dict)):
-            record["pending_signal_payload"] = None
-            record["signal_delivery_status"] = "CANCELLED_BY_FORECAST"
-            signal_dedupe_key = str(record.get("pending_signal_dedupe_key") or "")
-            if signal_dedupe_key:
-                state.setdefault("alerted", {})[signal_dedupe_key] = {
-                    "status": "FORECAST_CANCELLED", "updated_at": utc_now()
-                }
-        forecast_record = copy.deepcopy(record)
-        try:
-            _save_runtime_state()
-        except Exception as exc:
-            print(f"1M IMPULSE FORECAST STATE PERSISTENCE ERROR | {symbol} | {type(exc).__name__}: {exc}")
-            return
-    for event in events:
-        if not isinstance(event, dict):
-            continue
-        status = str(event.get("status") or "")
-        if status in ("ENTRY_ZONE_APPROACHING", "IMPULSE_TARGET_REACHED", "PULLBACK_CONFIRMED", "CANCELLED"):
-            print(
-                f"INTERNAL 1M IMPULSE FORECAST EVENT | {symbol} | {status} | "
-                f"forecast={event.get('forecast_id')} | reason={event.get('reason') or status}"
-            )
-        # The only 1m lifecycle event allowed into Telegram is one deduplicated
-        # approach/touch reminder for a still-active, fully approved scenario.
-        # It is explicitly NOT a confirmed entry; final LONG/SHORT remains
-        # blocked until the 1m pullback and the next live 5m MTF gate pass.
-        if status in ("ENTRY_ZONE_APPROACHING", "IMPULSE_TARGET_REACHED"):
-            scenario_id = str(forecast_record.get("scenario_id") or "")
-            with RUNTIME_STATE_LOCK:
-                scenario_snapshot = state.get("scenarios", {}).get(scenario_id)
-                open_confirmed_position = any(
-                    isinstance(position, dict)
-                    and str(position.get("symbol") or "").upper() == symbol
-                    and position.get("status") == "OPEN"
-                    and position.get("confirmed_by_user") is True
-                    for position in state.get("positions", {}).values()
-                )
-                scenario_is_approved = (
-                    isinstance(scenario_snapshot, dict)
-                    and str(scenario_snapshot.get("symbol") or "").upper() == symbol
-                    and str(scenario_snapshot.get("direction") or "").upper().replace(" BIAS", "")
-                        == str(forecast_record.get("trade_direction") or "").upper().replace(" BIAS", "")
-                    and scenario_snapshot.get("signal_approved") is True
-                    and scenario_snapshot.get("final_approved") is True
-                    and scenario_snapshot.get("lifecycle_status") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE")
-                    and isinstance(scenario_snapshot.get("scenario"), dict)
-                    and scenario_snapshot["scenario"].get("approved") is True
-                    and not open_confirmed_position
-                )
-            if scenario_is_approved and scenario_id:
-                approach_payload = {
-                    **event,
-                    "scenario_id": scenario_id,
-                    "scenario_approved": True,
-                    "signal_approved": True,
-                    "final_approved": True,
-                    "approach_status": (
-                        "APPROACHING" if status == "ENTRY_ZONE_APPROACHING" else "IN_ZONE"
-                    ),
-                    "occurred_at": utc_now(),
-                    "title": "1m forecast Entry Zone approach",
-                    "details": "Цена приближается к рассчитанной 1m зоне или вошла в неё. Это предварительное уведомление, НЕ подтверждённый вход. Дождитесь отдельного подтверждения LONG/SHORT.",
-                }
-                # Share the scenario-level dedupe key with the regular scenario
-                # monitor so two different zone calculations cannot spam the owner.
-                approach_key = (
-                    f"scenario:{scenario_id}:event:ENTRY_APPROACH:"
-                    f"{approach_payload['approach_status']}"
-                )
-                if _queue_telegram_operational_event(
-                    "SCANNER", "ENTRY_APPROACH", approach_payload, approach_key
-                ):
-                    print(
-                        f"TELEGRAM 1M ENTRY-ZONE REMINDER QUEUED | {symbol} | "
-                        f"{approach_payload['approach_status']} | scenario={scenario_id}"
-                    )
-    # Final LONG/SHORT is still released only by a later unified 5m scan after
-    # fresh MTF, structural, risk, price and confirmed-pullback revalidation.
 
 
 def _update_existing_scenarios(report: dict) -> None:
@@ -6233,22 +5782,59 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             "direction": direction, "evidence": evidence, "warnings": warnings}
 
 # ------------------------------ SCENARIO ------------------------------
+def _counter_impulse_depth_atr(report: dict, continuation_side: str, price: float, atr: float) -> Optional[dict]:
+    """Measure the observed 1m counter-move against the nearest confirmed impulse pivot."""
+    if price <= 0 or atr <= 0:
+        return None
+    mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
+    highs = [safe_float(value) for value in (mtf.get("swing_highs_1m") or [])]
+    lows = [safe_float(value) for value in (mtf.get("swing_lows_1m") or [])]
+    highs = [value for value in highs if value is not None and value > 0]
+    lows = [value for value in lows if value is not None and value > 0]
+    side = str(continuation_side or "").upper()
+    if side == "LONG":
+        prior_impulse_highs = [value for value in highs if value > price]
+        if not prior_impulse_highs:
+            return None
+        reference = min(prior_impulse_highs)
+        depth = (reference - price) / atr
+        direction = "SHORT"
+    elif side == "SHORT":
+        prior_impulse_lows = [value for value in lows if value < price]
+        if not prior_impulse_lows:
+            return None
+        reference = max(prior_impulse_lows)
+        depth = (price - reference) / atr
+        direction = "LONG"
+    else:
+        return None
+    if depth <= 0:
+        return None
+    return {
+        "counter_impulse_direction": direction,
+        "reference_swing_price": reference,
+        "depth_atr": round(depth, 4),
+        "measurement": "DISTANCE_FROM_NEAREST_CONFIRMED_1M_IMPULSE_PIVOT_IN_ATR",
+    }
+
+
 def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr: float) -> list[tuple[float, float, str]]:
-    """Return only explicit 1m corrective swing levels; never fabricate a percentage/ATR-only entry."""
+    """Return observed 1m corrective swings and direction-matched liquidity sweep levels."""
     context = report.get("pullback_entry_context")
-    if not isinstance(context, dict) or context.get("status") != "CANDIDATE_CORRECTIVE_PULLBACK":
-        return []
+    has_counter_context = isinstance(context, dict) and context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
     keys = ("swing_lows_1m", "pullback_lows_1m", "supports_1m", "swing_lows") if is_long else (
         "swing_highs_1m", "pullback_highs_1m", "resistances_1m", "swing_highs")
     raw = []
-    for source in (report, structure, mtf):
-        for key in keys:
-            values = source.get(key, [])
-            if isinstance(values, (list, tuple)):
-                raw.extend(values)
-    maximum_distance = max(2.5 * atr, price * 0.001)
+    if has_counter_context:
+        for source in (report, structure, mtf):
+            for key in keys:
+                values = source.get(key, [])
+                if isinstance(values, (list, tuple)):
+                    raw.extend(values)
+    local_atr = safe_float(mtf.get("atr14_1m")) or atr
+    maximum_distance = max(2.5 * local_atr, price * 0.001)
     candidates = []
     for value in raw:
         level = safe_float(value)
@@ -6258,10 +5844,71 @@ def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr
             candidates.append((price - level, level, "1M_PULLBACK_SWING"))
         elif not is_long and level > price and level - price <= maximum_distance:
             candidates.append((level - price, level, "1M_PULLBACK_SWING"))
-    # Deduplicate exact prices; closest valid confirmed pivot is preferred.
-    return sorted({(distance, level, basis) for distance, level, basis in candidates}, key=lambda item: item[0])
+
+    # A completed liquidity sweep in the continuation direction can identify
+    # a real correction endpoint: sweep-low for LONG, sweep-high for SHORT.
+    liquidity = mtf.get("liquidity_sweep_1m")
+    if not isinstance(liquidity, dict):
+        micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
+        liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
+    expected_event = "LIQUIDITY_SWEEP_LOW" if is_long else "LIQUIDITY_SWEEP_HIGH"
+    expected_direction = "LONG" if is_long else "SHORT"
+    if (isinstance(liquidity, dict) and liquidity.get("status") == "READY"
+            and str(liquidity.get("event") or "").upper() == expected_event
+            and str(liquidity.get("direction") or "").upper() == expected_direction):
+        level = safe_float(liquidity.get("swept_level"))
+        if level is not None and level > 0:
+            if is_long and level < price and price - level <= maximum_distance:
+                candidates.append((price - level, level, "1M_LIQUIDITY_SWEEP"))
+            elif not is_long and level > price and level - price <= maximum_distance:
+                candidates.append((level - price, level, "1M_LIQUIDITY_SWEEP"))
+    return sorted(
+        {(distance, level, basis) for distance, level, basis in candidates},
+        key=lambda item: item[0],
+    )
 
 
+def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool, atr: float) -> list[str]:
+    """List independent confirmed sources clustered around a candidate entry level."""
+    mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
+    local_atr = safe_float(mtf.get("atr14_1m")) or atr
+    tolerance = max(0.20 * local_atr, level * 0.0003)
+    sources = []
+    support_key = "supports" if is_long else "resistances"
+    structural_values = list(report.get("support_levels" if is_long else "resistance_levels") or [])
+    structural_values.extend(mtf.get(support_key, []) or [])
+    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in structural_values):
+        sources.append("SUPPORT_RESISTANCE")
+
+    fib_values = _numeric_price_levels(report.get("fibonacci"))
+    if any(abs(value - level) <= tolerance for value in fib_values):
+        sources.append("FIBONACCI")
+
+    swing_keys = ("swing_lows_1m", "pullback_lows_1m", "swing_lows") if is_long else (
+        "swing_highs_1m", "pullback_highs_1m", "swing_highs")
+    swing_values = []
+    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    for source in (report, structure, mtf):
+        for key in swing_keys:
+            values = source.get(key, [])
+            if isinstance(values, (list, tuple)):
+                swing_values.extend(values)
+    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in swing_values):
+        sources.append("1M_PULLBACK_SWING")
+
+    liquidity = mtf.get("liquidity_sweep_1m")
+    if not isinstance(liquidity, dict):
+        micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
+        liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
+    expected_event = "LIQUIDITY_SWEEP_LOW" if is_long else "LIQUIDITY_SWEEP_HIGH"
+    expected_direction = "LONG" if is_long else "SHORT"
+    liquidity_level = safe_float(liquidity.get("swept_level")) if isinstance(liquidity, dict) else None
+    if (isinstance(liquidity, dict) and liquidity.get("status") == "READY"
+            and str(liquidity.get("event") or "").upper() == expected_event
+            and str(liquidity.get("direction") or "").upper() == expected_direction
+            and liquidity_level is not None and abs(liquidity_level - level) <= tolerance):
+        sources.append("1M_LIQUIDITY_SWEEP")
+    return list(dict.fromkeys(sources))
 def calculate_profitability_scenario(report: dict) -> dict:
     result = {"approved": False, "signal_approved": False, "scenario_created": False,
               "scenario_status": "NOT_CREATED", "entry_state": "NOT_CREATED", "entry_price": None, "entry_zone_low": None,
@@ -6293,6 +5940,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     except Exception as exc:
         result["reasons"].append(f"Ошибка конфигурации риска: {exc}"); return result
     is_long = direction == "LONG BIAS"
+    mtf_structural = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
     supports = report.get("support_levels") or []
     resistances = report.get("resistance_levels") or []
     side_levels = supports if is_long else resistances
@@ -6314,18 +5962,28 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # use its explicit confirmed local swing as a prospective limit-entry candidate.
     # This supplements—not replaces—the existing structural and Fibonacci candidates.
     candidates.extend(_pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr))
-    impulse_forecast = report.get("impulse_forecast")
-    forecast_entry = safe_float(impulse_forecast.get("entry_zone_mid")) if isinstance(impulse_forecast, dict) else None
-    if forecast_entry is not None and forecast_entry > 0:
-        forecast_distance = abs(forecast_entry - price)
-        forecast_on_correct_side = forecast_entry < price if is_long else forecast_entry > price
-        if forecast_on_correct_side and forecast_distance <= entry_structure_distance:
-            candidates.append((forecast_distance, forecast_entry, "1M_IMPULSE_FORECAST_STRUCTURE_FIBONACCI"))
     if not candidates:
-        result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance или Fibonacci структуре")
+        result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance, 1m swing, liquidity или Fibonacci confluence")
         return result
-    _, entry, entry_basis = min(candidates, key=lambda item: item[0])
-    zone_half = atr * ENTRY_ZONE_ATR_WIDTH / 2.0
+    scored_candidates = []
+    for distance, level, base in candidates:
+        confluence = _entry_zone_confluence_sources(report, level, is_long=is_long, atr=atr)
+        if base not in confluence:
+            confluence.append(base)
+        # Fibonacci alone is not an entry. It must coincide with confirmed
+        # structure, a 1m swing or a direction-matched liquidity sweep.
+        if base == "FIBONACCI" and not any(
+            item in confluence for item in ("SUPPORT_RESISTANCE", "1M_PULLBACK_SWING", "1M_LIQUIDITY_SWEEP")
+        ):
+            continue
+        basis = " + ".join(dict.fromkeys(confluence))
+        scored_candidates.append((-len(set(confluence)), distance, level, basis))
+    if not scored_candidates:
+        result["reasons"].append("Fibonacci entry has no structural confluence; no valid entry zone")
+        return result
+    _, _, entry, entry_basis = min(scored_candidates, key=lambda item: (item[0], item[1]))
+    entry_zone_atr = max(safe_float(mtf_structural.get("atr14_1m")) or atr, 0.25 * atr)
+    zone_half = entry_zone_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
     entry_low, entry_high = entry - zone_half, entry + zone_half
     if entry_low <= 0:
         result["reasons"].append("Entry zone содержит недопустимую цену"); return result
@@ -6666,30 +6324,17 @@ def _prioritize_ranked_symbols(ranked_symbols: list[str], top_n: int, decision_h
 
 
 def _is_validated_1m_counter_impulse_event(early_event: Optional[dict], continuation_side: Optional[str]) -> bool:
-    """Return whether a 1m event is admissible timing evidence for an MTF side."""
+    """Accept only an observed 1m counter-impulse; never accept an overextension forecast."""
     side = str(continuation_side or "").upper().replace(" BIAS", "").strip()
     if side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
         return False
     expected_counter = "SHORT" if side == "LONG" else "LONG"
     if str(early_event.get("direction") or "").upper() != expected_counter:
         return False
-    classification = str(early_event.get("classification") or "").upper()
-    if classification == "COUNTER_IMPULSE_TIMING_ONLY":
-        evidence = early_event.get("evidence")
-        return (
-            isinstance(evidence, list)
-            and "COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT" in evidence
-        )
-    if classification == "PROACTIVE_COUNTER_IMPULSE_FORECAST":
-        try:
-            extension_flags_passed = int(early_event.get("extension_flags_passed", 0))
-        except (TypeError, ValueError, OverflowError):
-            return False
-        prevailing_side = str(early_event.get("prevailing_1m_direction") or "").upper()
-        return extension_flags_passed >= 3 and prevailing_side == side
-    return False
-
-
+    if str(early_event.get("classification") or "").upper() != "COUNTER_IMPULSE_TIMING_ONLY":
+        return False
+    evidence = early_event.get("evidence")
+    return isinstance(evidence, list) and "COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT" in evidence
 def _validated_countertrend_pullback(report: dict, continuation_side: Optional[str], early_event: Optional[dict]) -> bool:
     """Validate 1m counter-move as a scalp pullback against 5m direction confirmed by 15m."""
     if continuation_side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
@@ -6888,51 +6533,38 @@ def evaluate_signal_quality(report: dict) -> dict:
                 "continuation_direction": final_side,
                 "countermove_1m": early_event.get("direction"),
                 "stage": early_event.get("stage"),
-                "forecast_type": "1M_COUNTERMOVE_TO_STRUCTURAL_PULLBACK_ZONE",
-                "forecast_direction": final_side,
-                "note": "Forecast the continuation entry zone from confirmed 1m swing structure; 1m counter-move does not vote on trade direction.",
+                "context_type": "OBSERVED_1M_COUNTER_IMPULSE_TO_STRUCTURAL_ENTRY_ZONE",
+                "note": "Use confirmed 1m corrective swing structure only to refine the MTF-approved continuation entry zone; 1m never votes on trade direction.",
             }
-            forecast_price = safe_float(report.get("price"))
-            forecast_atr = safe_float(report.get("atr14"))
-            if forecast_price is not None and forecast_atr is not None and forecast_atr > 0:
-                forecast_candidates = _pullback_entry_candidates(
-                    report, is_long=(final_side == "LONG"), price=forecast_price, atr=forecast_atr
+            current_1m_price = safe_float(
+                (report.get("mtf_structural_levels") or {}).get("price_1m")
+                if isinstance(report.get("mtf_structural_levels"), dict) else None
+            ) or safe_float(report.get("price"))
+            current_1m_atr = safe_float(
+                (report.get("mtf_structural_levels") or {}).get("atr14_1m")
+                if isinstance(report.get("mtf_structural_levels"), dict) else None
+            ) or safe_float(report.get("atr14"))
+            if current_1m_price is not None and current_1m_atr is not None and current_1m_atr > 0:
+                depth_context = _counter_impulse_depth_atr(
+                    report, final_side, current_1m_price, current_1m_atr
                 )
-                if forecast_candidates:
-                    _, forecast_level, forecast_basis = forecast_candidates[0]
-                    forecast_half_width = forecast_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
+                if depth_context:
+                    report["pullback_entry_context"]["counter_impulse_depth"] = depth_context
+                pullback_candidates = _pullback_entry_candidates(
+                    report, is_long=(final_side == "LONG"), price=current_1m_price, atr=current_1m_atr
+                )
+                if pullback_candidates:
+                    _, candidate_level, candidate_basis = pullback_candidates[0]
+                    candidate_half_width = current_1m_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
                     report["pullback_entry_context"].update({
-                        "forecast_target_price": forecast_level,
-                        "forecast_entry_zone_low": max(0.0, forecast_level - forecast_half_width),
-                        "forecast_entry_zone_high": forecast_level + forecast_half_width,
-                        "forecast_entry_zone_basis": forecast_basis,
-                        "forecast_state": "ZONE_READY_WAITING_FOR_PRICE_APPROACH",
+                        "candidate_entry_zone_price": candidate_level,
+                        "candidate_entry_zone_low": max(0.0, candidate_level - candidate_half_width),
+                        "candidate_entry_zone_high": candidate_level + candidate_half_width,
+                        "candidate_entry_zone_basis": candidate_basis,
+                        "entry_zone_state": "STRUCTURAL_LIMIT_ZONE_READY",
                     })
-            warnings.append("1m counter-move classified as a corrective pullback; forecast zone is structural and entry confirmation still requires a later 1m recovery candle.")
-            forecast_source = report.get("one_minute_forecast_source")
-            if isinstance(forecast_source, dict):
-                try:
-                    impulse_forecast = impulse_forecast_component.build_impulse_forecast(
-                        forecast_source, final_side, early_event
-                    )
-                except Exception as forecast_exc:
-                    impulse_forecast = None
-                    warnings.append(
-                        f"1m impulse forecast helper unavailable for this candidate: {type(forecast_exc).__name__}"
-                    )
-                if isinstance(impulse_forecast, dict):
-                    report["impulse_forecast"] = impulse_forecast
-                    report["pullback_entry_context"].update({
-                        "forecast_target_price": impulse_forecast.get("entry_zone_mid"),
-                        "forecast_entry_zone_low": impulse_forecast.get("entry_zone_low"),
-                        "forecast_entry_zone_high": impulse_forecast.get("entry_zone_high"),
-                        "forecast_invalidation_price": impulse_forecast.get("invalidation_price"),
-                        "forecast_target_basis": impulse_forecast.get("target_basis"),
-                        "forecast_state": impulse_forecast.get("status", "PREPARED"),
-                        "fibonacci_confluence_used": impulse_forecast.get("fibonacci_confluence_used"),
-                        "fibonacci_selected_ratio": impulse_forecast.get("fibonacci_selected_ratio"),
-                        "fibonacci_selected_price": impulse_forecast.get("fibonacci_selected_price"),
-                    })
+            warnings.append("Observed 1m counter-move is correction context only; the final MTF-approved signal uses its structural limit-entry zone and does not wait for a separate 1m reclaim lifecycle.")
+
         else:
             reasons.append(
                 f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
@@ -7486,11 +7118,10 @@ def _candle_timestamp_seconds(value: Any) -> Optional[float]:
 
 
 def _build_early_market_warning(report: dict) -> Optional[dict]:
-    """Detect 1m timing events and anticipatory counter-impulse pullback forecasts.
+    """Detect an observed 1m counter-impulse for entry-zone context only.
 
-    Events from this function are entry-timing context only. They never set or
-    change global LONG/SHORT direction; MAIN still validates the 5m/15m side and
-    all senior structural, financial, risk and final Telegram gates.
+    The event is never a directional vote, reversal signal, or Telegram alert.
+    A mere overextension or same-direction 1m move is not a counter-impulse.
     """
     if not isinstance(report, dict) or report.get("timeframe_minutes") != 1:
         return None
@@ -7498,173 +7129,55 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     family_map = decision.get("family_directions") if isinstance(decision.get("family_directions"), dict) else {}
     long_families = sorted(name for name, value in family_map.items() if str(value).upper() == "LONG")
     short_families = sorted(name for name, value in family_map.items() if str(value).upper() == "SHORT")
-    long_score = safe_float(decision.get("score_long")) or 0.0
-    short_score = safe_float(decision.get("score_short")) or 0.0
-
-    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
-    structure_trend = str(structure.get("trend") or "").upper()
-    structure_trend_side = (
-        "LONG" if structure_trend == "BULLISH"
-        else "SHORT" if structure_trend == "BEARISH"
-        else "NEUTRAL"
-    )
-    structure_event = str(structure.get("event") or "NONE").upper()
-    structure_side = (
-        "LONG" if structure_event.endswith("BULLISH")
-        else "SHORT" if structure_event.endswith("BEARISH")
-        else "NEUTRAL"
-    )
-    price = safe_float(report.get("price"))
-    ema20 = safe_float(report.get("ema20"))
-    macd_hist = safe_float(report.get("macd_histogram"))
-    atr = safe_float(report.get("atr14"))
-    rsi = safe_float(report.get("rsi14"))
-    stochastic = safe_float(report.get("stochastic"))
-    micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
-    keltner = micro.get("keltner") if isinstance(micro.get("keltner"), dict) else {}
-    keltner_upper = safe_float(keltner.get("upper"))
-    keltner_lower = safe_float(keltner.get("lower"))
-
     family_side = None
     if len(long_families) >= 2 and len(long_families) > len(short_families):
         family_side = "LONG"
     elif len(short_families) >= 2 and len(short_families) > len(long_families):
         family_side = "SHORT"
+    if family_side is None:
+        return None
 
-    # Recognize an observed counter-impulse only when it is opposite to the
-    # prevailing 1m family direction. A same-side trend/EMA/MACD alignment is
-    # continuation context and must not mask the proactive pullback forecast.
+    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    trend = str(structure.get("trend") or "").upper()
+    trend_side = "LONG" if trend == "BULLISH" else "SHORT" if trend == "BEARISH" else "NEUTRAL"
+    event = str(structure.get("event") or "NONE").upper()
+    event_side = "LONG" if event.endswith("BULLISH") else "SHORT" if event.endswith("BEARISH") else "NEUTRAL"
+    price = safe_float(report.get("price"))
+    ema20 = safe_float(report.get("ema20"))
+    macd_hist = safe_float(report.get("macd_histogram"))
+    if None in (price, ema20, macd_hist) or price <= 0 or ema20 <= 0:
+        return None
+
     counter_side = None
-    if (family_side == "LONG" and structure_trend_side == "SHORT"
-            and structure_side in ("SHORT", "NEUTRAL")
-            and price is not None and ema20 is not None and macd_hist is not None
-            and price < ema20 and macd_hist < 0):
+    if (family_side == "LONG" and trend_side == "SHORT"
+            and event_side in ("SHORT", "NEUTRAL") and price < ema20 and macd_hist < 0):
         counter_side = "SHORT"
-    elif (family_side == "SHORT" and structure_trend_side == "LONG"
-            and structure_side in ("LONG", "NEUTRAL")
-            and price is not None and ema20 is not None and macd_hist is not None
-            and price > ema20 and macd_hist > 0):
+    elif (family_side == "SHORT" and trend_side == "LONG"
+            and event_side in ("LONG", "NEUTRAL") and price > ema20 and macd_hist > 0):
         counter_side = "LONG"
-
-    # Anticipate a corrective impulse before a counter-direction candle sequence
-    # is fully established. Require at least 3 of 4 independent extension facts
-    # and no confirmed local structure break against the prevailing 1m side.
-    # This forecast only prepares a structural pullback zone; it cannot authorize
-    # an entry. Outcome statistics remain available for later false-forecast review.
-    base_side = family_side or structure_side
-    proactive_counter_side = None
-    extension_atr = None
-    extension_flags = []
-    if (base_side in ("LONG", "SHORT") and price is not None and ema20 is not None
-            and atr is not None and atr > 0 and structure_side in (base_side, "NEUTRAL")
-            and structure_trend_side in (base_side, "NEUTRAL")
-            and structure_trend in ("BULLISH", "BEARISH", "RANGE_OR_MIXED", "NEUTRAL", "")):
-        extension_atr = ((price - ema20) / atr if base_side == "LONG" else (ema20 - price) / atr)
-        if base_side == "LONG":
-            extension_flags = [
-                extension_atr >= 1.0,
-                rsi is not None and rsi >= 65.0,
-                stochastic is not None and stochastic >= 85.0,
-                keltner_upper is not None and price >= keltner_upper - (0.25 * atr),
-            ]
-        else:
-            extension_flags = [
-                extension_atr >= 1.0,
-                rsi is not None and rsi <= 35.0,
-                stochastic is not None and stochastic <= 15.0,
-                keltner_lower is not None and price <= keltner_lower + (0.25 * atr),
-            ]
-        if sum(bool(flag) for flag in extension_flags) >= 3:
-            proactive_counter_side = "SHORT" if base_side == "LONG" else "LONG"
-
-    if counter_side:
-        side = counter_side
-        aligned_families = short_families if side == "SHORT" else long_families
-        evidence = ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"]
-        event_families = {"market_structure", "trend", "momentum"}
-        classification = "COUNTER_IMPULSE_TIMING_ONLY"
-    elif proactive_counter_side:
-        side = proactive_counter_side
-        aligned_families = short_families if side == "SHORT" else long_families
-        evidence = ["PROACTIVE_COUNTER_IMPULSE_OVEREXTENSION_3_OF_4"]
-        event_families = {"trend", "momentum", "volatility_location"}
-        classification = "PROACTIVE_COUNTER_IMPULSE_FORECAST"
-    elif family_side == "LONG":
-        side, aligned_families = "LONG", long_families
-        if abs(long_score - short_score) < 0.5:
-            return None
-        evidence = []
-        event_families = set()
-        classification = "EARLY_MARKET_CONTEXT"
-    elif family_side == "SHORT":
-        side, aligned_families = "SHORT", short_families
-        if abs(long_score - short_score) < 0.5:
-            return None
-        evidence = []
-        event_families = set()
-        classification = "EARLY_MARKET_CONTEXT"
-    else:
+    if counter_side is None:
         return None
 
+    evidence = ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"]
+    if event_side == counter_side and event not in ("NONE", ""):
+        evidence.append(event)
+    micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
     liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
-    if structure_side == side and structure_event in {"BOS_BULLISH", "BOS_BEARISH", "CHOCH_BULLISH", "CHOCH_BEARISH"}:
-        evidence.append(structure_event)
-        event_families.add("market_structure")
-    if liquidity.get("status") == "READY" and liquidity.get("direction") == side and liquidity.get("event") not in (None, "NONE"):
+    if (liquidity.get("status") == "READY"
+            and str(liquidity.get("direction") or "").upper() == counter_side
+            and liquidity.get("event") not in (None, "NONE")):
         evidence.append(str(liquidity.get("event")))
-        event_families.add("market_structure")
-    if keltner.get("status") == "READY" and keltner.get("direction") == side and keltner.get("expanding") is True:
-        evidence.append("KELTNER_EXPANSION_BREAKOUT")
-        event_families.add("volatility_location")
-
-    volume_ratio = safe_float(report.get("volume_ratio"))
-    candle = report.get("last_closed_candle") if isinstance(report.get("last_closed_candle"), dict) else {}
-    candle_open, candle_close = safe_float(candle.get("open")), safe_float(candle.get("close"))
-    candle_side = (
-        "LONG" if candle_close is not None and candle_open is not None and candle_close > candle_open
-        else "SHORT" if candle_close is not None and candle_open is not None and candle_close < candle_open
-        else "NEUTRAL"
-    )
-    if volume_ratio is not None and volume_ratio >= 1.5 and candle_side == side:
-        evidence.append(f"DIRECTIONAL_VOLUME_SPIKE_{volume_ratio:.2f}X")
-        event_families.add("participation")
-
-    momentum_agrees = (
-        rsi is not None and macd_hist is not None
-        and ((side == "LONG" and rsi >= 55.0 and macd_hist > 0)
-             or (side == "SHORT" and rsi <= 45.0 and macd_hist < 0))
-    )
-    strong_family_confluence = (
-        len(aligned_families) >= 3
-        and abs(long_score - short_score) >= 1.0
-        and candle_side == side
-        and momentum_agrees
-    )
-    if strong_family_confluence and not evidence:
-        evidence.append("THREE_FAMILY_MOMENTUM_CANDLE_CONFLUENCE")
-        event_families.add("momentum")
-    if not evidence:
-        return None
-
-    stage = "DEVELOPING REVERSAL" if len(aligned_families) >= 3 and len(event_families) >= 2 else "EARLY WARNING"
-    signature = "|".join((side, *sorted(set(evidence))))
-    event = {
+    return {
         "symbol": str(report.get("symbol") or "").upper(),
-        "direction": side,
-        "stage": stage,
-        "signature": signature,
-        "families": aligned_families,
+        "direction": counter_side,
+        "stage": "OBSERVED_COUNTER_IMPULSE",
+        "signature": "|".join((counter_side, *sorted(set(evidence)))),
+        "families": short_families if counter_side == "SHORT" else long_families,
         "evidence": sorted(set(evidence)),
-        "classification": classification,
+        "classification": "COUNTER_IMPULSE_TIMING_ONLY",
         "current_price": price,
         "candle_timestamp": report.get("last_closed_candle_timestamp"),
     }
-    if classification == "PROACTIVE_COUNTER_IMPULSE_FORECAST":
-        event["prevailing_1m_direction"] = base_side
-        event["extension_atr"] = extension_atr
-        event["extension_flags_passed"] = sum(bool(flag) for flag in extension_flags)
-    return event
-
 def _advance_early_market_warning_state(previous: dict, event: Optional[dict], candle_timestamp: Any) -> tuple[dict, Optional[dict]]:
     """Emit once per 1m event episode/stage; re-arm only after two clear candles."""
     state = dict(previous) if isinstance(previous, dict) else {}
@@ -8173,15 +7686,30 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # Keep confirmed 1m pivots separately for entry timing only. They are
         # deliberately excluded from directional votes and senior objectives.
         pullback_swing_highs_1m, pullback_swing_lows_1m = [], []
+        pullback_atr_1m = None
+        pullback_price_1m = None
+        pullback_liquidity_1m = {"status": "UNAVAILABLE", "event": "NONE", "direction": "NEUTRAL", "swept_level": None}
         for tf, item, _lv, _sv, _w in usable:
             structure_item = item.get("market_structure") if isinstance(item.get("market_structure"), dict) else {}
             if tf == 1:
+                pullback_atr_1m = safe_float(item.get("atr14"))
+                pullback_price_1m = safe_float(item.get("price"))
                 pullback_swing_highs_1m.extend(
                     x for x in (structure_item.get("swing_highs") or []) if valid_number(x) and x > 0
                 )
                 pullback_swing_lows_1m.extend(
                     x for x in (structure_item.get("swing_lows") or []) if valid_number(x) and x > 0
                 )
+                micro_item = item.get("microstructure") if isinstance(item.get("microstructure"), dict) else {}
+                liquidity_item = micro_item.get("liquidity") if isinstance(micro_item.get("liquidity"), dict) else {}
+                if liquidity_item:
+                    pullback_liquidity_1m = {
+                        "status": liquidity_item.get("status", "UNAVAILABLE"),
+                        "event": liquidity_item.get("event", "NONE"),
+                        "direction": liquidity_item.get("direction", "NEUTRAL"),
+                        "swept_level": safe_float(liquidity_item.get("swept_level")),
+                        "failed_breakout": liquidity_item.get("failed_breakout") is True,
+                    }
                 continue
             if tf < 5:
                 continue
@@ -8199,6 +7727,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "swing_highs": sorted(set(mtf_swing_highs)), "swing_lows": sorted(set(mtf_swing_lows)),
             "swing_highs_1m": sorted(set(pullback_swing_highs_1m)),
             "swing_lows_1m": sorted(set(pullback_swing_lows_1m)),
+            "atr14_1m": pullback_atr_1m,
+            "price_1m": pullback_price_1m,
+            "liquidity_sweep_1m": pullback_liquidity_1m,
             "fibonacci_extensions": sorted(set(mtf_fib_extensions)),
             "source_timeframes": [timeframe_label_from_minutes(tf) for tf, *_ in usable if tf >= 5],
         }
@@ -9008,7 +8539,6 @@ def _run_market_scan_impl() -> None:
                     scenario["risk_management"] = _risk_module_status(report, scenario)
                     if scenario["risk_management"].get("status") == "CRITICAL_MARKET_RISK":
                         scenario.setdefault("warnings", []).append("Критический рыночный риск: сценарий не проходит риск-фильтр.")
-                _update_impulse_forecast_lifecycle(report)
                 _save_market_memory(report)
                 market_reports.append(report)
                 print_report(report)

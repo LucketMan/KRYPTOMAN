@@ -241,7 +241,7 @@ jobs:
           cd /workspaces/KRYPTOMAN
           python3 -m pytest -q test_*.py
 
-      - name: Compile and run integrated impulse-forecast and auxiliary regressions
+      - name: Run correction-entry and auxiliary regressions
         if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
@@ -250,7 +250,7 @@ jobs:
           test -f impulse_forecast.py
           python3 -m py_compile impulse_forecast.py
           python3 -m pytest -q tests/
-          echo "IMPULSE_FORECAST_MAIN_INTEGRATION_TESTS=PASS"
+          echo "CORRECTION_ENTRY_AND_AUXILIARY_REGRESSIONS=PASS"
 
       - name: Run isolated public Bybit live-market dry run in Codespaces
         if: steps.current_guard.outputs.is_current == 'true'

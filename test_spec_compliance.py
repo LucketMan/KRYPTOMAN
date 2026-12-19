@@ -420,7 +420,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(alignment["required_timeframes"], [5, 15, 30, 60, 120, 240])
         self.assertEqual(alignment["missing_required_timeframes"], [])
         self.assertEqual(set(alignment["timeframes"]), {"1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"})
-        self.assertEqual(alignment["higher_context_support_frames"], [60, 120, 240])
+        self.assertEqual(alignment["higher_context_support_frames"], [240, 120, 60])
         self.assertEqual([name for name, frame in alignment["timeframes"].items()
                           if frame["direction"] == "LONG BIAS"],
                          ["5m", "15m", "30m", "1h", "2h", "4h", "1d"])
@@ -513,6 +513,23 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertNotIn(1440, daily_changed["directional_frames"])
 
 
+
+    def test_main_direction_weights_senior_frames_above_execution_frames(self):
+        frames = self._frames()
+        # Senior 4h/2h/1h structure is LONG while 30m/15m/5m are SHORT.
+        # The lower execution pair cannot overturn the higher-timeframe bias.
+        for tf in (5, 15, 30):
+            frames[tf]["decisions_report"]["score_long"] = 1.0
+            frames[tf]["decisions_report"]["score_short"] = 4.5
+            frames[tf]["decisions_report"]["family_directions"] = {
+                family: "SHORT" for family in self.FAMILIES
+            }
+        result = main._evaluate_mtf_family_consensus(frames)
+        self.assertGreater(result["weighted_score_long"], result["weighted_score_short"])
+        self.assertEqual(result["candidate"], "SHORT")
+        self.assertTrue(result["execution_conflict"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(list(result["frame_directions"]), [240, 120, 60, 30, 15, 5])
 
     def test_mtf_accepts_primary_pair_and_context_without_daily_data(self):
         frames = self._frames()
@@ -634,7 +651,7 @@ class SpecComplianceTests(unittest.TestCase):
 
 
     def test_target_timeframe_configuration_and_optional_context(self):
-        self.assertEqual(main.ANALYSIS_TIMEFRAMES, ("1", "5", "15", "30", "60", "120", "240", "D"))
+        self.assertEqual(main.ANALYSIS_TIMEFRAMES, ("240", "120", "60", "30", "15", "5", "1", "D"))
         self.assertEqual(main.timeframe_seconds("120"), 7200)
         self.assertEqual(main.timeframe_label("120"), "2h")
         self.assertEqual(main.timeframe_label_from_minutes(120), "2h")
@@ -657,7 +674,7 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
-        self.assertEqual(result["context_support_frames"], [60, 120])
+        self.assertEqual(result["context_support_frames"], [120, 60])
 
     def test_opposing_daily_context_does_not_veto_intraday_scalp_setup(self):
         frames = self._frames()
@@ -670,7 +687,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["candidate"], "LONG")
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["hard_higher_conflict"])
-        self.assertEqual(result["context_support_frames"], [60, 120, 240])
+        self.assertEqual(result["context_support_frames"], [240, 120, 60])
 
     def test_opposing_daily_choch_is_context_not_scalp_veto(self):
         frames = self._frames()
@@ -725,7 +742,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(alignment["opposite_choch_block"])
         self.assertTrue(alignment["hard_higher_conflict"])
 
-    def test_neutral_senior_context_does_not_veto_primary_scalp(self):
+    def test_neutral_senior_context_without_any_senior_support_blocks_primary_scalp(self):
         frames = self._frames()
         for tf in (30, 60, 120, 240, 1440):
             frames[tf]["decisions_report"]["score_long"] = 4.0
@@ -735,13 +752,13 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
         self.assertFalse(result["higher_support"])
         self.assertFalse(result["hard_higher_conflict"])
 
     def test_strong_opposing_30m_structure_vetoes_candidate(self):
         frames = self._frames()
-        for tf in (30, 60, 120):
+        for tf in (30, 60):
             frames[tf]["decisions_report"]["score_long"] = 1.0
             frames[tf]["decisions_report"]["score_short"] = 8.0
             frames[tf]["decisions_report"]["family_directions"] = {
@@ -816,17 +833,17 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["direction"], "LONG")
         self.assertTrue(result["required_coverage"])
         self.assertIn(240, result["required_timeframes"])
-        self.assertEqual(result["higher_support_frames"], [120, 240])
+        self.assertEqual(result["higher_support_frames"], [240, 120])
 
-    def test_neutral_1h_and_4h_do_not_negate_aligned_2h_support(self):
+    def test_neutral_1h_and_4h_leave_only_one_senior_support_and_block(self):
         frames = self._frames()
         for tf in (60, 240):
             frames[tf]["decisions_report"]["score_long"] = 4.0
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "LONG")
-        self.assertTrue(result["higher_support"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertFalse(result["higher_support"])
         self.assertFalse(result["hard_higher_conflict"])
 
     def test_take_profit_policy_is_030_050_100_percent(self):
@@ -1213,7 +1230,7 @@ class SpecComplianceTests(unittest.TestCase):
         sender.assert_called_once()
         self.assertEqual(state["alerted"]["scenario:SCENARIO123:ENTRY_APPROACH"]["status"], "PENDING")
 
-    def test_entry_approach_event_without_approval_is_suppressed(self):
+    def test_entry_approach_event_is_always_suppressed_from_scanner_telegram(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
                    "direction": "LONG BIAS", "current_price": 100.5,
                    "approach_status": "APPROACHING",
@@ -1224,8 +1241,7 @@ class SpecComplianceTests(unittest.TestCase):
                                                  dedupe_key="entry-approach-test", asynchronous=True)
         sender.assert_not_called()
         self.assertFalse(result["sent"])
-        self.assertEqual(result["status"], "SUPPRESSED_UNAPPROVED_ENTRY_APPROACH")
-
+        self.assertEqual(result["status"], "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
     def test_entry_lifecycle_notices_are_short_and_actionable(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
                    "direction": "SHORT BIAS", "current_price": 99.5}
@@ -1271,6 +1287,7 @@ class SpecComplianceTests(unittest.TestCase):
             "critic_available": True, "financial_scenario_valid": True,
             "final_status": "APPROVED", "symbol": "BTCUSDT", "direction": "LONG BIAS",
             "scenario_id": "SCENARIO123", "price": 100.5, "market_regime": "TRENDING",
+            "pullback_entry_context": {"countermove_1m": "SHORT", "entry_zone_basis": "confirmed 1m swing low + liquidity + ATR"},
             "decisions_report": {"family_directions": {
                 "trend": "LONG", "momentum": "LONG", "volatility_location": "LONG",
                 "market_structure": "LONG", "participation": "LONG"}, "score_long": 8.0},
@@ -1309,18 +1326,21 @@ class SpecComplianceTests(unittest.TestCase):
         }
         message, key, error = telegram._build_signal_message(report)
         self.assertIsNone(error)
-        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", message)
+        self.assertIn("🟣 BTCUSDT — ИТОГОВЫЙ СИГНАЛ", message)
         self.assertIn("LONG", message)
-        self.assertIn("Entry: 99.8 – 100.2", message)
+        self.assertIn("Текущая цена: 100.5", message)
+        self.assertIn("Зона лимитного входа: 99.8 – 100.2", message)
+        self.assertIn("Встречный импульс 1m: SHORT", message)
+        self.assertIn("Основание зоны: confirmed 1m swing low + liquidity + ATR", message)
+        self.assertIn("MTF: 4h:NEUTRAL 2h:LONG 1h:LONG 30m:LONG 15m:LONG 5m:LONG", message)
         self.assertIn("SL: 98 | TP1: 102 | TP2: 104 | TP3: 106", message)
-        self.assertIn("Technical Families: 4/5", message)
-        self.assertIn("Directional Confluence: 8.0/10", message)
-        self.assertIn("Confirmation: 5m + 15m (30m context)", message)
+        self.assertIn("Технические семейства: 4/5", message)
+        self.assertIn("Согласованность: 8.0/10", message)
         self.assertIn("Net R/R (TP2): 2.000", message)
         self.assertNotIn("@10x", message)
         self.assertNotIn("Whales", message)
         self.assertNotIn("Deriv", message)
-        self.assertLessEqual(len(message.splitlines()), 11)
+        self.assertLessEqual(len(message.splitlines()), 16)
         markup = telegram._signal_confirmation_markup(message)
         self.assertEqual(len(markup["inline_keyboard"]), 1)
         self.assertEqual(len(markup["inline_keyboard"][0]), 1)
@@ -1330,6 +1350,7 @@ class SpecComplianceTests(unittest.TestCase):
 
         short_report = dict(report)
         short_report["direction"] = "SHORT BIAS"
+        short_report["pullback_entry_context"] = {"countermove_1m": "LONG", "entry_zone_basis": "confirmed 1m swing high + liquidity + ATR"}
         short_report["decisions_report"] = {"family_directions": {
             "trend": "SHORT", "momentum": "SHORT", "volatility_location": "SHORT",
             "market_structure": "SHORT", "participation": "SHORT"}, "score_short": 8.0}
@@ -1349,16 +1370,17 @@ class SpecComplianceTests(unittest.TestCase):
             "invalidation_condition": "Close above 102"}
         short_message, _, short_error = telegram._build_signal_message(short_report)
         self.assertIsNone(short_error)
-        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", short_message)
+        self.assertIn("🟣 BTCUSDT — ИТОГОВЫЙ СИГНАЛ", short_message)
         self.assertIn("SHORT", short_message)
-        self.assertIn("Technical Families:", short_message)
-        self.assertIn("Directional Confluence:", short_message)
-        self.assertIn("Confirmation: 5m + 15m (30m context)", short_message)
+        self.assertIn("Технические семейства:", short_message)
+        self.assertIn("Согласованность:", short_message)
+        self.assertIn("MTF: 4h:SHORT 2h:SHORT 1h:SHORT 30m:SHORT 15m:SHORT 5m:SHORT", short_message)
         confirmed_report = dict(report)
         confirmed_report["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
         confirmed_message, _, confirmed_error = telegram._build_signal_message(confirmed_report)
         self.assertIsNone(confirmed_error)
-        self.assertIn("Entry timing: 1m impulse forecast + pullback confirmed", confirmed_message)
+        self.assertNotIn("impulse forecast", confirmed_message.lower())
+        self.assertIn("Зона лимитного входа:", confirmed_message)
         self.assertIn("Net R/R (TP2): 2.000", short_message)
 
     def test_watch_signal_button_reveals_actual_fill_confirmation(self):
@@ -1860,7 +1882,7 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
             "price": 99.0,
         }
 
-    def test_qualified_early_warning_is_logged_without_telegram_delivery(self):
+    def test_unconfirmed_1m_directional_move_is_logged_without_warning_state_or_telegram(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(domain, event_type, payload, dedupe_key):
@@ -1876,8 +1898,9 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
         self.assertEqual(result["warnings_logged"], 1)
         self.assertTrue(result["telegram_suppressed"])
         self.assertEqual(len(queued), 0)
-        self.assertEqual(state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["direction"], "SHORT")
-
+        warning_state = state["decision_history"]["BTCUSDT"]["early_market_warning_state"]
+        self.assertIn(warning_state.get("stage"), (None, "IDLE"))
+        self.assertIsNone(warning_state.get("direction"))
     def test_repeated_early_warning_candle_is_logged_without_telegram_delivery(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []

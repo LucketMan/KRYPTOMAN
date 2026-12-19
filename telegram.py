@@ -1822,11 +1822,11 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     entry_low = _finite_number(scenario.get("entry_zone_low"))
     entry_high = _finite_number(scenario.get("entry_zone_high"))
     entry_zone = (f"{_price(entry_low)} – {_price(entry_high)}" if entry_low is not None and entry_high is not None else _price(entry))
-    timeframe_order = ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d")
+    timeframe_order = ("4h", "2h", "1h", "30m", "15m", "5m", "1m", "1d")
     mtf_text = " | ".join(f"{tf}:{_short((mtf_frames.get(tf) or {}).get('direction'), 18)}" for tf in timeframe_order) if mtf_frames else "UNAVAILABLE"
     # 1m is an entry-timing diagnostic and 1d is broader context. Neither
     # is counted as a directional scalp confirmation/opposition on the card.
-    directional_timeframes = ("5m", "15m", "30m", "1h", "2h", "4h")
+    directional_timeframes = ("4h", "2h", "1h", "30m", "15m", "5m")
     confirming_frames = [tf for tf in directional_timeframes if str((mtf_frames.get(tf) or {}).get("direction", "")).upper().replace(" BIAS", "") == direction]
     opposing_frames = [tf for tf in directional_timeframes if str((mtf_frames.get(tf) or {}).get("direction", "")).upper().replace(" BIAS", "") in ("LONG", "SHORT") and str((mtf_frames.get(tf) or {}).get("direction", "")).upper().replace(" BIAS", "") != direction]
     timing_direction = _short((mtf_frames.get("1m") or {}).get("direction") or "UNAVAILABLE", 30)
@@ -1859,10 +1859,14 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     net_percent_text = f"{expected_profit_tp2_pct:+.3f}% цены" if expected_profit_tp2_pct is not None else "—"
     def _tf_direction(tf):
         value = str((mtf_frames.get(tf) or {}).get("direction") or "—").upper().replace(" BIAS", "")
-        return _brief(value, 6)
+        return _brief(value, 12)
     mtf_compact = " ".join(
         f"{tf}:{_tf_direction(tf)}"
-        for tf in ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d") if tf in mtf_frames
+        for tf in ("4h", "2h", "1h", "30m", "15m", "5m", "1m", "1d") if tf in mtf_frames
+    ) or "—"
+    mtf_main = " ".join(
+        f"{tf}:{_tf_direction(tf)}"
+        for tf in ("4h", "2h", "1h", "30m", "15m", "5m") if tf in mtf_frames
     ) or "—"
     group_labels = {"trend":"T", "momentum":"M", "volatility_location":"V/L",
                     "market_structure":"MS", "participation":"P"}
@@ -1875,19 +1879,43 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
             context_bits.append(f"{label} {_brief(value,18)}")
     timing = _brief((mtf_frames.get("1m") or {}).get("direction") or "—", 12)
     daily = _brief((mtf_frames.get("1d") or {}).get("direction") or "—", 12)
+    pullback_context = report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
+    counter_impulse = str(pullback_context.get("countermove_1m") or "").upper()
+    counter_depth = pullback_context.get("counter_impulse_depth")
+    counter_depth_atr = _finite_number(counter_depth.get("depth_atr")) if isinstance(counter_depth, dict) else None
+    counter_line = (
+        f"Встречный импульс 1m: {counter_impulse} (коррекция для {direction})"
+        + (f", глубина ~{counter_depth_atr:.2f} ATR" if counter_depth_atr is not None else "")
+        if counter_impulse in ("LONG", "SHORT") else None
+    )
+    entry_basis = (
+        scenario.get("entry_zone_basis")
+        or scenario.get("entry_basis")
+        or scenario.get("entry_source")
+        or pullback_context.get("entry_zone_basis")
+        or pullback_context.get("candidate_entry_zone_basis")
+    )
+    continuation = (
+        f"Сценарий: завершение {counter_impulse}-коррекции → продолжение {direction}"
+        if counter_impulse in ("LONG", "SHORT")
+        else f"Сценарий: продолжение основного движения {direction} при сохранении MTF-структуры"
+    )
     lines = [
-        f"🟣 {symbol} — CONFIRMED SETUP",
+        f"🟣 {symbol} — ИТОГОВЫЙ СИГНАЛ",
         direction,
-        f"Entry: {entry_zone}",
-        f"Forecast: TP1 {_price(tp1)} (+{abs(tp1 - entry) / entry * 100.0:.3f}%) | Invalidation: {_price(stop)}",
+        f"Текущая цена: {_price(current_price)}",
+        f"Основное направление: {direction}",
+        f"MTF: {mtf_main}",
+        *([counter_line] if counter_line else []),
+        f"Зона лимитного входа: {entry_zone}",
+        *([f"Основание зоны: {_brief(entry_basis, 140)}"] if entry_basis else []),
+        continuation,
         f"SL: {_price(stop)} | TP1: {_price(tp1)} | TP2: {_price(tp2)} | TP3: {_price(tp3)}",
-        f"Technical Families: {confirmed_groups}/5",
-        f"Directional Confluence: {confidence:.1f}/10",
-        "Confirmation: 5m + 15m (30m context)",
+        f"Технические семейства: {confirmed_groups}/5",
+        f"Согласованность: {confidence:.1f}/10",
         f"Net R/R (TP2): {rr_tp2}",
+        "Отмена: подтверждённый структурный слом основного направления или достижение SL.",
     ]
-    if report.get("entry_confirmation_state") == "1M_PULLBACK_CONFIRMED":
-        lines.insert(lines.index(f"Net R/R (TP2): {rr_tp2}"), "Entry timing: 1m impulse forecast + pullback confirmed")
     reversal_from = str(report.get("reversal_from_direction") or "").upper()
     if reversal_from in ("LONG", "SHORT"):
         lines.append(f"Закрой прежний {reversal_from} вручную; новый вход подтверждай отдельно.")
@@ -2251,32 +2279,9 @@ def send_scanner_event(event_type: str, payload: dict, *, dedupe_key: Optional[s
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
     if not isinstance(payload, dict):
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
-    # The one-shot Entry Zone approach reminder is allowed only for a fully
-    # approved scenario. Forecast cards, unapproved zones and all other 1m
-    # lifecycle progress remain internal; final LONG/SHORT still needs its own gate.
-    if kind == "ENTRY_APPROACH":
-        if payload.get("scenario_approved") is not True or payload.get("final_approved") is not True:
-            return {"sent": False, "status": "SUPPRESSED_UNAPPROVED_ENTRY_APPROACH", "event_type": kind}
-        approach = str(payload.get("approach_status") or "").upper()
-        if approach not in ("APPROACHING", "IN_ZONE"):
-            return {"sent": False, "status": "SUPPRESSED_INVALID_ENTRY_APPROACH", "event_type": kind}
-        scenario_id = str(payload.get("scenario_id") or "").strip()
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", scenario_id):
-            return {"sent": False, "status": "INVALID_SCENARIO_ID",
-                    "reason": "Entry approach requires a valid scenario_id for its tracking button"}
-        formatted = _format_operational_event("SCANNER", kind, payload)
-        # Both approach stages are actionable scenario cards. Pass the exact
-        # scenario identity in callback_data; never recover it from display text.
-        markup = {"inline_keyboard": [[{
-            "text": "ОТСЛЕЖИВАТЬ СИГНАЛ",
-            "callback_data": f"kryptoman:watch:{scenario_id}",
-        }]]}
-        if asynchronous:
-            return send_message_async(
-                formatted, dedupe_key=dedupe_key,
-                priority=_SCANNER_EVENT_PRIORITY[kind], reply_markup=markup
-            )
-        return send_message(formatted, dedupe_key=dedupe_key, reply_markup=markup)
+    # Scanner Telegram is reserved for final approved LONG/SHORT cards.
+    # Prepared zones, approaches, confirmations, misses, cancellations and
+    # generic warnings remain internal diagnostics and are never delivered.
     if kind != "SIGNAL_NEW":
         return {"sent": False, "status": "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE", "event_type": kind}
     report = payload.get("report", payload)
@@ -4127,13 +4132,14 @@ def self_test() -> dict:
                 "margin_usdt": 2.0, "leverage": 5, "entry_confirmation": "close above zone",
                 "invalidation_condition": "close below stop"}}
         main_message, main_key, main_error = _build_signal_message(main_v30_report)
-        if (main_error is None and main_key and "🟣 BTCUSDT — CONFIRMED SETUP" in main_message
+        if (main_error is None and main_key and "🟣 BTCUSDT — ИТОГОВЫЙ СИГНАЛ" in main_message
                 and "LONG" in main_message
+                and "Зона лимитного входа: 99 – 101" in main_message
                 and "SL: 95 | TP1: 105 | TP2: 110 | TP3: 115" in main_message
                 and "Scenario ID: MAIN-" in main_message
-                and "Confirmation: 5m + 15m (30m context)" in main_message
+                and "MTF: —" in main_message
                 and "Net R/R (TP2): 2.000" in main_message
-                and len(main_message.splitlines()) <= 11 and len(main_message) <= 900):
+                and len(main_message.splitlines()) <= 16 and len(main_message) <= 1100):
             passed.append("MAIN v3.0 approved report contract is accepted and formatted")
         else:
             failed.append("MAIN v3.0 approved report contract is accepted and formatted")
@@ -4146,9 +4152,9 @@ def self_test() -> dict:
         }
         mtf_report["profitability_scenario"].update({"net_profit_per_unit": 2.5, "net_loss_per_unit": 1.0})
         mtf_message, _, mtf_error = _build_signal_message(mtf_report)
-        if (mtf_error is None and "🟣 BTCUSDT — CONFIRMED SETUP" in mtf_message
-                and "Confirmation: 5m + 15m (30m context)" in mtf_message
-                and "MTF:" not in mtf_message and "Scenario ID: MAIN-" in mtf_message):
+        if (mtf_error is None and "🟣 BTCUSDT — ИТОГОВЫЙ СИГНАЛ" in mtf_message
+                and "MTF: 15m:SHORT 5m:LONG" in mtf_message
+                and "Scenario ID: MAIN-" in mtf_message):
             passed.append("unified signal card includes compact MTF direction diagnostics")
         else:
             failed.append("unified signal card includes compact MTF direction diagnostics")

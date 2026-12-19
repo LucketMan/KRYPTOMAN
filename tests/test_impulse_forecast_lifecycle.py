@@ -1,3 +1,9 @@
+"""Historical unit tests for the inactive legacy impulse-forecast helper.
+
+These tests do not represent the active KRYPTOMAN signal path. The runtime
+uses observed 1m counter-impulses and structural limit-entry zones instead.
+"""
+
 import pytest
 import main
 
@@ -311,54 +317,6 @@ def test_prepared_zone_and_cancelled_telegram_payloads_are_explicit():
     assert "INVALIDATION_BROKEN" in cancelled
 
 
-def test_forecast_accuracy_statistics_survive_runtime_state_reload(tmp_path):
-    import copy
-    import main
-
-    original = {
-        "path": main.RUNTIME_STATE_PATH,
-        "state": copy.deepcopy(main.RUNTIME_STATE),
-        "loaded": main.RUNTIME_STATE_LOADED,
-        "load_error": main.RUNTIME_STATE_LOAD_ERROR,
-        "committed": copy.deepcopy(main._RUNTIME_STATE_COMMITTED),
-    }
-    try:
-        main.RUNTIME_STATE_PATH = tmp_path / "kryptoman_runtime_state.json"
-        main.RUNTIME_STATE = {
-            "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
-            "pending_reversal_scans": {}, "decision_history": {},
-            "impulse_forecast_statistics": {
-                "TESTUSDT": {
-                    "forecasts_prepared": 2, "targets_reached": 1,
-                    "pullbacks_confirmed": 1, "target_hit_rate": 0.5,
-                    "pullback_confirmation_rate_after_target": 1.0,
-                }
-            },
-        }
-        main.RUNTIME_STATE_LOADED = True
-        main.RUNTIME_STATE_LOAD_ERROR = None
-        main._RUNTIME_STATE_COMMITTED = copy.deepcopy(main.RUNTIME_STATE)
-        main._save_runtime_state()
-
-        main.RUNTIME_STATE = {
-            "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
-            "pending_reversal_scans": {}, "decision_history": {},
-            "impulse_forecast_statistics": {},
-        }
-        main.RUNTIME_STATE_LOADED = False
-        main.RUNTIME_STATE_LOAD_ERROR = None
-        main._RUNTIME_STATE_COMMITTED = None
-        loaded = main._load_runtime_state()
-        assert loaded["impulse_forecast_statistics"]["TESTUSDT"]["target_hit_rate"] == 0.5
-        assert loaded["impulse_forecast_statistics"]["TESTUSDT"]["pullback_confirmation_rate_after_target"] == 1.0
-    finally:
-        main.RUNTIME_STATE_PATH = original["path"]
-        main.RUNTIME_STATE = original["state"]
-        main.RUNTIME_STATE_LOADED = original["loaded"]
-        main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
-        main._RUNTIME_STATE_COMMITTED = original["committed"]
-
-
 def test_single_strong_bounce_candle_is_not_enough_to_confirm_pullback():
     report, event, forecast = _forecast("LONG")
     state, _ = advance_impulse_forecast({}, forecast, report, event)
@@ -369,274 +327,6 @@ def test_single_strong_bounce_candle_is_not_enough_to_confirm_pullback():
     assert state["status"] == "WAITING_FOR_PULLBACK"
     assert not any(item["status"] == "PULLBACK_CONFIRMED" for item in events)
 
-
-def test_main_releases_deferred_approved_signal_only_after_1m_pullback_confirmation(tmp_path, monkeypatch):
-    import copy
-    from concurrent.futures import Future
-    import main
-
-    report, event, forecast = _forecast("LONG")
-    state, _ = advance_impulse_forecast({}, forecast, report, event)
-    state.update({
-        "status": "WAITING_FOR_PULLBACK",
-        "zone_touched_timestamp": 120,
-        "pullback_exhaustion_timestamp": 180,
-        "pullback_exhaustion_high": 99.15,
-        "pullback_exhaustion_low": 98.90,
-        "last_candle_timestamp": 180,
-        "last_candle_high": 99.15,
-        "last_candle_low": 98.90,
-        "last_candle_close": 99.05,
-        "last_candle_open": 99.0,
-    })
-    pending_payload = {
-        "symbol": "TESTUSDT", "direction": "LONG BIAS", "scenario_id": "forecast-test",
-        "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
-        "critic_available": True, "financial_scenario_valid": True, "final_status": "APPROVED",
-        "profitability_scenario": {
-            "scenario_created": True, "approved": True, "signal_approved": True,
-            "scenario_status": "APPROVED", "scenario_id": "forecast-test",
-            "entry_price": 99.0, "entry_zone_low": 98.8, "entry_zone_high": 99.2, "stop_loss": 97.0,
-            "take_profit_1": 101.0, "take_profit_2": 102.0, "take_profit_3": 103.0,
-        },
-    }
-    record = {
-        "forecast_id": forecast["forecast_id"], "symbol": "TESTUSDT",
-        "trade_direction": "LONG", "forecast": forecast, "state": state,
-        "pending_signal_payload": pending_payload,
-        "pending_signal_dedupe_key": "signal:forecast-test:initial",
-        "scenario_id": "forecast-test", "signal_delivery_status": "WAITING_FOR_1M_PULLBACK",
-    }
-    original = {
-        "path": main.RUNTIME_STATE_PATH, "state": copy.deepcopy(main.RUNTIME_STATE),
-        "loaded": main.RUNTIME_STATE_LOADED, "load_error": main.RUNTIME_STATE_LOAD_ERROR,
-        "committed": copy.deepcopy(main._RUNTIME_STATE_COMMITTED),
-    }
-    queued = []
-    future = Future()
-    future.set_result({"sent": True, "status": "QUEUED"})
-    monkeypatch.setattr(main.telegram_component, "send_signal_async", lambda payload, dedupe_key=None: queued.append((payload, dedupe_key)) or future)
-    monkeypatch.setattr(main, "_track_telegram_delivery", lambda *args, **kwargs: None)
-    monkeypatch.setattr(main, "_queue_telegram_operational_event", lambda *args, **kwargs: True)
-    try:
-        main.RUNTIME_STATE_PATH = tmp_path / "kryptoman_runtime_state.json"
-        main.RUNTIME_STATE = {
-            "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
-            "pending_reversal_scans": {}, "decision_history": {},
-            "impulse_forecasts": {"TESTUSDT": record},
-            "impulse_forecast_statistics": {},
-        }
-        main.RUNTIME_STATE_LOADED = True
-        main.RUNTIME_STATE_LOAD_ERROR = None
-        main._RUNTIME_STATE_COMMITTED = copy.deepcopy(main.RUNTIME_STATE)
-        breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
-        breakout["timeframe"] = "1m"
-        breakout["live_price_status"] = "FRESH_TICKER"
-        breakout["live_price_age_seconds"] = 1.0
-        breakout["early_market_warning"] = None
-        main._update_impulse_forecast_lifecycle(breakout)
-        current = main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]
-        assert current["state"]["status"] == "CONFIRMED"
-        assert current["pending_signal_payload"] is not None
-        assert current["signal_delivery_status"] == "READY_FOR_FINAL_MTF_REVALIDATION"
-        assert main.RUNTIME_STATE["impulse_forecast_statistics"]["TESTUSDT"]["pullbacks_confirmed"] == 1
-        # The 1m worker confirms entry timing but must not bypass the next
-        # unified 5m MTF/structure/fresh-price final gate.
-        assert queued == []
-    finally:
-        main.RUNTIME_STATE_PATH = original["path"]
-        main.RUNTIME_STATE = original["state"]
-        main.RUNTIME_STATE_LOADED = original["loaded"]
-        main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
-        main._RUNTIME_STATE_COMMITTED = original["committed"]
-
-
-def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidation(tmp_path, monkeypatch):
-    import copy
-    import hashlib
-    from concurrent.futures import Future
-    import main
-
-    initial_report, impulse_event, forecast = _forecast("LONG")
-    confirmed_state, _ = advance_impulse_forecast({}, forecast, initial_report, impulse_event)
-    touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
-    confirmed_state, _ = advance_impulse_forecast(confirmed_state, forecast, touched, impulse_event)
-    exhaustion, _ = _report("LONG", ts=180, price=99.05, open_=99.0, high=99.15, low=98.9, close=99.05)
-    confirmed_state, _ = advance_impulse_forecast(confirmed_state, forecast, exhaustion, impulse_event)
-    breakout, _ = _report("LONG", ts=240, price=99.25, open_=99.1, high=99.3, low=99.05, close=99.25)
-    confirmed_state, confirmation_events = advance_impulse_forecast(
-        confirmed_state, forecast, breakout, impulse_event
-    )
-    assert confirmed_state["status"] == "CONFIRMED"
-    assert confirmation_events[-1]["status"] == "PULLBACK_CONFIRMED"
-    # The unit lifecycle uses synthetic candle timestamps; final Telegram
-    # revalidation must receive a realistic wall-clock confirmation timestamp.
-    import time
-    confirmed_state["confirmed_candle_timestamp"] = int(time.time())
-    forecast["confirmed_candle_timestamp"] = confirmed_state["confirmed_candle_timestamp"]
-    scenario = {
-        "scenario_created_at": main.utc_now(),
-        "scenario_created": True, "approved": True, "signal_approved": True,
-        "scenario_status": "APPROVED", "entry_price": 99.0,
-        "entry_zone_low": 98.8, "entry_zone_high": 99.2,
-        "stop_loss": 97.0, "take_profit_1": 101.5,
-        "take_profit_2": 103.5, "take_profit_3": 105.0,
-    }
-    material = "|".join(str(x) for x in (
-        "TESTUSDT", "5m", "LONG BIAS", scenario["entry_price"],
-        scenario["stop_loss"], scenario["take_profit_2"], "NORMAL",
-    ))
-    scenario_id = hashlib.sha256(material.encode("utf-8")).hexdigest()[:24]
-    pending_payload = {
-        "symbol": "TESTUSDT", "timeframe": "5m", "timeframe_minutes": 5,
-        "direction": "LONG BIAS", "scenario_id": scenario_id,
-        "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
-        "critic_available": True, "financial_scenario_valid": True, "final_status": "APPROVED",
-        "profitability_scenario": copy.deepcopy(scenario),
-        "impulse_forecast": copy.deepcopy(forecast),
-        "entry_confirmation_state": "1M_PULLBACK_CONFIRMED",
-    }
-    forecast_record = {
-        "forecast_id": forecast["forecast_id"], "symbol": "TESTUSDT",
-        "trade_direction": "LONG", "forecast": copy.deepcopy(forecast),
-        "state": copy.deepcopy(confirmed_state),
-        "pending_signal_payload": pending_payload,
-        "pending_signal_dedupe_key": f"scenario:{scenario_id}",
-        "scenario_id": scenario_id,
-        "signal_delivery_status": "READY_FOR_FINAL_MTF_REVALIDATION",
-    }
-    original = {
-        "path": main.RUNTIME_STATE_PATH, "state": copy.deepcopy(main.RUNTIME_STATE),
-        "loaded": main.RUNTIME_STATE_LOADED, "load_error": main.RUNTIME_STATE_LOAD_ERROR,
-        "committed": copy.deepcopy(main._RUNTIME_STATE_COMMITTED),
-    }
-    queued = []
-    future = Future()
-    future.set_result({"sent": True, "status": "QUEUED"})
-    monkeypatch.setattr(main.telegram_component, "send_signal_async",
-                        lambda payload, dedupe_key=None: queued.append((payload, dedupe_key)) or future)
-    monkeypatch.setattr(main, "_track_telegram_delivery", lambda *args, **kwargs: None)
-    monkeypatch.setattr(main.memory_component, "save_knowledge", lambda *args, **kwargs: True)
-    monkeypatch.setattr(main, "_queue_telegram_operational_event", lambda *args, **kwargs: True)
-    try:
-        main.RUNTIME_STATE_PATH = tmp_path / "kryptoman_runtime_state.json"
-        main.RUNTIME_STATE = {
-            "schema_version": 1, "scenarios": {}, "positions": {},
-            "alerted": {f"scenario:{scenario_id}": {
-                "status": "DEFERRED_1M_PULLBACK", "updated_at": main.utc_now(),
-            }},
-            "pending_reversal_scans": {}, "decision_history": {},
-            "impulse_forecasts": {"TESTUSDT": forecast_record},
-            "impulse_forecast_statistics": {},
-        }
-        main.RUNTIME_STATE_LOADED = True
-        main.RUNTIME_STATE_LOAD_ERROR = None
-        main._RUNTIME_STATE_COMMITTED = copy.deepcopy(main.RUNTIME_STATE)
-        final_report = {
-            "symbol": "TESTUSDT", "timeframe": "5m", "timeframe_minutes": 5,
-            "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
-            "price": 99.25, "live_price_status": "FRESH_TICKER",
-            "live_price_age_seconds": 1.0,
-            "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
-            "critic_available": True, "financial_scenario_valid": True,
-            "final_status": "APPROVED", "critic_errors": [],
-            "profitability_scenario": copy.deepcopy(scenario),
-            "impulse_forecast": copy.deepcopy(forecast),
-            "multi_timeframe_alignment": {
-                "status": "ALIGNED", "direction": "LONG", "current_direction": "LONG BIAS",
-                "required_coverage": True, "required_timeframes": [5, 15, 30, 60, 120, 240],
-                "missing_required_timeframes": [],
-                "timeframes": {name: {"direction": "LONG BIAS"} for name in ("5m", "15m", "30m", "1h", "2h", "4h")},
-                "family_long_votes": 4, "family_short_votes": 0, "family_required_votes": 4,
-                "hard_higher_conflict": False, "higher_majority_opposition": False,
-                "confirmed_senior_reversal": False, "opposite_choch_block": False,
-                "strong_30m_conflict": False, "strong_senior_structure_conflict": False,
-            },
-            "market_structure": {"event": "BOS_BULLISH"},
-            "decisions_report": {"family_votes": 4, "required_votes": 4},
-            "warnings": [],
-        }
-        outcome = main._record_scenario(final_report)
-        assert outcome == "QUEUED"
-        assert len(queued) == 1
-        assert queued[0][1] == f"scenario:{scenario_id}"
-        assert queued[0][0]["final_approved"] is True
-        assert queued[0][0]["impulse_forecast"]["status"] == "CONFIRMED"
-        assert queued[0][0]["profitability_scenario"]["final_entry_timing_metrics"]
-        assert main.RUNTIME_STATE["alerted"][f"scenario:{scenario_id}"]["status"] == "PENDING"
-    finally:
-        main.RUNTIME_STATE_PATH = original["path"]
-        main.RUNTIME_STATE = original["state"]
-        main.RUNTIME_STATE_LOADED = original["loaded"]
-        main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
-        main._RUNTIME_STATE_COMMITTED = original["committed"]
-
-
-def test_main_defers_final_card_and_stores_prepared_zone_internally(tmp_path, monkeypatch):
-    import copy
-    from unittest.mock import Mock
-    import main
-
-    one_minute_report, impulse_event, forecast = _forecast("LONG")
-    scenario = {
-        "scenario_created": True, "approved": True, "signal_approved": True,
-        "scenario_status": "APPROVED", "scenario_id": "forecast-defer-test",
-        "entry_price": 99.0, "entry_zone_low": 98.8, "entry_zone_high": 99.2,
-        "stop_loss": 97.0, "take_profit_1": 101.0, "take_profit_2": 102.0,
-        "take_profit_3": 103.0, "reward_to_risk": 2.0,
-    }
-    report = {
-        "symbol": "TESTUSDT", "timeframe": "5m", "timeframe_minutes": 5,
-        "analysis_role": "MAIN_AGGREGATED",
-        "direction": "LONG BIAS", "price": 100.0,
-        "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
-        "critic_available": True, "financial_scenario_valid": True,
-        "final_status": "APPROVED_WITH_WARNINGS",
-        "profitability_scenario": copy.deepcopy(scenario),
-        "pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
-        "one_minute_forecast_source": copy.deepcopy(one_minute_report),
-        "early_market_warning": copy.deepcopy(impulse_event),
-        "impulse_forecast": copy.deepcopy(forecast),
-        "multi_timeframe_alignment": {"timeframes": {"5m": {"direction": "LONG"}, "15m": {"direction": "LONG"}}},
-        "decisions_report": {"family_votes": 4, "required_votes": 4},
-        "warnings": [],
-    }
-    original = {
-        "path": main.RUNTIME_STATE_PATH, "state": copy.deepcopy(main.RUNTIME_STATE),
-        "loaded": main.RUNTIME_STATE_LOADED, "load_error": main.RUNTIME_STATE_LOAD_ERROR,
-        "committed": copy.deepcopy(main._RUNTIME_STATE_COMMITTED),
-    }
-    events = []
-    sender = Mock()
-    monkeypatch.setattr(main, "_queue_telegram_operational_event", lambda domain, kind, payload, dedupe: events.append((domain, kind, payload, dedupe)) or True)
-    monkeypatch.setattr(main.telegram_component, "send_signal_async", sender)
-    monkeypatch.setattr(main.memory_component, "save_knowledge", lambda *args, **kwargs: True)
-    try:
-        main.RUNTIME_STATE_PATH = tmp_path / "kryptoman_runtime_state.json"
-        main.RUNTIME_STATE = {
-            "schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {},
-            "pending_reversal_scans": {}, "decision_history": {},
-            "impulse_forecasts": {}, "impulse_forecast_statistics": {},
-        }
-        main.RUNTIME_STATE_LOADED = True
-        main.RUNTIME_STATE_LOAD_ERROR = None
-        main._RUNTIME_STATE_COMMITTED = copy.deepcopy(main.RUNTIME_STATE)
-        outcome = main._record_scenario(report)
-        assert outcome == "FORECAST_PENDING"
-        sender.assert_not_called()
-        assert events == []
-        forecast_record = main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]
-        assert forecast_record["prepared_zone_payload"]["forecast_validated"] is True
-        assert forecast_record["prepared_zone_payload"]["signal_approved"] is True
-        assert any(item.get("status") == "DEFERRED_1M_PULLBACK" for item in main.RUNTIME_STATE["alerted"].values())
-        assert forecast_record["scenario_id"] in main.RUNTIME_STATE["scenarios"]
-        assert main.RUNTIME_STATE["impulse_forecasts"]["TESTUSDT"]["pending_signal_payload"] is not None
-    finally:
-        main.RUNTIME_STATE_PATH = original["path"]
-        main.RUNTIME_STATE = original["state"]
-        main.RUNTIME_STATE_LOADED = original["loaded"]
-        main.RUNTIME_STATE_LOAD_ERROR = original["load_error"]
-        main._RUNTIME_STATE_COMMITTED = original["committed"]
 
 def test_counter_impulse_progress_tracks_max_travel_before_recovery_for_both_sides():
     for side in ("LONG", "SHORT"):
@@ -767,3 +457,11 @@ def test_active_impulse_episode_identity_rejects_changed_or_unproven_episode():
     assert main._is_same_active_impulse_episode(base, opposite_side, "LONG") is False
     assert main._is_same_active_impulse_episode(base, missing_signature, "LONG") is False
     assert main._is_same_active_impulse_episode(terminal, changed_signature, "LONG") is False
+
+
+def test_main_does_not_import_or_run_legacy_forecast_lifecycle():
+    """The legacy helper must stay disconnected from active signal admission."""
+    with open(main.__file__, encoding="utf-8") as source_file:
+        source = source_file.read()
+    assert "impulse_forecast" not in source
+    assert not hasattr(main, "_update_impulse_forecast_lifecycle")

@@ -1,11 +1,13 @@
-"""Regression tests for the 1m counter-impulse timing detector."""
+"""Regression tests for observed 1m correction impulses and structural limit zones."""
 
 from main import (
     _build_early_market_warning,
     _validated_countertrend_pullback,
     _is_validated_1m_counter_impulse_event,
+    _pullback_entry_candidates,
+    _entry_zone_confluence_sources,
+    _counter_impulse_depth_atr,
 )
-from impulse_forecast import build_impulse_forecast
 
 
 def _report(**overrides):
@@ -35,241 +37,7 @@ def _report(**overrides):
     return report
 
 
-def test_detects_bearish_counter_impulse_even_when_1m_family_vote_is_long():
-    event = _build_early_market_warning(_report())
-
-    assert event is not None
-    assert event["direction"] == "SHORT"
-    assert event["classification"] == "COUNTER_IMPULSE_TIMING_ONLY"
-    assert "COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT" in event["evidence"]
-
-
-def test_detects_bullish_counter_impulse_for_short_continuation_symmetrically():
-    report = _report(
-        symbol="BTCUSDT",
-        price=101.0,
-        ema20=100.0,
-        macd_histogram=0.25,
-        market_structure={"trend": "BULLISH", "event": "NONE"},
-        decisions_report={
-            "family_directions": {"trend": "SHORT", "momentum": "LONG", "volatility_location": "SHORT"},
-            "score_long": 1.4,
-            "score_short": 2.85,
-        },
-    )
-
-    event = _build_early_market_warning(report)
-
-    assert event is not None
-    assert event["direction"] == "LONG"
-    assert event["classification"] == "COUNTER_IMPULSE_TIMING_ONLY"
-
-
-def test_does_not_infer_counter_impulse_without_price_and_momentum_alignment():
-    report = _report(price=0.1780)
-
-    event = _build_early_market_warning(report)
-
-    # The 1m family votes alone are not enough without independent event evidence.
-    assert event is None
-
-
-def test_counter_impulse_detector_is_limited_to_one_minute():
-    report = _report(timeframe_minutes=5)
-
-    assert _build_early_market_warning(report) is None
-
-
-
-def test_forecasts_bearish_pullback_before_a_counter_direction_candle_sequence():
-    report = _report(
-        symbol="MMTUSDT",
-        price=0.18160,
-        ema20=0.17671,
-        macd_histogram=0.00047,
-        atr14=0.00238,
-        rsi14=68.73,
-        stochastic=90.5,
-        market_structure={"trend": "RANGE_OR_MIXED", "event": "BOS_BULLISH"},
-        microstructure={
-            "keltner": {
-                "status": "READY",
-                "upper": 0.18096,
-                "lower": 0.17246,
-                "direction": "LONG",
-                "expanding": True,
-            }
-        },
-        decisions_report={
-            "family_directions": {
-                "trend": "LONG",
-                "momentum": "LONG",
-                "volatility_location": "LONG",
-            },
-            "score_long": 5.64,
-            "score_short": 0.0,
-        },
-    )
-
-    event = _build_early_market_warning(report)
-
-    assert event is not None
-    assert event["direction"] == "SHORT"
-    assert event["classification"] == "PROACTIVE_COUNTER_IMPULSE_FORECAST"
-    assert event["prevailing_1m_direction"] == "LONG"
-    assert event["extension_flags_passed"] == 4
-
-
-def test_forecasts_bullish_pullback_before_a_counter_direction_candle_sequence():
-    report = _report(
-        symbol="BTCUSDT",
-        price=96.0,
-        ema20=100.0,
-        macd_histogram=-0.2,
-        atr14=2.0,
-        rsi14=30.0,
-        stochastic=8.0,
-        market_structure={"trend": "RANGE_OR_MIXED", "event": "BOS_BEARISH"},
-        microstructure={
-            "keltner": {
-                "status": "READY",
-                "upper": 103.0,
-                "lower": 96.5,
-                "direction": "SHORT",
-                "expanding": True,
-            }
-        },
-        decisions_report={
-            "family_directions": {
-                "trend": "SHORT",
-                "momentum": "SHORT",
-                "volatility_location": "SHORT",
-            },
-            "score_long": 0.0,
-            "score_short": 5.64,
-        },
-    )
-
-    event = _build_early_market_warning(report)
-
-    assert event is not None
-    assert event["direction"] == "LONG"
-    assert event["classification"] == "PROACTIVE_COUNTER_IMPULSE_FORECAST"
-    assert event["prevailing_1m_direction"] == "SHORT"
-    assert event["extension_flags_passed"] == 4
-
-
-def test_does_not_forecast_pullback_from_only_one_or_two_extension_flags():
-    report = _report(
-        price=0.1780,
-        ema20=0.17746,
-        atr14=0.00238,
-        rsi14=60.0,
-        stochastic=75.0,
-        microstructure={"keltner": {"status": "READY", "upper": 0.1800}},
-    )
-
-    event = _build_early_market_warning(report)
-
-    assert event is None or event["classification"] != "PROACTIVE_COUNTER_IMPULSE_FORECAST"
-
-
-
-def test_proactive_overextension_event_builds_a_real_structural_long_entry_zone():
-    report = _report(
-        symbol="MMTUSDT",
-        price=0.18160,
-        ema20=0.17671,
-        macd_histogram=0.00047,
-        atr14=0.00238,
-        rsi14=68.73,
-        stochastic=90.5,
-        last_closed_candle_timestamp=1797669420000,
-        last_closed_candle={
-            "timestamp": 1797669420000,
-            "open": 0.1814,
-            "high": 0.1818,
-            "low": 0.1812,
-            "close": 0.1816,
-        },
-        market_structure={
-            "trend": "RANGE_OR_MIXED",
-            "event": "BOS_BULLISH",
-            "swing_lows": [0.1798, 0.1799, 0.1808],
-            "swing_highs": [0.1818, 0.1825],
-        },
-        support_levels=[0.1798, 0.1799, 0.1808],
-        resistance_levels=[0.1820, 0.1825],
-        core_validation_passed=True,
-        core_technical_contract_passed=False,
-        microstructure={
-            "keltner": {
-                "status": "READY",
-                "upper": 0.18096,
-                "lower": 0.17246,
-                "direction": "LONG",
-                "expanding": True,
-            }
-        },
-        decisions_report={
-            "family_directions": {
-                "trend": "LONG",
-                "momentum": "LONG",
-                "volatility_location": "LONG",
-            },
-            "score_long": 5.64,
-            "score_short": 0.0,
-        },
-    )
-
-    event = _build_early_market_warning(report)
-    forecast = build_impulse_forecast(report, "LONG", event)
-
-    assert event is not None
-    assert event["classification"] == "PROACTIVE_COUNTER_IMPULSE_FORECAST"
-    assert event["direction"] == "SHORT"
-    assert forecast is not None
-    assert forecast["trade_direction"] == "LONG"
-    assert forecast["impulse_direction"] == "SHORT"
-    assert forecast["target_basis"].startswith("1M_CONFIRMED_STRUCTURE")
-    assert forecast["entry_zone_high"] < report["price"]
-
-
-def test_proactive_forecast_is_blocked_by_opposing_confirmed_1m_structure():
-    report = _report(
-        price=0.18160,
-        ema20=0.17671,
-        macd_histogram=0.00047,
-        atr14=0.00238,
-        rsi14=68.73,
-        stochastic=90.5,
-        market_structure={"trend": "BEARISH", "event": "NONE"},
-        microstructure={
-            "keltner": {
-                "status": "READY",
-                "upper": 0.18096,
-                "lower": 0.17246,
-                "direction": "LONG",
-                "expanding": True,
-            }
-        },
-        decisions_report={
-            "family_directions": {
-                "trend": "LONG",
-                "momentum": "LONG",
-                "volatility_location": "LONG",
-            },
-            "score_long": 5.64,
-            "score_short": 0.0,
-        },
-    )
-
-    event = _build_early_market_warning(report)
-
-    assert event is None or event["classification"] != "PROACTIVE_COUNTER_IMPULSE_FORECAST"
-
-
-def _approved_mtf_report(side="LONG"):
+def _mtf(side="LONG"):
     return {
         "multi_timeframe_alignment": {
             "hard_higher_conflict": False,
@@ -279,177 +47,172 @@ def _approved_mtf_report(side="LONG"):
                 "5m": {"direction": side},
                 "15m": {"direction": side},
                 "30m": {"direction": side},
+                "1h": {"direction": side},
+                "2h": {"direction": side},
+                "4h": {"direction": side},
             },
         },
+        "indicator_context_mtf": {"structure_events": []},
         "market_structure": {"event": "NONE"},
     }
 
 
-def test_only_explicit_three_factor_counter_impulse_can_prepare_pullback_zone():
+def test_detects_observed_bearish_counter_impulse_for_long_context():
     event = _build_early_market_warning(_report())
     assert event is not None
-    assert _validated_countertrend_pullback(_approved_mtf_report("LONG"), "LONG", event) is True
-
-
-def test_generic_1m_family_warning_cannot_prepare_pullback_zone():
-    event = {
-        "direction": "SHORT",
-        "stage": "DEVELOPING REVERSAL",
-        "classification": "EARLY_MARKET_CONTEXT",
-        "evidence": ["DIRECTIONAL_VOLUME_SPIKE_2.0X"],
-    }
-    assert _validated_countertrend_pullback(_approved_mtf_report("LONG"), "LONG", event) is False
-
-
-def test_proactive_forecast_requires_three_of_four_extension_facts_and_matching_base_side():
-    valid = {
-        "direction": "SHORT",
-        "classification": "PROACTIVE_COUNTER_IMPULSE_FORECAST",
-        "prevailing_1m_direction": "LONG",
-        "extension_flags_passed": 3,
-    }
-    assert _validated_countertrend_pullback(_approved_mtf_report("LONG"), "LONG", valid) is True
-    assert _validated_countertrend_pullback(
-        _approved_mtf_report("LONG"), "LONG", {**valid, "extension_flags_passed": 2}
-    ) is False
-    assert _validated_countertrend_pullback(
-        _approved_mtf_report("LONG"), "LONG", {**valid, "prevailing_1m_direction": "SHORT"}
-    ) is False
-
-
-def test_missing_or_conflicting_mtf_still_blocks_counter_impulse_forecast():
-    event = _build_early_market_warning(_report())
-    blocked = _approved_mtf_report("LONG")
-    blocked["multi_timeframe_alignment"]["hard_higher_conflict"] = True
-    assert _validated_countertrend_pullback(blocked, "LONG", event) is False
-    assert _validated_countertrend_pullback({}, "LONG", event) is False
-
-
-def test_generic_early_warning_is_not_admissible_for_forecast_lifecycle():
-    generic = {
-        "direction": "SHORT",
-        "classification": "EARLY_MARKET_CONTEXT",
-        "evidence": ["DIRECTIONAL_VOLUME_SPIKE_2.0X"],
-    }
-    assert _is_validated_1m_counter_impulse_event(generic, "LONG") is False
-
-
-def test_active_forecast_lifecycle_accepts_only_matching_counter_impulse_classification():
-    counter = {
-        "direction": "SHORT",
-        "classification": "COUNTER_IMPULSE_TIMING_ONLY",
-        "evidence": ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"],
-    }
-    proactive = {
-        "direction": "SHORT",
-        "classification": "PROACTIVE_COUNTER_IMPULSE_FORECAST",
-        "prevailing_1m_direction": "LONG",
-        "extension_flags_passed": 3,
-    }
-    assert _is_validated_1m_counter_impulse_event(counter, "LONG") is True
-    assert _is_validated_1m_counter_impulse_event(proactive, "LONG") is True
-    assert _is_validated_1m_counter_impulse_event(proactive, "SHORT") is False
-
-
-def test_original_mmt_1m_log_counter_impulse_builds_zone_without_1m_directional_vote():
-    # Regression based on the supplied 1 (10) runtime log:
-    # bearish LH/LL + price below EMA20 + negative MACD histogram, while the
-    # 1m family-majority still leaned LONG and standalone 1m technical approval
-    # was false. This must prepare timing only for an already-approved MTF LONG.
-    report = _report(
-        symbol="MMTUSDT",
-        price=0.17680,
-        ema20=0.17746,
-        macd_histogram=-0.00030,
-        atr14=0.00132,
-        core_validation_passed=True,
-        core_technical_contract_passed=False,
-        last_closed_candle_timestamp=1797669420000,
-        last_closed_candle={
-            "timestamp": 1797669420000,
-            "open": 0.1770,
-            "high": 0.1772,
-            "low": 0.1766,
-            "close": 0.1768,
-        },
-        market_structure={
-            "trend": "BEARISH",
-            "event": "NONE",
-            "labels": ["LH", "LL"],
-            "swing_lows": [0.1750, 0.1763, 0.1765],
-            "swing_highs": [0.1795, 0.1796, 0.1798],
-        },
-        support_levels=[0.1750, 0.1763, 0.1765],
-        resistance_levels=[0.1795, 0.1796, 0.1798],
-    )
-    event = _build_early_market_warning(report)
-    assert event is not None
-    assert event["classification"] == "COUNTER_IMPULSE_TIMING_ONLY"
     assert event["direction"] == "SHORT"
-    assert _validated_countertrend_pullback(_approved_mtf_report("LONG"), "LONG", event) is True
-    forecast = build_impulse_forecast(report, "LONG", event)
-    assert forecast is not None
-    assert forecast["trade_direction"] == "LONG"
-    assert forecast["impulse_direction"] == "SHORT"
-    assert forecast["entry_zone_high"] < report["price"]
+    assert event["classification"] == "COUNTER_IMPULSE_TIMING_ONLY"
+    assert _is_validated_1m_counter_impulse_event(event, "LONG")
 
 
-def test_same_side_bullish_1m_continuation_does_not_mask_proactive_short_pullback_forecast():
+def test_detects_observed_bullish_counter_impulse_for_short_context():
     report = _report(
-        symbol="MMTUSDT",
-        price=0.18380,
-        ema20=0.18125,
-        macd_histogram=0.00007,
-        atr14=0.00212,
-        rsi14=68.86277,
-        stochastic=86.4,
-        last_closed_candle_timestamp=1797673500000,
-        last_closed_candle={
-            "timestamp": 1797673500000,
-            "open": 0.1837,
-            "high": 0.1840,
-            "low": 0.1835,
-            "close": 0.1838,
-        },
-        market_structure={
-            "trend": "BULLISH",
-            "event": "BOS_BULLISH",
-            "swing_lows": [0.1799, 0.1808],
-            "swing_highs": [0.1846],
-        },
-        support_levels=[0.1799, 0.1808, 0.1846],
-        resistance_levels=[],
-        core_validation_passed=True,
-        core_technical_contract_passed=True,
-        microstructure={
-            "keltner": {
-                "status": "READY",
-                "upper": 0.18424,
-                "lower": 0.17826,
-                "direction": "NEUTRAL",
-                "expanding": False,
-            }
-        },
+        symbol="BTCUSDT",
+        price=101.0,
+        ema20=100.0,
+        macd_histogram=0.25,
+        market_structure={"trend": "BULLISH", "event": "NONE"},
         decisions_report={
             "family_directions": {
-                "trend": "LONG",
-                "momentum": "LONG",
-                "volatility_location": "LONG",
+                "trend": "SHORT", "momentum": "LONG", "volatility_location": "SHORT"
             },
-            "score_long": 4.5875,
-            "score_short": 0.0,
+            "score_long": 1.4, "score_short": 2.85,
         },
     )
-
     event = _build_early_market_warning(report)
-    forecast = build_impulse_forecast(report, "LONG", event)
-
     assert event is not None
-    assert event["direction"] == "SHORT"
-    assert event["classification"] == "PROACTIVE_COUNTER_IMPULSE_FORECAST"
-    assert event["prevailing_1m_direction"] == "LONG"
-    assert event["extension_flags_passed"] >= 3
-    assert forecast is not None
-    assert forecast["trade_direction"] == "LONG"
-    assert forecast["impulse_direction"] == "SHORT"
-    assert forecast["entry_zone_high"] < report["price"]
+    assert event["direction"] == "LONG"
+    assert _is_validated_1m_counter_impulse_event(event, "SHORT")
+
+
+def test_1m_family_vote_without_opposing_structure_is_not_a_counter_impulse():
+    report = _report(market_structure={"trend": "BULLISH", "event": "NONE"})
+    assert _build_early_market_warning(report) is None
+
+
+def test_overextension_alone_does_not_forecast_a_counter_impulse():
+    report = _report(
+        price=0.18160,
+        ema20=0.17671,
+        macd_histogram=0.00047,
+        atr14=0.00238,
+        rsi14=68.73,
+        stochastic=90.5,
+        market_structure={"trend": "RANGE_OR_MIXED", "event": "BOS_BULLISH"},
+        microstructure={"keltner": {"status": "READY", "upper": 0.18096, "direction": "LONG", "expanding": True}},
+        decisions_report={
+            "family_directions": {"trend": "LONG", "momentum": "LONG", "volatility_location": "LONG"},
+            "score_long": 5.64, "score_short": 0.0,
+        },
+    )
+    assert _build_early_market_warning(report) is None
+
+
+def test_counter_impulse_is_only_context_and_cannot_change_mtf_direction():
+    event = _build_early_market_warning(_report())
+    assert _validated_countertrend_pullback(_mtf("LONG"), "LONG", event) is True
+    assert _validated_countertrend_pullback(_mtf("SHORT"), "SHORT", event) is False
+
+
+def test_missing_or_conflicting_mtf_blocks_counter_impulse_context():
+    event = _build_early_market_warning(_report())
+    assert _validated_countertrend_pullback({}, "LONG", event) is False
+    blocked = _mtf("LONG")
+    blocked["multi_timeframe_alignment"]["hard_higher_conflict"] = True
+    assert _validated_countertrend_pullback(blocked, "LONG", event) is False
+
+
+def test_confirmed_opposite_structure_break_blocks_correction_context():
+    event = _build_early_market_warning(_report())
+    report = _mtf("LONG")
+    report["indicator_context_mtf"]["structure_events"] = [
+        {"event": "CHOCH_BEARISH", "timeframe": "15m"}
+    ]
+    assert _validated_countertrend_pullback(report, "LONG", event) is False
+
+
+def test_long_and_short_limit_zones_use_confirmed_1m_swings_only():
+    long_report = {
+        "pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+        "swing_lows_1m": [99.2, 98.8, 95.0],
+    }
+    short_report = {
+        "pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+        "swing_highs_1m": [100.8, 101.2, 105.0],
+    }
+    long_candidates = _pullback_entry_candidates(long_report, is_long=True, price=100.0, atr=0.5)
+    short_candidates = _pullback_entry_candidates(short_report, is_long=False, price=100.0, atr=0.5)
+    assert long_candidates and long_candidates[0][1] == 99.2
+    assert short_candidates and short_candidates[0][1] == 100.8
+
+
+def test_no_pullback_context_or_unreasonably_distant_swing_creates_no_zone():
+    assert not _pullback_entry_candidates(
+        {"swing_lows_1m": [99.2]}, is_long=True, price=100.0, atr=0.5
+    )
+    assert not _pullback_entry_candidates(
+        {
+            "pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK"},
+            "swing_lows_1m": [95.0],
+        },
+        is_long=True, price=100.0, atr=0.5
+    )
+
+def test_direction_matched_1m_liquidity_sweep_can_define_a_correction_endpoint():
+    long_report = {
+        "mtf_structural_levels": {
+            "atr14_1m": 0.2,
+            "liquidity_sweep_1m": {
+                "status": "READY", "event": "LIQUIDITY_SWEEP_LOW",
+                "direction": "LONG", "swept_level": 99.6,
+            },
+        },
+    }
+    short_report = {
+        "mtf_structural_levels": {
+            "atr14_1m": 0.2,
+            "liquidity_sweep_1m": {
+                "status": "READY", "event": "LIQUIDITY_SWEEP_HIGH",
+                "direction": "SHORT", "swept_level": 100.4,
+            },
+        },
+    }
+    long_candidates = _pullback_entry_candidates(long_report, is_long=True, price=100.0, atr=0.5)
+    short_candidates = _pullback_entry_candidates(short_report, is_long=False, price=100.0, atr=0.5)
+    assert any(item[2] == "1M_LIQUIDITY_SWEEP" and item[1] == 99.6 for item in long_candidates)
+    assert any(item[2] == "1M_LIQUIDITY_SWEEP" and item[1] == 100.4 for item in short_candidates)
+
+
+def test_entry_zone_confluence_aggregates_structure_swing_and_liquidity_sources():
+    report = {
+        "support_levels": [99.0],
+        "mtf_structural_levels": {
+            "atr14_1m": 0.2,
+            "swing_lows_1m": [99.04],
+            "liquidity_sweep_1m": {
+                "status": "READY", "event": "LIQUIDITY_SWEEP_LOW",
+                "direction": "LONG", "swept_level": 99.02,
+            },
+        },
+    }
+    sources = _entry_zone_confluence_sources(report, 99.03, is_long=True, atr=0.5)
+    assert "SUPPORT_RESISTANCE" in sources
+    assert "1M_PULLBACK_SWING" in sources
+    assert "1M_LIQUIDITY_SWEEP" in sources
+
+
+def test_counter_impulse_depth_is_measured_against_confirmed_1m_pivot_and_atr():
+    report = {
+        "mtf_structural_levels": {
+            "swing_highs_1m": [101.0, 102.0],
+            "swing_lows_1m": [98.0],
+        },
+    }
+    long_depth = _counter_impulse_depth_atr(report, "LONG", price=100.0, atr=0.25)
+    short_depth = _counter_impulse_depth_atr(report, "SHORT", price=100.0, atr=0.25)
+    assert long_depth["counter_impulse_direction"] == "SHORT"
+    assert long_depth["reference_swing_price"] == 101.0
+    assert long_depth["depth_atr"] == 4.0
+    assert short_depth["counter_impulse_direction"] == "LONG"
+    assert short_depth["reference_swing_price"] == 98.0
+    assert short_depth["depth_atr"] == 8.0
