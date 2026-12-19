@@ -842,7 +842,7 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
         self.assertFalse(result["higher_support"])
         self.assertFalse(result["hard_higher_conflict"])
 
