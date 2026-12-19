@@ -76,6 +76,64 @@ def favorable_tp1_progress_pct(
     return progress / path * 100.0
 
 
+def build_counter_impulse_event(report: dict, trade_direction: str) -> dict | None:
+    """Classify a validated 1m counter-move for an already-approved MTF direction.
+
+    This is timing context only. It never establishes trade direction or relaxes
+    the multi-timeframe, structural, risk, target, or final-delivery gates.
+    """
+    if not isinstance(report, dict) or report.get("timeframe_minutes") != 1:
+        return None
+    if report.get("core_validation_passed") is not True:
+        return None
+    if report.get("core_technical_contract_passed") is not True:
+        return None
+    side = str(trade_direction or "").upper().replace(" BIAS", "").strip()
+    if side not in {"LONG", "SHORT"}:
+        return None
+    price, ema20, macd_hist = (
+        _num(report.get("price")), _num(report.get("ema20")),
+        _num(report.get("macd_histogram")),
+    )
+    structure = report.get("market_structure")
+    if price is None or ema20 is None or macd_hist is None or not isinstance(structure, dict):
+        return None
+    if min(price, ema20) <= 0:
+        return None
+    # The structure report may expose its trend label or only the confirmed
+    # swing sequence. Require one explicit structural signature plus both
+    # independent momentum/location checks; never infer from price alone.
+    structure_text = repr(structure).upper()
+    if side == "LONG":
+        structure_ok = "BEARISH" in structure_text or ("LH" in structure_text and "LL" in structure_text)
+        momentum_ok = price < ema20 and macd_hist < 0
+        impulse_direction = "SHORT"
+    else:
+        structure_ok = "BULLISH" in structure_text or ("HH" in structure_text and "HL" in structure_text)
+        momentum_ok = price > ema20 and macd_hist > 0
+        impulse_direction = "LONG"
+    if not (structure_ok and momentum_ok):
+        return None
+    symbol = str(report.get("symbol") or "").upper()
+    if not symbol:
+        return None
+    return {
+        "symbol": symbol,
+        "direction": impulse_direction,
+        "stage": "COUNTER_IMPULSE",
+        "signature": f"{impulse_direction}|STRUCTURE|EMA20|MACD_HISTOGRAM",
+        "families": ["market_structure", "trend_location", "momentum"],
+        "evidence": [
+            "BEARISH_1M_STRUCTURE" if impulse_direction == "SHORT" else "BULLISH_1M_STRUCTURE",
+            "PRICE_BELOW_EMA20" if impulse_direction == "SHORT" else "PRICE_ABOVE_EMA20",
+            "NEGATIVE_MACD_HISTOGRAM" if impulse_direction == "SHORT" else "POSITIVE_MACD_HISTOGRAM",
+        ],
+        "current_price": price,
+        "candle_timestamp": report.get("last_closed_candle_timestamp"),
+        "timing_only": True,
+    }
+
+
 def build_impulse_forecast(
     report: dict, trade_direction: str, impulse_event: dict | None
 ) -> dict | None:
