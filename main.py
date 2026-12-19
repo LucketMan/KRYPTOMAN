@@ -2903,17 +2903,6 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     if None in (price, low, high, stop, tp1, tp2, tp3, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
         return False, "FINAL_PRICE_OR_LEVELS_INVALID"
 
-    # Prevent a technically valid but economically late signal: the live price
-    # must not have consumed 60% or more of the planned entry-to-TP1 path.
-    # This is direction-aware and independent of the ATR zone-edge allowance.
-    planned_entry = safe_float(scenario.get("entry_price"))
-    tp1_path_progress_pct = impulse_forecast_component.favorable_tp1_progress_pct(
-        side, planned_entry, price, tp1
-    )
-    if tp1_path_progress_pct is None:
-        return False, "FINAL_PLANNED_ENTRY_TO_TP1_PATH_INVALID"
-    if tp1_path_progress_pct >= 60.0:
-        return False, "FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE"
     forecast_low = safe_float(forecast_data.get("entry_zone_low"))
     forecast_high = safe_float(forecast_data.get("entry_zone_high"))
     if (forecast_low is None or forecast_high is None
@@ -2965,6 +2954,18 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
             token in event for token in ("BOS_BEARISH", "MSS_BEARISH")
         ):
             return False, "FINAL_SHORT_SUPPORT_BEFORE_TP1"
+
+    # Prevent a technically valid but economically late signal: the live price
+    # must not have consumed 60% or more of the planned entry-to-TP1 path.
+    # This is direction-aware and independent of the ATR zone-edge allowance.
+    planned_entry = safe_float(scenario.get("entry_price"))
+    tp1_path_progress_pct = impulse_forecast_component.favorable_tp1_progress_pct(
+        side, planned_entry, price, tp1
+    )
+    if tp1_path_progress_pct is None:
+        return False, "FINAL_PLANNED_ENTRY_TO_TP1_PATH_INVALID"
+    if tp1_path_progress_pct >= 60.0:
+        return False, "FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE"
 
     # Recalculate remaining potential from the live price, not the earlier
     # planned entry. This catches a zone-edge fill whose TP2 net R/R has decayed.
