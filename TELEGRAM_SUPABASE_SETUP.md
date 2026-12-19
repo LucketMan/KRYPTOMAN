@@ -89,16 +89,16 @@ Finalize workflow `50396867230` ran the Telegram configuration preflight and Sup
 Current Codespaces synchronization, offline tests and remaining release gates are maintained in [KRYPTOMAN_AUDIT.md](KRYPTOMAN_AUDIT.md). Re-run the read-only Telegram and Supabase checks above after changing credentials; historical preflight results do not prove current credentials are valid.
 
 
-## Active Telegram gate — final-only release after 1m entry lifecycle
+## HISTORICAL — SUPERSEDED TELEGRAM GATE (old 1m entry lifecycle)
 
-Telegram receives ONLY the final approved LONG/SHORT trade card plus one deduplicated Entry Zone approach/touch reminder for a still-active, fully approved scenario. That reminder explicitly says it is NOT a confirmed entry. PREPARED_ENTRY_ZONE cards, unapproved zones, repeated price updates, exhaustion/rejection progress, and recovery/break progress remain internal. The final card is deferred until the forecast zone is reached, a distinct 1m exhaustion/rejection candle forms, and a later separate 1m directional break confirms entry timing. The 1m worker never sends the card: it only marks the signal ready. The next unified 5m scan must revalidate current MTF direction, structural conflicts, scenario identity and final approval. Immediately before release, MAIN rechecks fresh ticker status/age, Entry Zone geometry, SL/TP1 and whether price invalidated the setup, already reached TP1 or moved too far beyond the zone. Missing/invalid forecast or failed final market check suppresses delivery. NO TRADE, weak/developing warnings, cancelled/updated/reversal and all other scanner lifecycle events remain internal.
+HISTORICAL — SUPERSEDED: Telegram previously received the final approved LONG/SHORT trade card plus one deduplicated Entry Zone approach/touch reminder for a still-active, fully approved scenario. That reminder explicitly says it is NOT a confirmed entry. PREPARED_ENTRY_ZONE cards, unapproved zones, repeated price updates, exhaustion/rejection progress, and recovery/break progress remain internal. The final card is deferred until the forecast zone is reached, a distinct 1m exhaustion/rejection candle forms, and a later separate 1m directional break confirms entry timing. The 1m worker never sends the card: it only marks the signal ready. The next unified 5m scan must revalidate current MTF direction, structural conflicts, scenario identity and final approval. Immediately before release, MAIN rechecks fresh ticker status/age, Entry Zone geometry, SL/TP1 and whether price invalidated the setup, already reached TP1 or moved too far beyond the zone. Missing/invalid forecast or failed final market check suppresses delivery. NO TRADE, weak/developing warnings, cancelled/updated/reversal and all other scanner lifecycle events remain internal.
 
 
 ---
 
 KRYPTOMAN CURRENT BEHAVIORAL CONTRACT — 2026-12-19
 
-This current contract is authoritative for runtime behavior. Any earlier conflicting trading rules in this document are HISTORICAL / SUPERSEDED. The detailed operator specification is the user-approved “PROACTIVE IMPULSE FORECAST & PRECISION SCALPING ENTRY SPECIFICATION”; the master Markdown and TXT copies must remain aligned in requirements and language-specific presentation.
+This current contract is authoritative for runtime behavior. Any earlier conflicting trading rules in this document are HISTORICAL / SUPERSEDED. The detailed operator specification was the historical “PROACTIVE IMPULSE FORECAST & PRECISION SCALPING ENTRY SPECIFICATION”; the master Markdown and TXT copies must remain aligned in requirements and language-specific presentation.
 
 REQUIRED EXISTING-BOT FLOW (no duplicate engine, bot, MAIN, or project):
 MARKET REGIME → PROACTIVE IMPULSE FORECAST → DIRECTION/TARGET → ADAPTIVE ENTRY ZONE → PULLBACK MONITOR → EXHAUSTION/REJECTION → STRUCTURAL RECLAIM / CONFIRMED RETURN → FINAL ENTRY/RISK GATE → FINAL LONG/SHORT ONLY.
