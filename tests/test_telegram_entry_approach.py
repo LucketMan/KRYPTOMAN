@@ -116,3 +116,24 @@ def test_t3_entry_search_does_not_make_1m_or_2m_a_directional_vote():
     assert 'required_labels = {"5m", "15m", "30m", "1h", "2h", "4h"}' in source
     assert "1m/2m are timing context only" in source
     assert "T3 bounded entry search" in source
+
+
+def test_t3_scenario_identity_is_stable_across_price_sl_tp_recalculation():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    record = source[source.index("def _record_scenario(report: dict)"):]
+    material = record[record.index("material ="):record.index("scenario_key =")]
+    assert "report_direction" in material
+    assert "report.get(\"symbol\")" in material
+    assert "scenario.get(\"entry_price\")" not in material
+    assert "scenario.get(\"stop_loss\")" not in material
+    assert "scenario.get(\"take_profit_2\")" not in material
+    assert "created_at = now" in record
+
+
+def test_t3_zone_touch_alone_never_confirms_or_sends_signal():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    record = source[source.index("def _record_scenario(report: dict)"):]
+    assert "entry_continuation_confirmed" in record
+    assert "ZONE_TOUCHED_WAITING_CONTINUATION" in record
+    assert "if not continuation or fresh_confirmation_age is None or fresh_confirmation_age > 120:" in record
+    assert "should_notify = False" in record
