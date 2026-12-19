@@ -349,3 +349,46 @@ def test_active_forecast_lifecycle_accepts_only_matching_counter_impulse_classif
     assert _is_validated_1m_counter_impulse_event(counter, "LONG") is True
     assert _is_validated_1m_counter_impulse_event(proactive, "LONG") is True
     assert _is_validated_1m_counter_impulse_event(proactive, "SHORT") is False
+
+
+def test_original_mmt_1m_log_counter_impulse_builds_zone_without_1m_directional_vote():
+    # Regression based on the supplied 1 (10) runtime log:
+    # bearish LH/LL + price below EMA20 + negative MACD histogram, while the
+    # 1m family-majority still leaned LONG and standalone 1m technical approval
+    # was false. This must prepare timing only for an already-approved MTF LONG.
+    report = _report(
+        symbol="MMTUSDT",
+        price=0.17680,
+        ema20=0.17746,
+        macd_histogram=-0.00030,
+        atr14=0.00132,
+        core_validation_passed=True,
+        core_technical_contract_passed=False,
+        last_closed_candle_timestamp=1797669420000,
+        last_closed_candle={
+            "timestamp": 1797669420000,
+            "open": 0.1770,
+            "high": 0.1772,
+            "low": 0.1766,
+            "close": 0.1768,
+        },
+        market_structure={
+            "trend": "BEARISH",
+            "event": "NONE",
+            "labels": ["LH", "LL"],
+            "swing_lows": [0.1750, 0.1763, 0.1765],
+            "swing_highs": [0.1795, 0.1796, 0.1798],
+        },
+        support_levels=[0.1750, 0.1763, 0.1765],
+        resistance_levels=[0.1795, 0.1796, 0.1798],
+    )
+    event = _build_early_market_warning(report)
+    assert event is not None
+    assert event["classification"] == "COUNTER_IMPULSE_TIMING_ONLY"
+    assert event["direction"] == "SHORT"
+    assert _validated_countertrend_pullback(_approved_mtf_report("LONG"), "LONG", event) is True
+    forecast = build_impulse_forecast(report, "LONG", event)
+    assert forecast is not None
+    assert forecast["trade_direction"] == "LONG"
+    assert forecast["impulse_direction"] == "SHORT"
+    assert forecast["entry_zone_high"] < report["price"]
