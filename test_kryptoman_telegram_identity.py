@@ -12,7 +12,7 @@ class KryptomanTelegramIdentityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             env_path = Path(directory) / ".env"
             env_path.write_text(
-                "KRYPTOMAN_TEST_ENV=from-file\\nKEEP_PROCESS_VALUE=from-file\\n",
+                "KRYPTOMAN_TEST_ENV=from-file\nKEEP_PROCESS_VALUE=from-file\n",
                 encoding="utf-8",
             )
             with patch.dict(os.environ, {
