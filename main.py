@@ -3765,8 +3765,48 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
                 f"INTERNAL 1M IMPULSE FORECAST EVENT | {symbol} | {status} | "
                 f"forecast={event.get('forecast_id')} | reason={event.get('reason') or status}"
             )
-    # No Telegram send occurs from the 1m worker. A later unified 5m scan
-    # must pass the complete current MTF/final approval and fresh-price gates.
+        # The only 1m lifecycle event allowed into Telegram is one deduplicated
+        # approach/touch reminder for a still-active, fully approved scenario.
+        # It is explicitly NOT a confirmed entry; final LONG/SHORT remains
+        # blocked until the 1m pullback and the next live 5m MTF gate pass.
+        if status in ("ENTRY_ZONE_APPROACHING", "IMPULSE_TARGET_REACHED"):
+            scenario_id = str(forecast_record.get("scenario_id") or "")
+            with RUNTIME_STATE_LOCK:
+                scenario_snapshot = state.get("scenarios", {}).get(scenario_id)
+                scenario_is_approved = (
+                    isinstance(scenario_snapshot, dict)
+                    and scenario_snapshot.get("signal_approved") is True
+                    and scenario_snapshot.get("final_approved") is True
+                    and scenario_snapshot.get("lifecycle_status") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE")
+                    and isinstance(scenario_snapshot.get("scenario"), dict)
+                    and scenario_snapshot["scenario"].get("approved") is True
+                )
+            if scenario_is_approved and scenario_id:
+                approach_payload = {
+                    **event,
+                    "scenario_id": scenario_id,
+                    "scenario_approved": True,
+                    "signal_approved": True,
+                    "final_approved": True,
+                    "approach_status": (
+                        "APPROACHING" if status == "ENTRY_ZONE_APPROACHING" else "IN_ZONE"
+                    ),
+                    "occurred_at": utc_now(),
+                    "title": "1m forecast Entry Zone approach",
+                    "details": "Цена приближается к рассчитанной 1m зоне или вошла в неё. Это предварительное уведомление, НЕ подтверждённый вход. Дождитесь отдельного подтверждения LONG/SHORT.",
+                }
+                # Share the scenario-level dedupe key with the regular scenario
+                # monitor so two different zone calculations cannot spam the owner.
+                approach_key = f"scenario:{scenario_id}:event:ENTRY_APPROACH"
+                if _queue_telegram_operational_event(
+                    "SCANNER", "ENTRY_APPROACH", approach_payload, approach_key
+                ):
+                    print(
+                        f"TELEGRAM 1M ENTRY-ZONE REMINDER QUEUED | {symbol} | "
+                        f"{approach_payload['approach_status']} | scenario={scenario_id}"
+                    )
+    # Final LONG/SHORT is still released only by a later unified 5m scan after
+    # fresh MTF, structural, risk, price and confirmed-pullback revalidation.
 
 
 def _update_existing_scenarios(report: dict) -> None:
