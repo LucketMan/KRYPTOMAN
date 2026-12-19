@@ -742,7 +742,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(alignment["opposite_choch_block"])
         self.assertTrue(alignment["hard_higher_conflict"])
 
-    def test_neutral_senior_context_does_not_veto_aligned_primary_scalp(self):
+    def test_neutral_senior_context_without_any_senior_support_blocks_primary_scalp(self):
         frames = self._frames()
         for tf in (30, 60, 120, 240, 1440):
             frames[tf]["decisions_report"]["score_long"] = 4.0
@@ -752,7 +752,7 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "LONG")
+        self.assertEqual(result["direction"], "NEUTRAL")
         self.assertFalse(result["higher_support"])
         self.assertFalse(result["hard_higher_conflict"])
 
