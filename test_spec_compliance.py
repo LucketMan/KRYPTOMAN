@@ -2181,6 +2181,19 @@ class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["not_sent"], 1)
 
 
+class TwoMinuteEntryTimingIsolationTests(unittest.TestCase):
+    def test_two_minute_is_retained_for_entry_timing_but_excluded_from_direction_votes(self):
+        import inspect
+        source = inspect.getsource(main.build_unified_symbol_reports)
+        self.assertIn("minutes in _MTF_WEIGHTS or minutes == 2", source)
+        self.assertIn("if tf == 2:", source)
+        self.assertIn("base[\"two_minute_entry_timing_source\"]", source)
+        self.assertIn("base[\"entry_correction_forecast\"]", source)
+        self.assertIn('"forecast_is_signal": False', source)
+        self.assertIn('"telegram_allowed": False', source)
+        self.assertIn("2m is entry timing only; never score or direction-vote", source)
+
+
 class EntryConfirmationTimeframeTextRegressionTests(unittest.TestCase):
     def test_generated_entry_confirmation_uses_1m_retest_and_recovery_not_5m_close(self):
         long_text = main._build_entry_confirmation("LONG BIAS", 100.0, 100.2)
