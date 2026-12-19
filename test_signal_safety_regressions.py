@@ -1,4 +1,5 @@
 import unittest
+import time
 import main
 import telegram
 import decisions
@@ -11,6 +12,7 @@ def _confirmed_forecast(side="LONG", low=100.0, high=100.1, atr=0.5):
     predicted = abs(target - origin) / origin * 100.0
     return {
         "status": "CONFIRMED",
+        "confirmed_candle_timestamp": int(time.time()),
         "pullback_confirmation_basis": "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK",
         "trade_direction": side,
         "symbol": "TESTUSDT",
@@ -330,6 +332,15 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             self.assertEqual(main._final_pretelegram_market_gate(
                 report, scenario, "LONG", _confirmed_forecast("LONG"))[1],
                 "FINAL_SYMBOL_ALREADY_HAS_OPEN_USER_POSITION")
+
+    def test_final_pretelegram_gate_rejects_stale_1m_pullback_confirmation(self):
+        report, scenario = _approved_final_context("LONG")
+        forecast = _confirmed_forecast("LONG")
+        forecast["confirmed_candle_timestamp"] = int(time.time()) - 181
+        self.assertEqual(
+            main._final_pretelegram_market_gate(report, scenario, "LONG", forecast)[1],
+            "FINAL_PULLBACK_CONFIRMATION_STALE",
+        )
 
     def test_final_pretelegram_gate_rejects_stale_price_and_late_long(self):
         scenario = {"scenario_created": True, "approved": True, "signal_approved": True,

@@ -2865,6 +2865,19 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         return False, "FINAL_FORECAST_MISSING"
     if forecast_data.get("status") != "CONFIRMED":
         return False, "FINAL_PULLBACK_NOT_CONFIRMED"
+    # Persisted terminal forecasts are not advanced by the lifecycle after
+    # confirmation. Reject stale 1m confirmation even if a fresh 5m scan and
+    # ticker still happen to pass the remaining gates.
+    confirmation_ts = safe_float(forecast_data.get("confirmed_candle_timestamp"))
+    if confirmation_ts is None or confirmation_ts <= 0:
+        return False, "FINAL_PULLBACK_CONFIRMATION_TIMESTAMP_MISSING"
+    if confirmation_ts > 10_000_000_000:
+        confirmation_ts /= 1000.0
+    confirmation_age = time.time() - confirmation_ts
+    if confirmation_age < -MAX_TICKER_FUTURE_SKEW_SECONDS:
+        return False, "FINAL_PULLBACK_CONFIRMATION_TIMESTAMP_FUTURE"
+    if confirmation_age > 180.0:
+        return False, "FINAL_PULLBACK_CONFIRMATION_STALE"
     if forecast_data.get("pullback_confirmation_basis") != "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK":
         return False, "FINAL_PULLBACK_CONFIRMATION_BASIS_INVALID"
     forecast_direction = str(forecast_data.get("trade_direction") or "").upper().replace(" BIAS", "")
