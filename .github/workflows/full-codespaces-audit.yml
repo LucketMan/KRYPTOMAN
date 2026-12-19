@@ -218,10 +218,17 @@ jobs:
               if not pa.is_file() or not pb.is_file():
                   errors.append(f"PAIR MISSING {a} / {b}"); continue
               ta,tb=pa.read_text(encoding="utf-8"),pb.read_text(encoding="utf-8")
-              # Both editions must contain the same mandatory implementation-status anchor.
-              anchor="2026-12-19 CURRENT IMPLEMENTATION STATUS"
-              if anchor.casefold() not in ta.casefold() or anchor.casefold() not in tb.casefold():
-                  errors.append(f"PAIR STATUS ANCHOR MISSING {a} / {b}")
+              # Both editions must cover the current late-entry, impulse-forecast and pullback logic.
+              required_groups=(
+                  ("late-entry","late entry","поздн"),
+                  ("impulse forecast","прогноз импульса","импульсный прогноз"),
+                  ("pullback","откат","pullback entry"),
+              )
+              for group in required_groups:
+                  if not any(term.casefold() in ta.casefold() for term in group):
+                      errors.append(f"PAIR FEATURE COVERAGE MISSING {a}: {group}")
+                  if not any(term.casefold() in tb.casefold() for term in group):
+                      errors.append(f"PAIR FEATURE COVERAGE MISSING {b}: {group}")
           print("JSON_VALID_FILES",len(json_files),json_files)
           print("JSONL_VALID_FILES",len(jsonl_files),jsonl_files)
           print("UTF8_NONEMPTY_MD_TXT_FILES",len(docs))
