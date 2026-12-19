@@ -51,6 +51,31 @@ def _values(source: dict, keys: tuple[str, ...]) -> list[float]:
     return result
 
 
+def favorable_tp1_progress_pct(
+    trade_direction: str, planned_entry: Any, live_price: Any, tp1_price: Any
+) -> float | None:
+    """Return directional progress from planned entry to TP1 (100% means TP1).
+
+    Negative values mean price moved against the trade. Values above 100 mean
+    TP1 was exceeded. Invalid or non-directional level geometry returns None.
+    """
+    side = str(trade_direction or "").upper().replace(" BIAS", "").strip()
+    entry, live, tp1 = _num(planned_entry), _num(live_price), _num(tp1_price)
+    if side not in {"LONG", "SHORT"} or None in (entry, live, tp1):
+        return None
+    if entry <= 0 or live <= 0 or tp1 <= 0:
+        return None
+    if side == "LONG":
+        path = tp1 - entry
+        progress = live - entry
+    else:
+        path = entry - tp1
+        progress = entry - live
+    if path <= 0:
+        return None
+    return progress / path * 100.0
+
+
 def build_impulse_forecast(
     report: dict, trade_direction: str, impulse_event: dict | None
 ) -> dict | None:
