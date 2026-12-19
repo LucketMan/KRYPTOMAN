@@ -334,7 +334,19 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                 "FINAL_SYMBOL_ALREADY_HAS_OPEN_USER_POSITION")
 
     def test_final_pretelegram_gate_rejects_stale_1m_pullback_confirmation(self):
-        report, scenario = _approved_final_context("LONG")
+        scenario = {"scenario_created": True, "approved": True, "signal_approved": True,
+                    "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
+                    "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
+                    "stop_loss": 99.0, "take_profit_1": 101.0,
+                    "take_profit_2": 103.0, "take_profit_3": 104.0, "funding_rate": 0.0}
+        report = {
+            "symbol": "TESTUSDT", "analysis_role": "MAIN_AGGREGATED",
+            "direction": "LONG BIAS", "signal_approved": True, "final_approved": True,
+            "final_status": "APPROVED", "critic_available": True,
+            "financial_scenario_valid": True, "critic_errors": [],
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "price": 100.0, "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
+        }
         forecast = _confirmed_forecast("LONG")
         forecast["confirmed_candle_timestamp"] = int(time.time()) - 181
         self.assertEqual(
