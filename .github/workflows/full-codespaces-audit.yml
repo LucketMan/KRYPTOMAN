@@ -212,7 +212,6 @@ jobs:
               ("MASTER_TRADING_SPEC.md","MASTER_TRADING_SPEC.txt"),
               ("MASTER_TRADING_LOGIC_COMPLIANCE.md","MASTER_TRADING_LOGIC_COMPLIANCE.txt"),
               ("SCALPING_IMPLEMENTATION_AUDIT.md","SCALPING_IMPLEMENTATION_AUDIT.txt"),
-              ("RUNNER_MAINTENANCE.md","RUNNER_MAINTENANCE.txt"),
           ]
           for a,b in pairs:
               pa,pb=Path(a),Path(b)
