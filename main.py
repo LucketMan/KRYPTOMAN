@@ -7417,31 +7417,65 @@ def _candle_timestamp_seconds(value: Any) -> Optional[float]:
 
 
 def _build_early_market_warning(report: dict) -> Optional[dict]:
-    """Detect meaningful 1m events early; this is a warning, never an entry authorization."""
+    """Detect 1m timing events, including a structural counter-impulse against the approved MTF side.
+
+    This event is entry-timing context only. It never sets or changes the global
+    LONG/SHORT decision; MAIN still validates the 5m/15m direction and all senior
+    structural/risk gates before preparing or releasing any signal.
+    """
     if not isinstance(report, dict) or report.get("timeframe_minutes") != 1:
         return None
     decision = report.get("decisions_report") if isinstance(report.get("decisions_report"), dict) else {}
     family_map = decision.get("family_directions") if isinstance(decision.get("family_directions"), dict) else {}
     long_families = sorted(name for name, value in family_map.items() if str(value).upper() == "LONG")
     short_families = sorted(name for name, value in family_map.items() if str(value).upper() == "SHORT")
-    if len(long_families) >= 2 and len(long_families) > len(short_families):
-        side, aligned_families = "LONG", long_families
-    elif len(short_families) >= 2 and len(short_families) > len(long_families):
-        side, aligned_families = "SHORT", short_families
-    else:
-        return None
     long_score = safe_float(decision.get("score_long")) or 0.0
     short_score = safe_float(decision.get("score_short")) or 0.0
-    if abs(long_score - short_score) < 0.5:
-        return None
+
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    structure_trend = str(structure.get("trend") or "").upper()
+    price = safe_float(report.get("price"))
+    ema20 = safe_float(report.get("ema20"))
+    macd_hist = safe_float(report.get("macd_histogram"))
+
+    # A short 1m counter-impulse can begin while the broader 1m family vote
+    # still points with the MTF continuation. Detect it from three independent
+    # timing facts: confirmed local structure trend, price location vs EMA20,
+    # and MACD histogram sign. This is deliberately not a directional trade
+    # vote; it only lets the existing structural pullback-zone lifecycle start.
+    counter_side = None
+    if (structure_trend == "BEARISH" and price is not None and ema20 is not None
+            and macd_hist is not None and price < ema20 and macd_hist < 0):
+        counter_side = "SHORT"
+    elif (structure_trend == "BULLISH" and price is not None and ema20 is not None
+            and macd_hist is not None and price > ema20 and macd_hist > 0):
+        counter_side = "LONG"
+
+    if counter_side:
+        side = counter_side
+        aligned_families = short_families if side == "SHORT" else long_families
+        evidence = ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"]
+        event_families = {"market_structure", "trend", "momentum"}
+    elif len(long_families) >= 2 and len(long_families) > len(short_families):
+        side, aligned_families = "LONG", long_families
+        if abs(long_score - short_score) < 0.5:
+            return None
+        evidence = []
+        event_families = set()
+    elif len(short_families) >= 2 and len(short_families) > len(long_families):
+        side, aligned_families = "SHORT", short_families
+        if abs(long_score - short_score) < 0.5:
+            return None
+        evidence = []
+        event_families = set()
+    else:
+        return None
+
     structure_event = str(structure.get("event") or "NONE").upper()
     structure_side = "LONG" if structure_event.endswith("BULLISH") else "SHORT" if structure_event.endswith("BEARISH") else "NEUTRAL"
     micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
     liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
     keltner = micro.get("keltner") if isinstance(micro.get("keltner"), dict) else {}
-    evidence = []
-    event_families = set()
     if structure_side == side and structure_event in {"BOS_BULLISH", "BOS_BEARISH", "CHOCH_BULLISH", "CHOCH_BEARISH"}:
         evidence.append(structure_event)
         event_families.add("market_structure")
@@ -7454,16 +7488,12 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     volume_ratio = safe_float(report.get("volume_ratio"))
     candle = report.get("last_closed_candle") if isinstance(report.get("last_closed_candle"), dict) else {}
     candle_open, candle_close = safe_float(candle.get("open")), safe_float(candle.get("close"))
-    candle_side = "LONG" if candle_close is not None and candle_open is not None and candle_close > candle_open else ("SHORT" if candle_close is not None and candle_open is not None and candle_close < candle_open else "NEUTRAL")
+    candle_side = "LONG" if candle_close is not None and candle_open is not None and candle_close > candle_open else ( "SHORT" if candle_close is not None and candle_open is not None and candle_close < candle_open else "NEUTRAL")
     if volume_ratio is not None and volume_ratio >= 1.5 and candle_side == side:
         evidence.append(f"DIRECTIONAL_VOLUME_SPIKE_{volume_ratio:.2f}X")
         event_families.add("participation")
 
-    # Catch a strong independent-family momentum turn even when a fresh
-    # structure/liquidity/Keltner event has not printed yet. 1m remains a
-    # veto-only timing input: it can block the opposite entry, never create one.
     rsi = safe_float(report.get("rsi14"))
-    macd_hist = safe_float(report.get("macd_histogram"))
     momentum_agrees = (
         rsi is not None and macd_hist is not None
         and ((side == "LONG" and rsi >= 55.0 and macd_hist > 0)
@@ -7482,10 +7512,17 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
         return None
     stage = "DEVELOPING REVERSAL" if len(aligned_families) >= 3 and len(event_families) >= 2 else "EARLY WARNING"
     signature = "|".join((side, *sorted(set(evidence))))
-    return {"symbol": str(report.get("symbol") or "").upper(), "direction": side, "stage": stage,
-            "signature": signature, "families": aligned_families, "evidence": sorted(set(evidence)),
-            "current_price": safe_float(report.get("price")), "candle_timestamp": report.get("last_closed_candle_timestamp")}
-
+    return {
+        "symbol": str(report.get("symbol") or "").upper(),
+        "direction": side,
+        "stage": stage,
+        "signature": signature,
+        "families": aligned_families,
+        "evidence": sorted(set(evidence)),
+        "classification": "COUNTER_IMPULSE_TIMING_ONLY" if counter_side else "EARLY_MARKET_CONTEXT",
+        "current_price": safe_float(report.get("price")),
+        "candle_timestamp": report.get("last_closed_candle_timestamp"),
+    }
 
 def _advance_early_market_warning_state(previous: dict, event: Optional[dict], candle_timestamp: Any) -> tuple[dict, Optional[dict]]:
     """Emit once per 1m event episode/stage; re-arm only after two clear candles."""
