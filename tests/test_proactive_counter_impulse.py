@@ -229,3 +229,38 @@ def test_proactive_overextension_event_builds_a_real_structural_long_entry_zone(
     assert forecast["impulse_direction"] == "SHORT"
     assert forecast["target_basis"].startswith("1M_CONFIRMED_STRUCTURE")
     assert forecast["entry_zone_high"] < report["price"]
+
+
+
+def test_proactive_forecast_is_blocked_by_opposing_confirmed_1m_structure():
+    report = _report(
+        price=0.18160,
+        ema20=0.17671,
+        macd_histogram=0.00047,
+        atr14=0.00238,
+        rsi14=68.73,
+        stochastic=90.5,
+        market_structure={"trend": "BEARISH", "event": "NONE"},
+        microstructure={
+            "keltner": {
+                "status": "READY",
+                "upper": 0.18096,
+                "lower": 0.17246,
+                "direction": "LONG",
+                "expanding": True,
+            }
+        },
+        decisions_report={
+            "family_directions": {
+                "trend": "LONG",
+                "momentum": "LONG",
+                "volatility_location": "LONG",
+            },
+            "score_long": 5.64,
+            "score_short": 0.0,
+        },
+    )
+
+    event = _build_early_market_warning(report)
+
+    assert event is None or event["classification"] != "PROACTIVE_COUNTER_IMPULSE_FORECAST"
