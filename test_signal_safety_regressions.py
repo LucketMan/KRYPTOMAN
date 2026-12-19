@@ -889,6 +889,12 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         report["price"] = 100.0
         report["atr14"] = 0.5
         report["early_market_warning"] = {"direction": "SHORT", "stage": "EARLY WARNING"}
+        report["one_minute_forecast_source"] = {
+            "symbol": "TESTUSDT", "timeframe_minutes": 1,
+            "core_validation_passed": True, "core_technical_contract_passed": False,
+            "price": 100.0, "ema20": 100.5, "macd_histogram": -0.1,
+            "market_structure": {"direction": "BEARISH", "swings": ["LH", "LL"]},
+        }
         report["multi_timeframe_alignment"]["timeframes"]["5m"]["direction"] = "LONG"
         report["multi_timeframe_alignment"]["timeframes"]["15m"]["direction"] = "LONG"
         report["multi_timeframe_alignment"]["timeframes"]["30m"] = {"direction": "LONG"}
