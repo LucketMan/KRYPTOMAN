@@ -1213,7 +1213,7 @@ class SpecComplianceTests(unittest.TestCase):
         sender.assert_called_once()
         self.assertEqual(state["alerted"]["scenario:SCENARIO123:ENTRY_APPROACH"]["status"], "PENDING")
 
-    def test_entry_approach_event_without_approval_is_suppressed(self):
+    def test_entry_approach_event_is_always_suppressed_from_scanner_telegram(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
                    "direction": "LONG BIAS", "current_price": 100.5,
                    "approach_status": "APPROACHING",
@@ -1224,8 +1224,7 @@ class SpecComplianceTests(unittest.TestCase):
                                                  dedupe_key="entry-approach-test", asynchronous=True)
         sender.assert_not_called()
         self.assertFalse(result["sent"])
-        self.assertEqual(result["status"], "SUPPRESSED_UNAPPROVED_ENTRY_APPROACH")
-
+        self.assertEqual(result["status"], "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
     def test_entry_lifecycle_notices_are_short_and_actionable(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
                    "direction": "SHORT BIAS", "current_price": 99.5}
@@ -1860,7 +1859,7 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
             "price": 99.0,
         }
 
-    def test_qualified_early_warning_is_logged_without_telegram_delivery(self):
+    def test_unconfirmed_1m_directional_move_is_logged_without_warning_state_or_telegram(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
         def capture(domain, event_type, payload, dedupe_key):
@@ -1876,8 +1875,9 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
         self.assertEqual(result["warnings_logged"], 1)
         self.assertTrue(result["telegram_suppressed"])
         self.assertEqual(len(queued), 0)
-        self.assertEqual(state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["direction"], "SHORT")
-
+        warning_state = state["decision_history"]["BTCUSDT"]["early_market_warning_state"]
+        self.assertEqual(warning_state.get("stage"), "IDLE")
+        self.assertIsNone(warning_state.get("direction"))
     def test_repeated_early_warning_candle_is_logged_without_telegram_delivery(self):
         state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
         queued = []
