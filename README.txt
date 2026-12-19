@@ -46,3 +46,8 @@ The active correction-entry path is implemented inside `main.py`: validated 1m c
 - No LLM/Ollama/ChatGPT API in trading decisions.
 - Never commit credentials, local databases, Runner credentials or runtime logs.
 - Keep the separate KRYPTONITE project and repository unchanged.
+
+
+## T3 entry-timing specification (19.12.2026)
+
+The master trading spec now includes a bounded proactive pullback-entry requirement: internal correction forecast after MAIN direction approval, 1m/2m timing-only data, structure-derived Entry Zone, continuation confirmation, a maximum 120-second search window, scenario expiry/invalidation and final-only scanner Telegram. This is a target specification, not a claim that the runtime implementation or Codespace has already been updated. Check the current audit/release status before starting the scanner.
