@@ -10,7 +10,7 @@ The controlling trading specification is [MASTER_TRADING_SPEC.md](MASTER_TRADING
 - Use 1m only to identify a local counter-impulse/correction, confirmed local swing extremes, liquidity interaction and a more precise limit-entry zone. 1m never decides the main LONG/SHORT direction.
 - For a main LONG, look for a local SHORT correction; for a main SHORT, look for a local LONG correction.
 - Build Entry Zone from confirmed structure, swing levels, liquidity, Support/Resistance, ATR/volatility and Fibonacci only when structurally confirmed. No fixed universal retracement, arbitrary levels or ATR-only entry.
-- Keep existing MTF, technical-family, participation, data-quality, structural, liquidity and risk gates strict. Do not loosen them to increase signal count.
+- Require all six working timeframes (4h/2h/1h/30m/15m/5m), agreement between 5m and 15m, at least 4/5 technical families on the execution pair, and senior support from at least two of 1h/2h/4h including 1h or 4h. Preserve structural vetoes and all existing data-quality, liquidity and risk gates; do not loosen them to increase signal count.
 - Telegram scanner messages are final LONG/SHORT cards only. No early warnings, prepared-zone messages, entry-approach reminders or intermediate correction confirmations.
 - All orders and position actions remain manual. Position monitoring begins only after the user confirms an actual fill.
 
