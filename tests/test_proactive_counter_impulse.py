@@ -48,7 +48,7 @@ def test_detects_bullish_counter_impulse_for_short_continuation_symmetrically():
         macd_histogram=0.25,
         market_structure={"trend": "BULLISH", "event": "NONE"},
         decisions_report={
-            "family_directions": {"trend": "SHORT", "momentum": "LONG"},
+            "family_directions": {"trend": "SHORT", "momentum": "LONG", "volatility_location": "SHORT"},
             "score_long": 1.4,
             "score_short": 2.85,
         },
