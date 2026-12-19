@@ -526,7 +526,8 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertGreater(result["weighted_score_long"], result["weighted_score_short"])
-        self.assertEqual(result["candidate"], "SHORT")
+        self.assertEqual(result["candidate"], "LONG")
+        self.assertEqual(result["primary_candidate"], "SHORT")
         self.assertTrue(result["execution_conflict"])
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertEqual(list(result["frame_directions"]), [240, 120, 60, 30, 15, 5])
@@ -697,7 +698,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(result["hard_higher_conflict"])
         self.assertTrue(result["daily_context_available"])
 
-    def test_opposing_senior_choch_and_majority_direction_block_candidate(self):
+    def test_senior_weighted_direction_conflicting_with_execution_pair_blocks_entry(self):
         state = {"decision_history": {}}
         reports = []
         family_votes = {"trend": "LONG", "momentum": "LONG",
@@ -738,9 +739,14 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(unified[0]["multi_timeframe_alignment"]["status"], "CONFLICT")
         self.assertTrue(unified[0]["multi_timeframe_alignment"]["context_disagrees"])
         alignment = unified[0]["multi_timeframe_alignment"]
-        self.assertEqual(alignment["opposite_choch_frames"], [60, 120, 240])
+        self.assertEqual(alignment["main_direction_candidate"], "SHORT")
+        self.assertEqual(alignment["primary_execution_candidate"], "LONG")
+        self.assertFalse(alignment["primary_execution_confirmed"])
+        self.assertTrue(alignment["execution_conflict"])
+        self.assertEqual(alignment["opposite_choch_frames"], [])
         self.assertFalse(alignment["opposite_choch_block"])
-        self.assertTrue(alignment["hard_higher_conflict"])
+        self.assertFalse(alignment["higher_majority_opposition"])
+        self.assertFalse(alignment["hard_higher_conflict"])
 
     def test_neutral_senior_context_without_any_senior_support_blocks_primary_scalp(self):
         frames = self._frames()
