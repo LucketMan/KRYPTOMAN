@@ -1366,7 +1366,7 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
         }}
         main.apply_mtf_gate(report)
         warnings = report.get("warnings", [])
-        self.assertTrue(any("required 4h/2h/1h/30m/15m/5m coverage" in item for item in warnings))
+        self.assertTrue(any("weighted 4h/2h/1h/30m/15m/5m main direction" in item for item in warnings))
         self.assertFalse(any("CRITICAL MTF BLOCK" in item for item in warnings))
 
 
