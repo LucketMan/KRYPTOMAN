@@ -164,7 +164,7 @@ def test_direction_matched_1m_liquidity_sweep_can_define_a_correction_endpoint()
             "atr14_1m": 0.2,
             "liquidity_sweep_1m": {
                 "status": "READY", "event": "LIQUIDITY_SWEEP_LOW",
-                "direction": "LONG", "swept_level": 99.4,
+                "direction": "LONG", "swept_level": 99.6,
             },
         },
     }
@@ -173,14 +173,14 @@ def test_direction_matched_1m_liquidity_sweep_can_define_a_correction_endpoint()
             "atr14_1m": 0.2,
             "liquidity_sweep_1m": {
                 "status": "READY", "event": "LIQUIDITY_SWEEP_HIGH",
-                "direction": "SHORT", "swept_level": 100.6,
+                "direction": "SHORT", "swept_level": 100.4,
             },
         },
     }
     long_candidates = _pullback_entry_candidates(long_report, is_long=True, price=100.0, atr=0.5)
     short_candidates = _pullback_entry_candidates(short_report, is_long=False, price=100.0, atr=0.5)
-    assert any(item[2] == "1M_LIQUIDITY_SWEEP" and item[1] == 99.4 for item in long_candidates)
-    assert any(item[2] == "1M_LIQUIDITY_SWEEP" and item[1] == 100.6 for item in short_candidates)
+    assert any(item[2] == "1M_LIQUIDITY_SWEEP" and item[1] == 99.6 for item in long_candidates)
+    assert any(item[2] == "1M_LIQUIDITY_SWEEP" and item[1] == 100.4 for item in short_candidates)
 
 
 def test_entry_zone_confluence_aggregates_structure_swing_and_liquidity_sources():
