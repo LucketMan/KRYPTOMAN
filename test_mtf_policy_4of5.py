@@ -95,6 +95,9 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         data[60] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
         data[120] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
         data[240] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
+        for tf in (60, 120, 240):
+            data[tf]["decisions_report"]["score_long"] = 0.25
+            data[tf]["decisions_report"]["score_short"] = 16.0
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["candidate"], "SHORT")
         self.assertEqual(result["primary_candidate"], "LONG")
