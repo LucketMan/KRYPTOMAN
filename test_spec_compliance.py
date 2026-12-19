@@ -1213,7 +1213,7 @@ class SpecComplianceTests(unittest.TestCase):
         sender.assert_called_once()
         self.assertEqual(state["alerted"]["scenario:SCENARIO123:ENTRY_APPROACH"]["status"], "PENDING")
 
-    def test_entry_approach_event_is_suppressed_as_internal_lifecycle(self):
+    def test_entry_approach_event_without_approval_is_suppressed(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
                    "direction": "LONG BIAS", "current_price": 100.5,
                    "approach_status": "APPROACHING",
@@ -1224,7 +1224,7 @@ class SpecComplianceTests(unittest.TestCase):
                                                  dedupe_key="entry-approach-test", asynchronous=True)
         sender.assert_not_called()
         self.assertFalse(result["sent"])
-        self.assertEqual(result["status"], "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
+        self.assertEqual(result["status"], "SUPPRESSED_UNAPPROVED_ENTRY_APPROACH")
 
     def test_entry_lifecycle_notices_are_short_and_actionable(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
