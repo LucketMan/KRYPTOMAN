@@ -1822,11 +1822,11 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     entry_low = _finite_number(scenario.get("entry_zone_low"))
     entry_high = _finite_number(scenario.get("entry_zone_high"))
     entry_zone = (f"{_price(entry_low)} – {_price(entry_high)}" if entry_low is not None and entry_high is not None else _price(entry))
-    timeframe_order = ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d")
+    timeframe_order = ("4h", "2h", "1h", "30m", "15m", "5m", "1m", "1d")
     mtf_text = " | ".join(f"{tf}:{_short((mtf_frames.get(tf) or {}).get('direction'), 18)}" for tf in timeframe_order) if mtf_frames else "UNAVAILABLE"
     # 1m is an entry-timing diagnostic and 1d is broader context. Neither
     # is counted as a directional scalp confirmation/opposition on the card.
-    directional_timeframes = ("5m", "15m", "30m", "1h", "2h", "4h")
+    directional_timeframes = ("4h", "2h", "1h", "30m", "15m", "5m")
     confirming_frames = [tf for tf in directional_timeframes if str((mtf_frames.get(tf) or {}).get("direction", "")).upper().replace(" BIAS", "") == direction]
     opposing_frames = [tf for tf in directional_timeframes if str((mtf_frames.get(tf) or {}).get("direction", "")).upper().replace(" BIAS", "") in ("LONG", "SHORT") and str((mtf_frames.get(tf) or {}).get("direction", "")).upper().replace(" BIAS", "") != direction]
     timing_direction = _short((mtf_frames.get("1m") or {}).get("direction") or "UNAVAILABLE", 30)
@@ -1862,7 +1862,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         return _brief(value, 6)
     mtf_compact = " ".join(
         f"{tf}:{_tf_direction(tf)}"
-        for tf in ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d") if tf in mtf_frames
+        for tf in ("4h", "2h", "1h", "30m", "15m", "5m", "1m", "1d") if tf in mtf_frames
     ) or "—"
     group_labels = {"trend":"T", "momentum":"M", "volatility_location":"V/L",
                     "market_structure":"MS", "participation":"P"}
@@ -1875,19 +1875,39 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
             context_bits.append(f"{label} {_brief(value,18)}")
     timing = _brief((mtf_frames.get("1m") or {}).get("direction") or "—", 12)
     daily = _brief((mtf_frames.get("1d") or {}).get("direction") or "—", 12)
+    pullback_context = report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
+    counter_impulse = str(pullback_context.get("countermove_1m") or "").upper()
+    counter_line = (
+        f"Встречный импульс 1m: {counter_impulse} (коррекция для {direction})"
+        if counter_impulse in ("LONG", "SHORT") else None
+    )
+    entry_basis = (
+        pullback_context.get("entry_zone_basis")
+        or scenario.get("entry_zone_basis")
+        or scenario.get("entry_basis")
+        or scenario.get("entry_source")
+    )
+    continuation = (
+        f"Сценарий: завершение {counter_impulse}-коррекции → продолжение {direction}"
+        if counter_impulse in ("LONG", "SHORT")
+        else f"Сценарий: продолжение основного движения {direction} при сохранении MTF-структуры"
+    )
     lines = [
-        f"🟣 {symbol} — CONFIRMED SETUP",
+        f"🟣 {symbol} — ИТОГОВЫЙ СИГНАЛ",
         direction,
-        f"Entry: {entry_zone}",
-        f"Forecast: TP1 {_price(tp1)} (+{abs(tp1 - entry) / entry * 100.0:.3f}%) | Invalidation: {_price(stop)}",
+        f"Текущая цена: {_price(current_price)}",
+        f"Основное направление: {direction}",
+        "MTF: 4h → 2h → 1h → 30m → 15m → 5m",
+        *([counter_line] if counter_line else []),
+        f"Зона лимитного входа: {entry_zone}",
+        *([f"Основание зоны: {_brief(entry_basis, 140)}"] if entry_basis else []),
+        continuation,
         f"SL: {_price(stop)} | TP1: {_price(tp1)} | TP2: {_price(tp2)} | TP3: {_price(tp3)}",
-        f"Technical Families: {confirmed_groups}/5",
-        f"Directional Confluence: {confidence:.1f}/10",
-        "Confirmation: 5m + 15m (30m context)",
+        f"Технические семейства: {confirmed_groups}/5",
+        f"Согласованность: {confidence:.1f}/10",
         f"Net R/R (TP2): {rr_tp2}",
+        "Отмена: подтверждённый структурный слом основного направления или достижение SL.",
     ]
-    if report.get("entry_confirmation_state") == "1M_PULLBACK_CONFIRMED":
-        lines.insert(lines.index(f"Net R/R (TP2): {rr_tp2}"), "Entry timing: 1m impulse forecast + pullback confirmed")
     reversal_from = str(report.get("reversal_from_direction") or "").upper()
     if reversal_from in ("LONG", "SHORT"):
         lines.append(f"Закрой прежний {reversal_from} вручную; новый вход подтверждай отдельно.")
