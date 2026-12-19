@@ -5766,6 +5766,42 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
             "direction": direction, "evidence": evidence, "warnings": warnings}
 
 # ------------------------------ SCENARIO ------------------------------
+def _counter_impulse_depth_atr(report: dict, continuation_side: str, price: float, atr: float) -> Optional[dict]:
+    """Measure the observed 1m counter-move against the nearest confirmed impulse pivot."""
+    if price <= 0 or atr <= 0:
+        return None
+    mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
+    highs = [safe_float(value) for value in (mtf.get("swing_highs_1m") or [])]
+    lows = [safe_float(value) for value in (mtf.get("swing_lows_1m") or [])]
+    highs = [value for value in highs if value is not None and value > 0]
+    lows = [value for value in lows if value is not None and value > 0]
+    side = str(continuation_side or "").upper()
+    if side == "LONG":
+        prior_impulse_highs = [value for value in highs if value > price]
+        if not prior_impulse_highs:
+            return None
+        reference = min(prior_impulse_highs)
+        depth = (reference - price) / atr
+        direction = "SHORT"
+    elif side == "SHORT":
+        prior_impulse_lows = [value for value in lows if value < price]
+        if not prior_impulse_lows:
+            return None
+        reference = max(prior_impulse_lows)
+        depth = (price - reference) / atr
+        direction = "LONG"
+    else:
+        return None
+    if depth <= 0:
+        return None
+    return {
+        "counter_impulse_direction": direction,
+        "reference_swing_price": reference,
+        "depth_atr": round(depth, 4),
+        "measurement": "DISTANCE_FROM_NEAREST_CONFIRMED_1M_IMPULSE_PIVOT_IN_ATR",
+    }
+
+
 def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr: float) -> list[tuple[float, float, str]]:
     """Return observed 1m corrective swings and direction-matched liquidity sweep levels."""
     context = report.get("pullback_entry_context")
@@ -6480,20 +6516,25 @@ def evaluate_signal_quality(report: dict) -> dict:
                 "context_type": "OBSERVED_1M_COUNTER_IMPULSE_TO_STRUCTURAL_ENTRY_ZONE",
                 "note": "Use confirmed 1m corrective swing structure only to refine the MTF-approved continuation entry zone; 1m never votes on trade direction.",
             }
-            forecast_price = safe_float(report.get("price"))
-            forecast_atr = safe_float(report.get("atr14"))
-            if forecast_price is not None and forecast_atr is not None and forecast_atr > 0:
-                forecast_candidates = _pullback_entry_candidates(
-                    report, is_long=(final_side == "LONG"), price=forecast_price, atr=forecast_atr
+            current_1m_price = safe_float(report.get("price"))
+            current_1m_atr = safe_float(report.get("atr14"))
+            if current_1m_price is not None and current_1m_atr is not None and current_1m_atr > 0:
+                depth_context = _counter_impulse_depth_atr(
+                    report, final_side, current_1m_price, current_1m_atr
                 )
-                if forecast_candidates:
-                    _, forecast_level, forecast_basis = forecast_candidates[0]
-                    forecast_half_width = forecast_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
+                if depth_context:
+                    report["pullback_entry_context"]["counter_impulse_depth"] = depth_context
+                pullback_candidates = _pullback_entry_candidates(
+                    report, is_long=(final_side == "LONG"), price=current_1m_price, atr=current_1m_atr
+                )
+                if pullback_candidates:
+                    _, candidate_level, candidate_basis = pullback_candidates[0]
+                    candidate_half_width = current_1m_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
                     report["pullback_entry_context"].update({
-                        "counter_impulse_target_price": forecast_level,
-                        "entry_zone_low": max(0.0, forecast_level - forecast_half_width),
-                        "entry_zone_high": forecast_level + forecast_half_width,
-                        "entry_zone_basis": forecast_basis,
+                        "candidate_entry_zone_price": candidate_level,
+                        "candidate_entry_zone_low": max(0.0, candidate_level - candidate_half_width),
+                        "candidate_entry_zone_high": candidate_level + candidate_half_width,
+                        "candidate_entry_zone_basis": candidate_basis,
                         "entry_zone_state": "STRUCTURAL_LIMIT_ZONE_READY",
                     })
             warnings.append("Observed 1m counter-move is correction context only; the final MTF-approved signal uses its structural limit-entry zone and does not wait for a separate 1m reclaim lifecycle.")
