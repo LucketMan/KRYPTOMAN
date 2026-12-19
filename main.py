@@ -6910,47 +6910,17 @@ def _emit_impulse_forecasts(timeframe_reports: list[dict], unified_reports: list
             )
         for transition in transitions:
             status = transition.get("status")
-            event_type = {
-                "PREPARED_ENTRY_ZONE": "PREPARED_ENTRY_ZONE",
-                "ENTRY_ZONE_APPROACHING": "ENTRY_ZONE_APPROACHING",
-                "CANCELLED": "SCENARIO_CANCELLED",
-            }.get(status)
+            # Counter-impulse forecast stages are internal diagnostics only.
+            # Telegram is reserved for final approved LONG/SHORT cards; never
+            # send prepared zones, approach notices, cancellations or 1m alerts.
             if status == "PULLBACK_CONFIRMED":
                 confirmed += 1
-                continue
-            if not event_type:
-                continue
-            forecast_id = str(transition.get("forecast_id") or f"{symbol}:{status}")
-            dedupe_key = f"impulse-forecast:{forecast_id}:{status}"
-            payload = {
-                "scenario_id": forecast_id,
-                "symbol": symbol,
-                "direction": transition.get("direction"),
-                "impulse_direction": transition.get("impulse_direction"),
-                "impulse_target_low": transition.get("impulse_target_low"),
-                "impulse_target_high": transition.get("impulse_target_high"),
-                "entry_zone_low": transition.get("entry_zone_low"),
-                "entry_zone_high": transition.get("entry_zone_high"),
-                "invalidation_price": transition.get("invalidation_price"),
-                "current_price": transition.get("current_price"),
-                "fibonacci_retracement_levels": transition.get("fibonacci_retracement_levels", []),
-                "fibonacci_extension_context_levels": transition.get("fibonacci_extension_context_levels", []),
-                "fibonacci_selected_ratio": transition.get("fibonacci_selected_ratio"),
-                "fibonacci_selected_price": transition.get("fibonacci_selected_price"),
-                "fibonacci_confluence_used": transition.get("fibonacci_confluence_used", False),
-                "status": status,
-                "reason": transition.get("reason"),
-                "details": "1m forecast only; no order was placed. The user prepares and executes any order manually.",
-                "event_id": dedupe_key,
-                "occurred_at": utc_now(),
-            }
-            if _queue_telegram_operational_event("SCANNER", event_type, payload, dedupe_key):
-                if status == "PREPARED_ENTRY_ZONE":
-                    prepared += 1
-                elif status == "ENTRY_ZONE_APPROACHING":
-                    approaching += 1
-                elif status == "CANCELLED":
-                    cancelled += 1
+            elif status == "PREPARED_ENTRY_ZONE":
+                prepared += 1
+            elif status == "ENTRY_ZONE_APPROACHING":
+                approaching += 1
+            elif status == "CANCELLED":
+                cancelled += 1
         if updated.get("status") == "CONFIRMED":
             report["pullback_confirmation"] = {
                 "status": "CONFIRMED",
