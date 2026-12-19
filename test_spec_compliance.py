@@ -945,7 +945,7 @@ class SpecComplianceTests(unittest.TestCase):
             "market_structure": {"swing_highs": [102.0, 104.0]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
-        result = main.calculate_profitability_scenario(report)
+        result = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertTrue(result["scenario_created"])
         self.assertEqual((result["take_profit_1"], result["take_profit_2"], result["take_profit_3"]),
                          (102.0, 104.0, 106.0))
@@ -961,7 +961,7 @@ class SpecComplianceTests(unittest.TestCase):
             "market_structure": {"swing_highs": [100.1, 102.0, 104.0]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
-        result = main.calculate_profitability_scenario(report)
+        result = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertTrue(result["scenario_created"], result["reasons"])
         self.assertEqual((result["take_profit_1"], result["take_profit_2"], result["take_profit_3"]),
                          (102.0, 104.0, 106.0))
@@ -974,7 +974,7 @@ class SpecComplianceTests(unittest.TestCase):
             "market_structure": {"swing_highs": [109.8, 110.2]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
-        result = main.calculate_profitability_scenario(report)
+        result = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertFalse(result["scenario_created"])
         self.assertTrue(any("упущена" in reason for reason in result["reasons"]))
 
@@ -1020,7 +1020,7 @@ class SpecComplianceTests(unittest.TestCase):
             "market_structure": {"swing_highs": [102.0]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
-        result = main.calculate_profitability_scenario(report)
+        result = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertFalse(result["scenario_created"])
         self.assertTrue(any("структурных целей" in reason for reason in result["reasons"]))
 
@@ -1839,7 +1839,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
             "resistance_levels": [101.0, 102.0, 103.0, 104.0, 105.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
-        scenario = main.calculate_profitability_scenario(report)
+        scenario = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertFalse(scenario["scenario_created"])
         self.assertTrue(any("ATR-only Stop Loss запрещён" in reason for reason in scenario["reasons"]))
 
@@ -1850,7 +1850,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
             "resistance_levels": [100.5, 101.0, 102.0, 103.0, 104.0, 105.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
-        scenario = main.calculate_profitability_scenario(report)
+        scenario = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertTrue(scenario["scenario_created"], scenario["reasons"])
         self.assertLess(scenario["stop_loss"], 99.2)
         self.assertGreaterEqual(abs(100.0 - scenario["stop_loss"]), 0.75)  # minimum volatility/noise buffer
@@ -1863,7 +1863,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
             "resistance_levels": [100.5, 100.8, 102.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
-        scenario = main.calculate_profitability_scenario(report)
+        scenario = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertTrue(scenario["scenario_created"], scenario["reasons"])
         self.assertGreater(scenario["stop_loss"], 100.8)
         self.assertLess(abs(scenario["stop_loss"] - 100.0), 1.5)
@@ -1875,7 +1875,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
             "resistance_levels": [100.1, 100.2, 100.3, 101.5, 102.0, 103.0, 104.0, 105.0, 106.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
-        scenario = main.calculate_profitability_scenario(report)
+        scenario = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertTrue(scenario["approved"], scenario["reasons"])
         self.assertGreaterEqual(scenario["reward_to_risk"], main.MIN_REWARD_TO_RISK)
         self.assertGreater(scenario["take_profit_2"], 101.0)
@@ -1901,7 +1901,7 @@ class MicrostructureIntegrationTests(unittest.TestCase):
             "resistance_levels": [100.5, 100.8, 102.0],
             "market_structure": {}, "fibonacci": None, "funding_rate": 0.0,
         }
-        scenario = main.calculate_profitability_scenario(report)
+        scenario = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertTrue(scenario["approved"], scenario["reasons"])
         for key, floor in (("take_profit_1", main.MIN_TP1_PRICE_MOVE_PCT),
                            ("take_profit_2", main.MIN_TP2_PRICE_MOVE_PCT),
