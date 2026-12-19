@@ -52,7 +52,9 @@ def main() -> int:
     import main as app
 
     captured = []
-    suppressed_notifications = []
+    delivery_outcomes = []
+    simulated_telegram_calls = []
+    original_record_scenario = app._record_scenario
 
     # Isolate all mutable runtime state and audit output from the real project.
     temp = tempfile.TemporaryDirectory(prefix="kryptoman-fresh-validation-")
@@ -92,18 +94,40 @@ def main() -> int:
         "warnings": ["News source deliberately disabled in dry-run validation."],
     }
     app.get_last_run_report = lambda: {}
-    app._record_scenario = lambda report: captured.append(copy.deepcopy(report)) or "DRY_RUN_CAPTURED"
+    # Keep MAIN's real scenario/Telegram gates in the dry run. Only the
+    # external Telegram transport is simulated; no message leaves this job.
+    app.memory_component.save_knowledge = lambda *args, **kwargs: {"status": "DRY_RUN_DISABLED"}
+    app._track_telegram_delivery = lambda *args, **kwargs: None
+
+    def dry_run_record_scenario(report):
+        result = original_record_scenario(report)
+        forecast = report.get("impulse_forecast") if isinstance(report.get("impulse_forecast"), dict) else {}
+        delivery_outcomes.append({
+            "symbol": str(report.get("symbol") or "").upper(),
+            "direction": report.get("direction"),
+            "result": str(result),
+            "final_approved": report.get("final_approved") is True,
+            "forecast_present": bool(forecast),
+            "forecast_id": forecast.get("forecast_id"),
+            "forecast_status": forecast.get("status"),
+            "entry_zone_low": forecast.get("entry_zone_low"),
+            "entry_zone_high": forecast.get("entry_zone_high"),
+        })
+        captured.append(copy.deepcopy(report))
+        return result
+
+    app._record_scenario = dry_run_record_scenario
 
     tg = app.telegram_component
-    def suppress(*args, **kwargs):
-        suppressed_notifications.append({"method": "suppressed"})
-        return {"status": "DRY_RUN_SUPPRESSED", "queued": False}
+    def simulate_queue(method, *args, **kwargs):
+        simulated_telegram_calls.append(method)
+        return {"status": "QUEUED", "queued": True, "sent": False, "dry_run": True}
     for method in (
         "send_signal", "send_signal_async", "send_scanner_event",
         "send_position_event", "send_system_event",
     ):
         if hasattr(tg, method):
-            setattr(tg, method, suppress)
+            setattr(tg, method, lambda *args, _method=method, **kwargs: simulate_queue(_method, *args, **kwargs))
 
     print("KRYPTOMAN FRESH LIVE-MARKET VALIDATION")
     print("UTC_START=" + datetime.now(timezone.utc).isoformat())
@@ -213,6 +237,19 @@ def main() -> int:
             "warnings": report.get("warnings", []),
             "preliminary_warnings": report.get("preliminary_warnings", []),
             "critic_errors": report.get("critic_errors", []),
+            "impulse_forecast_present": isinstance(report.get("impulse_forecast"), dict),
+            "impulse_forecast_status": (
+                report.get("impulse_forecast", {}).get("status")
+                if isinstance(report.get("impulse_forecast"), dict) else None
+            ),
+            "impulse_forecast_id": (
+                report.get("impulse_forecast", {}).get("forecast_id")
+                if isinstance(report.get("impulse_forecast"), dict) else None
+            ),
+            "telegram_delivery_result": (
+                delivery_outcomes[report_index].get("result")
+                if report_index < len(delivery_outcomes) else "NOT_RECORDED"
+            ),
         }
         rows.append(row)
 
@@ -283,7 +320,15 @@ def main() -> int:
         "no_trade_or_rejected": sum(not r["final_approved"] for r in rows),
         "scenario_approved": sum(r["scenario_approved"] for r in rows),
         "violations": violations,
-        "telegram_notifications_suppressed": len(suppressed_notifications),
+        "telegram_delivery": {
+            "mode": "SIMULATED_QUEUE_NO_EXTERNAL_MESSAGES",
+            "queue_calls_simulated": len(simulated_telegram_calls),
+            "queued_final_signals": sum(item.get("result") == "QUEUED" for item in delivery_outcomes),
+            "deferred_for_1m_pullback": sum(item.get("result") == "FORECAST_PENDING" for item in delivery_outcomes),
+            "blocked_missing_1m_forecast": sum(item.get("result") == "ENTRY_FORECAST_REQUIRED" for item in delivery_outcomes),
+            "queue_rejected": sum(item.get("result") == "QUEUE_REJECTED" for item in delivery_outcomes),
+            "outcomes": delivery_outcomes,
+        },
         "exchange_orders_placed": 0,
         "reports": rows,
     }
