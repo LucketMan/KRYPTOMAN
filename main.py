@@ -1233,8 +1233,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
     context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
     if (not required_coverage or not primary_aligned or candidate == "NEUTRAL"
-            or (not higher_support and not confirmed_senior_reversal)
-            or execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
+            or (execution_conflict and not confirmed_senior_reversal)
+            or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
         direction = "NEUTRAL"
     else:
         direction = candidate
