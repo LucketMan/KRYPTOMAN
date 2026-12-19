@@ -1062,17 +1062,16 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Strict 4h -> 2h -> 1h -> 30m -> 15m -> 5m admission hierarchy.
+    """Determine main direction from the full 4h → 2h → 1h → 30m → 15m → 5m hierarchy.
 
-    All six decision frames must be present and valid. 5m/15m establish the
-    working scalp direction and five-family vote; 30m supplies local structure
-    and reversal control; 1h/2h/4h are mandatory regime/risk gates. Strong
-    opposing 30m/senior structure or an opposing senior majority blocks unless
-    the documented confirmed structural-reversal exception is met. 1m is
-    handled only by the separate pullback-entry lifecycle and never votes on
-    global direction; 1d is background only. No candle-close timer is implied.
+    All six decision frames must be present and valid. Directional weighting
+    follows the stated senior-to-execution priority. The 5m/15m pair retains
+    the existing four-of-five technical-family quality gate and must agree;
+    30m supplies intermediate structure; 1h/2h/4h provide mandatory senior
+    support and structural vetoes. 1m is correction/entry context only and
+    never votes on global direction; 1d is background only.
     """
-    weights = {1: 0.0, 5: 1.50, 15: 1.35, 30: 0.65, 60: 0.35, 120: 0.20, 240: 0.15, 1440: 0.0}
+    weights = {1: 0.0, 5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00, 1440: 0.0}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
     for raw_tf, item in (frame_reports or {}).items():
@@ -1098,9 +1097,10 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # Senior/context frames cannot silently dilute the 5m+15m setup.
     family_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     primary_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
-    total_weight = sum(weights[tf] for tf in primary_tfs)
-    long_score = sum(row["long"] * weights[tf] for tf, row in primary_tfs.items()) / total_weight if total_weight else 0.0
-    short_score = sum(row["short"] * weights[tf] for tf, row in primary_tfs.items()) / total_weight if total_weight else 0.0
+    direction_tfs = {tf: usable[tf] for tf in (240, 120, 60, 30, 15, 5) if tf in usable}
+    total_weight = sum(weights[tf] for tf in direction_tfs)
+    long_score = sum(row["long"] * weights[tf] for tf, row in direction_tfs.items()) / total_weight if total_weight else 0.0
+    short_score = sum(row["short"] * weights[tf] for tf, row in direction_tfs.items()) / total_weight if total_weight else 0.0
     total = long_score + short_score
     dominance = max(long_score, short_score) / total if total > 0 else 0.0
     family_aggregate = {}
@@ -1127,9 +1127,25 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
                      else "NEUTRAL")
     primary = {tf: usable[tf]["direction"] for tf in (5, 15) if tf in usable}
     primary_aligned = len(primary) == 2 and primary[5] in ("LONG", "SHORT") and primary[5] == primary[15]
-    candidate = primary[5] if primary_aligned and weighted_side == primary[5] and (
-        (primary[5] == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES) or
-        (primary[5] == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)) else "NEUTRAL"
+    primary_candidate = primary[5] if primary_aligned else "NEUTRAL"
+    higher = {tf: usable[tf]["direction"] for tf in (240, 120, 60) if tf in usable}
+    senior_support_frames = [
+        tf for tf in (240, 120, 60)
+        if primary_candidate in ("LONG", "SHORT") and usable.get(tf, {}).get("direction") == primary_candidate
+    ]
+    # Require at least two senior frames, including 4h or 1h, to support the
+    # primary execution pair. A 5m/15m setup alone cannot define global bias.
+    higher_support = (
+        primary_candidate in ("LONG", "SHORT")
+        and len(senior_support_frames) >= 2
+        and (240 in senior_support_frames or 60 in senior_support_frames)
+    )
+    candidate = primary_candidate if (
+        primary_aligned and weighted_side == primary_candidate and higher_support and (
+            (primary_candidate == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES) or
+            (primary_candidate == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)
+        )
+    ) else "NEUTRAL"
     opposite_side = "SHORT" if candidate == "LONG" else "LONG"
     primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
     execution_conflict = not primary_aligned or (candidate != "NEUTRAL" and weighted_side != candidate)
@@ -1161,20 +1177,15 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     opposite_choch_frames = sorted(primary_opposite_choch_frames + higher_opposite_choch_frames)
     # A 30m CHoCH alone is context; only the full strong-structure test above vetoes.
     opposite_choch_block = candidate != "NEUTRAL" and len(primary_opposite_choch_frames) == 2
-    higher = {tf: usable[tf]["direction"] for tf in (60, 120, 240) if tf in usable}
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
-    senior_support_frames = [tf for tf in (60, 120, 240) if tf in usable and usable[tf]["direction"] == candidate]
-    higher_opposing_frames = [tf for tf in (60, 120, 240) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
-    # Senior support is optional. A single directional disagreement alone
-    # remains context, but a strong opposing senior structure is a hard veto:
-    # opposing frame direction + opposing STRUCTURE family + >=4/5 opposing
-    # technical families. Two or more opposing available senior frames are
-    # also a hard veto. 1m never votes in this decision.
-    higher_support = candidate != "NEUTRAL" and bool(senior_support_frames)
+    higher_opposing_frames = [tf for tf in (240, 120, 60) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
+    # Senior support is mandatory; a single opposing senior frame is context,
+    # while two opposing senior frames or a confirmed opposing structure break
+    # is a hard veto. 1m never votes in this decision.
     higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
     strong_senior_conflict_frames = []
-    for tf in (60, 120, 240):
+    for tf in (240, 120, 60):
         row = usable.get(tf)
         if not row or candidate == "NEUTRAL":
             continue
@@ -1221,7 +1232,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         direction = "NEUTRAL"
     else:
         direction = candidate
-    frame_directions = {tf: row["direction"] for tf, row in family_tfs.items()}
+    frame_directions = {tf: usable[tf]["direction"] for tf in (240, 120, 60, 30, 15, 5) if tf in usable}
     return {"direction": direction, "candidate": candidate, "coverage": len(usable),
         "required_coverage": required_coverage, "required_timeframes": sorted(required_mtf_frames),
         "missing_required_timeframes": sorted(required_mtf_frames - set(usable)),
