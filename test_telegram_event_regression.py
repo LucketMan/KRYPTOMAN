@@ -98,7 +98,7 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
             self.assertFalse(result.get("sent", False), kind)
             self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
 
-    def test_approved_entry_approach_reminder_is_delivered_once_by_main_dedupe(self):
+    def test_approved_entry_approach_reminder_is_suppressed_as_internal_lifecycle(self):
         payload = {
             "scenario_id": "scenario-approach-approved", "symbol": "BTCUSDT",
             "direction": "LONG", "event_id": "entry-approach-approved",
@@ -107,24 +107,21 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
             "approach_status": "APPROACHING", "current_price": 99.5,
             "entry_zone_low": 99.0, "entry_zone_high": 99.2,
         }
-        with patch.object(telegram, "send_message_async", return_value={"sent": True}) as sender:
+        with patch.object(telegram, "send_message_async") as sender:
             result = telegram.send_scanner_event(
                 "ENTRY_APPROACH", payload, dedupe_key="entry-approach-approved", asynchronous=True
             )
-        sender.assert_called_once()
-        self.assertTrue(result.get("sent", False))
-        self.assertIn("Цена подошла к зоне входа.", sender.call_args.args[0])
-        self.assertIn("ЭТО НЕ ПОДТВЕРЖДЁННЫЙ ВХОД", sender.call_args.args[0])
-
-    def test_unapproved_entry_approach_reminder_is_suppressed(self):
+        sender.assert_not_called()
+        self.assertFalse(result.get("sent", False))
+        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
+    def test_unapproved_entry_approach_reminder_is_suppressed_as_internal_lifecycle(self):
         payload = {"scenario_approved": True, "approach_status": "APPROACHING",
                    "symbol": "BTCUSDT", "direction": "LONG"}
         with patch.object(telegram, "send_message_async") as sender:
             result = telegram.send_scanner_event("ENTRY_APPROACH", payload, asynchronous=True)
         sender.assert_not_called()
         self.assertFalse(result.get("sent", False))
-        self.assertEqual(result.get("status"), "SUPPRESSED_UNAPPROVED_ENTRY_APPROACH")
-
+        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
     def test_prepared_entry_zone_without_validation_flags_is_suppressed(self):
         payload = {
             "scenario_id": "scenario-entry-zone-test", "symbol": "BTCUSDT",
