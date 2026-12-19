@@ -3059,9 +3059,15 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report.get('direction')} does not confirm required {pending_reversal.get('expected_direction')}; no opposite signal issued")
         return "REVERSAL_DIRECTION_NOT_CONFIRMED"
     # Final LONG/SHORT is based on the approved MTF scenario and its structural limit-entry zone.
-    material = "|".join(str(x) for x in (report.get("symbol"), report.get("timeframe"), report.get("direction"),
-        scenario.get("entry_price"), scenario.get("stop_loss"), scenario.get("take_profit_2"),
-        f"REVERSAL:{reversal_position_id}" if reversal_position_id else "NORMAL"))
+    # Stable lifecycle identity: rolling recalculation of entry/SL/TP must not
+    # create a fresh 120s clock on every scan. Keep normal and reversal paths
+    # distinct while preserving one scenario per symbol/timeframe/direction.
+    material = "|".join(str(x) for x in (
+        str(report.get("symbol") or "").upper(),
+        str(report.get("timeframe") or ""),
+        report_direction,
+        f"REVERSAL:{reversal_position_id}" if reversal_position_id else "NORMAL",
+    ))
     scenario_key = hashlib.sha256(material.encode("utf-8")).hexdigest()[:24]
     now = utc_now()
     with RUNTIME_STATE_LOCK:
@@ -3076,7 +3082,9 @@ def _record_scenario(report: dict) -> str:
             scenario_id = scenario_key if scenario_key not in state["scenarios"] else hashlib.sha256(
                 f"{scenario_key}|{now}|{uuid.uuid4().hex}".encode("utf-8")).hexdigest()[:24]
             existing = None
-            created_at = report.get("timestamp_utc") or now
+            # Wall-clock creation time anchors the hard 120-second search.
+            # Exchange candle timestamps may be older than the scan itself.
+            created_at = now
             lifecycle_status = scenario.get("entry_state") if scenario.get("entry_state") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE") else "WAITING_FOR_ENTRY"
         scenario["scenario_created_at"] = created_at
         try:
@@ -3208,9 +3216,24 @@ def _record_scenario(report: dict) -> str:
                 remaining = max(0.0, ENTRY_SEARCH_MAX_SECONDS - (created_age or 0.0))
                 print(f"ENTRY SEARCH WAITING | {symbol} | {report_direction} | price={live_price} | zone={entry_low}..{entry_high} | expires_in={remaining:.1f}s")
             else:
-                state["scenarios"][scenario_id]["entry_confirmation_state"] = "ZONE_REACHED_FINAL_MTF_CONFIRMED"
-                state["scenarios"][scenario_id]["entry_zone_touched_at"] = now
-                print(f"ENTRY SEARCH CONFIRMED | {symbol} | {report_direction} | price={live_price} | zone={entry_low}..{entry_high}")
+                # A zone touch is only a setup event, not an entry trigger.
+                # Require explicit continuation evidence from the existing
+                # report/confirmation layer; absent that, keep it internal.
+                continuation = report.get("entry_continuation_confirmed") is True
+                confirmation_timestamp = report.get("entry_continuation_timestamp")
+                fresh_confirmation_age = _timestamp_age_seconds(confirmation_timestamp)
+                if not continuation or fresh_confirmation_age is None or fresh_confirmation_age > 120:
+                    should_notify = False
+                    state["scenarios"][scenario_id]["lifecycle_status"] = "ENTRY_ZONE_ACTIVE"
+                    state["scenarios"][scenario_id]["entry_confirmation_state"] = "ZONE_TOUCHED_WAITING_CONTINUATION"
+                    state["scenarios"][scenario_id]["entry_zone_touched_at"] = now
+                    state["scenarios"][scenario_id]["last_price"] = live_price
+                    print(f"ENTRY ZONE TOUCHED | {symbol} | {report_direction} | awaiting fresh continuation confirmation; no Telegram")
+                else:
+                    state["scenarios"][scenario_id]["entry_confirmation_state"] = "ENTRY_CONTINUATION_CONFIRMED"
+                    state["scenarios"][scenario_id]["entry_condition_confirmed_at"] = confirmation_timestamp
+                    state["scenarios"][scenario_id]["entry_condition_confirmed_price"] = live_price
+                    print(f"ENTRY CONTINUATION CONFIRMED | {symbol} | {report_direction} | price={live_price}")
         if should_notify:
             # Final MTF, structural, freshness, limit-zone and Net R/R gate.
             market_ok, market_reason = _final_pretelegram_market_gate(
