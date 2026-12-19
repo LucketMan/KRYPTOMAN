@@ -101,17 +101,21 @@ def main() -> int:
 
     def dry_run_record_scenario(report):
         result = original_record_scenario(report)
-        pullback = report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
+        scenario = report.get("profitability_scenario") if isinstance(report.get("profitability_scenario"), dict) else {}
+        pullback = scenario.get("pullback_entry_context") if isinstance(scenario.get("pullback_entry_context"), dict) else (
+            report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
+        )
         delivery_outcomes.append({
             "symbol": str(report.get("symbol") or "").upper(),
             "direction": report.get("direction"),
             "result": str(result),
             "pipeline_final_approved": report.get("final_approved") is True,
             "counter_impulse": pullback.get("countermove_1m"),
-            "entry_zone_status": report.get("entry_state") or report.get("entry_zone_state") or pullback.get("entry_zone_state") or pullback.get("status"),
-            "entry_zone_low": report.get("entry_zone_low") if report.get("entry_zone_low") is not None else pullback.get("candidate_entry_zone_low"),
-            "entry_zone_high": report.get("entry_zone_high") if report.get("entry_zone_high") is not None else pullback.get("candidate_entry_zone_high"),
-            "entry_zone_basis": report.get("entry_zone_basis") or report.get("entry_basis") or pullback.get("candidate_entry_zone_basis"),
+            "entry_type": scenario.get("entry_type"),
+            "entry_zone_status": scenario.get("entry_state") or scenario.get("entry_zone_state") or pullback.get("entry_zone_state") or pullback.get("status"),
+            "entry_zone_low": scenario.get("entry_zone_low") if scenario.get("entry_zone_low") is not None else pullback.get("candidate_entry_zone_low"),
+            "entry_zone_high": scenario.get("entry_zone_high") if scenario.get("entry_zone_high") is not None else pullback.get("candidate_entry_zone_high"),
+            "entry_zone_basis": scenario.get("entry_zone_basis") or scenario.get("entry_basis") or pullback.get("candidate_entry_zone_basis"),
         })
         captured.append(copy.deepcopy(report))
         return result
@@ -248,30 +252,12 @@ def main() -> int:
             "warnings": report.get("warnings", []),
             "preliminary_warnings": report.get("preliminary_warnings", []),
             "critic_errors": report.get("critic_errors", []),
-            "counter_impulse": (
-                report.get("pullback_entry_context", {}).get("countermove_1m")
-                if isinstance(report.get("pullback_entry_context"), dict) else None
-            ),
-            "entry_zone_status": (
-                report.get("entry_state") or report.get("entry_zone_state")
-                or (report.get("pullback_entry_context", {}).get("entry_zone_state")
-                    if isinstance(report.get("pullback_entry_context"), dict) else None)
-            ),
-            "entry_zone_low": (
-                report.get("entry_zone_low") if report.get("entry_zone_low") is not None
-                else (report.get("pullback_entry_context", {}).get("candidate_entry_zone_low")
-                      if isinstance(report.get("pullback_entry_context"), dict) else None)
-            ),
-            "entry_zone_high": (
-                report.get("entry_zone_high") if report.get("entry_zone_high") is not None
-                else (report.get("pullback_entry_context", {}).get("candidate_entry_zone_high")
-                      if isinstance(report.get("pullback_entry_context"), dict) else None)
-            ),
-            "entry_zone_basis": (
-                report.get("entry_zone_basis") or report.get("entry_basis")
-                or (report.get("pullback_entry_context", {}).get("candidate_entry_zone_basis")
-                    if isinstance(report.get("pullback_entry_context"), dict) else None)
-            ),
+            "counter_impulse": pullback_context.get("countermove_1m"),
+            "entry_type": scenario.get("entry_type"),
+            "entry_zone_status": scenario.get("entry_state") or scenario.get("entry_zone_state") or pullback_context.get("entry_zone_state") or pullback_context.get("status"),
+            "entry_zone_low": scenario.get("entry_zone_low") if scenario.get("entry_zone_low") is not None else pullback_context.get("candidate_entry_zone_low"),
+            "entry_zone_high": scenario.get("entry_zone_high") if scenario.get("entry_zone_high") is not None else pullback_context.get("candidate_entry_zone_high"),
+            "entry_zone_basis": scenario.get("entry_zone_basis") or scenario.get("entry_basis") or pullback_context.get("candidate_entry_zone_basis"),
             "telegram_delivery_result": (
                 delivery_outcomes[report_index].get("result")
                 if report_index < len(delivery_outcomes) else "NOT_RECORDED"
@@ -306,6 +292,17 @@ def main() -> int:
                 violations.append(f"{row['symbol']}: final approval bypassed an upstream approval gate")
             if scenario.get("scenario_status") != "APPROVED":
                 violations.append(f"{row['symbol']}: final approval has non-approved scenario status")
+
+        # Every approved final scenario must carry a real structural limit-entry zone.
+        if report.get("final_approved") is True:
+            zone_low = scenario.get("entry_zone_low")
+            zone_high = scenario.get("entry_zone_high")
+            if not finite_positive(zone_low) or not finite_positive(zone_high):
+                violations.append(f"{row['symbol']}: approved scenario has no structural Entry Zone")
+            elif float(zone_low) > float(zone_high):
+                violations.append(f"{row['symbol']}: structural Entry Zone bounds are inverted")
+            elif finite_positive(scenario.get("entry_price")) and not (float(zone_low) <= float(scenario["entry_price"]) <= float(zone_high)):
+                violations.append(f"{row['symbol']}: Entry Price lies outside its structural Entry Zone")
 
         # Validate SL/TP ordering for every scenario actually marked approved.
         if scenario.get("approved") is True:
