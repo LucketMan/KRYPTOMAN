@@ -17,25 +17,25 @@ The controlling trading specification is [MASTER_TRADING_SPEC.md](MASTER_TRADING
 
 ## Runtime architecture
 
-- main.py — market scanner, MTF aggregation, scenario construction, final gates and position monitoring.
-- decisions.py — deterministic five-family technical analysis.
-- fibonacci.py, microstructure.py — structural and volatility context.
-- risk.py, emergency_risk.py — scenario and position risk.
-- telegram.py — final signal cards, owner controls and user-confirmed position events.
-- memory.py — local-first memory/history and synchronization.
-- orderbook.py, news.py, blockchain.py, whales.py — contextual inputs; they do not independently set trade direction.
-- adapter.py, models.py, data_validator.py — shared contracts and validation.
+- `main.py` — market scanner, MTF aggregation, scenario construction, final gates and position monitoring.
+- `decisions.py` — deterministic five-family technical analysis.
+- `fibonacci.py`, `microstructure.py` — structural and volatility context.
+- `risk.py`, `emergency_risk.py` — scenario and position risk.
+- `telegram.py` — final signal cards, owner controls and user-confirmed position events.
+- `memory.py` — local-first memory/history and synchronization.
+- `orderbook.py`, `news.py`, `blockchain.py`, `whales.py` — contextual inputs; they do not independently set trade direction.
+- `adapter.py`, `models.py`, `data_validator.py` — shared contracts and validation.
 
 ## Install, verify and run
 
-bash
+```bash
 python -m pip install -r requirements.txt
 python -m compileall -q .
 python -m pytest -q
 python main.py
+```
 
-
-Run python main.py only when intentionally starting the agent. Compilation and offline tests do not start the bot. Passing tests do not establish profitability, live signal quality, Telegram delivery, Supabase availability or 24/7 stability.
+Run `python main.py` only when intentionally starting the agent. Compilation and offline tests do not start the bot. Passing tests do not establish profitability, live signal quality, Telegram delivery, Supabase availability or 24/7 stability.
 
 The active correction-entry path is implemented inside `main.py`: validated 1m counter-impulse → confirmed local swing/liquidity candidate → structural limit-entry zone → full MTF, structural, cost and risk validation. `impulse_forecast.py` remains an inactive historical helper and must not be reconnected as a parallel engine or a Telegram intermediate-event source.
 
