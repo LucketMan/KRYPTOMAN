@@ -51,3 +51,10 @@ The active correction-entry path is implemented inside `main.py`: validated 1m c
 ## T3 entry-timing specification (19.12.2026)
 
 The master trading spec now includes a bounded proactive pullback-entry requirement: internal correction forecast after MAIN direction approval, 1m/2m timing-only data, structure-derived Entry Zone, continuation confirmation, a maximum 120-second search window, scenario expiry/invalidation and final-only scanner Telegram. This is a target specification, not a claim that the runtime implementation or Codespace has already been updated. Check the current audit/release status before starting the scanner.
+
+
+### Implementation status — T3 integration branch
+
+Partial code integration currently present in `main.py`: the existing market-data timeframe list includes Bybit 2m candles and `TIMEFRAME_MINUTES` maps 2m to 120 seconds. This is timing/context data only; the fixed final MTF required set remains 5m/15m/30m/1h/2h/4h. A regression test asserts this boundary and existing Telegram lifecycle suppression tests remain in place.
+
+**Not yet complete or release-ready:** proactive correction forecasting, persistent 120-second scenario transitions, structural zone recalculation, zone-touch/local-continuation confirmation, expiry/invalidation enforcement in the live signal path, full scenario transition diagnostics, and Codespace synchronization/actual test execution. Do not start the bot from this branch as if the full T3 workflow were implemented. This branch is a reviewable partial integration, not production readiness.
