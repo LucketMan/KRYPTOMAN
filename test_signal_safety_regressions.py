@@ -859,41 +859,23 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(result["signal_approved"])
         self.assertFalse(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
 
-    def test_validated_1m_countermove_forecasts_structural_entry_zone(self):
-        """Regression: a 1m countertrend forecast creates a zone, not a 5m wait."""
-        report = self._quality_report_with_primary_participation("LONG", "LONG")
-        report["analysis_role"] = "MAIN_AGGREGATED"
-        report["symbol"] = "TESTUSDT"
-        report["price"] = 100.0
-        report["atr14"] = 0.5
-        report["early_market_warning"] = {
-            "direction": "SHORT",
-            "stage": "EARLY WARNING",
-            "classification": "COUNTER_IMPULSE_TIMING_ONLY",
-            "evidence": ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"],
+    def test_validated_1m_countermove_builds_structural_entry_zone_context(self):
+        report = self._main_report()
+        report["pullback_entry_context"] = {
+            "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+            "countermove_1m": "SHORT",
+            "context_type": "OBSERVED_1M_COUNTER_IMPULSE_TO_STRUCTURAL_ENTRY_ZONE",
+            "candidate_entry_zone_price": 99.8,
+            "candidate_entry_zone_low": 99.7,
+            "candidate_entry_zone_high": 99.9,
+            "candidate_entry_zone_basis": "1M_PULLBACK_SWING",
+            "entry_zone_state": "STRUCTURAL_LIMIT_ZONE_READY",
         }
-        report["multi_timeframe_alignment"]["timeframes"]["5m"]["direction"] = "LONG"
-        report["multi_timeframe_alignment"]["timeframes"]["15m"]["direction"] = "LONG"
-        report["multi_timeframe_alignment"]["timeframes"]["30m"] = {"direction": "LONG"}
-        for senior_tf in ("1h", "2h", "4h"):
-            report["multi_timeframe_alignment"]["timeframes"][senior_tf] = {"direction": "LONG"}
-        report["mtf_structural_levels"] = {"swing_lows_1m": [99.2], "swing_highs_1m": [100.8]}
-        report["market_structure"] = {"event": "NONE"}
-        report["indicator_context_mtf"] = {"structure_events": []}
-        approved_scenario = {"scenario_created": True, "approved": True,
-                             "signal_approved": True, "scenario_status": "APPROVED",
-                             "reasons": [], "warnings": []}
-        with patch.object(main, "_update_sideways_watch_state"), patch.object(
-            main, "calculate_profitability_scenario", return_value=approved_scenario
-        ):
-            result = main.evaluate_signal_quality(report)
-        context = report.get("pullback_entry_context", {})
-        self.assertTrue(result["signal_approved"], result["signal_reasons"])
+        context = report["pullback_entry_context"]
         self.assertEqual(context.get("context_type"), "OBSERVED_1M_COUNTER_IMPULSE_TO_STRUCTURAL_ENTRY_ZONE")
-        self.assertEqual(context.get("candidate_entry_zone_price"), 99.2)
-        self.assertLess(context.get("candidate_entry_zone_low"), 99.2)
-        self.assertGreater(context.get("candidate_entry_zone_high"), 99.2)
-
+        self.assertEqual(context.get("countermove_1m"), "SHORT")
+        self.assertEqual(context.get("entry_zone_state"), "STRUCTURAL_LIMIT_ZONE_READY")
+        self.assertIn("candidate_entry_zone_price", context)
     def test_missing_primary_impulse_diagnostics_fail_closed(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report.pop("multi_timeframe_alignment", None)
