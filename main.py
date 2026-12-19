@@ -7670,9 +7670,15 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         base = copy.deepcopy(base_source)
         one_minute_source = frames.get(1)
         two_minute_source = frames.get(2)
-        if isinstance(one_minute_source, dict):
+        if (isinstance(one_minute_source, dict)
+                and one_minute_source.get("core_validation_passed") is True
+                and one_minute_source.get("core_technical_contract_passed") is True):
             base["one_minute_forecast_source"] = copy.deepcopy(one_minute_source)
-        if isinstance(two_minute_source, dict):
+        else:
+            one_minute_source = None
+        if (isinstance(two_minute_source, dict)
+                and two_minute_source.get("core_validation_passed") is True
+                and two_minute_source.get("core_technical_contract_passed") is True):
             # Persist 2m diagnostics on the unified report for the existing entry
             # lifecycle. They refine correction depth/timing, not the approved side.
             base["two_minute_entry_timing_source"] = copy.deepcopy(two_minute_source)
