@@ -151,3 +151,20 @@ KRYPTOMAN должен определять подтверждённое осн�
 Оценивать качество по TP1-before-SL, SL-before-TP1, Net R/R, MAE/MFE, ложным коррекционным классификациям, качеству зон и результатам отдельно по LONG/SHORT и символам. Не менять торговые правила автоматически на основании нескольких сделок.
 
 Это вероятностный аналитический сценарий, а не гарантия движения цены.
+
+
+## T3 — Early correction forecast and bounded entry timing (19.12.2026)
+
+This amendment is mandatory for implementation in the existing MAIN pipeline. It does not replace or weaken the active senior-first MTF, technical-family, structure, data-quality, liquidity, cost, SL/TP or Net R/R gates.
+
+1. Once MAIN approves a primary LONG/SHORT direction, it may start an internal correction-entry scenario. The primary side and structural invalidation are frozen into that scenario; 1m/2m may refine timing but may not vote on or reverse direction.
+2. The correction forecast should be proactive: estimate a plausible pullback endpoint from confirmed structure, liquidity, recent swing pivots, volatility and higher-timeframe levels before the opposing micro move has fully completed. Forecast is internal only and is not a Telegram signal.
+3. Include 2m candle data as a short-term refinement/context stream within existing market-data collection. It must not be added as an independent direction engine, scanner, aggregator or final vote. Missing/stale 1m or 2m data fails closed for timing confirmation.
+4. Calculate a symbol-specific structural Entry Zone from confirmed levels and volatility/tick-size confluence. A zone touch alone is not an entry confirmation. Require correction completion and continuation/reclaim evidence plus the unchanged final MAIN gates.
+5. The entry search window is capped at 120 seconds from scenario start. This is a maximum waiting period, not a required delay. Re-evaluate during the window. If the zone is not reached or confirmation does not occur before expiry, mark the scenario expired and re-evaluate from fresh market data; never extend stale scenarios indefinitely or chase a breakout.
+6. Cancel immediately if the approved higher-timeframe structure or structural invalidation is broken, if data becomes stale/invalid, or if risk/Net R/R/position-conflict gates fail.
+7. Scanner Telegram remains final LONG/SHORT only. No forecast, early movement, entry zone preview, approach, zone touch, timeout, cancellation, weak setup or internal NO TRADE may be sent as a scanner signal. Keep lifecycle diagnostics in logs/runtime state.
+8. Persist scenario identity, approved side, creation/expiry timestamps, zone and basis, data timestamps, confirmation state, invalidation and terminal reason. Prevent duplicate active scenarios and duplicate final signal after restart.
+9. Required regression cases: LONG pullback then LONG continuation; SHORT pullback then SHORT continuation; zone touch without continuation; no zone within 120s; HTF invalidation; stale 1m/2m; missed entry without chase; restart idempotence; no interim Telegram; all existing MTF/risk/SL/TP/Net R/R gates still enforced.
+
+Implementation status must be documented separately from this requirement. A spec/document update alone does not count as code integration, Codespace synchronization, or release approval.
