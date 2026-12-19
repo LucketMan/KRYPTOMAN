@@ -3707,7 +3707,17 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
         if not isinstance(previous_state, dict) or previous_state.get("status") not in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
             return
         forecast = record.get("forecast") if isinstance(record.get("forecast"), dict) else None
-        impulse_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        raw_impulse_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        impulse_event = impulse_forecast_component.build_counter_impulse_event(
+            report, str(record.get("trade_direction") or "")
+        )
+        # A same-direction 1m observation is not a counter-pullback and must
+        # not cancel or rebuild the active forecast.
+        if impulse_event is None and isinstance(raw_impulse_event, dict):
+            raw_side = str(raw_impulse_event.get("direction") or "").upper()
+            trade_side = str(record.get("trade_direction") or "").upper().replace(" BIAS", "")
+            if raw_side != trade_side:
+                impulse_event = raw_impulse_event
         revised_forecast = None
         if impulse_event is not None:
             try:
@@ -6811,6 +6821,16 @@ def evaluate_signal_quality(report: dict) -> dict:
     if crowding_gate.get("blocked") is True:
         reasons.append("NO TRADE: " + str(crowding_gate.get("reason") or "crowding/exhaustion risk cluster"))
     early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+    one_minute_source = report.get("one_minute_forecast_source")
+    counter_impulse_event = impulse_forecast_component.build_counter_impulse_event(
+        one_minute_source, final_side
+    ) if final_side and isinstance(one_minute_source, dict) else None
+    if isinstance(counter_impulse_event, dict):
+        early_event = counter_impulse_event
+    elif isinstance(early_event, dict) and str(early_event.get("direction") or "").upper() == final_side:
+        # Same-side 1m observations are not corrective pullbacks. They remain
+        # local diagnostics and cannot suppress a valid counter-impulse search.
+        early_event = None
     validated_pullback = _validated_countertrend_pullback(report, final_side, early_event)
     if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
         if validated_pullback:
