@@ -1286,6 +1286,7 @@ class SpecComplianceTests(unittest.TestCase):
             "critic_available": True, "financial_scenario_valid": True,
             "final_status": "APPROVED", "symbol": "BTCUSDT", "direction": "LONG BIAS",
             "scenario_id": "SCENARIO123", "price": 100.5, "market_regime": "TRENDING",
+            "pullback_entry_context": {"countermove_1m": "SHORT", "entry_zone_basis": "confirmed 1m swing low + liquidity + ATR"},
             "decisions_report": {"family_directions": {
                 "trend": "LONG", "momentum": "LONG", "volatility_location": "LONG",
                 "market_structure": "LONG", "participation": "LONG"}, "score_long": 8.0},
@@ -1324,18 +1325,21 @@ class SpecComplianceTests(unittest.TestCase):
         }
         message, key, error = telegram._build_signal_message(report)
         self.assertIsNone(error)
-        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", message)
+        self.assertIn("🟣 BTCUSDT — ИТОГОВЫЙ СИГНАЛ", message)
         self.assertIn("LONG", message)
-        self.assertIn("Entry: 99.8 – 100.2", message)
+        self.assertIn("Текущая цена: 100.5", message)
+        self.assertIn("Зона лимитного входа: 99.8 – 100.2", message)
+        self.assertIn("Встречный импульс 1m: SHORT", message)
+        self.assertIn("Основание зоны: confirmed 1m swing low + liquidity + ATR", message)
+        self.assertIn("MTF: 4h:NEUTRAL 2h:LONG 1h:LONG 30m:LONG 15m:LONG 5m:LONG", message)
         self.assertIn("SL: 98 | TP1: 102 | TP2: 104 | TP3: 106", message)
-        self.assertIn("Technical Families: 4/5", message)
-        self.assertIn("Directional Confluence: 8.0/10", message)
-        self.assertIn("Confirmation: 5m + 15m (30m context)", message)
+        self.assertIn("Технические семейства: 4/5", message)
+        self.assertIn("Согласованность: 8.0/10", message)
         self.assertIn("Net R/R (TP2): 2.000", message)
         self.assertNotIn("@10x", message)
         self.assertNotIn("Whales", message)
         self.assertNotIn("Deriv", message)
-        self.assertLessEqual(len(message.splitlines()), 11)
+        self.assertLessEqual(len(message.splitlines()), 14)
         markup = telegram._signal_confirmation_markup(message)
         self.assertEqual(len(markup["inline_keyboard"]), 1)
         self.assertEqual(len(markup["inline_keyboard"][0]), 1)
@@ -1364,16 +1368,17 @@ class SpecComplianceTests(unittest.TestCase):
             "invalidation_condition": "Close above 102"}
         short_message, _, short_error = telegram._build_signal_message(short_report)
         self.assertIsNone(short_error)
-        self.assertIn("🟣 BTCUSDT — CONFIRMED SETUP", short_message)
+        self.assertIn("🟣 BTCUSDT — ИТОГОВЫЙ СИГНАЛ", short_message)
         self.assertIn("SHORT", short_message)
-        self.assertIn("Technical Families:", short_message)
-        self.assertIn("Directional Confluence:", short_message)
-        self.assertIn("Confirmation: 5m + 15m (30m context)", short_message)
+        self.assertIn("Технические семейства:", short_message)
+        self.assertIn("Согласованность:", short_message)
+        self.assertIn("MTF: 4h:SHORT 2h:SHORT 1h:SHORT 30m:SHORT 15m:SHORT 5m:SHORT", short_message)
         confirmed_report = dict(report)
         confirmed_report["entry_confirmation_state"] = "1M_PULLBACK_CONFIRMED"
         confirmed_message, _, confirmed_error = telegram._build_signal_message(confirmed_report)
         self.assertIsNone(confirmed_error)
-        self.assertIn("Entry timing: 1m impulse forecast + pullback confirmed", confirmed_message)
+        self.assertNotIn("impulse forecast", confirmed_message.lower())
+        self.assertIn("Зона лимитного входа:", confirmed_message)
         self.assertIn("Net R/R (TP2): 2.000", short_message)
 
     def test_watch_signal_button_reveals_actual_fill_confirmation(self):
