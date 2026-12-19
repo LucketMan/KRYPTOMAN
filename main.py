@@ -7417,11 +7417,11 @@ def _candle_timestamp_seconds(value: Any) -> Optional[float]:
 
 
 def _build_early_market_warning(report: dict) -> Optional[dict]:
-    """Detect 1m timing events, including a structural counter-impulse against the approved MTF side.
+    """Detect 1m timing events and anticipatory counter-impulse pullback forecasts.
 
-    This event is entry-timing context only. It never sets or changes the global
-    LONG/SHORT decision; MAIN still validates the 5m/15m direction and all senior
-    structural/risk gates before preparing or releasing any signal.
+    Events from this function are entry-timing context only. They never set or
+    change global LONG/SHORT direction; MAIN still validates the 5m/15m side and
+    all senior structural, financial, risk and final Telegram gates.
     """
     if not isinstance(report, dict) or report.get("timeframe_minutes") != 1:
         return None
@@ -7434,15 +7434,25 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
 
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     structure_trend = str(structure.get("trend") or "").upper()
+    structure_event = str(structure.get("event") or "NONE").upper()
+    structure_side = (
+        "LONG" if structure_event.endswith("BULLISH")
+        else "SHORT" if structure_event.endswith("BEARISH")
+        else "NEUTRAL"
+    )
     price = safe_float(report.get("price"))
     ema20 = safe_float(report.get("ema20"))
     macd_hist = safe_float(report.get("macd_histogram"))
+    atr = safe_float(report.get("atr14"))
+    rsi = safe_float(report.get("rsi14"))
+    stochastic = safe_float(report.get("stochastic"))
+    micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
+    keltner = micro.get("keltner") if isinstance(micro.get("keltner"), dict) else {}
+    keltner_upper = safe_float(keltner.get("upper"))
+    keltner_lower = safe_float(keltner.get("lower"))
 
-    # A short 1m counter-impulse can begin while the broader 1m family vote
-    # still points with the MTF continuation. Detect it from three independent
-    # timing facts: confirmed local structure trend, price location vs EMA20,
-    # and MACD histogram sign. This is deliberately not a directional trade
-    # vote; it only lets the existing structural pullback-zone lifecycle start.
+    # First recognize a counter-impulse already supported by local structure,
+    # price location and momentum. It remains a timing event, not trade direction.
     counter_side = None
     if (structure_trend == "BEARISH" and price is not None and ema20 is not None
             and macd_hist is not None and price < ema20 and macd_hist < 0):
@@ -7451,31 +7461,71 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
             and macd_hist is not None and price > ema20 and macd_hist > 0):
         counter_side = "LONG"
 
+    family_side = None
+    if len(long_families) >= 2 and len(long_families) > len(short_families):
+        family_side = "LONG"
+    elif len(short_families) >= 2 and len(short_families) > len(long_families):
+        family_side = "SHORT"
+
+    # Anticipate a corrective impulse before a counter-direction candle sequence
+    # is fully established. Require at least 3 of 4 independent extension facts
+    # and no confirmed local structure break against the prevailing 1m side.
+    # This forecast only prepares a structural pullback zone; it cannot authorize
+    # an entry. Outcome statistics remain available for later false-forecast review.
+    base_side = family_side or structure_side
+    proactive_counter_side = None
+    extension_atr = None
+    extension_flags = []
+    if (base_side in ("LONG", "SHORT") and price is not None and ema20 is not None
+            and atr is not None and atr > 0 and structure_side in (base_side, "NEUTRAL")):
+        extension_atr = ((price - ema20) / atr if base_side == "LONG" else (ema20 - price) / atr)
+        if base_side == "LONG":
+            extension_flags = [
+                extension_atr >= 1.5,
+                rsi is not None and rsi >= 65.0,
+                stochastic is not None and stochastic >= 90.0,
+                keltner_upper is not None and price >= keltner_upper,
+            ]
+        else:
+            extension_flags = [
+                extension_atr >= 1.5,
+                rsi is not None and rsi <= 35.0,
+                stochastic is not None and stochastic <= 10.0,
+                keltner_lower is not None and price <= keltner_lower,
+            ]
+        if sum(bool(flag) for flag in extension_flags) >= 3:
+            proactive_counter_side = "SHORT" if base_side == "LONG" else "LONG"
+
     if counter_side:
         side = counter_side
         aligned_families = short_families if side == "SHORT" else long_families
         evidence = ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"]
         event_families = {"market_structure", "trend", "momentum"}
-    elif len(long_families) >= 2 and len(long_families) > len(short_families):
+        classification = "COUNTER_IMPULSE_TIMING_ONLY"
+    elif proactive_counter_side:
+        side = proactive_counter_side
+        aligned_families = short_families if side == "SHORT" else long_families
+        evidence = ["PROACTIVE_COUNTER_IMPULSE_OVEREXTENSION_3_OF_4"]
+        event_families = {"trend", "momentum", "volatility_location"}
+        classification = "PROACTIVE_COUNTER_IMPULSE_FORECAST"
+    elif family_side == "LONG":
         side, aligned_families = "LONG", long_families
         if abs(long_score - short_score) < 0.5:
             return None
         evidence = []
         event_families = set()
-    elif len(short_families) >= 2 and len(short_families) > len(long_families):
+        classification = "EARLY_MARKET_CONTEXT"
+    elif family_side == "SHORT":
         side, aligned_families = "SHORT", short_families
         if abs(long_score - short_score) < 0.5:
             return None
         evidence = []
         event_families = set()
+        classification = "EARLY_MARKET_CONTEXT"
     else:
         return None
 
-    structure_event = str(structure.get("event") or "NONE").upper()
-    structure_side = "LONG" if structure_event.endswith("BULLISH") else "SHORT" if structure_event.endswith("BEARISH") else "NEUTRAL"
-    micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
     liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
-    keltner = micro.get("keltner") if isinstance(micro.get("keltner"), dict) else {}
     if structure_side == side and structure_event in {"BOS_BULLISH", "BOS_BEARISH", "CHOCH_BULLISH", "CHOCH_BEARISH"}:
         evidence.append(structure_event)
         event_families.add("market_structure")
@@ -7485,15 +7535,19 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     if keltner.get("status") == "READY" and keltner.get("direction") == side and keltner.get("expanding") is True:
         evidence.append("KELTNER_EXPANSION_BREAKOUT")
         event_families.add("volatility_location")
+
     volume_ratio = safe_float(report.get("volume_ratio"))
     candle = report.get("last_closed_candle") if isinstance(report.get("last_closed_candle"), dict) else {}
     candle_open, candle_close = safe_float(candle.get("open")), safe_float(candle.get("close"))
-    candle_side = "LONG" if candle_close is not None and candle_open is not None and candle_close > candle_open else ( "SHORT" if candle_close is not None and candle_open is not None and candle_close < candle_open else "NEUTRAL")
+    candle_side = (
+        "LONG" if candle_close is not None and candle_open is not None and candle_close > candle_open
+        else "SHORT" if candle_close is not None and candle_open is not None and candle_close < candle_open
+        else "NEUTRAL"
+    )
     if volume_ratio is not None and volume_ratio >= 1.5 and candle_side == side:
         evidence.append(f"DIRECTIONAL_VOLUME_SPIKE_{volume_ratio:.2f}X")
         event_families.add("participation")
 
-    rsi = safe_float(report.get("rsi14"))
     momentum_agrees = (
         rsi is not None and macd_hist is not None
         and ((side == "LONG" and rsi >= 55.0 and macd_hist > 0)
@@ -7510,19 +7564,25 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
         event_families.add("momentum")
     if not evidence:
         return None
+
     stage = "DEVELOPING REVERSAL" if len(aligned_families) >= 3 and len(event_families) >= 2 else "EARLY WARNING"
     signature = "|".join((side, *sorted(set(evidence))))
-    return {
+    event = {
         "symbol": str(report.get("symbol") or "").upper(),
         "direction": side,
         "stage": stage,
         "signature": signature,
         "families": aligned_families,
         "evidence": sorted(set(evidence)),
-        "classification": "COUNTER_IMPULSE_TIMING_ONLY" if counter_side else "EARLY_MARKET_CONTEXT",
-        "current_price": safe_float(report.get("price")),
+        "classification": classification,
+        "current_price": price,
         "candle_timestamp": report.get("last_closed_candle_timestamp"),
     }
+    if classification == "PROACTIVE_COUNTER_IMPULSE_FORECAST":
+        event["prevailing_1m_direction"] = base_side
+        event["extension_atr"] = extension_atr
+        event["extension_flags_passed"] = sum(bool(flag) for flag in extension_flags)
+    return event
 
 def _advance_early_market_warning_state(previous: dict, event: Optional[dict], candle_timestamp: Any) -> tuple[dict, Optional[dict]]:
     """Emit once per 1m event episode/stage; re-arm only after two clear candles."""
