@@ -1,3 +1,9 @@
+"""Historical unit tests for the inactive legacy impulse-forecast helper.
+
+These tests do not represent the active KRYPTOMAN signal path. The runtime
+uses observed 1m counter-impulses and structural limit-entry zones instead.
+"""
+
 import pytest
 import main
 
