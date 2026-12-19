@@ -7477,7 +7477,8 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     extension_atr = None
     extension_flags = []
     if (base_side in ("LONG", "SHORT") and price is not None and ema20 is not None
-            and atr is not None and atr > 0 and structure_side in (base_side, "NEUTRAL")):
+            and atr is not None and atr > 0 and structure_side in (base_side, "NEUTRAL")
+            and structure_trend in (base_side, "RANGE_OR_MIXED", "NEUTRAL", "")):
         extension_atr = ((price - ema20) / atr if base_side == "LONG" else (ema20 - price) / atr)
         if base_side == "LONG":
             extension_flags = [
