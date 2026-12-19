@@ -1821,6 +1821,13 @@ class MicrostructureIntegrationTests(unittest.TestCase):
                                 main.MIN_TP2_PRICE_MOVE_PCT)
         self.assertGreaterEqual((scenario["take_profit_3"] / scenario["entry_price"] - 1) * 100,
                                 main.MIN_TP3_PRICE_MOVE_PCT)
+        self.assertEqual(scenario["forecast_target_price"], scenario["take_profit_1"])
+        self.assertEqual(scenario["forecast_target_type"], "NEAREST_VALIDATED_STRUCTURAL_TP1")
+        self.assertAlmostEqual(scenario["forecast_expected_move_pct"],
+                               abs(scenario["take_profit_1"] - scenario["entry_price"]) / scenario["entry_price"] * 100)
+        self.assertEqual(scenario["forecast_probability"], None)
+        self.assertEqual(scenario["forecast_horizon_minutes"], None)
+        self.assertEqual(scenario["forecast_invalidation_price"], scenario["stop_loss"])
 
 
     def test_short_targets_apply_same_minimum_price_move_floors(self):
