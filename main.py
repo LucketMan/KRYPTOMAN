@@ -5817,7 +5817,8 @@ def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr
                 values = source.get(key, [])
                 if isinstance(values, (list, tuple)):
                     raw.extend(values)
-    maximum_distance = max(2.5 * atr, price * 0.001)
+    local_atr = safe_float(mtf.get("atr14_1m")) or atr
+    maximum_distance = max(2.5 * local_atr, price * 0.001)
     candidates = []
     for value in raw:
         level = safe_float(value)
@@ -5853,9 +5854,10 @@ def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr
 
 def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool, atr: float) -> list[str]:
     """List independent confirmed sources clustered around a candidate entry level."""
-    tolerance = max(0.20 * atr, level * 0.0003)
-    sources = []
     mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
+    local_atr = safe_float(mtf.get("atr14_1m")) or atr
+    tolerance = max(0.20 * local_atr, level * 0.0003)
+    sources = []
     support_key = "supports" if is_long else "resistances"
     structural_values = list(report.get("support_levels" if is_long else "resistance_levels") or [])
     structural_values.extend(mtf.get(support_key, []) or [])
@@ -5963,7 +5965,8 @@ def calculate_profitability_scenario(report: dict) -> dict:
         result["reasons"].append("Fibonacci entry has no structural confluence; no valid entry zone")
         return result
     _, _, entry, entry_basis = min(scored_candidates, key=lambda item: (item[0], item[1]))
-    zone_half = atr * ENTRY_ZONE_ATR_WIDTH / 2.0
+    entry_zone_atr = max(safe_float(mtf_structural.get("atr14_1m")) or atr, 0.25 * atr)
+    zone_half = entry_zone_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
     entry_low, entry_high = entry - zone_half, entry + zone_half
     if entry_low <= 0:
         result["reasons"].append("Entry zone содержит недопустимую цену"); return result
@@ -6516,8 +6519,14 @@ def evaluate_signal_quality(report: dict) -> dict:
                 "context_type": "OBSERVED_1M_COUNTER_IMPULSE_TO_STRUCTURAL_ENTRY_ZONE",
                 "note": "Use confirmed 1m corrective swing structure only to refine the MTF-approved continuation entry zone; 1m never votes on trade direction.",
             }
-            current_1m_price = safe_float(report.get("price"))
-            current_1m_atr = safe_float(report.get("atr14"))
+            current_1m_price = safe_float(
+                (report.get("mtf_structural_levels") or {}).get("price_1m")
+                if isinstance(report.get("mtf_structural_levels"), dict) else None
+            ) or safe_float(report.get("price"))
+            current_1m_atr = safe_float(
+                (report.get("mtf_structural_levels") or {}).get("atr14_1m")
+                if isinstance(report.get("mtf_structural_levels"), dict) else None
+            ) or safe_float(report.get("atr14"))
             if current_1m_price is not None and current_1m_atr is not None and current_1m_atr > 0:
                 depth_context = _counter_impulse_depth_atr(
                     report, final_side, current_1m_price, current_1m_atr
@@ -7660,10 +7669,14 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # Keep confirmed 1m pivots separately for entry timing only. They are
         # deliberately excluded from directional votes and senior objectives.
         pullback_swing_highs_1m, pullback_swing_lows_1m = [], []
+        pullback_atr_1m = None
+        pullback_price_1m = None
         pullback_liquidity_1m = {"status": "UNAVAILABLE", "event": "NONE", "direction": "NEUTRAL", "swept_level": None}
         for tf, item, _lv, _sv, _w in usable:
             structure_item = item.get("market_structure") if isinstance(item.get("market_structure"), dict) else {}
             if tf == 1:
+                pullback_atr_1m = safe_float(item.get("atr14"))
+                pullback_price_1m = safe_float(item.get("price"))
                 pullback_swing_highs_1m.extend(
                     x for x in (structure_item.get("swing_highs") or []) if valid_number(x) and x > 0
                 )
@@ -7697,6 +7710,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "swing_highs": sorted(set(mtf_swing_highs)), "swing_lows": sorted(set(mtf_swing_lows)),
             "swing_highs_1m": sorted(set(pullback_swing_highs_1m)),
             "swing_lows_1m": sorted(set(pullback_swing_lows_1m)),
+            "atr14_1m": pullback_atr_1m,
+            "price_1m": pullback_price_1m,
             "liquidity_sweep_1m": pullback_liquidity_1m,
             "fibonacci_extensions": sorted(set(mtf_fib_extensions)),
             "source_timeframes": [timeframe_label_from_minutes(tf) for tf, *_ in usable if tf >= 5],
