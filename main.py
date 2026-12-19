@@ -3067,7 +3067,7 @@ def _record_scenario(report: dict) -> str:
     with RUNTIME_STATE_LOCK:
         active_match = next(((sid, item) for sid, item in state["scenarios"].items()
                              if isinstance(item, dict) and item.get("scenario_key", sid) == scenario_key
-                             and item.get("lifecycle_status") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE")), None)
+                             and item.get("lifecycle_status") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE", "EXPIRED")), None)
         if active_match is not None:
             scenario_id, existing = active_match
             created_at = existing.get("created_at") or report.get("timestamp_utc") or now
