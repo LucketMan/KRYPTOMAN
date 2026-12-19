@@ -5767,20 +5767,20 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
 
 # ------------------------------ SCENARIO ------------------------------
 def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr: float) -> list[tuple[float, float, str]]:
-    """Return only explicit 1m corrective swing levels; never fabricate a percentage/ATR-only entry."""
+    """Return observed 1m corrective swings and direction-matched liquidity sweep levels."""
     context = report.get("pullback_entry_context")
-    if not isinstance(context, dict) or context.get("status") != "CANDIDATE_CORRECTIVE_PULLBACK":
-        return []
+    has_counter_context = isinstance(context, dict) and context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
     keys = ("swing_lows_1m", "pullback_lows_1m", "supports_1m", "swing_lows") if is_long else (
         "swing_highs_1m", "pullback_highs_1m", "resistances_1m", "swing_highs")
     raw = []
-    for source in (report, structure, mtf):
-        for key in keys:
-            values = source.get(key, [])
-            if isinstance(values, (list, tuple)):
-                raw.extend(values)
+    if has_counter_context:
+        for source in (report, structure, mtf):
+            for key in keys:
+                values = source.get(key, [])
+                if isinstance(values, (list, tuple)):
+                    raw.extend(values)
     maximum_distance = max(2.5 * atr, price * 0.001)
     candidates = []
     for value in raw:
@@ -5791,10 +5791,70 @@ def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr
             candidates.append((price - level, level, "1M_PULLBACK_SWING"))
         elif not is_long and level > price and level - price <= maximum_distance:
             candidates.append((level - price, level, "1M_PULLBACK_SWING"))
-    # Deduplicate exact prices; closest valid confirmed pivot is preferred.
-    return sorted({(distance, level, basis) for distance, level, basis in candidates}, key=lambda item: item[0])
+
+    # A completed liquidity sweep in the continuation direction can identify
+    # a real correction endpoint: sweep-low for LONG, sweep-high for SHORT.
+    liquidity = mtf.get("liquidity_sweep_1m")
+    if not isinstance(liquidity, dict):
+        micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
+        liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
+    expected_event = "LIQUIDITY_SWEEP_LOW" if is_long else "LIQUIDITY_SWEEP_HIGH"
+    expected_direction = "LONG" if is_long else "SHORT"
+    if (isinstance(liquidity, dict) and liquidity.get("status") == "READY"
+            and str(liquidity.get("event") or "").upper() == expected_event
+            and str(liquidity.get("direction") or "").upper() == expected_direction):
+        level = safe_float(liquidity.get("swept_level"))
+        if level is not None and level > 0:
+            if is_long and level < price and price - level <= maximum_distance:
+                candidates.append((price - level, level, "1M_LIQUIDITY_SWEEP"))
+            elif not is_long and level > price and level - price <= maximum_distance:
+                candidates.append((level - price, level, "1M_LIQUIDITY_SWEEP"))
+    return sorted(
+        {(distance, level, basis) for distance, level, basis in candidates},
+        key=lambda item: item[0],
+    )
 
 
+def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool, atr: float) -> list[str]:
+    """List independent confirmed sources clustered around a candidate entry level."""
+    tolerance = max(0.20 * atr, level * 0.0003)
+    sources = []
+    mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
+    support_key = "supports" if is_long else "resistances"
+    structural_values = list(report.get("support_levels" if is_long else "resistance_levels") or [])
+    structural_values.extend(mtf.get(support_key, []) or [])
+    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in structural_values):
+        sources.append("SUPPORT_RESISTANCE")
+
+    fib_values = _numeric_price_levels(report.get("fibonacci"))
+    if any(abs(value - level) <= tolerance for value in fib_values):
+        sources.append("FIBONACCI")
+
+    swing_keys = ("swing_lows_1m", "pullback_lows_1m", "swing_lows") if is_long else (
+        "swing_highs_1m", "pullback_highs_1m", "swing_highs")
+    swing_values = []
+    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    for source in (report, structure, mtf):
+        for key in swing_keys:
+            values = source.get(key, [])
+            if isinstance(values, (list, tuple)):
+                swing_values.extend(values)
+    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in swing_values):
+        sources.append("1M_PULLBACK_SWING")
+
+    liquidity = mtf.get("liquidity_sweep_1m")
+    if not isinstance(liquidity, dict):
+        micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
+        liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
+    expected_event = "LIQUIDITY_SWEEP_LOW" if is_long else "LIQUIDITY_SWEEP_HIGH"
+    expected_direction = "LONG" if is_long else "SHORT"
+    liquidity_level = safe_float(liquidity.get("swept_level")) if isinstance(liquidity, dict) else None
+    if (isinstance(liquidity, dict) and liquidity.get("status") == "READY"
+            and str(liquidity.get("event") or "").upper() == expected_event
+            and str(liquidity.get("direction") or "").upper() == expected_direction
+            and liquidity_level is not None and abs(liquidity_level - level) <= tolerance):
+        sources.append("1M_LIQUIDITY_SWEEP")
+    return list(dict.fromkeys(sources))
 def calculate_profitability_scenario(report: dict) -> dict:
     result = {"approved": False, "signal_approved": False, "scenario_created": False,
               "scenario_status": "NOT_CREATED", "entry_state": "NOT_CREATED", "entry_price": None, "entry_zone_low": None,
@@ -5848,9 +5908,25 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # This supplements—not replaces—the existing structural and Fibonacci candidates.
     candidates.extend(_pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr))
     if not candidates:
-        result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance или Fibonacci структуре")
+        result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance, 1m swing, liquidity или Fibonacci confluence")
         return result
-    _, entry, entry_basis = min(candidates, key=lambda item: item[0])
+    scored_candidates = []
+    for distance, level, base in candidates:
+        confluence = _entry_zone_confluence_sources(report, level, is_long=is_long, atr=atr)
+        if base not in confluence:
+            confluence.append(base)
+        # Fibonacci alone is not an entry. It must coincide with confirmed
+        # structure, a 1m swing or a direction-matched liquidity sweep.
+        if base == "FIBONACCI" and not any(
+            item in confluence for item in ("SUPPORT_RESISTANCE", "1M_PULLBACK_SWING", "1M_LIQUIDITY_SWEEP")
+        ):
+            continue
+        basis = " + ".join(dict.fromkeys(confluence))
+        scored_candidates.append((-len(set(confluence)), distance, level, basis))
+    if not scored_candidates:
+        result["reasons"].append("Fibonacci entry has no structural confluence; no valid entry zone")
+        return result
+    _, _, entry, entry_basis = min(scored_candidates, key=lambda item: (item[0], item[1]))
     zone_half = atr * ENTRY_ZONE_ATR_WIDTH / 2.0
     entry_low, entry_high = entry - zone_half, entry + zone_half
     if entry_low <= 0:
