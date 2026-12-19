@@ -252,7 +252,7 @@ jobs:
           python3 -m pytest -q tests/
           echo "CORRECTION_ENTRY_AND_AUXILIARY_REGRESSIONS=PASS"
 
-      - name: Run isolated public Bybit live-market dry run in Codespaces
+      - name: Run one-cycle public Bybit pipeline smoke test (temporal confirmation not evaluated)
         if: steps.current_guard.outputs.is_current == 'true'
         shell: bash
         run: |
