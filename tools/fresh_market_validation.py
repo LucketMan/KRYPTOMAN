@@ -3,7 +3,8 @@
 
 This is a dry-run only: it uses public market data, disables all background
 workers and external notifications, redirects runtime state to a temporary
-directory, and never places exchange orders.
+directory, exercises the real scenario/final-entry gate, suppresses every
+Telegram send method, and never places exchange orders.
 """
 from __future__ import annotations
 
