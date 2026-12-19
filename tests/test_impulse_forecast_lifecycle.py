@@ -705,3 +705,26 @@ def test_tp1_path_progress_returns_none_for_invalid_geometry():
     assert favorable_tp1_progress_pct("LONG", 100.0, 101.0, 99.0) is None
     assert favorable_tp1_progress_pct("SHORT", 100.0, 100.0, 101.0) is None
     assert favorable_tp1_progress_pct("NO TRADE", 100.0, 99.0, 90.0) is None
+
+
+
+def test_long_forecast_skips_too_close_support_and_uses_next_valid_structural_level():
+    report, event = _report("LONG")
+    report["support_levels"] = [99.8, 98.9]
+    report["market_structure"]["swing_lows"] = [99.8, 98.9]
+
+    forecast = build_impulse_forecast(report, "LONG", event)
+
+    assert forecast is not None
+    assert forecast["impulse_target_price"] == pytest.approx(98.9)
+
+
+def test_short_forecast_skips_too_close_resistance_and_uses_next_valid_structural_level():
+    report, event = _report("SHORT")
+    report["resistance_levels"] = [100.2, 101.1]
+    report["market_structure"]["swing_highs"] = [100.2, 101.1]
+
+    forecast = build_impulse_forecast(report, "SHORT", event)
+
+    assert forecast is not None
+    assert forecast["impulse_target_price"] == pytest.approx(101.1)

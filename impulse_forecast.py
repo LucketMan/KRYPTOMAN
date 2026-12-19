@@ -116,13 +116,24 @@ def build_impulse_forecast(
     liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
     swept = _num(liquidity.get("swept_level"))
 
+    min_target_distance = 0.35 * atr
+    max_target_distance = 3.0 * atr
     if trade_direction == "LONG":
-        target_levels = [x for x in supports + swing_lows + ([swept] if swept else []) if x < price]
+        target_levels = [
+            x for x in supports + swing_lows + ([swept] if swept else [])
+            if x < price and min_target_distance <= price - x <= max_target_distance
+        ]
     else:
-        target_levels = [x for x in resistances + swing_highs + ([swept] if swept else []) if x > price]
+        target_levels = [
+            x for x in resistances + swing_highs + ([swept] if swept else [])
+            if x > price and min_target_distance <= x - price <= max_target_distance
+        ]
     if not target_levels:
         return None
 
+    # Ignore a too-close structural level and select the nearest level that
+    # actually satisfies the volatility-distance band. Do not abandon the
+    # forecast if a deeper/next confirmed pivot is valid.
     target = max(target_levels) if trade_direction == "LONG" else min(target_levels)
 
     # Fibonacci is a location/confluence refinement only. It never creates a
