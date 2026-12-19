@@ -420,7 +420,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(alignment["required_timeframes"], [5, 15, 30, 60, 120, 240])
         self.assertEqual(alignment["missing_required_timeframes"], [])
         self.assertEqual(set(alignment["timeframes"]), {"1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"})
-        self.assertEqual(alignment["higher_context_support_frames"], [60, 120, 240])
+        self.assertEqual(alignment["higher_context_support_frames"], [240, 120, 60])
         self.assertEqual([name for name, frame in alignment["timeframes"].items()
                           if frame["direction"] == "LONG BIAS"],
                          ["5m", "15m", "30m", "1h", "2h", "4h", "1d"])
@@ -758,7 +758,7 @@ class SpecComplianceTests(unittest.TestCase):
 
     def test_strong_opposing_30m_structure_vetoes_candidate(self):
         frames = self._frames()
-        for tf in (30, 60, 120):
+        for tf in (30, 60):
             frames[tf]["decisions_report"]["score_long"] = 1.0
             frames[tf]["decisions_report"]["score_short"] = 8.0
             frames[tf]["decisions_report"]["family_directions"] = {
@@ -833,17 +833,17 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["direction"], "LONG")
         self.assertTrue(result["required_coverage"])
         self.assertIn(240, result["required_timeframes"])
-        self.assertEqual(result["higher_support_frames"], [120, 240])
+        self.assertEqual(result["higher_support_frames"], [240, 120])
 
-    def test_neutral_1h_and_4h_do_not_negate_aligned_2h_support(self):
+    def test_neutral_1h_and_4h_leave_only_one_senior_support_and_block(self):
         frames = self._frames()
         for tf in (60, 240):
             frames[tf]["decisions_report"]["score_long"] = 4.0
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "LONG")
-        self.assertTrue(result["higher_support"])
+        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertFalse(result["higher_support"])
         self.assertFalse(result["hard_higher_conflict"])
 
     def test_take_profit_policy_is_030_050_100_percent(self):
