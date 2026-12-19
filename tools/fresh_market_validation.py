@@ -101,17 +101,17 @@ def main() -> int:
 
     def dry_run_record_scenario(report):
         result = original_record_scenario(report)
-        forecast = report.get("impulse_forecast") if isinstance(report.get("impulse_forecast"), dict) else {}
+        pullback = report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
         delivery_outcomes.append({
             "symbol": str(report.get("symbol") or "").upper(),
             "direction": report.get("direction"),
             "result": str(result),
-            "final_approved": report.get("final_approved") is True,
-            "forecast_present": bool(forecast),
-            "forecast_id": forecast.get("forecast_id"),
-            "forecast_status": forecast.get("status"),
-            "entry_zone_low": forecast.get("entry_zone_low"),
-            "entry_zone_high": forecast.get("entry_zone_high"),
+            "pipeline_final_approved": report.get("final_approved") is True,
+            "counter_impulse": pullback.get("countermove_1m"),
+            "entry_zone_status": pullback.get("status"),
+            "entry_zone_low": pullback.get("candidate_entry_zone_low"),
+            "entry_zone_high": pullback.get("candidate_entry_zone_high"),
+            "entry_zone_basis": pullback.get("candidate_entry_zone_basis"),
         })
         captured.append(copy.deepcopy(report))
         return result
@@ -137,7 +137,7 @@ def main() -> int:
     print("TELEGRAM_DELIVERY=DISABLED")
     print("ORDER_EXECUTION=DISABLED")
     print("RUNTIME_STATE=PERSISTENCE_ISOLATED_TO_TEMP_DIRECTORY")
-    print("SCAN_CYCLES=1 | TEMPORAL_STATE=ISOLATED | NO_5M_CLOSE_WAIT")
+    print("SCAN_CYCLES=1 | TEMPORAL_STATE=ISOLATED | TEMPORAL_CONFIRMATION_NOT_EVALUATED")
 
     cycle_counts = []
     for cycle in range(1, 2):
@@ -155,7 +155,7 @@ def main() -> int:
             "symbols": sorted({str(r.get("symbol")) for r in cycle_rows if r.get("symbol")}),
             "candidate_directions": sum(r.get("direction") in ("LONG BIAS", "SHORT BIAS") for r in cycle_rows),
             "signal_approved": sum(r.get("signal_approved") is True for r in cycle_rows),
-            "final_approved": sum(r.get("final_approved") is True for r in cycle_rows),
+            "pipeline_final_approved": sum(r.get("final_approved") is True for r in cycle_rows),
             "closed_5m_timestamps": sorted({
                 str(timestamp) for r in cycle_rows
                 if (timestamp := closed_5m_timestamp(r)) is not None
@@ -194,7 +194,7 @@ def main() -> int:
             "signal_status": report.get("signal_status"),
             "signal_approved": report.get("signal_approved") is True,
             "final_status": report.get("final_status"),
-            "final_approved": report.get("final_approved") is True,
+            "pipeline_final_approved": report.get("final_approved") is True,
             "scenario_status": scenario.get("scenario_status"),
             "scenario_approved": scenario.get("approved") is True,
             "entry_price": scenario.get("entry_price"),
@@ -219,6 +219,17 @@ def main() -> int:
             "temporal_confirmation": alignment.get("temporal_confirmation"),
             "temporal_observations": alignment.get("temporal_observations"),
             "temporal_required": alignment.get("temporal_required"),
+            "temporal_gate_verified": (
+                isinstance(alignment.get("temporal_required"), int)
+                and alignment.get("temporal_required", 0) > 0
+                and isinstance(alignment.get("temporal_observations"), int)
+                and alignment.get("temporal_observations", 0) >= alignment.get("temporal_required", 0)
+            ),
+            "main_direction_candidate": alignment.get("main_direction_candidate"),
+            "primary_execution_candidate": alignment.get("primary_execution_candidate"),
+            "primary_execution_confirmed": alignment.get("primary_execution_confirmed") is True,
+            "execution_conflict": alignment.get("execution_conflict") is True,
+            "senior_support_frames": alignment.get("senior_support_frames", []),
             "primary_family_directions": {
                 tf: (alignment_frames.get(tf, {}).get("family_directions")
                      if isinstance(alignment_frames.get(tf), dict) else None)
@@ -237,14 +248,25 @@ def main() -> int:
             "warnings": report.get("warnings", []),
             "preliminary_warnings": report.get("preliminary_warnings", []),
             "critic_errors": report.get("critic_errors", []),
-            "impulse_forecast_present": isinstance(report.get("impulse_forecast"), dict),
-            "impulse_forecast_status": (
-                report.get("impulse_forecast", {}).get("status")
-                if isinstance(report.get("impulse_forecast"), dict) else None
+            "counter_impulse": (
+                report.get("pullback_entry_context", {}).get("countermove_1m")
+                if isinstance(report.get("pullback_entry_context"), dict) else None
             ),
-            "impulse_forecast_id": (
-                report.get("impulse_forecast", {}).get("forecast_id")
-                if isinstance(report.get("impulse_forecast"), dict) else None
+            "entry_zone_status": (
+                report.get("pullback_entry_context", {}).get("status")
+                if isinstance(report.get("pullback_entry_context"), dict) else None
+            ),
+            "entry_zone_low": (
+                report.get("pullback_entry_context", {}).get("candidate_entry_zone_low")
+                if isinstance(report.get("pullback_entry_context"), dict) else None
+            ),
+            "entry_zone_high": (
+                report.get("pullback_entry_context", {}).get("candidate_entry_zone_high")
+                if isinstance(report.get("pullback_entry_context"), dict) else None
+            ),
+            "entry_zone_basis": (
+                report.get("pullback_entry_context", {}).get("candidate_entry_zone_basis")
+                if isinstance(report.get("pullback_entry_context"), dict) else None
             ),
             "telegram_delivery_result": (
                 delivery_outcomes[report_index].get("result")
@@ -316,16 +338,21 @@ def main() -> int:
         "symbols": symbols,
         "directional_candidates": sum(r["direction"] in ("LONG BIAS", "SHORT BIAS") for r in rows),
         "signal_candidates": sum(r["signal_approved"] for r in rows),
-        "final_approved": sum(r["final_approved"] for r in rows),
-        "no_trade_or_rejected": sum(not r["final_approved"] for r in rows),
+        "pipeline_final_approved": sum(r["pipeline_final_approved"] for r in rows),
+        "live_signal_verified": False,
+        "temporal_gate_verified": sum(r["temporal_gate_verified"] for r in rows),
+        "no_trade_or_rejected": sum(not r["pipeline_final_approved"] for r in rows),
         "scenario_approved": sum(r["scenario_approved"] for r in rows),
         "violations": violations,
         "telegram_delivery": {
             "mode": "SIMULATED_QUEUE_NO_EXTERNAL_MESSAGES",
             "queue_calls_simulated": len(simulated_telegram_calls),
             "queued_final_signals": sum(item.get("result") == "QUEUED" for item in delivery_outcomes),
-            "deferred_for_1m_pullback": sum(item.get("result") == "FORECAST_PENDING" for item in delivery_outcomes),
-            "blocked_missing_1m_forecast": sum(item.get("result") == "ENTRY_FORECAST_REQUIRED" for item in delivery_outcomes),
+            "counter_impulse_context_available": sum(bool(item.get("counter_impulse")) for item in delivery_outcomes),
+            "structural_entry_zone_available": sum(
+                item.get("entry_zone_low") is not None and item.get("entry_zone_high") is not None
+                for item in delivery_outcomes
+            ),
             "queue_rejected": sum(item.get("result") == "QUEUE_REJECTED" for item in delivery_outcomes),
             "outcomes": delivery_outcomes,
         },
@@ -344,8 +371,8 @@ def main() -> int:
             print("SAFETY_VIOLATION=" + item)
         return 4
     print("RESULT=PASS_PIPELINE_INVARIANTS")
-    print("NOTE=Market outcomes are point-in-time observations, not evidence of predictive profitability.")
-    print("NOTE=Repeated scans preserve isolated decision_history state; no 5m candle-close timer is used.")
+    print("NOTE=This one-cycle dry run validates pipeline invariants only; it does not evaluate multi-scan temporal confirmation or profitability.")
+    print("NOTE=Telegram and exchange orders were disabled; no external messages or orders were sent.")
     return 0
 
 
