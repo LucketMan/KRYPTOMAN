@@ -1270,7 +1270,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "hard_higher_conflict": hard_higher_conflict, "confirmed_senior_reversal": confirmed_senior_reversal,
         "higher_support": higher_support,
         "primary_candidate": primary_candidate, "primary_pair_aligned": primary_pair_aligned,
-        "family_gate_pass": family_gate_pass,
+        "primary_aligned": primary_aligned, "family_gate_pass": family_gate_pass,
         "primary_directions": primary_directions, "execution_conflict": execution_conflict,
         "opposite_choch_frames": opposite_choch_frames, "primary_opposite_choch_frames": primary_opposite_choch_frames,
         "higher_opposite_choch_frames": higher_opposite_choch_frames, "opposite_choch_block": opposite_choch_block,
