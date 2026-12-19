@@ -661,3 +661,25 @@ HISTORICAL — superseded by the 19 Dec 2026 current policy at the top of this d
 Signal-performance snapshots capture decision context and outcome fields, including MAE/MFE; this is not proof of strategy profitability. TP/SL events must be grounded in actual price observations, not unrealized PnL. The bot does not execute trades; the user opens and manages positions manually.
 
 This addendum describes the current code path and its tests; it does NOT certify every specification item or production readiness. Final readiness requires the full regression suite, successful live-market data validation, TP/SL event-path verification, and Codespace synchronization confirmation. A live-market dry run that cannot obtain the dynamic universe because of HTTP/API access failure is inconclusive, not a pass.
+
+
+## SEMANTIC DOCUMENT AUDIT — 19 DECEMBER 2026
+
+Scope: every tracked project documentation file with .md/.txt extension plus README.md and README.txt on GitHub main (17 documentation files; requirements.txt excluded as dependency metadata). The 19 Dec CRITICAL LOSS PREVENTION & ENTRY QUALITY block at the beginning of each document is the active policy. Content below it is historical evidence, setup/operations guidance, test records, or implementation notes; any older trading rule is non-normative where it conflicts with the active block. This audit checked document headings, active rule statements, dated status checkpoints, and known legacy conflicts; it did not infer runtime behavior from prose.
+
+Reviewed files:
+- KRYPTOMAN_AUDIT.md / KRYPTOMAN_AUDIT.txt
+- MASTER_TRADING_LOGIC_COMPLIANCE.md / MASTER_TRADING_LOGIC_COMPLIANCE.txt
+- MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt
+- README.md / README.txt
+- SCALPING_IMPLEMENTATION_AUDIT.md / SCALPING_IMPLEMENTATION_AUDIT.txt
+- RUNNER_MAINTENANCE.md / RUNNER_MAINTENANCE.txt
+- MICROSTRUCTURE_RELEASE_NOTES.md
+- NEWS_PERFOMANCE_DIAGNOSTICS.md
+- SPEC_COMPLIANCE_MATRIX.md
+- TELEGRAM_SUPABASE_SETUP.md
+- docs/MIGRATION_PLAN.md
+
+Consistency result: all reviewed files carry the current-policy override at the top. Known conflicting historical MTF/senior-frame, 5m candle-wait, early Telegram, and prior Entry Zone/TP rules are marked HISTORICAL or SUPERSEDED in their relevant sections. README active summary agrees with the current six-frame mandatory coverage, 1m-only entry lifecycle, structural/risk vetoes, final-only LONG/SHORT Telegram, and manual execution. No new parallel system or duplicate documentation file was created.
+
+Limitations: this is a repository text/semantic audit, not a proof that every described feature exists in runtime or behaves correctly. Codespaces file-hash synchronization, compile/import, and automated tests are separate workflow evidence; historical replay, live Telegram/position flow, TP1-before-SL statistics, 24/7 soak, and profitability remain unverified unless a newer run explicitly proves them.
