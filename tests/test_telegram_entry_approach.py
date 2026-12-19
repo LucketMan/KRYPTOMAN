@@ -65,16 +65,16 @@ def test_only_final_signal_new_reaches_signal_sender():
     assert result == {"queued": True}
 
 
-def test_1m_forecast_lifecycle_is_disabled_in_main():
+def test_legacy_1m_forecast_lifecycle_is_absent_from_main():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
-    worker = next(
-        node for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name == "_update_impulse_forecast_lifecycle"
-    )
-    worker_source = ast.get_source_segment(source, worker)
-    assert "Deprecated" in worker_source
-    assert "_queue_telegram_operational_event(" not in worker_source
+    function_names = {
+        node.name for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+    assert "_update_impulse_forecast_lifecycle" not in function_names
+    assert "impulse_forecast_component" not in source
+    assert "MANDATORY_1M_ENTRY_FORECAST_MISSING" not in source
 
 
 def test_main_keeps_unknown_funding_explicitly_excluded():
