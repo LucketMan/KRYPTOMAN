@@ -468,6 +468,11 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
     )
     assert confirmed_state["status"] == "CONFIRMED"
     assert confirmation_events[-1]["status"] == "PULLBACK_CONFIRMED"
+    # The unit lifecycle uses synthetic candle timestamps; final Telegram
+    # revalidation must receive a realistic wall-clock confirmation timestamp.
+    import time
+    confirmed_state["confirmed_candle_timestamp"] = int(time.time())
+    forecast["confirmed_candle_timestamp"] = confirmed_state["confirmed_candle_timestamp"]
     scenario = {
         "scenario_created_at": main.utc_now(),
         "scenario_created": True, "approved": True, "signal_approved": True,
