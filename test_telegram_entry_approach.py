@@ -104,3 +104,19 @@ def test_main_scan_summary_distinguishes_preentry_approval_from_final_delivery()
     assert "PRE-ENTRY TELEGRAM CANDIDATES:" in main_source
     assert "TELEGRAM DELIVERY QUEUE:" in main_source
     assert "confirmed 1m pullback and the fresh unconditional final market gate" in main_source
+
+
+def test_main_entry_approach_requires_matching_scenario_and_no_open_confirmed_position():
+    main_source = Path(__file__).with_name("main.py").read_text(encoding="utf-8")
+    tree = ast.parse(main_source)
+    worker = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "_update_impulse_forecast_lifecycle"
+    )
+    worker_source = ast.get_source_segment(main_source, worker)
+
+    assert 'scenario_snapshot.get("symbol") or ""' in worker_source
+    assert 'scenario_snapshot.get("direction") or ""' in worker_source
+    assert 'position.get("confirmed_by_user") is True' in worker_source
+    assert "and not open_confirmed_position" in worker_source
