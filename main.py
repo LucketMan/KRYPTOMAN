@@ -9425,6 +9425,23 @@ def replay_pending_position_confirmation_buttons() -> dict:
 
 
 # ------------------------------ CONTINUOUS MONITORING ------------------------------
+def _validate_telegram_startup_readiness(delivery_status: dict, command_status: dict) -> None:
+    """Refuse to run a scanner whose Telegram delivery or control path is unavailable."""
+    failures = []
+    for label, status in (
+        ("delivery worker", delivery_status),
+        ("command listener", command_status),
+    ):
+        if not isinstance(status, dict) or status.get("started") is not True:
+            reason = status.get("reason") if isinstance(status, dict) else "missing startup status"
+            failures.append(f"{label}: {reason or 'not started'}")
+    if failures:
+        raise RuntimeError(
+            "Telegram startup incomplete; market scanner was NOT started: "
+            + "; ".join(failures)
+        )
+
+
 def main() -> None:
     # Diagnose missing configuration before attempting the live Telegram check.
     # Never print token/chat values: only report whether each setting is present.
@@ -9512,6 +9529,10 @@ def main() -> None:
             telegram_start = telegram_component.start_command_listener(status_provider=get_system_health)
         except Exception as exc:
             telegram_start = {"started": False, "reason": f"{type(exc).__name__}: {exc}"}
+        # A scanner without an active delivery worker or command listener is a
+        # half-working bot: it could analyze silently and the owner could not
+        # operate confirmation/monitor controls. Fail startup instead.
+        _validate_telegram_startup_readiness(telegram_delivery_start, telegram_start)
         _TELEGRAM_STARTUP_STATUS["delivery_worker"] = dict(telegram_delivery_start)
         _TELEGRAM_STARTUP_STATUS["command_listener"] = dict(telegram_start)
         ensure_position_monitor()

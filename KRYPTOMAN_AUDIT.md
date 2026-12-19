@@ -776,3 +776,7 @@ Correction on `fix/preserve-active-impulse-episode`:
 - Added regression tests for target-ID refresh preservation and fail-closed rejection of changed, missing, or terminal episode identity.
 
 This correction preserves existing MTF, structural, risk, and final Telegram gates. It does not relax admission thresholds or establish live-market profitability. It requires the branch regression workflow and subsequent Codespaces Apply/Finalize verification before deployment.
+
+## 19 DECEMBER 2026 — TELEGRAM STARTUP READINESS GATE
+
+The scanner must not enter its continuous market loop unless both the durable Telegram delivery worker and the Telegram command listener report `started=True`. A process that scans without delivery can silently miss signals; a process without the command listener cannot reliably receive position-confirmation and monitoring controls. MAIN now fails startup with a clear error before announcing continuous monitoring or scanning. This is a startup-integrity guard only; it does not prove that Telegram messages are ultimately delivered, that Bybit data is healthy, or that a trading setup will pass the strict admission gates. Regression tests cover both services ready, either service unavailable, and missing startup status.

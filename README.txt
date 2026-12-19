@@ -310,3 +310,8 @@ The 1m forecast builder requires validated market data and real structural/liqui
 
 
 Additional lifecycle safeguard: an active forecast is now advanced only with a fresh, validated 1m report and one of the same two explicit counter-impulse classifications. Generic family-majority early warnings are not passed into the forecast state machine, so they cannot accidentally rebuild or cancel a prepared Entry Zone. A confirmed structural invalidation, forecast expiry, or valid changed counter-impulse remains able to cancel the forecast.
+
+
+19 DECEMBER 2026 — TELEGRAM STARTUP READINESS GATE
+
+The scanner must not enter its continuous market loop unless both the durable Telegram delivery worker and the Telegram command listener report started=True. A process that scans without delivery can silently miss signals; a process without the command listener cannot reliably receive position-confirmation and monitoring controls. MAIN now fails startup with a clear error before announcing continuous monitoring or scanning. This is a startup-integrity guard only; it does not prove that Telegram messages are ultimately delivered, that Bybit data is healthy, or that a trading setup will pass the strict admission gates. Regression tests cover both services ready, either service unavailable, and missing startup status.
