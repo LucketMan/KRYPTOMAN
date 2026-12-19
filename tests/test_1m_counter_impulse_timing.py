@@ -1,5 +1,5 @@
 """Regression tests for the integrated 1m counter-impulse classifier."""
-from impulse_forecast import build_counter_impulse_event
+from impulse_forecast import build_counter_impulse_event, build_impulse_forecast
 
 
 def report(**overrides):
@@ -58,3 +58,23 @@ def test_invalid_or_non_1m_reports_are_rejected():
     assert build_counter_impulse_event(report(core_validation_passed=False), "LONG") is None
     assert build_counter_impulse_event(report(timeframe_minutes=5), "LONG") is None
     assert build_counter_impulse_event(report(), "NEUTRAL") is None
+
+def test_structural_forecast_accepts_validated_timing_without_1m_trade_vote():
+    source = report(
+        atr14=1.0,
+        last_closed_candle={"open": 99.8, "close": 100.0, "high": 100.2, "low": 99.0},
+        support_levels=[98.0, 97.0],
+        market_structure={
+            "direction": "BEARISH",
+            "swings": ["LH", "LL"],
+            "swing_lows": [98.0, 97.0],
+            "swing_highs": [101.0],
+            "event": "NONE",
+        },
+    )
+    event = build_counter_impulse_event(source, "LONG")
+    assert event is not None
+    forecast = build_impulse_forecast(source, "LONG", event)
+    assert forecast is not None
+    assert forecast["status"] == "PREPARED"
+    assert forecast["trade_direction"] == "LONG"
