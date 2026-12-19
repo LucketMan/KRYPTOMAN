@@ -143,8 +143,9 @@ def build_impulse_forecast(
         return None
     if report.get("core_validation_passed") is not True:
         return None
-    if report.get("core_technical_contract_passed") is not True:
-        return None
+    # This forecast is entry timing only. Data validity and the explicit
+    # counter-impulse event are mandatory; 1m does not need standalone
+    # directional approval because MTF direction is validated by MAIN.
     trade_direction = str(trade_direction or "").upper().replace(" BIAS", "").strip()
     if trade_direction not in {"LONG", "SHORT"} or not isinstance(impulse_event, dict):
         return None
