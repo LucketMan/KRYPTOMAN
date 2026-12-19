@@ -168,3 +168,10 @@ This amendment is mandatory for implementation in the existing MAIN pipeline. It
 9. Required regression cases: LONG pullback then LONG continuation; SHORT pullback then SHORT continuation; zone touch without continuation; no zone within 120s; HTF invalidation; stale 1m/2m; missed entry without chase; restart idempotence; no interim Telegram; all existing MTF/risk/SL/TP/Net R/R gates still enforced.
 
 Implementation status must be documented separately from this requirement. A spec/document update alone does not count as code integration, Codespace synchronization, or release approval.
+
+
+### Implementation status — T3 integration branch
+
+Partial code integration currently present in `main.py`: the existing market-data timeframe list includes Bybit 2m candles and `TIMEFRAME_MINUTES` maps 2m to 120 seconds. This is timing/context data only; the fixed final MTF required set remains 5m/15m/30m/1h/2h/4h. A regression test asserts this boundary and existing Telegram lifecycle suppression tests remain in place.
+
+**Not yet complete or release-ready:** proactive correction forecasting, persistent 120-second scenario transitions, structural zone recalculation, zone-touch/local-continuation confirmation, expiry/invalidation enforcement in the live signal path, full scenario transition diagnostics, and Codespace synchronization/actual test execution. Do not start the bot from this branch as if the full T3 workflow were implemented. This branch is a reviewable partial integration, not production readiness.
