@@ -3039,6 +3039,33 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
 
 
 
+def _is_same_active_impulse_episode(existing_record: Any, new_forecast: Any, trade_direction: str) -> bool:
+    """Keep lifecycle progress only while the same validated 1m counter-impulse episode remains active."""
+    if not isinstance(existing_record, dict) or not isinstance(new_forecast, dict):
+        return False
+    previous_state = existing_record.get("state")
+    previous_forecast = existing_record.get("forecast")
+    if not isinstance(previous_state, dict) or not isinstance(previous_forecast, dict):
+        return False
+    if str(previous_state.get("status") or "").upper() not in (
+        "PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK", "CONFIRMED"
+    ):
+        return False
+    side = str(trade_direction or "").upper().replace(" BIAS", "").strip()
+    previous_side = str(existing_record.get("trade_direction") or "").upper().replace(" BIAS", "").strip()
+    new_side = str(new_forecast.get("trade_direction") or side).upper().replace(" BIAS", "").strip()
+    previous_signature = str(previous_forecast.get("impulse_signature") or "").strip()
+    new_signature = str(new_forecast.get("impulse_signature") or "").strip()
+    # Missing signatures cannot prove episode identity; fail closed and start a
+    # fresh lifecycle rather than accidentally carrying an unrelated pullback.
+    return bool(
+        side in ("LONG", "SHORT")
+        and previous_side == side
+        and new_side == side
+        and previous_signature
+        and previous_signature == new_signature
+    )
+
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -3295,7 +3322,10 @@ def _record_scenario(report: dict) -> str:
                     isinstance(existing_forecast_record, dict)
                     and str(existing_forecast_record.get("forecast_id") or "") == forecast_id
                 )
-                if same_forecast and existing_forecast_status == "CONFIRMED":
+                same_impulse_episode = _is_same_active_impulse_episode(
+                    existing_forecast_record, impulse_forecast, report_direction
+                )
+                if same_forecast and same_impulse_episode and existing_forecast_status == "CONFIRMED":
                     # 1m confirms timing only. The next unified 5m scan must
                     # revalidate current MTF/structure, scenario identity and
                     # fresh price before the final Telegram card can be queued.
@@ -3356,7 +3386,7 @@ def _record_scenario(report: dict) -> str:
                             forecast_record["pending_signal_payload"]["decisions_report"] = copy.deepcopy(
                                 report.get("decisions_report")
                             )
-                elif same_forecast and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
+                elif same_impulse_episode and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
                     forecast_pending = True
                     forecast_record = existing_forecast_record
                     pending_scenario = copy.deepcopy(scenario)
