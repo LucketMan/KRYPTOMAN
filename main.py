@@ -5924,6 +5924,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     except Exception as exc:
         result["reasons"].append(f"Ошибка конфигурации риска: {exc}"); return result
     is_long = direction == "LONG BIAS"
+    mtf_structural = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
     supports = report.get("support_levels") or []
     resistances = report.get("resistance_levels") or []
     side_levels = supports if is_long else resistances
