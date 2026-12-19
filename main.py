@@ -1129,31 +1129,42 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
                      else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN and dominance >= DECISION_MIN_CONFIDENCE
                      else "NEUTRAL")
     primary = {tf: usable[tf]["direction"] for tf in (5, 15) if tf in usable}
-    primary_aligned = len(primary) == 2 and primary[5] in ("LONG", "SHORT") and primary[5] == primary[15]
-    primary_candidate = primary[5] if primary_aligned else "NEUTRAL"
+    primary_pair_aligned = (
+        len(primary) == 2
+        and primary[5] in ("LONG", "SHORT")
+        and primary[5] == primary[15]
+    )
+    primary_candidate = primary[5] if primary_pair_aligned else "NEUTRAL"
+
+    # The weighted 4h → 2h → 1h → 30m → 15m → 5m consensus defines
+    # the main market direction. 5m/15m must then confirm that direction
+    # before an executable scalp scenario can pass.
+    candidate = weighted_side
+    primary_aligned = (
+        primary_pair_aligned
+        and candidate in ("LONG", "SHORT")
+        and primary_candidate == candidate
+    )
+    family_gate_pass = (
+        candidate == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES
+    ) or (
+        candidate == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES
+    )
     higher = {tf: usable[tf]["direction"] for tf in (240, 120, 60) if tf in usable}
     senior_support_frames = [
         tf for tf in (240, 120, 60)
-        if primary_candidate in ("LONG", "SHORT") and usable.get(tf, {}).get("direction") == primary_candidate
+        if candidate in ("LONG", "SHORT") and usable.get(tf, {}).get("direction") == candidate
     ]
-    # Require at least two senior frames, including 4h or 1h, to support the
-    # primary execution pair. A 5m/15m setup alone cannot define global bias.
+    # Require at least two senior frames, including 4h or 1h, to support
+    # the weighted main direction. A lower-timeframe pair cannot overturn it.
     higher_support = (
-        primary_candidate in ("LONG", "SHORT")
+        candidate in ("LONG", "SHORT")
         and len(senior_support_frames) >= 2
         and (240 in senior_support_frames or 60 in senior_support_frames)
     )
-    candidate = primary_candidate if (
-        primary_aligned and (
-            (primary_candidate == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES) or
-            (primary_candidate == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)
-        )
-    ) else "NEUTRAL"
     opposite_side = "SHORT" if candidate == "LONG" else "LONG"
     primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
-    execution_conflict = not primary_aligned or (
-        candidate != "NEUTRAL" and weighted_side in ("LONG", "SHORT") and weighted_side != candidate
-    )
+    execution_conflict = not primary_aligned
     # 30m can be neutral/opposite without veto. It blocks only when its opposing
     # structure family and at least four independent families show a clear break.
     frame30 = usable.get(30, {})
@@ -1237,6 +1248,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
     context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
     if (not required_coverage or not primary_aligned or candidate == "NEUTRAL"
+            or not family_gate_pass
             or (not higher_support and not confirmed_senior_reversal)
             or (execution_conflict and not confirmed_senior_reversal)
             or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
@@ -1260,6 +1272,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "strong_senior_structure_conflict": strong_senior_structure_conflict,
         "hard_higher_conflict": hard_higher_conflict, "confirmed_senior_reversal": confirmed_senior_reversal,
         "higher_support": higher_support,
+        "primary_candidate": primary_candidate, "primary_pair_aligned": primary_pair_aligned,
+        "family_gate_pass": family_gate_pass,
         "primary_directions": primary_directions, "execution_conflict": execution_conflict,
         "opposite_choch_frames": opposite_choch_frames, "primary_opposite_choch_frames": primary_opposite_choch_frames,
         "higher_opposite_choch_frames": higher_opposite_choch_frames, "opposite_choch_block": opposite_choch_block,
@@ -7489,7 +7503,7 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     return {"passed": sum(checks.values()), "failed": len(checks)-sum(checks.values()), "checks": checks}
 
 
-_MTF_WEIGHTS = {1: 0.10, 5: 1.00, 15: 1.00, 30: 0.80, 60: 0.90, 120: 0.80, 240: 0.70, 1440: 0.0}
+_MTF_WEIGHTS = {1: 0.0, 5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00, 1440: 0.0}
 # Final admission requires the complete decision hierarchy: 4h, 2h, 1h,
 # 30m, 15m and 5m. 1m is mandatory in the separate pullback-entry lifecycle;
 # 1d remains background context and never votes on scalp direction.
@@ -7550,12 +7564,12 @@ def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings
 def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
     """Collapse timeframe analyses into one candidate under the strict MTF hierarchy.
 
-    Fresh valid 4h/2h/1h/30m/15m/5m frames are all mandatory. 5m/15m establish
-    the working direction and 4-of-5 family evidence; 30m/1h/2h/4h are mandatory
-    structure/regime vetoes. Confirmed opposing BOS/MSS/CHoCH or strong opposing
-    structure blocks unless the confirmed structural-reversal exception passes.
-    The separate 1m counter-impulse -> Entry Zone -> pullback -> confirmed-return
-    lifecycle controls entry timing only; 1d is background.
+    Fresh valid 4h/2h/1h/30m/15m/5m frames are all mandatory. The weighted
+    4h → 2h → 1h → 30m → 15m → 5m hierarchy defines the main direction;
+    5m/15m confirm execution and retain the four-of-five family quality gate.
+    1m supplies local counter-impulse and structural Entry Zone context only;
+    1d is background. Confirmed opposing structure blocks unless the
+    independently confirmed structural-reversal exception passes.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:
@@ -7629,8 +7643,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         mtf_dominance = (max(long_score, short_score) / total_directional_score
                          if total_directional_score > 0 else 0.0)
         # All six decision frames are mandatory and fail closed when missing.
-        # 5m/15m provide working direction/family votes; 30m/senior frames are
-        # mandatory structural/regime gates and confirmed opposing breaks veto.
+        # Senior-to-execution weighted hierarchy defines the main direction.
+        # 5m/15m then confirm execution and supply the existing family votes.
         required_timeframes = set(_MTF_REQUIRED_TIMEFRAMES)
         available_timeframes = {row[0] for row in usable}
         enough_coverage = required_timeframes.issubset(available_timeframes)
@@ -7643,7 +7657,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                "Shared MTF evaluator withheld candidate: required 4h/2h/1h/30m/15m/5m coverage, 5m/15m working alignment, 4-of-5 family votes, confirmed opposing 30m/senior structure, or opposing primary CHoCH veto failed."
+                "Shared MTF evaluator withheld candidate: weighted 4h/2h/1h/30m/15m/5m direction, 5m/15m execution confirmation, 4-of-5 family votes, senior support, or structural admission checks failed."
             )
         direction = raw_direction
         # Scalp signals are evaluated immediately from the current MTF evidence.
@@ -7899,7 +7913,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
-            "reason": "Для допуска обязательны свежие 4h/2h/1h/30m/15m/5m. 5m/15m определяют рабочее направление и 4/5 голосов семейств; 30m/1h/2h/4h являются обязательными режимными и структурными фильтрами. Подтверждённый встречный BOS/MSS/CHoCH или сильная встречная структура блокирует; большинство встречных senior-кадров блокирует, кроме независимо подтверждённого структурного разворота. 1m используется только для counter-impulse → Entry Zone → pullback → exhaustion/rejection → confirmed return, 1d — фон.",
+            "reason": "Основное направление определяется взвешенной иерархией 4h → 2h → 1h → 30m → 15m → 5m. Для входа 5m/15m обязаны подтвердить это направление и пройти фильтр 4/5 технических семейств; 1h/2h/4h должны дать senior-поддержку. Подтверждённый встречный BOS/MSS/CHoCH или сильная встречная структура блокирует сценарий; большинство встречных senior-кадров блокирует, кроме независимо подтверждённого структурного разворота. 1m используется только для локального встречного импульса, коррекции и уточнения структурной лимитной Entry Zone; 1d — фон.",
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,
@@ -7926,9 +7940,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         })
         base["decisions_report"] = decision
         base["mtf_frame_details"] = frame_details
-        # 5m/15m establish the working direction; the shared MTF consensus
-        # requires all six decision frames and hard-vetoes confirmed opposing
-        # 30m/1h/2h/4h BOS/MSS/CHoCH or strong senior structure.
+        # The shared MTF consensus derives main direction from the weighted
+        # 4h → 2h → 1h → 30m → 15m → 5m hierarchy. 5m/15m must confirm it;
+        # confirmed opposing 30m/1h/2h/4h BOS/MSS/CHoCH remains a hard veto.
         all_structure_events = [frame_details[name].get("structure_event") for name in directional_frames]
         primary_structure_events = [frame_details[name].get("structure_event")
                                     for name in ("5m", "15m") if name in frame_details]
