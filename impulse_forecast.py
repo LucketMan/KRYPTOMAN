@@ -84,8 +84,9 @@ def build_impulse_forecast(
         return None
     if report.get("core_validation_passed") is not True:
         return None
-    if report.get("core_technical_contract_passed") is not True:
-        return None
+    # 1m is an entry-timing input, not a standalone directional vote.
+    # Require validated market data here; MAIN enforces the approved MTF
+    # continuation and explicit counter-impulse classifier before this call.
     trade_direction = str(trade_direction or "").upper().replace(" BIAS", "").strip()
     if trade_direction not in {"LONG", "SHORT"} or not isinstance(impulse_event, dict):
         return None

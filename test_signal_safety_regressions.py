@@ -888,7 +888,12 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         report["symbol"] = "TESTUSDT"
         report["price"] = 100.0
         report["atr14"] = 0.5
-        report["early_market_warning"] = {"direction": "SHORT", "stage": "EARLY WARNING"}
+        report["early_market_warning"] = {
+            "direction": "SHORT",
+            "stage": "EARLY WARNING",
+            "classification": "COUNTER_IMPULSE_TIMING_ONLY",
+            "evidence": ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"],
+        }
         report["multi_timeframe_alignment"]["timeframes"]["5m"]["direction"] = "LONG"
         report["multi_timeframe_alignment"]["timeframes"]["15m"]["direction"] = "LONG"
         report["multi_timeframe_alignment"]["timeframes"]["30m"] = {"direction": "LONG"}

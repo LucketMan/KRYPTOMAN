@@ -3688,7 +3688,9 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
 
 def _update_impulse_forecast_lifecycle(report: dict) -> None:
     """Advance the integrated 1m entry-zone forecast only on validated 1m reports."""
-    if not isinstance(report, dict) or report.get("timeframe") != "1m":
+    if (not isinstance(report, dict) or report.get("timeframe") != "1m"
+            or report.get("timeframe_minutes") != 1
+            or report.get("core_validation_passed") is not True):
         return
     symbol = str(report.get("symbol") or "").upper()
     if not symbol:
@@ -3707,7 +3709,16 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
         if not isinstance(previous_state, dict) or previous_state.get("status") not in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
             return
         forecast = record.get("forecast") if isinstance(record.get("forecast"), dict) else None
-        impulse_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        raw_impulse_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        # Generic family warnings are diagnostic context only. They must not
+        # rebuild or cancel an active forecast as if they were a new 1m impulse.
+        impulse_event = (
+            raw_impulse_event
+            if _is_validated_1m_counter_impulse_event(
+                raw_impulse_event, str(record.get("trade_direction") or "")
+            )
+            else None
+        )
         revised_forecast = None
         if impulse_event is not None:
             try:
@@ -6621,11 +6632,36 @@ def _prioritize_ranked_symbols(ranked_symbols: list[str], top_n: int, decision_h
     return ordered, {"cooling_down": len(cooling), "periodic_recheck": due_symbol}
 
 
+def _is_validated_1m_counter_impulse_event(early_event: Optional[dict], continuation_side: Optional[str]) -> bool:
+    """Return whether a 1m event is admissible timing evidence for an MTF side."""
+    side = str(continuation_side or "").upper().replace(" BIAS", "").strip()
+    if side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
+        return False
+    expected_counter = "SHORT" if side == "LONG" else "LONG"
+    if str(early_event.get("direction") or "").upper() != expected_counter:
+        return False
+    classification = str(early_event.get("classification") or "").upper()
+    if classification == "COUNTER_IMPULSE_TIMING_ONLY":
+        evidence = early_event.get("evidence")
+        return (
+            isinstance(evidence, list)
+            and "COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT" in evidence
+        )
+    if classification == "PROACTIVE_COUNTER_IMPULSE_FORECAST":
+        try:
+            extension_flags_passed = int(early_event.get("extension_flags_passed", 0))
+        except (TypeError, ValueError, OverflowError):
+            return False
+        prevailing_side = str(early_event.get("prevailing_1m_direction") or "").upper()
+        return extension_flags_passed >= 3 and prevailing_side == side
+    return False
+
+
 def _validated_countertrend_pullback(report: dict, continuation_side: Optional[str], early_event: Optional[dict]) -> bool:
     """Validate 1m counter-move as a scalp pullback against 5m direction confirmed by 15m."""
     if continuation_side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
         return False
-    if early_event.get("direction") not in ("LONG", "SHORT") or early_event.get("direction") == continuation_side:
+    if not _is_validated_1m_counter_impulse_event(early_event, continuation_side):
         return False
     alignment = report.get("multi_timeframe_alignment")
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
