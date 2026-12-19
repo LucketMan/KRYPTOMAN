@@ -524,6 +524,9 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["family_directions"] = {
                 family: "SHORT" for family in self.FAMILIES
             }
+        for tf in (60, 120, 240):
+            frames[tf]["decisions_report"]["score_long"] = 16.0
+            frames[tf]["decisions_report"]["score_short"] = 0.25
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertGreater(result["weighted_score_long"], result["weighted_score_short"])
         self.assertEqual(result["candidate"], "LONG")
@@ -770,6 +773,9 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["family_directions"] = {
                 family: "SHORT" for family in self.FAMILIES
             }
+        for tf in (120, 240):
+            frames[tf]["decisions_report"]["score_long"] = 20.0
+            frames[tf]["decisions_report"]["score_short"] = 0.1
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
         self.assertEqual(result["direction"], "NEUTRAL")
@@ -785,7 +791,9 @@ class SpecComplianceTests(unittest.TestCase):
             family: "SHORT" for family in self.FAMILIES
         }
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["candidate"], "NEUTRAL")
+        self.assertEqual(result["candidate"], "LONG")
+        self.assertEqual(result["primary_candidate"], "NEUTRAL")
+        self.assertTrue(result["execution_conflict"])
         self.assertEqual(result["direction"], "NEUTRAL")
 
     def test_opposite_choch_on_both_primary_frames_blocks_new_candidate(self):
