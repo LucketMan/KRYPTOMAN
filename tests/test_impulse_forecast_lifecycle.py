@@ -728,3 +728,41 @@ def test_short_forecast_skips_too_close_resistance_and_uses_next_valid_structura
 
     assert forecast is not None
     assert forecast["impulse_target_price"] == pytest.approx(101.1)
+
+
+def test_active_impulse_episode_identity_preserves_lifecycle_across_forecast_id_refresh():
+    existing = {
+        "forecast_id": "OLD-TARGET-ID",
+        "trade_direction": "LONG",
+        "forecast": {"impulse_signature": "SHORT|STRUCTURE|MOMENTUM"},
+        "state": {"status": "WAITING_FOR_PULLBACK"},
+    }
+    refreshed = {
+        "forecast_id": "NEW-TARGET-ID",
+        "trade_direction": "LONG",
+        "impulse_signature": "SHORT|STRUCTURE|MOMENTUM",
+    }
+    assert main._is_same_active_impulse_episode(existing, refreshed, "LONG") is True
+
+
+def test_active_impulse_episode_identity_rejects_changed_or_unproven_episode():
+    base = {
+        "trade_direction": "LONG",
+        "forecast": {"impulse_signature": "SHORT|STRUCTURE|MOMENTUM"},
+        "state": {"status": "WAITING_FOR_PULLBACK"},
+    }
+    changed_signature = {
+        "trade_direction": "LONG",
+        "impulse_signature": "SHORT|STRUCTURE|VOLUME",
+    }
+    opposite_side = {
+        "trade_direction": "SHORT",
+        "impulse_signature": "SHORT|STRUCTURE|MOMENTUM",
+    }
+    missing_signature = {"trade_direction": "LONG", "impulse_signature": ""}
+    terminal = {**base, "state": {"status": "CANCELLED"}}
+
+    assert main._is_same_active_impulse_episode(base, changed_signature, "LONG") is False
+    assert main._is_same_active_impulse_episode(base, opposite_side, "LONG") is False
+    assert main._is_same_active_impulse_episode(base, missing_signature, "LONG") is False
+    assert main._is_same_active_impulse_episode(terminal, changed_signature, "LONG") is False
