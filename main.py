@@ -2928,6 +2928,11 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         "entry_basis": scenario.get("entry_basis") or scenario.get("entry_zone_basis"),
         "counter_impulse_direction": pullback_context.get("countermove_1m"),
         "counter_impulse_stage": pullback_context.get("stage"),
+        "counter_impulse_depth_atr": (
+            safe_float((pullback_context.get("counter_impulse_depth") or {}).get("depth_atr"))
+            if isinstance(pullback_context.get("counter_impulse_depth"), dict) else None
+        ),
+        "entry_zone_basis": scenario.get("entry_zone_basis"),
         "pullback_context_status": pullback_context.get("status"),
         "entry_zone_distance_atr": round(
             max(0.0, (price - high) if side == "LONG" else (low - price)) / atr, 6
