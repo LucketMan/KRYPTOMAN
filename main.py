@@ -1141,7 +1141,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         and (240 in senior_support_frames or 60 in senior_support_frames)
     )
     candidate = primary_candidate if (
-        primary_aligned and weighted_side == primary_candidate and (
+        primary_aligned and (
             (primary_candidate == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES) or
             (primary_candidate == "SHORT" and family_short_votes >= DECISION_REQUIRED_VOTES)
         )
@@ -1228,7 +1228,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
     context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
     if (not required_coverage or not primary_aligned or candidate == "NEUTRAL" or not higher_support
-            or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
+            or execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
         direction = "NEUTRAL"
     else:
         direction = candidate
