@@ -6226,11 +6226,13 @@ def calculate_profitability_scenario(report: dict) -> dict:
     if direction not in ("LONG BIAS", "SHORT BIAS"):
         result["reasons"].append("Нет определённого направления"); return result
     funding_rate = safe_float(report.get("funding_rate"))
-    if funding_rate is None:
+    funding_available = funding_rate is not None
+    if not funding_available:
         # Funding is a contextual cost for short-horizon scalps, not a mandatory
-        # signal gate. Use zero only as a transparent estimate and mark it unknown.
+        # signal gate. Use zero only as an explicit unknown-cost fallback.
+        # Preserve availability separately so the result never claims that an
+        # unavailable funding rate was actually included in the estimate.
         funding_rate = 0.0
-        result["warnings"].append("Funding rate unavailable; funding cost is unknown and excluded from estimate.")
     try:
         validate_risk_configuration()
     except Exception as exc:
@@ -6480,7 +6482,10 @@ def calculate_profitability_scenario(report: dict) -> dict:
     reasons, warnings = [], []
     if rr < MIN_REWARD_TO_RISK:
         reasons.append(f"Net Reward/Risk ниже минимума {MIN_REWARD_TO_RISK:.2f}")
-    warnings.append("Funding учтён консервативно за один settlement; фактический платёж зависит от времени входа относительно расписания биржи и удержания позиции")
+    if funding_available:
+        warnings.append("Funding rate учтён консервативно за один settlement; фактический платёж зависит от времени входа относительно расписания биржи и удержания позиции.")
+    else:
+        warnings.append("Funding rate unavailable; funding cost is unknown and excluded from the estimate.")
     # Do not claim an executable entry: require a future price confirmation and invalidate if structure breaks.
     confirmation = _build_entry_confirmation(direction, entry_low, entry_high)
     invalidation = (f"Отмена LONG: цена закрепляется ниже {stop:.8g} или теряется поддержка" if is_long
@@ -6508,7 +6513,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
                    "net_reward_to_risk_tp1": net_rr_values[0],
                    "net_reward_to_risk_tp2": net_rr_values[1],
                    "net_reward_to_risk_tp3": net_rr_values[2],
-                   "funding_included": funding_rate is not None, "funding_rate": funding_rate,
+                   "funding_included": funding_available, "funding_rate": funding_rate,
                    "funding_settlements_assumed": FUNDING_SETTLEMENTS_ASSUMED,
                    "funding_estimate_per_unit": funding_cost,
                    "net_profit_on_notional_pct": net_pct, "net_profit_on_margin_pct": net_margin_pct,
