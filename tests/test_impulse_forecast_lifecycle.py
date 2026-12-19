@@ -540,6 +540,7 @@ def test_final_signal_releases_only_after_next_5m_mtf_and_fresh_price_revalidati
                 "required_coverage": True, "required_timeframes": [5, 15, 30, 60, 120, 240],
                 "missing_required_timeframes": [],
                 "timeframes": {name: {"direction": "LONG BIAS"} for name in ("5m", "15m", "30m", "1h", "2h", "4h")},
+                "family_long_votes": 4, "family_short_votes": 0, "family_required_votes": 4,
                 "hard_higher_conflict": False, "higher_majority_opposition": False,
                 "confirmed_senior_reversal": False, "opposite_choch_block": False,
                 "strong_30m_conflict": False, "strong_senior_structure_conflict": False,

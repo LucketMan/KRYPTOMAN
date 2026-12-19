@@ -2796,6 +2796,13 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     aligned_side = str(alignment.get("current_direction") or "").upper().replace(" BIAS", "")
     if aligned_side != side:
         return False, "FINAL_MTF_DIRECTION_CHANGED"
+    try:
+        family_votes = int(alignment.get("family_long_votes" if side == "LONG" else "family_short_votes"))
+        required_family_votes = int(alignment.get("family_required_votes"))
+    except (TypeError, ValueError, OverflowError):
+        return False, "FINAL_MTF_FAMILY_VOTE_DATA_MISSING"
+    if required_family_votes != DECISION_REQUIRED_VOTES or family_votes < required_family_votes:
+        return False, "FINAL_MTF_FAMILY_VOTES_INSUFFICIENT"
     if (alignment.get("hard_higher_conflict") is True
             or alignment.get("strong_senior_structure_conflict") is True
             or (alignment.get("higher_majority_opposition") is True
