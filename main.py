@@ -1185,10 +1185,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             and sum(map30.get(name) == opposite_side for name in family_keys) >= 4
         )
     )
-    if strong_30m_conflict:
-        # Keep the 30m structural veto distinct from a weighted directional
-        # disagreement; diagnostics should name the actual blocking condition.
-        execution_conflict = False
+    # Keep execution-pair disagreement independent from the separate 30m structural veto.
     opposite_choch_event = "CHOCH_BEARISH" if candidate == "LONG" else "CHOCH_BULLISH"
     primary_opposite_choch_frames = [tf for tf in (5, 15) if tf in usable and
         (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
