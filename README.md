@@ -299,3 +299,6 @@ The runtime review exposed a routing gap: the 1m early-observation classifier co
 ## 19 DECEMBER 2026 — 1M TIMING-ONLY VALIDATION BOUNDARY
 
 The 1m counter-impulse is not a standalone directional trade vote. It requires validated source data plus all three timing conditions (opposite local structure, price relative to EMA20, and matching MACD-histogram sign), but it does not require the full 1m directional technical-contract vote count. The full directional consensus and final admission remain on the approved 5m/15m and mandatory 30m/1h/2h/4h MTF path. This prevents a valid corrective 1m move from being rejected merely because the 1m chart does not independently qualify as a trade signal.
+
+
+CI compatibility correction: the structural forecast builder retains its existing public contract for already-classified counter-direction events (including legacy regression fixtures). Production MAIN now supplies only the stricter validated timing-only event from `build_counter_impulse_event`; this preserves the new runtime gate without breaking callers/tests that exercise the forecast state machine independently. Direction mismatch remains rejected.
