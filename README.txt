@@ -262,3 +262,49 @@ Do not create backup copies or duplicate documentation. Preserve secrets, user d
 The existing MAIN final pre-Telegram gate now calculates direction-aware live progress from the scenario's planned entry to TP1. A candidate is rejected at 60% or more path consumption, independently of the ATR-expanded zone-edge check. Invalid planned-entry/TP1 geometry fails closed. Approved reports record `planned_entry_to_tp1_path_progress_pct` for auditability.
 
 Regression case: WLDUSDT LONG planned entry 0.2649, TP1 0.2697, live price 0.2689 is approximately 83.33% along the planned path and is rejected as late. This fixed threshold is a conservative guard, not a calibrated probability or proof of profitable edge. Historical replay, cost-aware TP1-before-SL statistics, and out-of-sample comparison remain required before any accuracy/profitability claim. Hosted public Bybit validation recently returned HTTP 403; a live-market result is not certified by that run.
+
+## CRITICAL LOSS PREVENTION & ENTRY QUALITY — authoritative update (2026-12-19)
+
+This section is the current controlling addendum. If an older paragraph in this document conflicts with it, this addendum takes precedence; historical notes are not evidence of current runtime behavior.
+
+The final MAIN.PY pre-Telegram gate revalidates fresh ticker age, LONG/SHORT direction, MTF conflict state, the current scenario approval state, crowding/exhaustion, Entry Zone, SL/TP geometry, opposing support/resistance before TP1, and remaining TP2 net reward/risk after estimated fees, slippage and applicable funding. Missing critical context fails closed. TP2 Net R/R must remain at least the existing `MIN_REWARD_TO_RISK = 1.5`; target prices remain structure-derived and must not be moved to manufacture a passing ratio. The gate also rejects insufficient remaining TP1/TP2/TP3 movement potential.
+
+HISTORICAL — superseded by the 19 Dec 2026 policy at the top of this document. Previous MTF rule: The MTF policy remains 4h → 2h → 1h → 30m → 15m → 5m → 1m. 5m establishes the scalp direction, 15m confirms, 30m and senior structure can veto, and 1m is forecast/entry timing only. A strong single senior structural conflict, an opposing senior majority, opposing CHoCH, or strong 30m structural conflict blocks unless the configured confirmed structural-reversal exception is satisfied. Crowding and funding/Long-Short Ratio are risk context, not standalone direction signals.
+
+Signal-performance snapshots capture decision context and outcome fields, including MAE/MFE; this is not proof of strategy profitability. TP/SL events must be grounded in actual price observations, not unrealized PnL. The bot does not execute trades; the user opens and manages positions manually.
+
+This addendum describes the current code path and its tests; it does NOT certify every specification item or production readiness. Final readiness requires the full regression suite, successful live-market data validation, TP/SL event-path verification, and Codespace synchronization confirmation. A live-market dry run that cannot obtain the dynamic universe because of HTTP/API access failure is inconclusive, not a pass.
+
+
+---
+
+KRYPTOMAN CURRENT BEHAVIORAL CONTRACT — 2026-12-19
+
+This current contract is authoritative for runtime behavior. Any earlier conflicting trading rules in this document are HISTORICAL / SUPERSEDED. The detailed operator specification is the user-approved “PROACTIVE IMPULSE FORECAST & PRECISION SCALPING ENTRY SPECIFICATION”; the master Markdown and TXT copies must remain aligned in requirements and language-specific presentation.
+
+REQUIRED EXISTING-BOT FLOW (no duplicate engine, bot, MAIN, or project):
+MARKET REGIME → PROACTIVE IMPULSE FORECAST → DIRECTION/TARGET → ADAPTIVE ENTRY ZONE → PULLBACK MONITOR → EXHAUSTION/REJECTION → STRUCTURAL RECLAIM / CONFIRMED RETURN → FINAL ENTRY/RISK GATE → FINAL LONG/SHORT ONLY.
+
+MANDATORY GUARDS:
+- Keep all existing MTF, structural, data-quality, crowding/participation, risk and final Telegram gates strict; never bypass or weaken them to increase signal count.
+- Required decision frames are fresh and valid 4h/2h/1h/30m/15m/5m. 5m/15m provide working direction; higher frames are mandatory regime/structure vetoes. A critical opposing BOS/MSS/CHoCH or strong structural conflict blocks unless a separately confirmed structural reversal qualifies.
+- 1m is entry timing and counter-impulse/pullback lifecycle only; it cannot independently define global direction. Forecast and Entry Zone remain internal, not Telegram alerts. A zone touch alone is never a signal.
+- Every final signal must revalidate fresh price/data, forecast identity/age, current MTF/structure, pullback confirmation, Entry Zone, late-entry risk, participation/crowding, opposing levels, structural SL, realistic TP1/2/3, and net R/R after fees/spread/slippage immediately before Telegram enqueue.
+- Telegram emits only final LONG or SHORT. Never emit NO TRADE, preliminary forecast, developing/early/weak setup, or unconfirmed signal. No exchange order execution; user trades manually.
+- Scenario expires/cancels on invalidation break, stale age, changed market regime/target, lost zone, opposing impulse/structure, or non-realistic TP1. Never chase price or manufacture TP/SL geometry.
+- Probability figures are prohibited unless calibrated and tested on out-of-sample historical data. Directional score/confidence is not win probability.
+- Validation must include historical replay without future-data leakage, TP1-before-SL, net results after costs, MAE/MFE, late-entry and false-forecast rates, separate LONG/SHORT/regime breakdown, tests for adverse cases and at least one valid setup. Offline unit tests alone do not certify profitability or 24/7 readiness.
+- Codespace and GitHub source must be verified by exact HEAD and file hashes; compile, import, full regression, live Telegram, sustained runtime and historical performance are distinct release checks.
+
+Do not create backup copies or duplicate documentation. Preserve secrets, user data, Supabase and Telegram identity/configuration.
+
+## 19 DECEMBER 2026 — DRY-RUN TELEGRAM QUEUE DIAGNOSTICS
+
+The isolated live-market validator now calls MAIN's real `_record_scenario` path instead of replacing it with a capture-only stub. Telegram transport remains simulated and sends no external messages; order execution remains disabled. The report distinguishes a final technical/scenario approval from an actual queue-eligible outcome, including `FORECAST_PENDING`, `ENTRY_FORECAST_REQUIRED`, `QUEUE_REJECTED`, and simulated `QUEUED`. It also records whether a structural 1m forecast and Entry Zone exist. This prevents a dry-run from incorrectly presenting `final_approved=1` as proof that Telegram would have received a final signal. A forecast-pending result is expected until the 1m zone retest, exhaustion/rejection and later recovery are confirmed; a missing-forecast result identifies the exact remaining timing gate rather than bypassing it.
+
+## 2026-12-19 — 1M TIMING-ONLY ADMISSION CORRECTION
+
+The 1m forecast builder requires validated market data and real structural/liquidity target geometry, but does not require the 1m chart to pass the standalone directional technical-contract vote count. Direction is still decided by the approved multi-timeframe MAIN path. Before a counter-impulse can prepare a zone, MAIN accepts only one of two explicit 1m timing classifications: (a) confirmed local structure + price/EMA20 location + MACD-histogram alignment, or (b) a proactive overextension forecast with at least 3 of 4 independent extension facts and a matching prevailing 1m direction. Generic family-majority early warnings cannot create an Entry Zone. The 5m/15m continuation, mandatory higher-timeframe conflict checks, structural target, invalidation, risk and final Telegram gates remain in force. Regression tests cover the timing-only boundary, generic-warning rejection, proactive 3-of-4 threshold, and MTF conflict veto. This improves the forecast admission path; it does not guarantee that any market scan will produce a valid trade or Telegram signal.
+
+
+Additional lifecycle safeguard: an active forecast is now advanced only with a fresh, validated 1m report and one of the same two explicit counter-impulse classifications. Generic family-majority early warnings are not passed into the forecast state machine, so they cannot accidentally rebuild or cancel a prepared Entry Zone. A confirmed structural invalidation, forecast expiry, or valid changed counter-impulse remains able to cancel the forecast.

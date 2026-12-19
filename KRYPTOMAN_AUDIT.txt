@@ -719,3 +719,81 @@ Correction on fix/preserve-active-impulse-episode:
 - Added regression tests for target-ID refresh preservation and fail-closed rejection of changed, missing, or terminal episode identity.
 
 This correction preserves existing MTF, structural, risk, and final Telegram gates. It does not relax admission thresholds or establish live-market profitability. It requires the branch regression workflow and subsequent Codespaces Apply/Finalize verification before deployment.
+
+## CRITICAL LOSS PREVENTION & ENTRY QUALITY — authoritative update (2026-12-19)
+
+This section is the current controlling addendum. If an older paragraph in this document conflicts with it, this addendum takes precedence; historical notes are not evidence of current runtime behavior.
+
+The final MAIN.PY pre-Telegram gate revalidates fresh ticker age, LONG/SHORT direction, MTF conflict state, the current scenario approval state, crowding/exhaustion, Entry Zone, SL/TP geometry, opposing support/resistance before TP1, and remaining TP2 net reward/risk after estimated fees, slippage and applicable funding. Missing critical context fails closed. TP2 Net R/R must remain at least the existing `MIN_REWARD_TO_RISK = 1.5`; target prices remain structure-derived and must not be moved to manufacture a passing ratio. The gate also rejects insufficient remaining TP1/TP2/TP3 movement potential.
+
+HISTORICAL — superseded by the 19 Dec 2026 current policy at the top of this document. Previous runtime rule: The MTF policy remains 4h → 2h → 1h → 30m → 15m → 5m → 1m. 5m establishes the scalp direction, 15m confirms, 30m and senior structure can veto, and 1m is forecast/entry timing only. A strong single senior structural conflict, an opposing senior majority, opposing CHoCH, or strong 30m structural conflict blocks unless the configured confirmed structural-reversal exception is satisfied. Crowding and funding/Long-Short Ratio are risk context, not standalone direction signals.
+
+Signal-performance snapshots capture decision context and outcome fields, including MAE/MFE; this is not proof of strategy profitability. TP/SL events must be grounded in actual price observations, not unrealized PnL. The bot does not execute trades; the user opens and manages positions manually.
+
+This addendum describes the current code path and its tests; it does NOT certify every specification item or production readiness. Final readiness requires the full regression suite, successful live-market data validation, TP/SL event-path verification, and Codespace synchronization confirmation. A live-market dry run that cannot obtain the dynamic universe because of HTTP/API access failure is inconclusive, not a pass.
+
+## SEMANTIC DOCUMENT AUDIT — 19 DECEMBER 2026
+
+Scope: every tracked project documentation file with .md/.txt extension plus README.md and README.txt on GitHub main (17 documentation files; requirements.txt excluded as dependency metadata). The 19 Dec CRITICAL LOSS PREVENTION & ENTRY QUALITY block at the beginning of each document is the active policy. Content below it is historical evidence, setup/operations guidance, test records, or implementation notes; any older trading rule is non-normative where it conflicts with the active block. This audit checked document headings, active rule statements, dated status checkpoints, and known legacy conflicts; it did not infer runtime behavior from prose.
+
+Reviewed files:
+- KRYPTOMAN_AUDIT.md / KRYPTOMAN_AUDIT.txt
+- MASTER_TRADING_LOGIC_COMPLIANCE.md / MASTER_TRADING_LOGIC_COMPLIANCE.txt
+- MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt
+- README.md / README.txt
+- SCALPING_IMPLEMENTATION_AUDIT.md / SCALPING_IMPLEMENTATION_AUDIT.txt
+- RUNNER_MAINTENANCE.md / RUNNER_MAINTENANCE.txt
+- MICROSTRUCTURE_RELEASE_NOTES.md
+- NEWS_PERFOMANCE_DIAGNOSTICS.md
+- SPEC_COMPLIANCE_MATRIX.md
+- TELEGRAM_SUPABASE_SETUP.md
+- docs/MIGRATION_PLAN.md
+
+Consistency result: all reviewed files carry the current-policy override at the top. Known conflicting historical MTF/senior-frame, 5m candle-wait, early Telegram, and prior Entry Zone/TP rules are marked HISTORICAL or SUPERSEDED in their relevant sections. README active summary agrees with the current six-frame mandatory coverage, 1m-only entry lifecycle, structural/risk vetoes, final-only LONG/SHORT Telegram, and manual execution. No new parallel system or duplicate documentation file was created.
+
+Limitations: this is a repository text/semantic audit, not a proof that every described feature exists in runtime or behaves correctly. Codespaces file-hash synchronization, compile/import, and automated tests are separate workflow evidence; historical replay, live Telegram/position flow, TP1-before-SL statistics, 24/7 soak, and profitability remain unverified unless a newer run explicitly proves them.
+
+
+---
+
+KRYPTOMAN CURRENT BEHAVIORAL CONTRACT — 2026-12-19
+
+This current contract is authoritative for runtime behavior. Any earlier conflicting trading rules in this document are HISTORICAL / SUPERSEDED. The detailed operator specification is the user-approved “PROACTIVE IMPULSE FORECAST & PRECISION SCALPING ENTRY SPECIFICATION”; the master Markdown and TXT copies must remain aligned in requirements and language-specific presentation.
+
+REQUIRED EXISTING-BOT FLOW (no duplicate engine, bot, MAIN, or project):
+MARKET REGIME → PROACTIVE IMPULSE FORECAST → DIRECTION/TARGET → ADAPTIVE ENTRY ZONE → PULLBACK MONITOR → EXHAUSTION/REJECTION → STRUCTURAL RECLAIM / CONFIRMED RETURN → FINAL ENTRY/RISK GATE → FINAL LONG/SHORT ONLY.
+
+MANDATORY GUARDS:
+- Keep all existing MTF, structural, data-quality, crowding/participation, risk and final Telegram gates strict; never bypass or weaken them to increase signal count.
+- Required decision frames are fresh and valid 4h/2h/1h/30m/15m/5m. 5m/15m provide working direction; higher frames are mandatory regime/structure vetoes. A critical opposing BOS/MSS/CHoCH or strong structural conflict blocks unless a separately confirmed structural reversal qualifies.
+- 1m is entry timing and counter-impulse/pullback lifecycle only; it cannot independently define global direction. Forecast and Entry Zone remain internal, not Telegram alerts. A zone touch alone is never a signal.
+- Every final signal must revalidate fresh price/data, forecast identity/age, current MTF/structure, pullback confirmation, Entry Zone, late-entry risk, participation/crowding, opposing levels, structural SL, realistic TP1/2/3, and net R/R after fees/spread/slippage immediately before Telegram enqueue.
+- Telegram emits only final LONG or SHORT. Never emit NO TRADE, preliminary forecast, developing/early/weak setup, or unconfirmed signal. No exchange order execution; user trades manually.
+- Scenario expires/cancels on invalidation break, stale age, changed market regime/target, lost zone, opposing impulse/structure, or non-realistic TP1. Never chase price or manufacture TP/SL geometry.
+- Probability figures are prohibited unless calibrated and tested on out-of-sample historical data. Directional score/confidence is not win probability.
+- Validation must include historical replay without future-data leakage, TP1-before-SL, net results after costs, MAE/MFE, late-entry and false-forecast rates, separate LONG/SHORT/regime breakdown, tests for adverse cases and at least one valid setup. Offline unit tests alone do not certify profitability or 24/7 readiness.
+- Codespace and GitHub source must be verified by exact HEAD and file hashes; compile, import, full regression, live Telegram, sustained runtime and historical performance are distinct release checks.
+
+Do not create backup copies or duplicate documentation. Preserve secrets, user data, Supabase and Telegram identity/configuration.
+
+## 2026-12-19 — proactive target forecast and final-card update
+
+- User-approved proactive impulse / precision entry contract was added as the current authoritative behavior block to all 17 existing Markdown/TXT/README documentation files. No duplicate documents or project copies were created.
+- Existing MAIN profitability scenario now exposes a structural forecast object through fields: forecast direction, validated TP1 target, expected move from planned entry, stop/invalidation price, target basis, and explicit null probability/time horizon until calibration exists.
+- Final Telegram signal card now displays a compact Forecast line (TP1 target, expected move, invalidation) while preserving the existing short card layout. Forecast is a structural scenario, not a calibrated probability or exact-time prediction.
+- Regression workflow on source commit `cd286c444d0949ddd9507b6e603b4268a3814ce8` completed SUCCESS after the compact card correction. Compile and undefined-name checks passed; position/risk/reversal regression passed.
+- Earlier regression on `c285aa6b22f67fb5ce80c16bfd28c6337382a417` exposed two card-length/Telegram self-test failures; corrected in `cd286c4` by collapsing forecast display into one line.
+- Hosted public Bybit dry-run `50459801093` failed to retrieve market data because the runner received HTTP 403 from Bybit universe selection; this is an external-data access failure, not a successful live-market validation. No report/candidate data was produced, so current hosted market validation remains INCONCLUSIVE/FAILED.
+- Latest Codespace full audit on `cd286c4` did not pass source hash comparison, so do not claim latest commit is fully synced yet. Re-run Apply → Finalize → Full Audit and inspect final HEAD/hash/tests. No production readiness, profitability, live Telegram or 24/7 certification is implied.
+
+## 19 December 2026 — preserve active impulse lifecycle across scenario refreshes
+
+A code-path review found that an active forecast was reused only when its full forecast ID matched. Because that ID includes calculated target/invalidation prices, a refreshed scenario could replace the per-symbol record and reset accumulated 1m pullback progress even when the same validated counter-impulse episode was still active.
+
+Correction on `fix/preserve-active-impulse-episode`:
+- Continue an active or confirmed lifecycle only when the stored and refreshed forecasts have the same non-empty impulse signature and trade direction.
+- A changed target/forecast ID no longer resets the active lifecycle for that same episode. The existing lifecycle state machine receives the refreshed forecast and applies its existing material target/invalidation revision cancellation rule.
+- A changed/missing impulse signature, changed direction, or terminal state does not inherit the old lifecycle.
+- Added regression tests for target-ID refresh preservation and fail-closed rejection of changed, missing, or terminal episode identity.
+
+This correction preserves existing MTF, structural, risk, and final Telegram gates. It does not relax admission thresholds or establish live-market profitability. It requires the branch regression workflow and subsequent Codespaces Apply/Finalize verification before deployment.
