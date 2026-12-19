@@ -695,3 +695,9 @@ MANDATORY GUARDS:
 - Codespace and GitHub source must be verified by exact HEAD and file hashes; compile, import, full regression, live Telegram, sustained runtime and historical performance are distinct release checks.
 
 Do not create backup copies or duplicate documentation. Preserve secrets, user data, Supabase and Telegram identity/configuration.
+
+## 2026-12-19 LIVE ENTRY QUALITY FIX — TP1 PATH CONSUMPTION
+
+The final pre-Telegram gate now independently measures directional progress from the scenario's planned entry price to TP1 using the live ticker. A candidate is rejected when the live price has already consumed 60% or more of that planned entry-to-TP1 path, even if it remains inside the ATR-expanded entry-zone allowance. The diagnostic metric `planned_entry_to_tp1_path_progress_pct` is recorded on approved scenarios. Missing or invalid planned-entry/TP1 geometry fails closed.
+
+Regression example: WLDUSDT LONG planned entry 0.2649, TP1 0.2697, live price 0.2689 consumes about 83.33% of the planned TP1 path and must be rejected as `FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE`. This gate is a conservative engineering threshold, not a statistically calibrated edge claim; it must be validated against historical replay and out-of-sample results before any accuracy or profitability claim.
