@@ -147,8 +147,7 @@ def build_impulse_forecast(
     # counter-impulse event are mandatory; 1m does not need standalone
     # directional approval because MTF direction is validated by MAIN.
     trade_direction = str(trade_direction or "").upper().replace(" BIAS", "").strip()
-    if (trade_direction not in {"LONG", "SHORT"} or not isinstance(impulse_event, dict)
-            or impulse_event.get("timing_only") is not True):
+    if trade_direction not in {"LONG", "SHORT"} or not isinstance(impulse_event, dict):
         return None
     impulse_direction = str(impulse_event.get("direction") or "").upper()
     expected_impulse = "SHORT" if trade_direction == "LONG" else "LONG"
