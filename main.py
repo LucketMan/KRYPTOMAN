@@ -3773,13 +3773,24 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
             scenario_id = str(forecast_record.get("scenario_id") or "")
             with RUNTIME_STATE_LOCK:
                 scenario_snapshot = state.get("scenarios", {}).get(scenario_id)
+                open_confirmed_position = any(
+                    isinstance(position, dict)
+                    and str(position.get("symbol") or "").upper() == symbol
+                    and position.get("status") == "OPEN"
+                    and position.get("confirmed_by_user") is True
+                    for position in state.get("positions", {}).values()
+                )
                 scenario_is_approved = (
                     isinstance(scenario_snapshot, dict)
+                    and str(scenario_snapshot.get("symbol") or "").upper() == symbol
+                    and str(scenario_snapshot.get("direction") or "").upper().replace(" BIAS", "")
+                        == str(forecast_record.get("trade_direction") or "").upper().replace(" BIAS", "")
                     and scenario_snapshot.get("signal_approved") is True
                     and scenario_snapshot.get("final_approved") is True
                     and scenario_snapshot.get("lifecycle_status") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE")
                     and isinstance(scenario_snapshot.get("scenario"), dict)
                     and scenario_snapshot["scenario"].get("approved") is True
+                    and not open_confirmed_position
                 )
             if scenario_is_approved and scenario_id:
                 approach_payload = {
