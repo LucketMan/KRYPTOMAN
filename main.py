@@ -9537,23 +9537,7 @@ def main() -> None:
         _TELEGRAM_STARTUP_STATUS["delivery_worker"] = dict(telegram_delivery_start)
         _TELEGRAM_STARTUP_STATUS["command_listener"] = dict(telegram_start)
         # Only announce startup after BOTH Telegram services passed the readiness gate.
-        try:
-            startup_key = f"system:startup:{uuid.uuid4().hex}"
-            startup_delivery = telegram_component.send_system_event(
-                "RECOVERY_NOTICE",
-                {
-                    "component": "TELEGRAM DELIVERY",
-                    "title": "KRYPTOMAN Telegram delivery-path check",
-                    "details": "Сканер запущен. Это проверочное системное сообщение, не торговый сигнал. Торговые уведомления отправляются только после полного финального одобрения.",
-                    "event_id": startup_key,
-                    "occurred_at": utc_now(),
-                },
-                dedupe_key=startup_key, asynchronous=True,
-            )
-            _track_telegram_delivery(startup_key, startup_delivery, "startup delivery check")
-            print("TELEGRAM STARTUP CHECK: submitted to durable delivery queue")
-        except Exception as startup_exc:
-            print(f"TELEGRAM STARTUP CHECK FAILED: {type(startup_exc).__name__}: {startup_exc}")
+        _submit_telegram_startup_receipt(telegram_delivery_start, telegram_start)
         ensure_position_monitor()
         ensure_emergency_risk_monitor()
         try:
