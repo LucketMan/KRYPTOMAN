@@ -174,6 +174,64 @@ jobs:
           print("MASTER_SPEC_MD_TXT_LANGUAGE_AWARE_ALIGNMENT=PASS")
           PY
 
+      - name: Validate all JSON, JSONL, Markdown, TXT, and paired project docs
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path(".")
+          skip={".git","_work","externals","actions-runner","bin","_diag",".venv","venv","node_modules","__pycache__",".pytest_cache",".mypy_cache",".ruff_cache","data","logs","artifacts","backups","secrets","credentials"}
+          def eligible(p):
+              return p.is_file() and not any(x in skip for x in p.parts) and not p.name.startswith(".env") or p.name==".env.example"
+          json_files=[]; jsonl_files=[]; docs=[]; errors=[]
+          for p in root.rglob("*"):
+              if not p.is_file() or any(x in skip for x in p.parts): continue
+              if p.name.startswith(".env") and p.name!=".env.example": continue
+              if p.suffix.lower()==".json":
+                  try: json.loads(p.read_text(encoding="utf-8"))
+                  except Exception as e: errors.append(f"JSON {p}: {e}")
+                  else: json_files.append(str(p))
+              elif p.suffix.lower()==".jsonl":
+                  try:
+                      for n,line in enumerate(p.read_text(encoding="utf-8").splitlines(),1):
+                          if line.strip(): json.loads(line)
+                  except Exception as e: errors.append(f"JSONL {p}: {e}")
+                  else: jsonl_files.append(str(p))
+              elif p.suffix.lower() in {".md",".txt"}:
+                  try: data=p.read_text(encoding="utf-8")
+                  except Exception as e: errors.append(f"UTF8 {p}: {e}"); continue
+                  if not data.strip(): errors.append(f"EMPTY DOC {p}")
+                  else: docs.append((p,data))
+          pairs=[
+              ("README.md","README.txt"),
+              ("KRYPTOMAN_AUDIT.md","KRYPTOMAN_AUDIT.txt"),
+              ("MASTER_TRADING_SPEC.md","MASTER_TRADING_SPEC.txt"),
+              ("MASTER_TRADING_LOGIC_COMPLIANCE.md","MASTER_TRADING_LOGIC_COMPLIANCE.txt"),
+              ("SCALPING_IMPLEMENTATION_AUDIT.md","SCALPING_IMPLEMENTATION_AUDIT.txt"),
+              ("RUNNER_MAINTENANCE.md","RUNNER_MAINTENANCE.txt"),
+          ]
+          for a,b in pairs:
+              pa,pb=Path(a),Path(b)
+              if not pa.is_file() or not pb.is_file():
+                  errors.append(f"PAIR MISSING {a} / {b}"); continue
+              ta,tb=pa.read_text(encoding="utf-8"),pb.read_text(encoding="utf-8")
+              # Both editions must contain the same mandatory implementation-status anchor.
+              anchor="2026-12-19 CURRENT IMPLEMENTATION STATUS"
+              if anchor.casefold() not in ta.casefold() or anchor.casefold() not in tb.casefold():
+                  errors.append(f"PAIR STATUS ANCHOR MISSING {a} / {b}")
+          print("JSON_VALID_FILES",len(json_files),json_files)
+          print("JSONL_VALID_FILES",len(jsonl_files),jsonl_files)
+          print("UTF8_NONEMPTY_MD_TXT_FILES",len(docs))
+          print("CHECKED_MD_TXT_PAIRS",len(pairs))
+          print("FORMAT_DOC_ERRORS",errors)
+          if errors: raise SystemExit("FAIL: JSON/doc format or required paired-doc status check failed.")
+          print("JSON_JSONL_MD_TXT_FORMAT_AND_PAIR_CHECK=PASS")
+          PY
+
       - name: Run Codespaces regression suite group 1
         timeout-minutes: 3
         shell: bash
