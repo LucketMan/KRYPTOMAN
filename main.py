@@ -7503,10 +7503,12 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     # continuation context and must not mask the proactive pullback forecast.
     counter_side = None
     if (family_side == "LONG" and structure_trend_side == "SHORT"
+            and structure_side in ("SHORT", "NEUTRAL")
             and price is not None and ema20 is not None and macd_hist is not None
             and price < ema20 and macd_hist < 0):
         counter_side = "SHORT"
     elif (family_side == "SHORT" and structure_trend_side == "LONG"
+            and structure_side in ("LONG", "NEUTRAL")
             and price is not None and ema20 is not None and macd_hist is not None
             and price > ema20 and macd_hist > 0):
         counter_side = "LONG"
