@@ -3185,6 +3185,32 @@ def _record_scenario(report: dict) -> str:
             and retry_allowed
             and failed_retry_ready
         )
+        # T3 bounded entry search: direction remains approved by the existing
+        # MTF gate; 1m/2m are timing context only. No Telegram signal until
+        # fresh price reaches the structure-derived entry zone, and no chasing
+        # after the 120-second window. The FINAL SIGNAL GATE is unchanged.
+        if should_notify:
+            entry_low = safe_float(scenario.get("entry_zone_low"))
+            entry_high = safe_float(scenario.get("entry_zone_high"))
+            live_price = safe_float(report.get("price"))
+            created_age = _timestamp_age_seconds(created_at)
+            if created_age is None or created_age > ENTRY_SEARCH_MAX_SECONDS:
+                should_notify = False
+                state["scenarios"][scenario_id]["lifecycle_status"] = "EXPIRED"
+                state["scenarios"][scenario_id]["entry_confirmation_state"] = "ENTRY_SEARCH_EXPIRED"
+                state["scenarios"][scenario_id]["cancel_reason"] = "T3_ENTRY_SEARCH_TIMEOUT_120S"
+                state["alerted"][alert_key] = {"status": "FORECAST_CANCELLED", "updated_at": now, "reason": "T3_ENTRY_SEARCH_TIMEOUT_120S"}
+                print(f"ENTRY SEARCH EXPIRED | {symbol} | scenario={scenario_id} | age={created_age}")
+            elif (entry_low is None or entry_high is None or live_price is None or entry_low <= 0 or entry_high < entry_low or not entry_low <= live_price <= entry_high):
+                should_notify = False
+                state["scenarios"][scenario_id]["entry_confirmation_state"] = "WAITING_FOR_ENTRY_ZONE"
+                state["scenarios"][scenario_id]["last_price"] = live_price
+                remaining = max(0.0, ENTRY_SEARCH_MAX_SECONDS - (created_age or 0.0))
+                print(f"ENTRY SEARCH WAITING | {symbol} | {report_direction} | price={live_price} | zone={entry_low}..{entry_high} | expires_in={remaining:.1f}s")
+            else:
+                state["scenarios"][scenario_id]["entry_confirmation_state"] = "ZONE_REACHED_FINAL_MTF_CONFIRMED"
+                state["scenarios"][scenario_id]["entry_zone_touched_at"] = now
+                print(f"ENTRY SEARCH CONFIRMED | {symbol} | {report_direction} | price={live_price} | zone={entry_low}..{entry_high}")
         if should_notify:
             # Final MTF, structural, freshness, limit-zone and Net R/R gate.
             market_ok, market_reason = _final_pretelegram_market_gate(
