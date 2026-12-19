@@ -1349,6 +1349,7 @@ class SpecComplianceTests(unittest.TestCase):
 
         short_report = dict(report)
         short_report["direction"] = "SHORT BIAS"
+        short_report["pullback_entry_context"] = {"countermove_1m": "LONG", "entry_zone_basis": "confirmed 1m swing high + liquidity + ATR"}
         short_report["decisions_report"] = {"family_directions": {
             "trend": "SHORT", "momentum": "SHORT", "volatility_location": "SHORT",
             "market_structure": "SHORT", "participation": "SHORT"}, "score_short": 8.0}
