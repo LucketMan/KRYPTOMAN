@@ -2044,7 +2044,7 @@ def _format_operational_event(domain: str, kind: str, payload: dict) -> str:
             elif entry is not None:
                 price_zone.append(f"вход {str(entry)[:32]}")
             short_lines.append(" · ".join(price_zone))
-            short_lines.extend([f"{identity} · Сценарий аналитический; сделку открываешь вручную."])
+            short_lines.extend([f"{identity} · ЭТО НЕ ПОДТВЕРЖДЁННЫЙ ВХОД. Сценарий аналитический; сделку открываешь вручную."])
         elif kind == "ENTRY_CONDITION_CONFIRMED":
             short_lines.extend([
                 "Условие входа подтверждено на 1m: реакция в зоне, истощение отката и последующий направленный пробой.",

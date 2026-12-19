@@ -114,6 +114,7 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
         sender.assert_called_once()
         self.assertTrue(result.get("sent", False))
         self.assertIn("Цена подошла к зоне входа.", sender.call_args.args[0])
+        self.assertIn("ЭТО НЕ ПОДТВЕРЖДЁННЫЙ ВХОД", sender.call_args.args[0])
 
     def test_unapproved_entry_approach_reminder_is_suppressed(self):
         payload = {"scenario_approved": True, "approach_status": "APPROACHING",
