@@ -9442,6 +9442,28 @@ def _validate_telegram_startup_readiness(delivery_status: dict, command_status: 
         )
 
 
+
+def _submit_telegram_startup_receipt(delivery_status: dict, command_status: dict) -> None:
+    """Queue the startup receipt only after both Telegram services are confirmed ready."""
+    _validate_telegram_startup_readiness(delivery_status, command_status)
+    try:
+        startup_key = f"system:startup:{uuid.uuid4().hex}"
+        startup_delivery = telegram_component.send_system_event(
+            "RECOVERY_NOTICE",
+            {
+                "component": "TELEGRAM DELIVERY",
+                "title": "KRYPTOMAN Telegram delivery-path check",
+                "details": "Сканер запущен. Это проверочное системное сообщение, не торговый сигнал. Торговые уведомления отправляются только после полного финального одобрения.",
+                "event_id": startup_key,
+                "occurred_at": utc_now(),
+            },
+            dedupe_key=startup_key, asynchronous=True,
+        )
+        _track_telegram_delivery(startup_key, startup_delivery, "startup delivery check")
+        print("TELEGRAM STARTUP CHECK: submitted to durable delivery queue")
+    except Exception as startup_exc:
+        print(f"TELEGRAM STARTUP CHECK FAILED: {type(startup_exc).__name__}: {startup_exc}")
+
 def main() -> None:
     # Diagnose missing configuration before attempting the live Telegram check.
     # Never print token/chat values: only report whether each setting is present.
@@ -9481,27 +9503,6 @@ def main() -> None:
             telegram_delivery_start = telegram_component.start_delivery_worker()
         except Exception as exc:
             telegram_delivery_start = {"started": False, "reason": f"{type(exc).__name__}: {exc}"}
-        if telegram_delivery_start.get("started") is True:
-            # Send one non-trading startup receipt through the same durable queue.
-            # This proves the configured bot/chat path independently of whether a
-            # market setup passes the strict final trading approval gates.
-            try:
-                startup_key = f"system:startup:{uuid.uuid4().hex}"
-                startup_delivery = telegram_component.send_system_event(
-                    "RECOVERY_NOTICE",
-                    {
-                        "component": "TELEGRAM DELIVERY",
-                        "title": "KRYPTOMAN Telegram delivery-path check",
-                        "details": "Сканер запущен. Это проверочное системное сообщение, не торговый сигнал. Торговые уведомления отправляются только после полного финального одобрения.",
-                        "event_id": startup_key,
-                        "occurred_at": utc_now(),
-                    },
-                    dedupe_key=startup_key, asynchronous=True,
-                )
-                _track_telegram_delivery(startup_key, startup_delivery, "startup delivery check")
-                print("TELEGRAM STARTUP CHECK: submitted to durable delivery queue")
-            except Exception as startup_exc:
-                print(f"TELEGRAM STARTUP CHECK FAILED: {type(startup_exc).__name__}: {startup_exc}")
             try:
                 recovery = replay_pending_operational_events()
                 if recovery.get("replayed") or recovery.get("skipped"):
@@ -9535,6 +9536,24 @@ def main() -> None:
         _validate_telegram_startup_readiness(telegram_delivery_start, telegram_start)
         _TELEGRAM_STARTUP_STATUS["delivery_worker"] = dict(telegram_delivery_start)
         _TELEGRAM_STARTUP_STATUS["command_listener"] = dict(telegram_start)
+        # Only announce startup after BOTH Telegram services passed the readiness gate.
+        try:
+            startup_key = f"system:startup:{uuid.uuid4().hex}"
+            startup_delivery = telegram_component.send_system_event(
+                "RECOVERY_NOTICE",
+                {
+                    "component": "TELEGRAM DELIVERY",
+                    "title": "KRYPTOMAN Telegram delivery-path check",
+                    "details": "Сканер запущен. Это проверочное системное сообщение, не торговый сигнал. Торговые уведомления отправляются только после полного финального одобрения.",
+                    "event_id": startup_key,
+                    "occurred_at": utc_now(),
+                },
+                dedupe_key=startup_key, asynchronous=True,
+            )
+            _track_telegram_delivery(startup_key, startup_delivery, "startup delivery check")
+            print("TELEGRAM STARTUP CHECK: submitted to durable delivery queue")
+        except Exception as startup_exc:
+            print(f"TELEGRAM STARTUP CHECK FAILED: {type(startup_exc).__name__}: {startup_exc}")
         ensure_position_monitor()
         ensure_emergency_risk_monitor()
         try:
