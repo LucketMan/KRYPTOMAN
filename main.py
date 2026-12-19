@@ -7434,6 +7434,11 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
 
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     structure_trend = str(structure.get("trend") or "").upper()
+    structure_trend_side = (
+        "LONG" if structure_trend == "BULLISH"
+        else "SHORT" if structure_trend == "BEARISH"
+        else "NEUTRAL"
+    )
     structure_event = str(structure.get("event") or "NONE").upper()
     structure_side = (
         "LONG" if structure_event.endswith("BULLISH")
@@ -7461,11 +7466,11 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     # prevailing 1m family direction. A same-side trend/EMA/MACD alignment is
     # continuation context and must not mask the proactive pullback forecast.
     counter_side = None
-    if (family_side == "LONG" and structure_trend == "BEARISH"
+    if (family_side == "LONG" and structure_trend_side == "SHORT"
             and price is not None and ema20 is not None and macd_hist is not None
             and price < ema20 and macd_hist < 0):
         counter_side = "SHORT"
-    elif (family_side == "SHORT" and structure_trend == "BULLISH"
+    elif (family_side == "SHORT" and structure_trend_side == "LONG"
             and price is not None and ema20 is not None and macd_hist is not None
             and price > ema20 and macd_hist > 0):
         counter_side = "LONG"
@@ -7481,7 +7486,8 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     extension_flags = []
     if (base_side in ("LONG", "SHORT") and price is not None and ema20 is not None
             and atr is not None and atr > 0 and structure_side in (base_side, "NEUTRAL")
-            and structure_trend in (base_side, "RANGE_OR_MIXED", "NEUTRAL", "")):
+            and structure_trend_side in (base_side, "NEUTRAL")
+            and structure_trend in ("BULLISH", "BEARISH", "RANGE_OR_MIXED", "NEUTRAL", "")):
         extension_atr = ((price - ema20) / atr if base_side == "LONG" else (ema20 - price) / atr)
         if base_side == "LONG":
             extension_flags = [
