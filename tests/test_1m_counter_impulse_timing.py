@@ -62,6 +62,7 @@ def test_invalid_or_non_1m_reports_are_rejected():
 def test_structural_forecast_accepts_validated_timing_without_1m_trade_vote():
     source = report(
         atr14=1.0,
+        ema20=100.5,
         last_closed_candle={"open": 99.8, "close": 100.0, "high": 100.2, "low": 99.0},
         support_levels=[98.0, 97.0],
         market_structure={
