@@ -3182,7 +3182,7 @@ def _record_scenario(report: dict) -> str:
                 print(f"TELEGRAM FAILED-DELIVERY RETRY ERROR | {report.get('symbol')} | {report.get('timeframe')} | {type(retry_exc).__name__}: {retry_exc}")
         should_notify = (
             telegram_eligible
-            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN", "FORECAST_CANCELLED")
+            and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN")
             and retry_allowed
             and failed_retry_ready
         )
@@ -3192,7 +3192,7 @@ def _record_scenario(report: dict) -> str:
         forecast_source = report.get("one_minute_forecast_source")
         impulse_event = report.get("early_market_warning")
         if False and (telegram_eligible and isinstance(impulse_forecast, dict) and not reversal_position_id
-                and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN", "FORECAST_CANCELLED")):
+                and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN")):
             try:
                 initial_forecast_state, initial_forecast_events = impulse_forecast_component.advance_impulse_forecast(
                     {}, impulse_forecast, forecast_source if isinstance(forecast_source, dict) else {},
