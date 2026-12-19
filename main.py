@@ -3039,6 +3039,33 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
 
 
 
+def _is_same_active_impulse_episode(existing_record: Any, new_forecast: Any, trade_direction: str) -> bool:
+    """Keep lifecycle progress only while the same validated 1m counter-impulse episode remains active."""
+    if not isinstance(existing_record, dict) or not isinstance(new_forecast, dict):
+        return False
+    previous_state = existing_record.get("state")
+    previous_forecast = existing_record.get("forecast")
+    if not isinstance(previous_state, dict) or not isinstance(previous_forecast, dict):
+        return False
+    if str(previous_state.get("status") or "").upper() not in (
+        "PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK", "CONFIRMED"
+    ):
+        return False
+    side = str(trade_direction or "").upper().replace(" BIAS", "").strip()
+    previous_side = str(existing_record.get("trade_direction") or "").upper().replace(" BIAS", "").strip()
+    new_side = str(new_forecast.get("trade_direction") or side).upper().replace(" BIAS", "").strip()
+    previous_signature = str(previous_forecast.get("impulse_signature") or "").strip()
+    new_signature = str(new_forecast.get("impulse_signature") or "").strip()
+    # Missing signatures cannot prove episode identity; fail closed and start a
+    # fresh lifecycle rather than accidentally carrying an unrelated pullback.
+    return bool(
+        side in ("LONG", "SHORT")
+        and previous_side == side
+        and new_side == side
+        and previous_signature
+        and previous_signature == new_signature
+    )
+
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -3295,7 +3322,10 @@ def _record_scenario(report: dict) -> str:
                     isinstance(existing_forecast_record, dict)
                     and str(existing_forecast_record.get("forecast_id") or "") == forecast_id
                 )
-                if same_forecast and existing_forecast_status == "CONFIRMED":
+                same_impulse_episode = _is_same_active_impulse_episode(
+                    existing_forecast_record, impulse_forecast, report_direction
+                )
+                if same_forecast and same_impulse_episode and existing_forecast_status == "CONFIRMED":
                     # 1m confirms timing only. The next unified 5m scan must
                     # revalidate current MTF/structure, scenario identity and
                     # fresh price before the final Telegram card can be queued.
@@ -3356,7 +3386,7 @@ def _record_scenario(report: dict) -> str:
                             forecast_record["pending_signal_payload"]["decisions_report"] = copy.deepcopy(
                                 report.get("decisions_report")
                             )
-                elif same_forecast and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
+                elif same_impulse_episode and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
                     forecast_pending = True
                     forecast_record = existing_forecast_record
                     pending_scenario = copy.deepcopy(scenario)
@@ -3688,7 +3718,9 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
 
 def _update_impulse_forecast_lifecycle(report: dict) -> None:
     """Advance the integrated 1m entry-zone forecast only on validated 1m reports."""
-    if not isinstance(report, dict) or report.get("timeframe") != "1m":
+    if (not isinstance(report, dict) or report.get("timeframe") != "1m"
+            or report.get("timeframe_minutes") != 1
+            or report.get("core_validation_passed") is not True):
         return
     symbol = str(report.get("symbol") or "").upper()
     if not symbol:
@@ -3707,7 +3739,16 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
         if not isinstance(previous_state, dict) or previous_state.get("status") not in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
             return
         forecast = record.get("forecast") if isinstance(record.get("forecast"), dict) else None
-        impulse_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        raw_impulse_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
+        # Generic family warnings are diagnostic context only. They must not
+        # rebuild or cancel an active forecast as if they were a new 1m impulse.
+        impulse_event = (
+            raw_impulse_event
+            if _is_validated_1m_counter_impulse_event(
+                raw_impulse_event, str(record.get("trade_direction") or "")
+            )
+            else None
+        )
         revised_forecast = None
         if impulse_event is not None:
             try:
@@ -6621,11 +6662,36 @@ def _prioritize_ranked_symbols(ranked_symbols: list[str], top_n: int, decision_h
     return ordered, {"cooling_down": len(cooling), "periodic_recheck": due_symbol}
 
 
+def _is_validated_1m_counter_impulse_event(early_event: Optional[dict], continuation_side: Optional[str]) -> bool:
+    """Return whether a 1m event is admissible timing evidence for an MTF side."""
+    side = str(continuation_side or "").upper().replace(" BIAS", "").strip()
+    if side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
+        return False
+    expected_counter = "SHORT" if side == "LONG" else "LONG"
+    if str(early_event.get("direction") or "").upper() != expected_counter:
+        return False
+    classification = str(early_event.get("classification") or "").upper()
+    if classification == "COUNTER_IMPULSE_TIMING_ONLY":
+        evidence = early_event.get("evidence")
+        return (
+            isinstance(evidence, list)
+            and "COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT" in evidence
+        )
+    if classification == "PROACTIVE_COUNTER_IMPULSE_FORECAST":
+        try:
+            extension_flags_passed = int(early_event.get("extension_flags_passed", 0))
+        except (TypeError, ValueError, OverflowError):
+            return False
+        prevailing_side = str(early_event.get("prevailing_1m_direction") or "").upper()
+        return extension_flags_passed >= 3 and prevailing_side == side
+    return False
+
+
 def _validated_countertrend_pullback(report: dict, continuation_side: Optional[str], early_event: Optional[dict]) -> bool:
     """Validate 1m counter-move as a scalp pullback against 5m direction confirmed by 15m."""
     if continuation_side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
         return False
-    if early_event.get("direction") not in ("LONG", "SHORT") or early_event.get("direction") == continuation_side:
+    if not _is_validated_1m_counter_impulse_event(early_event, continuation_side):
         return False
     alignment = report.get("multi_timeframe_alignment")
     frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
@@ -7434,6 +7500,11 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
 
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     structure_trend = str(structure.get("trend") or "").upper()
+    structure_trend_side = (
+        "LONG" if structure_trend == "BULLISH"
+        else "SHORT" if structure_trend == "BEARISH"
+        else "NEUTRAL"
+    )
     structure_event = str(structure.get("event") or "NONE").upper()
     structure_side = (
         "LONG" if structure_event.endswith("BULLISH")
@@ -7451,21 +7522,26 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     keltner_upper = safe_float(keltner.get("upper"))
     keltner_lower = safe_float(keltner.get("lower"))
 
-    # First recognize a counter-impulse already supported by local structure,
-    # price location and momentum. It remains a timing event, not trade direction.
-    counter_side = None
-    if (structure_trend == "BEARISH" and price is not None and ema20 is not None
-            and macd_hist is not None and price < ema20 and macd_hist < 0):
-        counter_side = "SHORT"
-    elif (structure_trend == "BULLISH" and price is not None and ema20 is not None
-            and macd_hist is not None and price > ema20 and macd_hist > 0):
-        counter_side = "LONG"
-
     family_side = None
     if len(long_families) >= 2 and len(long_families) > len(short_families):
         family_side = "LONG"
     elif len(short_families) >= 2 and len(short_families) > len(long_families):
         family_side = "SHORT"
+
+    # Recognize an observed counter-impulse only when it is opposite to the
+    # prevailing 1m family direction. A same-side trend/EMA/MACD alignment is
+    # continuation context and must not mask the proactive pullback forecast.
+    counter_side = None
+    if (family_side == "LONG" and structure_trend_side == "SHORT"
+            and structure_side in ("SHORT", "NEUTRAL")
+            and price is not None and ema20 is not None and macd_hist is not None
+            and price < ema20 and macd_hist < 0):
+        counter_side = "SHORT"
+    elif (family_side == "SHORT" and structure_trend_side == "LONG"
+            and structure_side in ("LONG", "NEUTRAL")
+            and price is not None and ema20 is not None and macd_hist is not None
+            and price > ema20 and macd_hist > 0):
+        counter_side = "LONG"
 
     # Anticipate a corrective impulse before a counter-direction candle sequence
     # is fully established. Require at least 3 of 4 independent extension facts
@@ -7477,21 +7553,23 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
     extension_atr = None
     extension_flags = []
     if (base_side in ("LONG", "SHORT") and price is not None and ema20 is not None
-            and atr is not None and atr > 0 and structure_side in (base_side, "NEUTRAL")):
+            and atr is not None and atr > 0 and structure_side in (base_side, "NEUTRAL")
+            and structure_trend_side in (base_side, "NEUTRAL")
+            and structure_trend in ("BULLISH", "BEARISH", "RANGE_OR_MIXED", "NEUTRAL", "")):
         extension_atr = ((price - ema20) / atr if base_side == "LONG" else (ema20 - price) / atr)
         if base_side == "LONG":
             extension_flags = [
-                extension_atr >= 1.5,
+                extension_atr >= 1.0,
                 rsi is not None and rsi >= 65.0,
-                stochastic is not None and stochastic >= 90.0,
-                keltner_upper is not None and price >= keltner_upper,
+                stochastic is not None and stochastic >= 85.0,
+                keltner_upper is not None and price >= keltner_upper - (0.25 * atr),
             ]
         else:
             extension_flags = [
-                extension_atr >= 1.5,
+                extension_atr >= 1.0,
                 rsi is not None and rsi <= 35.0,
-                stochastic is not None and stochastic <= 10.0,
-                keltner_lower is not None and price <= keltner_lower,
+                stochastic is not None and stochastic <= 15.0,
+                keltner_lower is not None and price <= keltner_lower + (0.25 * atr),
             ]
         if sum(bool(flag) for flag in extension_flags) >= 3:
             proactive_counter_side = "SHORT" if base_side == "LONG" else "LONG"

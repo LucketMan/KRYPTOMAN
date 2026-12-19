@@ -8,7 +8,12 @@ def _report(side="LONG"):
         "multi_timeframe_alignment": {"timeframes": frames},
         "indicator_context_mtf": {"structure_events": []},
         "market_structure": {"event": "NONE"},
-    }, {"direction": opposite, "stage": "EARLY WARNING"}
+    }, {
+        "direction": opposite,
+        "stage": "EARLY WARNING",
+        "classification": "COUNTER_IMPULSE_TIMING_ONLY",
+        "evidence": ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"],
+    }
 
 
 def test_long_with_1m_short_countermove_can_be_pullback_context():

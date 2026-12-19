@@ -10,11 +10,11 @@ Probability values remain hidden/unavailable until calibrated and independently 
 
 ## 19 DECEMBER 2026 — PROACTIVE 1M COUNTER-IMPULSE FORECAST (IN REVIEW)
 
-The supplied runtime log showed 3 pre-entry approved candidates but no final trade-signal queue acceptance. INITUSDT and MMTUSDT had same-side LONG early observations while the MTF continuation was LONG. MMT's earlier 1m snapshot also showed a bearish local structure/price/momentum combination that the family-majority classifier had masked. In the later Codespace dry-run, MMTUSDT's 1m snapshot was instead strongly extended upward: price 0.18160 versus EMA20 0.17671, ATR 0.00238, RSI 68.73, Stochastic 90.5, and price above the Keltner upper band at 0.18096. The older classifier still reported LONG continuation and did not prepare a counter-impulse zone.
+The supplied runtime log showed pre-entry approved candidates but no final trade-signal queue acceptance. Its earlier MMTUSDT 1m snapshot showed bearish LH/LL structure, price below EMA20 and a negative MACD histogram, while the family-majority classifier leaned LONG and masked the counter-impulse. A later live Codespace snapshot showed the opposite case: MMTUSDT 1m was BULLISH, price 0.18380 versus EMA20 0.18125 (about 1.20 ATR), RSI 68.86, Stochastic 86.4, and price 0.21 ATR below the Keltner upper band at 0.18424. The old classifier incorrectly treated same-side BULLISH structure/EMA20/MACD as a LONG counter-event, which took priority over the proactive SHORT pullback forecast and prevented it from being built. The corrected classifier recognizes an observed counter-impulse only when it opposes the prevailing 1m family direction; same-side continuation is evaluated separately for proactive overextension.
 
 The existing 1m timing path now recognizes two distinct cases:
 1. An already-forming counter-impulse when local structure trend, price versus EMA20, and MACD histogram align against the MTF continuation.
-2. An anticipatory pullback forecast before a counter-direction candle sequence is established, when at least 3 of 4 independent 1m extension checks agree: distance from EMA20 of at least 1.5 ATR, RSI extension (65/35), Stochastic extension (90/10), and price at/beyond the relevant Keltner band. A confirmed local BOS/CHoCH in the opposite direction prevents this anticipatory forecast.
+2. An anticipatory pullback forecast before a counter-direction candle sequence is established, when at least 3 of 4 independent 1m extension checks agree: distance from EMA20 of at least 1.0 ATR, RSI extension (65/35), Stochastic extension (85/15), and price within 0.25 ATR of the relevant Keltner band. A confirmed local BOS/CHoCH in the opposite direction prevents this anticipatory forecast.
 
 For a LONG continuation, a qualified upward 1m extension forecasts a corrective SHORT impulse toward a validated structural support/entry zone; SHORT is mirrored toward structural resistance. ATR is used only to measure extension, enforce the valid target-distance band (0.35–3.0 ATR), and set zone width. If the nearest structural pivot is too close, the helper selects the next nearest confirmed structural/liquidity level inside that band; it never substitutes a synthetic ATR target. The forecast event is entry-timing context only: it cannot set global direction, approve a trade, bypass MTF/structure/risk/TP/SL/final Telegram checks, or execute orders. If the evidence is incomplete, no forecast is invented.
 
@@ -758,3 +758,21 @@ Do not create backup copies or duplicate documentation. Preserve secrets, user d
 The final pre-Telegram gate now independently measures directional progress from the scenario's planned entry price to TP1 using the live ticker. A candidate is rejected when the live price has already consumed 60% or more of that planned entry-to-TP1 path, even if it remains inside the ATR-expanded entry-zone allowance. The diagnostic metric `planned_entry_to_tp1_path_progress_pct` is recorded on approved scenarios. Missing or invalid planned-entry/TP1 geometry fails closed.
 
 Regression example: WLDUSDT LONG planned entry 0.2649, TP1 0.2697, live price 0.2689 consumes about 83.33% of the planned TP1 path and must be rejected as `FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE`. This gate is a conservative engineering threshold, not a statistically calibrated edge claim; it must be validated against historical replay and out-of-sample results before any accuracy or profitability claim.
+
+
+## 19 DECEMBER 2026 — DRY-RUN TELEGRAM QUEUE DIAGNOSTICS
+
+The isolated live-market validator now calls MAIN's real `_record_scenario` path instead of replacing it with a capture-only stub. Telegram transport remains simulated and sends no external messages; order execution remains disabled. The report distinguishes a final technical/scenario approval from an actual queue-eligible outcome, including `FORECAST_PENDING`, `ENTRY_FORECAST_REQUIRED`, `QUEUE_REJECTED`, and simulated `QUEUED`. It also records whether a structural 1m forecast and Entry Zone exist. This prevents a dry-run from incorrectly presenting `final_approved=1` as proof that Telegram would have received a final signal. A forecast-pending result is expected until the 1m zone retest, exhaustion/rejection and later recovery are confirmed; a missing-forecast result identifies the exact remaining timing gate rather than bypassing it.
+
+
+## 19 December 2026 — preserve active impulse lifecycle across scenario refreshes
+
+A code-path review found that an active forecast was reused only when its full forecast ID matched. Because that ID includes calculated target/invalidation prices, a refreshed scenario could replace the per-symbol record and reset accumulated 1m pullback progress even when the same validated counter-impulse episode was still active.
+
+Correction on `fix/preserve-active-impulse-episode`:
+- Continue an active or confirmed lifecycle only when the stored and refreshed forecasts have the same non-empty impulse signature and trade direction.
+- A changed target/forecast ID no longer resets the active lifecycle for that same episode. The existing lifecycle state machine receives the refreshed forecast and applies its existing material target/invalidation revision cancellation rule.
+- A changed/missing impulse signature, changed direction, or terminal state does not inherit the old lifecycle.
+- Added regression tests for target-ID refresh preservation and fail-closed rejection of changed, missing, or terminal episode identity.
+
+This correction preserves existing MTF, structural, risk, and final Telegram gates. It does not relax admission thresholds or establish live-market profitability. It requires the branch regression workflow and subsequent Codespaces Apply/Finalize verification before deployment.
