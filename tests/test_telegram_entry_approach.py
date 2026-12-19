@@ -97,3 +97,22 @@ def test_2m_is_collected_as_entry_timing_context_not_primary_mtf_vote():
     assert "2m is collected for short-term entry timing only" in source
     # The required senior/working MTF gate remains fixed; 2m is not a required directional frame.
     assert 'required_labels = {"5m", "15m", "30m", "1h", "2h", "4h"}' in source
+
+
+def test_main_bounds_entry_search_to_120_seconds_and_requires_zone_price_before_telegram():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    record = source[source.index("def _record_scenario(report: dict)"):]
+    assert "created_age > ENTRY_SEARCH_MAX_SECONDS" in record
+    assert "T3_ENTRY_SEARCH_TIMEOUT_120S" in record
+    assert "not entry_low <= live_price <= entry_high" in record
+    assert "ENTRY_SEARCH_WAITING" in record
+    assert "ZONE_REACHED_FINAL_MTF_CONFIRMED" in record
+    assert "should_notify = False" in record
+    assert "_final_pretelegram_market_gate" in record
+
+
+def test_t3_entry_search_does_not_make_1m_or_2m_a_directional_vote():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert 'required_labels = {"5m", "15m", "30m", "1h", "2h", "4h"}' in source
+    assert "1m/2m are timing context only" in source
+    assert "T3 bounded entry search" in source
