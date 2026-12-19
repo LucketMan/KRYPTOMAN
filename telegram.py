@@ -2260,8 +2260,23 @@ def send_scanner_event(event_type: str, payload: dict, *, dedupe_key: Optional[s
         approach = str(payload.get("approach_status") or "").upper()
         if approach not in ("APPROACHING", "IN_ZONE"):
             return {"sent": False, "status": "SUPPRESSED_INVALID_ENTRY_APPROACH", "event_type": kind}
+        scenario_id = str(payload.get("scenario_id") or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", scenario_id):
+            return {"sent": False, "status": "INVALID_SCENARIO_ID",
+                    "reason": "Entry approach requires a valid scenario_id for its tracking button"}
         formatted = _format_operational_event("SCANNER", kind, payload)
-        return send_message_async(formatted, dedupe_key=dedupe_key, priority=_SCANNER_EVENT_PRIORITY[kind]) if asynchronous else send_message(formatted, dedupe_key=dedupe_key)
+        # Both approach stages are actionable scenario cards. Pass the exact
+        # scenario identity in callback_data; never recover it from display text.
+        markup = {"inline_keyboard": [[{
+            "text": "ОТСЛЕЖИВАТЬ СИГНАЛ",
+            "callback_data": f"kryptoman:watch:{scenario_id}",
+        }]]}
+        if asynchronous:
+            return send_message_async(
+                formatted, dedupe_key=dedupe_key,
+                priority=_SCANNER_EVENT_PRIORITY[kind], reply_markup=markup
+            )
+        return send_message(formatted, dedupe_key=dedupe_key, reply_markup=markup)
     if kind != "SIGNAL_NEW":
         return {"sent": False, "status": "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE", "event_type": kind}
     report = payload.get("report", payload)
