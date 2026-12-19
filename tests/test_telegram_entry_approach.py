@@ -88,3 +88,12 @@ def test_main_keeps_unknown_funding_explicitly_excluded():
     assert "funding_available = funding_rate is not None" in builder_source
     assert '"funding_included": funding_available' in builder_source
     assert "Funding rate unavailable; funding cost is unknown and excluded from the estimate." in builder_source
+
+
+def test_2m_is_collected_as_entry_timing_context_not_primary_mtf_vote():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert '"2"' in source.split("ANALYSIS_TIMEFRAMES =", 1)[1].splitlines()[0]
+    assert '"2": 2' in source.split("TIMEFRAME_MINUTES =", 1)[1].splitlines()[0]
+    assert "2m is collected for short-term entry timing only" in source
+    # The required senior/working MTF gate remains fixed; 2m is not a required directional frame.
+    assert 'required_labels = {"5m", "15m", "30m", "1h", "2h", "4h"}' in source
