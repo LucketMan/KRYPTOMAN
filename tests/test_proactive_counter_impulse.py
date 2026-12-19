@@ -349,3 +349,64 @@ def test_active_forecast_lifecycle_accepts_only_matching_counter_impulse_classif
     assert _is_validated_1m_counter_impulse_event(counter, "LONG") is True
     assert _is_validated_1m_counter_impulse_event(proactive, "LONG") is True
     assert _is_validated_1m_counter_impulse_event(proactive, "SHORT") is False
+
+
+def test_same_side_bullish_1m_continuation_does_not_mask_proactive_short_pullback_forecast():
+    report = _report(
+        symbol="MMTUSDT",
+        price=0.18380,
+        ema20=0.18125,
+        macd_histogram=0.00007,
+        atr14=0.00212,
+        rsi14=68.86277,
+        stochastic=86.4,
+        last_closed_candle_timestamp=1797673500000,
+        last_closed_candle={
+            "timestamp": 1797673500000,
+            "open": 0.1837,
+            "high": 0.1840,
+            "low": 0.1835,
+            "close": 0.1838,
+        },
+        market_structure={
+            "trend": "BULLISH",
+            "event": "BOS_BULLISH",
+            "swing_lows": [0.1799, 0.1808],
+            "swing_highs": [0.1846],
+        },
+        support_levels=[0.1799, 0.1808, 0.1846],
+        resistance_levels=[],
+        core_validation_passed=True,
+        core_technical_contract_passed=True,
+        microstructure={
+            "keltner": {
+                "status": "READY",
+                "upper": 0.18424,
+                "lower": 0.17826,
+                "direction": "NEUTRAL",
+                "expanding": False,
+            }
+        },
+        decisions_report={
+            "family_directions": {
+                "trend": "LONG",
+                "momentum": "LONG",
+                "volatility_location": "LONG",
+            },
+            "score_long": 4.5875,
+            "score_short": 0.0,
+        },
+    )
+
+    event = _build_early_market_warning(report)
+    forecast = build_impulse_forecast(report, "LONG", event)
+
+    assert event is not None
+    assert event["direction"] == "SHORT"
+    assert event["classification"] == "PROACTIVE_COUNTER_IMPULSE_FORECAST"
+    assert event["prevailing_1m_direction"] == "LONG"
+    assert event["extension_flags_passed"] >= 3
+    assert forecast is not None
+    assert forecast["trade_direction"] == "LONG"
+    assert forecast["impulse_direction"] == "SHORT"
+    assert forecast["entry_zone_high"] < report["price"]
