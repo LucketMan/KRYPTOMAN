@@ -1,6 +1,6 @@
 """Regression tests for the 1m counter-impulse timing detector."""
 
-from main import _build_early_market_warning
+from main import _build_early_market_warning, _validated_countertrend_pullback
 from impulse_forecast import build_impulse_forecast
 
 
@@ -197,7 +197,7 @@ def test_proactive_overextension_event_builds_a_real_structural_long_entry_zone(
         support_levels=[0.1798, 0.1799, 0.1808],
         resistance_levels=[0.1820, 0.1825],
         core_validation_passed=True,
-        core_technical_contract_passed=True,
+        core_technical_contract_passed=False,
         microstructure={
             "keltner": {
                 "status": "READY",
@@ -263,3 +263,59 @@ def test_proactive_forecast_is_blocked_by_opposing_confirmed_1m_structure():
     event = _build_early_market_warning(report)
 
     assert event is None or event["classification"] != "PROACTIVE_COUNTER_IMPULSE_FORECAST"
+
+
+def _approved_mtf_report(side="LONG"):
+    return {
+        "multi_timeframe_alignment": {
+            "hard_higher_conflict": False,
+            "higher_majority_opposition": False,
+            "confirmed_senior_reversal": False,
+            "timeframes": {
+                "5m": {"direction": side},
+                "15m": {"direction": side},
+                "30m": {"direction": side},
+            },
+        },
+        "market_structure": {"event": "NONE"},
+    }
+
+
+def test_only_explicit_three_factor_counter_impulse_can_prepare_pullback_zone():
+    event = _build_early_market_warning(_report())
+    assert event is not None
+    assert _validated_countertrend_pullback(_approved_mtf_report("LONG"), "LONG", event) is True
+
+
+def test_generic_1m_family_warning_cannot_prepare_pullback_zone():
+    event = {
+        "direction": "SHORT",
+        "stage": "DEVELOPING REVERSAL",
+        "classification": "EARLY_MARKET_CONTEXT",
+        "evidence": ["DIRECTIONAL_VOLUME_SPIKE_2.0X"],
+    }
+    assert _validated_countertrend_pullback(_approved_mtf_report("LONG"), "LONG", event) is False
+
+
+def test_proactive_forecast_requires_three_of_four_extension_facts_and_matching_base_side():
+    valid = {
+        "direction": "SHORT",
+        "classification": "PROACTIVE_COUNTER_IMPULSE_FORECAST",
+        "prevailing_1m_direction": "LONG",
+        "extension_flags_passed": 3,
+    }
+    assert _validated_countertrend_pullback(_approved_mtf_report("LONG"), "LONG", valid) is True
+    assert _validated_countertrend_pullback(
+        _approved_mtf_report("LONG"), "LONG", {**valid, "extension_flags_passed": 2}
+    ) is False
+    assert _validated_countertrend_pullback(
+        _approved_mtf_report("LONG"), "LONG", {**valid, "prevailing_1m_direction": "SHORT"}
+    ) is False
+
+
+def test_missing_or_conflicting_mtf_still_blocks_counter_impulse_forecast():
+    event = _build_early_market_warning(_report())
+    blocked = _approved_mtf_report("LONG")
+    blocked["multi_timeframe_alignment"]["hard_higher_conflict"] = True
+    assert _validated_countertrend_pullback(blocked, "LONG", event) is False
+    assert _validated_countertrend_pullback({}, "LONG", event) is False
