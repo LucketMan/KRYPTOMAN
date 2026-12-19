@@ -190,7 +190,7 @@ jobs:
           # The full root suite already runs in the preceding Apply workflow.
           # Keep this post-sync check focused to avoid duplicating the long suite
           # on the same self-hosted Codespace runner.
-          python3 -m pytest -q test_signal_safety_regressions.py tests/test_impulse_forecast_lifecycle.py tests/test_pullback_entry.py
+          python3 -m pytest -q test_signal_safety_regressions.py tests/test_proactive_counter_impulse.py tests/test_pullback_entry.py tests/test_telegram_entry_approach.py
 
       - name: Run conservative runner storage maintenance
         if: always()
