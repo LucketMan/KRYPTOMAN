@@ -21,6 +21,28 @@ import orderbook
 import news
 
 
+
+
+def _with_validated_pullback_entry_context(report):
+    """Give financial-scenario unit fixtures a synthetic but explicit 1m correction anchor."""
+    side = str(report.get("direction") or "LONG BIAS").upper().replace(" BIAS", "")
+    price = float(report.get("price", 100.0))
+    atr = float(report.get("atr14", 1.0))
+    level = price - max(atr * 0.10, price * 0.0001) if side == "LONG" else price + max(atr * 0.10, price * 0.0001)
+    report["pullback_entry_context"] = {
+        "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+        "continuation_direction": side,
+        "entry_zone_state": "STRUCTURAL_LIMIT_ZONE_READY",
+        "candidate_entry_zone_price": level,
+        "candidate_entry_zone_low": level - atr * 0.01,
+        "candidate_entry_zone_high": level + atr * 0.01,
+        "countermove_1m": "SHORT" if side == "LONG" else "LONG",
+        "stage": "TEST_FIXTURE_CONFIRMED_COUNTER_IMPULSE",
+    }
+    report["swing_lows_1m" if side == "LONG" else "swing_highs_1m"] = [level]
+    return report
+
+
 class SpecComplianceTests(unittest.TestCase):
     TIMEFRAMES = (5, 15, 30, 60, 120, 240, 1440)
     FAMILIES = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -873,7 +895,7 @@ class SpecComplianceTests(unittest.TestCase):
         }
         with patch.object(main, "TAKER_FEE_RATE", 0.000001), \
              patch.object(main, "SLIPPAGE_RATE_PER_SIDE", 0.000001):
-            result = main.calculate_profitability_scenario(report)
+            result = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertTrue(result["scenario_created"], result["reasons"])
         self.assertEqual((result["take_profit_1"], result["take_profit_2"], result["take_profit_3"]),
                          (100.1997, 100.3995, 100.899))
