@@ -13,33 +13,51 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV_FILE = ROOT / ".env"
+SECRETS_ENV_FILE = Path("/secrets/.env")
 sys.path.insert(0, str(ROOT))
+
+
+def env_file_candidates() -> list[Path]:
+    paths = []
+    explicit_path = os.getenv("KRYPTOMAN_ENV_FILE", "").strip()
+    if explicit_path:
+        paths.append(Path(explicit_path).expanduser())
+    paths.extend((ENV_FILE, SECRETS_ENV_FILE))
+    unique = []
+    seen = set()
+    for path in paths:
+        identity = str(path.expanduser().resolve(strict=False))
+        if identity not in seen:
+            seen.add(identity)
+            unique.append(path.expanduser())
+    return unique
 
 
 def local_env_keys() -> tuple[set[str], list[str]]:
     found: set[str] = set()
     duplicates: list[str] = []
     seen: set[str] = set()
-    if not ENV_FILE.is_file():
-        return found, duplicates
-    for raw in ENV_FILE.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
+    for env_path in env_file_candidates():
+        if not env_path.is_file():
             continue
-        if line.startswith("export "):
-            line = line[7:].lstrip()
-        if "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
-            value = value[1:-1]
-        if key in seen:
-            duplicates.append(key)
-        seen.add(key)
-        if value:
-            found.add(key)
+        for raw in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[7:].lstrip()
+            if "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                value = value[1:-1]
+            if key in seen:
+                duplicates.append(key)
+            seen.add(key)
+            if value:
+                found.add(key)
     return found, duplicates
 
 
@@ -61,14 +79,14 @@ def main() -> int:
 
     print("KRYPTOMAN TELEGRAM CONFIGURATION PREFLIGHT")
     print(f"Project directory: {ROOT}")
-    print(f"Expected local env file: {ENV_FILE}")
-    print(f".env exists: {'YES' if ENV_FILE.is_file() else 'NO'}")
-    if ENV_FILE.is_file():
+    existing_env_files = [path for path in env_file_candidates() if path.is_file()]
+    print("Environment files checked: " + (", ".join(str(path) for path in existing_env_files) if existing_env_files else "none"))
+    for env_path in existing_env_files:
         try:
-            mode = ENV_FILE.stat().st_mode & 0o777
-            print(f".env permissions: {mode:04o}")
+            mode = env_path.stat().st_mode & 0o777
+            print(f"Environment file permissions ({env_path}): {mode:04o}")
             if os.name == "posix" and mode & 0o077:
-                print("WARNING: .env is readable by group/others; recommended permissions are 0600.")
+                print(f"WARNING: {env_path} is readable by group/others; recommended permissions are 0600.")
         except OSError:
             pass
 
@@ -78,15 +96,15 @@ def main() -> int:
         file_present = key in file_keys
         module_present = bool(status.get("token_present" if key.endswith("BOT_TOKEN") else "chat_id_present"))
         print(f"{key}: {'PRESENT' if module_present else 'MISSING'} "
-              f"(process={'yes' if process_present else 'no'}, .env={'yes' if file_present else 'no'})")
+              f"(process={'yes' if process_present else 'no'}, env-file={'yes' if file_present else 'no'})")
         if not module_present:
             failed = True
 
     if duplicates:
-        print("WARNING: duplicate .env keys found: " + ", ".join(sorted(set(duplicates))))
+        print("WARNING: duplicate environment-file keys found: " + ", ".join(sorted(set(duplicates))))
     if failed or not status.get("configured"):
         print("RESULT: NOT CONFIGURED.")
-        print("Required names must be present with non-empty values in the process environment or this exact .env file.")
+        print("Required names must be present in the process environment, KRYPTOMAN_ENV_FILE, the project .env, or /secrets/.env.")
         print("Do not paste token values into chat. Restart the terminal/Codespace after changing Codespaces Secrets.")
         return 2
 

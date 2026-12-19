@@ -48,11 +48,10 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 
-def _load_local_env_file() -> None:
-    """Load simple KEY=VALUE entries from the project .env without overriding process secrets."""
-    env_path = Path(__file__).resolve().with_name(".env")
+def _load_env_file(env_path: Path) -> None:
+    """Load non-empty KEY=VALUE entries without overriding populated process values."""
     try:
-        lines = env_path.read_text(encoding="utf-8").splitlines()
+        lines = env_path.expanduser().read_text(encoding="utf-8").splitlines()
     except OSError:
         return
     for raw in lines:
@@ -66,11 +65,31 @@ def _load_local_env_file() -> None:
         key, value = line.split("=", 1)
         key = key.strip()
         value = value.strip()
-        if not key or not key.replace("_", "A").isalnum() or key in os.environ:
+        if not key or not key.replace("_", "A").isalnum():
             continue
         if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
             value = value[1:-1]
-        os.environ[key] = value
+        if value and not os.environ.get(key, "").strip():
+            os.environ[key] = value
+
+
+def _load_local_env_file() -> None:
+    """Load project secrets from an explicit path, project .env, or /secrets/.env."""
+    candidates = []
+    explicit_path = os.getenv("KRYPTOMAN_ENV_FILE", "").strip()
+    if explicit_path:
+        candidates.append(Path(explicit_path).expanduser())
+    candidates.extend((
+        Path(__file__).resolve().with_name(".env"),
+        Path("/secrets/.env"),
+    ))
+    seen = set()
+    for env_path in candidates:
+        identity = str(env_path.expanduser().resolve(strict=False))
+        if identity in seen:
+            continue
+        seen.add(identity)
+        _load_env_file(env_path)
 
 
 _load_local_env_file()

@@ -112,6 +112,8 @@ Telegram environment variables:
 - `KRYPTOMAN_TELEGRAM_POLLING=true`
 - `KRYPTOMAN_TELEGRAM_STATE_DB=data/kryptoman_telegram.sqlite3`
 
+Private env files are read from `KRYPTOMAN_ENV_FILE` (if set), the project-root `.env`, and then `/secrets/.env`. Populated process/Codespaces variables take precedence. Start the continuous scanner with `python main.py` after the safe preflight: `python tools/check_telegram_config.py --live`.
+
 Supabase:
 - Set `KRYPTOMAN_SUPABASE_DB_URL` to the Session Pooler URI for the dedicated KRYPTOMAN Supabase project.
 - Apply `supabase/migrations/0001_kryptoman_memory.sql` in the Supabase SQL Editor.

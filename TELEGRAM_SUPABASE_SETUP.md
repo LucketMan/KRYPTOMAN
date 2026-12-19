@@ -34,7 +34,7 @@ TP/SL events require actual direction-aware market-price touches; unrealized PnL
 
 Use only the dedicated token for @KRYPTOMAN_AI_bot. Never reuse the legacy agent's token.
 
-For running `python main.py` directly inside Codespaces, provide these values through **Codespaces Secrets** (then restart/rebuild the Codespace so the environment receives them) or a private local `.env` file in `/workspaces/KRYPTOMAN`:
+For running `python main.py` directly inside Codespaces, provide these values through **Codespaces Secrets** (then restart/rebuild the Codespace so the environment receives them) or a private env file at `/workspaces/KRYPTOMAN/.env` or `/secrets/.env`. You may also set `KRYPTOMAN_ENV_FILE` to an alternate private env-file path. Populated process/Codespaces environment variables take precedence; empty entries in a file do not mask values from a later fallback file.
 
 - `KRYPTOMAN_TELEGRAM_BOT_TOKEN`
 - `KRYPTOMAN_TELEGRAM_CHAT_ID`
@@ -55,7 +55,7 @@ For a read-only live check of the token identity and private destination (Telegr
 python tools/check_telegram_config.py --live
 ```
 
-The check reports only whether values are present; it never prints the token or chat ID. The local `.env` must be beside `main.py` at `/workspaces/KRYPTOMAN/.env`. If using Codespaces Secrets, restart/rebuild the Codespace after changing them so the terminal receives the new environment.
+The check reports only whether values are present; it never prints the token or chat ID. MAIN and the checker read `KRYPTOMAN_ENV_FILE` (when set), then the project `.env`, then `/secrets/.env`; already-populated process variables are never overwritten. If using Codespaces Secrets, restart/rebuild the Codespace after changing them so the terminal receives the new environment.
 
 The signal workflow is two-step:
 1. The setup card offers **ОТСЛЕЖИВАТЬ СИГНАЛ**.
@@ -104,7 +104,7 @@ Current Codespaces synchronization, offline tests and remaining release gates ar
 
 ## Active Telegram gate — final-only release after 1m entry lifecycle
 
-Telegram receives ONLY the final approved LONG/SHORT trade card. A PREPARED_ENTRY_ZONE notice is never sent. The 1m counter-impulse forecast, target, entry zone, approach/touch, exhaustion/rejection and recovery/break progress remain internal. The final card is deferred until the forecast zone is reached, a distinct 1m exhaustion/rejection candle forms, and a later separate 1m directional break confirms entry timing. The 1m worker never sends the card: it only marks the signal ready. The next unified 5m scan must revalidate current MTF direction, structural conflicts, scenario identity and final approval. Immediately before release, MAIN rechecks fresh ticker status/age, Entry Zone geometry, SL/TP1 and whether price invalidated the setup, already reached TP1 or moved too far beyond the zone. Missing/invalid forecast or failed final market check suppresses delivery. NO TRADE, weak/developing warnings, cancelled/updated/reversal and all other scanner lifecycle events remain internal.
+Telegram receives ONLY the final approved LONG/SHORT trade card plus one deduplicated Entry Zone approach/touch reminder for a still-active, fully approved scenario. That reminder explicitly says it is NOT a confirmed entry. PREPARED_ENTRY_ZONE cards, unapproved zones, repeated price updates, exhaustion/rejection progress, and recovery/break progress remain internal. The final card is deferred until the forecast zone is reached, a distinct 1m exhaustion/rejection candle forms, and a later separate 1m directional break confirms entry timing. The 1m worker never sends the card: it only marks the signal ready. The next unified 5m scan must revalidate current MTF direction, structural conflicts, scenario identity and final approval. Immediately before release, MAIN rechecks fresh ticker status/age, Entry Zone geometry, SL/TP1 and whether price invalidated the setup, already reached TP1 or moved too far beyond the zone. Missing/invalid forecast or failed final market check suppresses delivery. NO TRADE, weak/developing warnings, cancelled/updated/reversal and all other scanner lifecycle events remain internal.
 
 
 ---
