@@ -166,8 +166,8 @@ class SignalSafetyRegressionTests(unittest.TestCase):
     def test_two_or_more_opposing_senior_frames_block_scalp_candidate(self):
         frames = self._mtf_frames_for_senior_conflict(opposing=(120, 240))
         for tf in (5, 15, 30, 60):
-            frames[tf]["decisions_report"]["score_long"] = 4.0
-            frames[tf]["decisions_report"]["score_short"] = 0.5
+            frames[tf]["decisions_report"]["score_long"] = 16.0
+            frames[tf]["decisions_report"]["score_short"] = 0.25
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
         self.assertEqual(result["direction"], "NEUTRAL")
