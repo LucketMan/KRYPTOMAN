@@ -86,8 +86,9 @@ def build_counter_impulse_event(report: dict, trade_direction: str) -> dict | No
         return None
     if report.get("core_validation_passed") is not True:
         return None
-    if report.get("core_technical_contract_passed") is not True:
-        return None
+    # A 1m counter-impulse is timing evidence, not a standalone trade signal.
+    # Require validated source data and the three explicit timing conditions
+    # below; the approved higher-timeframe scenario retains the full 4/5 gate.
     side = str(trade_direction or "").upper().replace(" BIAS", "").strip()
     if side not in {"LONG", "SHORT"}:
         return None
