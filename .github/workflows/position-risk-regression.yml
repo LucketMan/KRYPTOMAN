@@ -10,6 +10,7 @@ on:
       - fix/strong-opposite-1m-gate
       - fix/tp-post-entry-confirmation
       - fix/strong-impulse-signal-quality
+      - fix/correction-impulse-entry-policy
     paths:
       - "main.py"
       - "impulse_forecast.py"
