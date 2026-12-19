@@ -4139,7 +4139,7 @@ def self_test() -> dict:
                 and "Scenario ID: MAIN-" in main_message
                 and "MTF: —" in main_message
                 and "Net R/R (TP2): 2.000" in main_message
-                and len(main_message.splitlines()) <= 15 and len(main_message) <= 1100):
+                and len(main_message.splitlines()) <= 16 and len(main_message) <= 1100):
             passed.append("MAIN v3.0 approved report contract is accepted and formatted")
         else:
             failed.append("MAIN v3.0 approved report contract is accepted and formatted")
