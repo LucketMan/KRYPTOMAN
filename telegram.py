@@ -1864,6 +1864,10 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         f"{tf}:{_tf_direction(tf)}"
         for tf in ("4h", "2h", "1h", "30m", "15m", "5m", "1m", "1d") if tf in mtf_frames
     ) or "—"
+    mtf_main = " ".join(
+        f"{tf}:{_tf_direction(tf)}"
+        for tf in ("4h", "2h", "1h", "30m", "15m", "5m") if tf in mtf_frames
+    ) or "—"
     group_labels = {"trend":"T", "momentum":"M", "volatility_location":"V/L",
                     "market_structure":"MS", "participation":"P"}
     group_compact = ", ".join(f"{group_labels.get(k,k[:5])}:{_brief(v,8)}" for k,v in family_map.items())
@@ -1897,7 +1901,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         direction,
         f"Текущая цена: {_price(current_price)}",
         f"Основное направление: {direction}",
-        "MTF: 4h → 2h → 1h → 30m → 15m → 5m",
+        f"MTF: {mtf_main}",
         *([counter_line] if counter_line else []),
         f"Зона лимитного входа: {entry_zone}",
         *([f"Основание зоны: {_brief(entry_basis, 140)}"] if entry_basis else []),
