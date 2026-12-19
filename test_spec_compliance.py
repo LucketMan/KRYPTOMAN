@@ -526,7 +526,8 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertGreater(result["weighted_score_long"], result["weighted_score_short"])
-        self.assertEqual(result["candidate"], "NEUTRAL")
+        self.assertEqual(result["candidate"], "SHORT")
+        self.assertTrue(result["execution_conflict"])
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertEqual(list(result["frame_directions"]), [240, 120, 60, 30, 15, 5])
 
