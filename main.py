@@ -7520,7 +7520,7 @@ def _build_early_market_warning(report: dict) -> Optional[dict]:
         "families": aligned_families,
         "evidence": sorted(set(evidence)),
         "classification": "COUNTER_IMPULSE_TIMING_ONLY" if counter_side else "EARLY_MARKET_CONTEXT",
-        "current_price": safe_float(report.get("price)),
+        "current_price": safe_float(report.get("price")),
         "candle_timestamp": report.get("last_closed_candle_timestamp"),
     }
 
