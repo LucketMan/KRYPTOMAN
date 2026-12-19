@@ -713,7 +713,7 @@ class SpecComplianceTests(unittest.TestCase):
                 {family: "SHORT" for family in family_votes}
                 if timeframe in (60, 120, 240) else dict(family_votes)
             )
-            frame_long, frame_short = ((1.0, 8.0) if timeframe in (60, 120, 240) else (8.0, 1.0))
+            frame_long, frame_short = ((0.25, 16.0) if timeframe in (60, 120, 240) else (8.0, 1.0))
             reports.append({
                 "symbol": "BTCUSDT", "timeframe_minutes": timeframe,
                 "timeframe": main.timeframe_label_from_minutes(timeframe),
