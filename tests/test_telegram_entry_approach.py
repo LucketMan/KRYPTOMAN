@@ -39,6 +39,68 @@ def test_approved_entry_approach_is_queued_once_through_gateway():
 
     assert send.call_count == 1
     assert result == {"sent": True}
+    kwargs = send.call_args.kwargs
+    keyboard = kwargs["reply_markup"]["inline_keyboard"]
+    assert keyboard[0][0]["text"] == "ОТСЛЕЖИВАТЬ СИГНАЛ"
+    assert keyboard[0][0]["callback_data"] == "kryptoman:watch:scenario-123"
+    assert "Цена подошла к зоне входа." in send.call_args.args[0]
+    assert "зона 98.0–99.0" in send.call_args.args[0]
+
+
+def test_entry_zone_touch_uses_same_tracking_button_and_clear_in_zone_text():
+    payload = _approved_payload(approach_status="IN_ZONE")
+    with patch.object(telegram, "send_message_async", return_value={"sent": True}) as send:
+        telegram.send_scanner_event(
+            "ENTRY_APPROACH",
+            payload,
+            dedupe_key="scenario:scenario-123:event:ENTRY_APPROACH:IN_ZONE",
+            asynchronous=True,
+        )
+
+    keyboard = send.call_args.kwargs["reply_markup"]["inline_keyboard"]
+    assert keyboard[0][0]["callback_data"] == "kryptoman:watch:scenario-123"
+    assert "Цена вошла в зону входа." in send.call_args.args[0]
+    assert "зона 98.0–99.0" in send.call_args.args[0]
+
+
+def test_entry_approach_requires_scenario_id_for_tracking_button():
+    with patch.object(telegram, "send_message_async") as send:
+        result = telegram.send_scanner_event(
+            "ENTRY_APPROACH",
+            _approved_payload(scenario_id=""),
+            dedupe_key="scenario:missing:event:ENTRY_APPROACH:APPROACHING",
+            asynchronous=True,
+        )
+
+    assert send.call_count == 0
+    assert result["status"] == "INVALID_SCENARIO_ID"
+
+
+def test_watch_callback_only_changes_button_and_does_not_confirm_a_position():
+    update = {
+        "callback_query": {
+            "id": "callback-1",
+            "from": {"id": 12345},
+            "message": {
+                "message_id": 77,
+                "chat": {"id": 12345, "type": "private"},
+                "text": "🔎 BTCUSDT · LONG",
+            },
+            "data": "kryptoman:watch:scenario-123",
+        }
+    }
+    with patch.object(telegram, "_authorized_sender", return_value=True), \
+         patch.object(telegram, "_api") as api, \
+         patch.object(telegram, "_answer_callback") as answer:
+        handled = telegram._handle_update(update)
+
+    assert handled is True
+    api.assert_called_once()
+    assert api.call_args.args[0] == "editMessageReplyMarkup"
+    markup = api.call_args.args[1]["reply_markup"]
+    assert "kryptoman:enter:scenario-123" in markup
+    answer.assert_called_once()
+    assert "Сигнал отслеживается" in answer.call_args.args[1]
 
 
 def test_entry_approach_is_suppressed_without_full_scenario_approval():
@@ -80,7 +142,8 @@ def test_main_1m_worker_routes_approach_and_touch_to_scenario_dedupe_key():
     assert '"ENTRY_ZONE_APPROACHING", "IMPULSE_TARGET_REACHED"' in worker_source
     assert "_queue_telegram_operational_event(" in worker_source
     assert '"SCANNER", "ENTRY_APPROACH"' in worker_source
-    assert "scenario:{scenario_id}:event:ENTRY_APPROACH" in worker_source
+    assert "scenario:{scenario_id}:event:ENTRY_APPROACH:" in worker_source
+    assert "approach_payload['approach_status']" in worker_source
     assert 'scenario_snapshot.get("final_approved") is True' in worker_source
 
 
