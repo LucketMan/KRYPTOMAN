@@ -728,3 +728,10 @@ Do not create backup copies or duplicate documentation. Preserve secrets, user d
 - Earlier regression on `c285aa6b22f67fb5ce80c16bfd28c6337382a417` exposed two card-length/Telegram self-test failures; corrected in `cd286c4` by collapsing forecast display into one line.
 - Hosted public Bybit dry-run `50459801093` failed to retrieve market data because the runner received HTTP 403 from Bybit universe selection; this is an external-data access failure, not a successful live-market validation. No report/candidate data was produced, so current hosted market validation remains INCONCLUSIVE/FAILED.
 - Latest Codespace full audit on `cd286c4` did not pass source hash comparison, so do not claim latest commit is fully synced yet. Re-run Apply → Finalize → Full Audit and inspect final HEAD/hash/tests. No production readiness, profitability, live Telegram or 24/7 certification is implied.
+
+
+## 2026-12-19 LIVE ENTRY QUALITY FIX — TP1 PATH CONSUMPTION
+
+The final pre-Telegram gate now independently measures directional progress from the scenario's planned entry price to TP1 using the live ticker. A candidate is rejected when the live price has already consumed 60% or more of that planned entry-to-TP1 path, even if it remains inside the ATR-expanded entry-zone allowance. The diagnostic metric `planned_entry_to_tp1_path_progress_pct` is recorded on approved scenarios. Missing or invalid planned-entry/TP1 geometry fails closed.
+
+Regression example: WLDUSDT LONG planned entry 0.2649, TP1 0.2697, live price 0.2689 consumes about 83.33% of the planned TP1 path and must be rejected as `FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE`. This gate is a conservative engineering threshold, not a statistically calibrated edge claim; it must be validated against historical replay and out-of-sample results before any accuracy or profitability claim.
