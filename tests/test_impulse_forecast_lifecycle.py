@@ -1,3 +1,4 @@
+import pytest
 
 from impulse_forecast import build_impulse_forecast, advance_impulse_forecast, update_forecast_statistics
 
@@ -665,3 +666,37 @@ def test_counter_impulse_progress_tracks_max_travel_before_recovery_for_both_sid
         assert state["distance_from_impulse_start_pct"] > 0.0, state
 
 
+
+
+
+def test_tp1_path_progress_blocks_late_long_example_from_live_market():
+    from impulse_forecast import favorable_tp1_progress_pct
+
+    # Planned 0.2649 -> TP1 0.2697; live price 0.2689 has consumed ~83.3%.
+    progress = favorable_tp1_progress_pct("LONG", 0.2649, 0.2689, 0.2697)
+    assert progress is not None
+    assert progress > 60.0
+    assert progress == pytest.approx(83.3333333333, rel=1e-8)
+
+
+def test_tp1_path_progress_allows_early_long_entry():
+    from impulse_forecast import favorable_tp1_progress_pct
+
+    progress = favorable_tp1_progress_pct("LONG", 0.2649, 0.2660, 0.2697)
+    assert progress is not None
+    assert 0.0 < progress < 60.0
+
+
+def test_tp1_path_progress_is_directional_for_short():
+    from impulse_forecast import favorable_tp1_progress_pct
+
+    progress = favorable_tp1_progress_pct("SHORT", 100.0, 96.0, 94.0)
+    assert progress == pytest.approx(66.6666666667, rel=1e-8)
+
+
+def test_tp1_path_progress_returns_none_for_invalid_geometry():
+    from impulse_forecast import favorable_tp1_progress_pct
+
+    assert favorable_tp1_progress_pct("LONG", 100.0, 101.0, 99.0) is None
+    assert favorable_tp1_progress_pct("SHORT", 100.0, 100.0, 101.0) is None
+    assert favorable_tp1_progress_pct("NO TRADE", 100.0, 99.0, 90.0) is None
