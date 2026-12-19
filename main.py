@@ -6414,10 +6414,10 @@ def evaluate_signal_quality(report: dict) -> dict:
                     _, forecast_level, forecast_basis = forecast_candidates[0]
                     forecast_half_width = forecast_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
                     report["pullback_entry_context"].update({
-                        "forecast_target_price": forecast_level,
-                        "forecast_entry_zone_low": max(0.0, forecast_level - forecast_half_width),
-                        "forecast_entry_zone_high": forecast_level + forecast_half_width,
-                        "forecast_entry_zone_basis": forecast_basis,
+                        "counter_impulse_target_price": forecast_level,
+                        "entry_zone_low": max(0.0, forecast_level - forecast_half_width),
+                        "entry_zone_high": forecast_level + forecast_half_width,
+                        "entry_zone_basis": forecast_basis,
                         "entry_zone_state": "STRUCTURAL_LIMIT_ZONE_READY",
                     })
             warnings.append("Observed 1m counter-move is correction context only; the final MTF-approved signal uses its structural limit-entry zone and does not wait for a separate 1m reclaim lifecycle.")
