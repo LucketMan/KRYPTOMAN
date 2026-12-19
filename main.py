@@ -3765,8 +3765,59 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
                 f"INTERNAL 1M IMPULSE FORECAST EVENT | {symbol} | {status} | "
                 f"forecast={event.get('forecast_id')} | reason={event.get('reason') or status}"
             )
-    # No Telegram send occurs from the 1m worker. A later unified 5m scan
-    # must pass the complete current MTF/final approval and fresh-price gates.
+        # The only 1m lifecycle event allowed into Telegram is one deduplicated
+        # approach/touch reminder for a still-active, fully approved scenario.
+        # It is explicitly NOT a confirmed entry; final LONG/SHORT remains
+        # blocked until the 1m pullback and the next live 5m MTF gate pass.
+        if status in ("ENTRY_ZONE_APPROACHING", "IMPULSE_TARGET_REACHED"):
+            scenario_id = str(forecast_record.get("scenario_id") or "")
+            with RUNTIME_STATE_LOCK:
+                scenario_snapshot = state.get("scenarios", {}).get(scenario_id)
+                open_confirmed_position = any(
+                    isinstance(position, dict)
+                    and str(position.get("symbol") or "").upper() == symbol
+                    and position.get("status") == "OPEN"
+                    and position.get("confirmed_by_user") is True
+                    for position in state.get("positions", {}).values()
+                )
+                scenario_is_approved = (
+                    isinstance(scenario_snapshot, dict)
+                    and str(scenario_snapshot.get("symbol") or "").upper() == symbol
+                    and str(scenario_snapshot.get("direction") or "").upper().replace(" BIAS", "")
+                        == str(forecast_record.get("trade_direction") or "").upper().replace(" BIAS", "")
+                    and scenario_snapshot.get("signal_approved") is True
+                    and scenario_snapshot.get("final_approved") is True
+                    and scenario_snapshot.get("lifecycle_status") in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE")
+                    and isinstance(scenario_snapshot.get("scenario"), dict)
+                    and scenario_snapshot["scenario"].get("approved") is True
+                    and not open_confirmed_position
+                )
+            if scenario_is_approved and scenario_id:
+                approach_payload = {
+                    **event,
+                    "scenario_id": scenario_id,
+                    "scenario_approved": True,
+                    "signal_approved": True,
+                    "final_approved": True,
+                    "approach_status": (
+                        "APPROACHING" if status == "ENTRY_ZONE_APPROACHING" else "IN_ZONE"
+                    ),
+                    "occurred_at": utc_now(),
+                    "title": "1m forecast Entry Zone approach",
+                    "details": "Цена приближается к рассчитанной 1m зоне или вошла в неё. Это предварительное уведомление, НЕ подтверждённый вход. Дождитесь отдельного подтверждения LONG/SHORT.",
+                }
+                # Share the scenario-level dedupe key with the regular scenario
+                # monitor so two different zone calculations cannot spam the owner.
+                approach_key = f"scenario:{scenario_id}:event:ENTRY_APPROACH"
+                if _queue_telegram_operational_event(
+                    "SCANNER", "ENTRY_APPROACH", approach_payload, approach_key
+                ):
+                    print(
+                        f"TELEGRAM 1M ENTRY-ZONE REMINDER QUEUED | {symbol} | "
+                        f"{approach_payload['approach_status']} | scenario={scenario_id}"
+                    )
+    # Final LONG/SHORT is still released only by a later unified 5m scan after
+    # fresh MTF, structural, risk, price and confirmed-pullback revalidation.
 
 
 def _update_existing_scenarios(report: dict) -> None:
@@ -6186,11 +6237,13 @@ def calculate_profitability_scenario(report: dict) -> dict:
     if direction not in ("LONG BIAS", "SHORT BIAS"):
         result["reasons"].append("Нет определённого направления"); return result
     funding_rate = safe_float(report.get("funding_rate"))
-    if funding_rate is None:
+    funding_available = funding_rate is not None
+    if not funding_available:
         # Funding is a contextual cost for short-horizon scalps, not a mandatory
-        # signal gate. Use zero only as a transparent estimate and mark it unknown.
+        # signal gate. Use zero only as an explicit unknown-cost fallback.
+        # Preserve availability separately so the result never claims that an
+        # unavailable funding rate was actually included in the estimate.
         funding_rate = 0.0
-        result["warnings"].append("Funding rate unavailable; funding cost is unknown and excluded from estimate.")
     try:
         validate_risk_configuration()
     except Exception as exc:
@@ -6440,7 +6493,10 @@ def calculate_profitability_scenario(report: dict) -> dict:
     reasons, warnings = [], []
     if rr < MIN_REWARD_TO_RISK:
         reasons.append(f"Net Reward/Risk ниже минимума {MIN_REWARD_TO_RISK:.2f}")
-    warnings.append("Funding учтён консервативно за один settlement; фактический платёж зависит от времени входа относительно расписания биржи и удержания позиции")
+    if funding_available:
+        warnings.append("Funding rate учтён консервативно за один settlement; фактический платёж зависит от времени входа относительно расписания биржи и удержания позиции.")
+    else:
+        warnings.append("Funding rate unavailable; funding cost is unknown and excluded from the estimate.")
     # Do not claim an executable entry: require a future price confirmation and invalidate if structure breaks.
     confirmation = _build_entry_confirmation(direction, entry_low, entry_high)
     invalidation = (f"Отмена LONG: цена закрепляется ниже {stop:.8g} или теряется поддержка" if is_long
@@ -6468,7 +6524,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
                    "net_reward_to_risk_tp1": net_rr_values[0],
                    "net_reward_to_risk_tp2": net_rr_values[1],
                    "net_reward_to_risk_tp3": net_rr_values[2],
-                   "funding_included": funding_rate is not None, "funding_rate": funding_rate,
+                   "funding_included": funding_available, "funding_rate": funding_rate,
                    "funding_settlements_assumed": FUNDING_SETTLEMENTS_ASSUMED,
                    "funding_estimate_per_unit": funding_cost,
                    "net_profit_on_notional_pct": net_pct, "net_profit_on_margin_pct": net_margin_pct,
@@ -8901,10 +8957,11 @@ def _run_market_scan_impl() -> None:
             telegram_eligible += 1
     print("\n" + "=" * 64 + "\nKRYPTOMAN AI — FINAL SCAN SUMMARY")
     print(f"Successful analyses: {len(market_reports)} | Failed analyses: {len(failed_scans)}")
-    print(f"Initial candidates: {initial} | Final approved: {final} | Initially rejected: {rejected} | Validation errors: {val_errors}")
-    print(f"TELEGRAM FINAL GATE: eligible={telegram_eligible} | queue_accepted={telegram_queue_attempts} | queue_rejected={telegram_queue_rejections} | not_eligible={len(market_reports) - telegram_eligible}")
+    print(f"Initial candidates: {initial} | Pre-entry approved: {final} | Initially rejected: {rejected} | Validation errors: {val_errors}")
+    print(f"PRE-ENTRY TELEGRAM CANDIDATES: eligible={telegram_eligible} | not_eligible={len(market_reports) - telegram_eligible}")
+    print(f"TELEGRAM DELIVERY QUEUE: accepted={telegram_queue_attempts} | rejected={telegram_queue_rejections}")
     if telegram_eligible == 0:
-        print("TELEGRAM: no trading alert was queued because no report passed every final approval gate; see TELEGRAM SIGNAL NOT QUEUED reasons above.")
+        print("TELEGRAM: no pre-entry scenario passed the initial approval checks. Any pre-entry approval still requires confirmed 1m pullback and the fresh unconditional final market gate before a LONG/SHORT card can be queued.")
     print("LIVE ORDERS: DISABLED | DEMO ORDERS: DISABLED | AUTO EXECUTION: NOT IMPLEMENTED")
     print("SIGNAL SCANNER: independent of any user-confirmed position; a signal never implies an opened position.")
 
