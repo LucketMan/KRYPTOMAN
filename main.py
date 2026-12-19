@@ -146,14 +146,6 @@ adapter_component = _load_local_component("adapter", ("adapter.py",))
 decisions_component = _load_local_component("decisions", ("decisions.py",))
 orderbook_component = _load_local_component("orderbook", ("orderbook.py",))
 microstructure_component = _load_local_component("microstructure", ("microstructure.py",))
-impulse_forecast_component = _load_local_component("impulse_forecast", ("impulse_forecast.py",))
-_IMPULSE_FORECAST_REQUIRED_API = (
-    "build_impulse_forecast", "advance_impulse_forecast", "update_forecast_statistics",
-    "favorable_tp1_progress_pct",
-)
-_impulse_forecast_missing_api = [name for name in _IMPULSE_FORECAST_REQUIRED_API if not callable(getattr(impulse_forecast_component, name, None))]
-if _impulse_forecast_missing_api:
-    raise ImportError("MAIN requires impulse_forecast.py APIs: " + ", ".join(_impulse_forecast_missing_api))
 _BLOCKCHAIN_REQUIRED_API = (
     "get_blockchain_status",
     "get_blockchain_network_health",
@@ -356,7 +348,7 @@ DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families across
 # overwrites any supplied module/archive/database.
 RUNTIME_STATE_PATH = Path(__file__).resolve().with_name("kryptoman_runtime_state.json")
 RUNTIME_STATE_LOCK = threading.RLock()
-RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {}, "pending_reversal_scans": {}, "decision_history": {}, "impulse_forecasts": {}, "impulse_forecast_statistics": {}}
+RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "positions": {}, "alerted": {}, "pending_reversal_scans": {}, "decision_history": {}}
 _RUNTIME_STATE_COMMITTED: Optional[dict[str, Any]] = None
 RUNTIME_STATE_LOADED = False
 RUNTIME_STATE_LOAD_ERROR: Optional[str] = None
@@ -3160,178 +3152,8 @@ def _record_scenario(report: dict) -> str:
             and retry_allowed
             and failed_retry_ready
         )
-        forecast_pending = False
-        prepared_payload = None
-        impulse_forecast = report.get("impulse_forecast")
-        forecast_source = report.get("one_minute_forecast_source")
-        impulse_event = report.get("early_market_warning")
-        if False and (telegram_eligible and isinstance(impulse_forecast, dict) and not reversal_position_id
-                and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN")):
-            try:
-                initial_forecast_state, initial_forecast_events = impulse_forecast_component.advance_impulse_forecast(
-                    {}, impulse_forecast, forecast_source if isinstance(forecast_source, dict) else {},
-                    impulse_event if isinstance(impulse_event, dict) else None,
-                )
-            except Exception as forecast_exc:
-                initial_forecast_state, initial_forecast_events = {}, []
-                report.setdefault("warnings", []).append(
-                    f"1m forecast lifecycle initialization failed: {type(forecast_exc).__name__}"
-                )
-            if initial_forecast_state.get("status") == "PREPARED":
-                forecast_id = str(impulse_forecast.get("forecast_id") or "")
-                forecast_records = state.setdefault("impulse_forecasts", {})
-                existing_forecast_record = forecast_records.get(symbol)
-                existing_forecast_status = (
-                    existing_forecast_record.get("state", {}).get("status")
-                    if isinstance(existing_forecast_record, dict)
-                    and isinstance(existing_forecast_record.get("state"), dict) else None
-                )
-                same_forecast = (
-                    isinstance(existing_forecast_record, dict)
-                    and str(existing_forecast_record.get("forecast_id") or "") == forecast_id
-                )
-                same_impulse_episode = _is_same_active_impulse_episode(
-                    existing_forecast_record, impulse_forecast, report_direction
-                )
-                if same_forecast and same_impulse_episode and existing_forecast_status == "CONFIRMED":
-                    # 1m confirms timing only. The next unified 5m scan must
-                    # revalidate current MTF/structure, scenario identity and
-                    # fresh price before the final Telegram card can be queued.
-                    forecast_pending = False
-                    forecast_record = existing_forecast_record
-                    pending_payload = forecast_record.get("pending_signal_payload")
-                    pending_scenario_id = (
-                        str(pending_payload.get("scenario_id") or "")
-                        if isinstance(pending_payload, dict) else ""
-                    )
-                    same_scenario = (
-                        str(forecast_record.get("scenario_id") or "") == str(scenario_id)
-                        and pending_scenario_id == str(scenario_id)
-                    )
-                    if not same_scenario:
-                        should_notify = False
-                        forecast_record["pending_signal_payload"] = None
-                        forecast_record["signal_delivery_status"] = "CANCELLED_SUPERSEDED_SCENARIO"
-                        state.setdefault("alerted", {})[alert_key] = {
-                            "status": "FORECAST_CANCELLED", "updated_at": now,
-                            "reason": "SCENARIO_SUPERSEDED_BEFORE_FINAL_MTF_REVALIDATION",
-                        }
-                    else:
-                        confirmed_forecast_state = (
-                            forecast_record.get("state")
-                            if isinstance(forecast_record.get("state"), dict) else None
-                        )
-                        market_ok, market_reason = _final_pretelegram_market_gate(
-                            report, scenario, report_direction, confirmed_forecast_state
-                        )
-                        if not market_ok:
-                            should_notify = False
-                            forecast_record["pending_signal_payload"] = None
-                            forecast_record["signal_delivery_status"] = "SUPPRESSED_FINAL_MARKET_GATE"
-                            forecast_record["final_market_gate_reason"] = market_reason
-                            state.setdefault("alerted", {})[alert_key] = {
-                                "status": "FORECAST_CANCELLED", "updated_at": now,
-                                "reason": market_reason,
-                            }
-                        else:
-                            # Carry the exact confirmed lifecycle snapshot into
-                            # the unconditional last gate below. Reusing the
-                            # earlier PREPARED report object here would fail the
-                            # final pullback-confirmation check.
-                            impulse_forecast = copy.deepcopy(confirmed_forecast_state)
-                            report["impulse_forecast"] = copy.deepcopy(confirmed_forecast_state)
-                            forecast_record["signal_delivery_status"] = "FINAL_MTF_REVALIDATED"
-                            forecast_record["final_mtf_revalidated_at"] = now
-                            forecast_record["pending_signal_payload"]["impulse_forecast"] = copy.deepcopy(
-                                confirmed_forecast_state
-                            )
-                            forecast_record["pending_signal_payload"]["profitability_scenario"] = copy.deepcopy(
-                                scenario
-                            )
-                            forecast_record["pending_signal_payload"]["multi_timeframe_alignment"] = copy.deepcopy(
-                                report.get("multi_timeframe_alignment")
-                            )
-                            forecast_record["pending_signal_payload"]["decisions_report"] = copy.deepcopy(
-                                report.get("decisions_report")
-                            )
-                elif same_impulse_episode and existing_forecast_status in ("PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"):
-                    forecast_pending = True
-                    forecast_record = existing_forecast_record
-                    pending_scenario = copy.deepcopy(scenario)
-                    pending_scenario["scenario_id"] = scenario_id
-                    forecast_record["pending_signal_payload"] = {
-                        "symbol": report.get("symbol"), "timeframe": report.get("timeframe"),
-                        "timeframe_minutes": report.get("timeframe_minutes"), "direction": report.get("direction"),
-                        "scenario_id": scenario_id, "signal_approved": report.get("signal_approved"),
-                        "final_approved": report.get("final_approved"), "signal_status": report.get("signal_status"),
-                        "critic_available": report.get("critic_available"),
-                        "financial_scenario_valid": report.get("financial_scenario_valid"),
-                        "final_status": report.get("final_status"),
-                        "profitability_scenario": pending_scenario,
-                        "impulse_forecast": copy.deepcopy(impulse_forecast),
-                        "entry_confirmation_state": "WAITING_FOR_1M_PULLBACK",
-                        "multi_timeframe_alignment": copy.deepcopy(report.get("multi_timeframe_alignment")),
-                        "decisions_report": copy.deepcopy(report.get("decisions_report")),
-                    }
-                    forecast_record["pending_signal_dedupe_key"] = alert_key
-                    forecast_record["scenario_id"] = scenario_id
-                else:
-                    forecast_pending = True
-                    pending_scenario = copy.deepcopy(scenario)
-                    pending_scenario["scenario_id"] = scenario_id
-                    pending_signal_payload = {
-                        "symbol": report.get("symbol"), "timeframe": report.get("timeframe"),
-                        "timeframe_minutes": report.get("timeframe_minutes"), "direction": report.get("direction"),
-                        "scenario_id": scenario_id, "signal_approved": report.get("signal_approved"),
-                        "final_approved": report.get("final_approved"), "signal_status": report.get("signal_status"),
-                        "critic_available": report.get("critic_available"),
-                        "financial_scenario_valid": report.get("financial_scenario_valid"),
-                        "final_status": report.get("final_status"),
-                        "profitability_scenario": pending_scenario,
-                        "impulse_forecast": copy.deepcopy(impulse_forecast),
-                        "entry_confirmation_state": "WAITING_FOR_1M_PULLBACK",
-                        "multi_timeframe_alignment": copy.deepcopy(report.get("multi_timeframe_alignment")),
-                        "decisions_report": copy.deepcopy(report.get("decisions_report")),
-                    }
-                    forecast_record = {
-                        "forecast_id": forecast_id, "symbol": symbol,
-                        "trade_direction": report_direction, "forecast": copy.deepcopy(impulse_forecast),
-                        "state": copy.deepcopy(initial_forecast_state),
-                        "pending_signal_payload": pending_signal_payload,
-                        "pending_signal_dedupe_key": alert_key, "scenario_id": scenario_id,
-                        "signal_delivery_status": "WAITING_FOR_1M_PULLBACK", "created_at": now,
-                        "prepared_event_sent": False,
-                    }
-                    forecast_records[symbol] = forecast_record
-                    stats_map = state.setdefault("impulse_forecast_statistics", {})
-                    prior_stats = stats_map.get(symbol) if isinstance(stats_map.get(symbol), dict) else {}
-                    stats_map[symbol] = impulse_forecast_component.update_forecast_statistics(
-                        prior_stats, initial_forecast_events
-                    )
-                    prepared_payload = {
-                        "scenario_id": scenario_id, "symbol": symbol, "direction": report_direction,
-                        "forecast_id": impulse_forecast.get("forecast_id"),
-                        "forecast_validated": True, "signal_approved": True,
-                        "impulse_direction": impulse_forecast.get("impulse_direction"),
-                        "impulse_target_low": impulse_forecast.get("impulse_target_low"),
-                        "impulse_target_high": impulse_forecast.get("impulse_target_high"),
-                        "entry_zone_low": impulse_forecast.get("entry_zone_low"),
-                        "entry_zone_high": impulse_forecast.get("entry_zone_high"),
-                        "invalidation_price": impulse_forecast.get("invalidation_price"),
-                        "fibonacci_selected_ratio": impulse_forecast.get("fibonacci_selected_ratio"),
-                        "fibonacci_selected_price": impulse_forecast.get("fibonacci_selected_price"),
-                        "fibonacci_extension_context_levels": impulse_forecast.get("fibonacci_extension_context_levels"),
-                        "reason": "Предварительная структурная зона по 1m; это не подтверждённый торговый сигнал.",
-                    }
-                if forecast_pending:
-                    should_notify = False
-                    state.setdefault("alerted", {})[alert_key] = {
-                        "status": "DEFERRED_1M_PULLBACK", "updated_at": now
-                    }
         if should_notify:
-            # One mandatory, unconditional last market gate for every path
-            # (including scenarios without a 1m forecast). The forecast path
-            # above is rechecked here too, immediately before queue intent.
+            # Final MTF, structural, freshness, limit-zone and Net R/R gate.
             market_ok, market_reason = _final_pretelegram_market_gate(
                 report, scenario, report_direction, None
             )
@@ -3398,19 +3220,6 @@ def _record_scenario(report: dict) -> str:
             )
         except Exception as exc:
             report.setdefault("warnings", []).append(f"MEMORY scenario save warning: {type(exc).__name__}: {exc}")
-    if persistence_ok and forecast_pending:
-        if prepared_payload:
-            forecast_record["prepared_zone_payload"] = copy.deepcopy(prepared_payload)
-            with RUNTIME_STATE_LOCK:
-                RUNTIME_STATE.setdefault("impulse_forecasts", {})[symbol] = forecast_record
-                _save_runtime_state()
-            print(
-                f"INTERNAL PREPARED 1M ENTRY ZONE STORED | Telegram notice suppressed; "
-                f"{symbol} | {report_direction} | forecast={impulse_forecast.get('forecast_id')} | "
-                f"zone={prepared_payload.get('entry_zone_low')}–{prepared_payload.get('entry_zone_high')}"
-            )
-        print(f"TELEGRAM FINAL SIGNAL DEFERRED | {symbol} | reason=WAITING_FOR_CONFIRMED_1M_PULLBACK")
-        return "FORECAST_PENDING"
     if should_notify:
         print(
             f"KRYPTOMAN AI — approved signal | {report.get('symbol')} | "
@@ -6602,9 +6411,8 @@ def evaluate_signal_quality(report: dict) -> dict:
                 "continuation_direction": final_side,
                 "countermove_1m": early_event.get("direction"),
                 "stage": early_event.get("stage"),
-                "forecast_type": "1M_COUNTERMOVE_TO_STRUCTURAL_PULLBACK_ZONE",
-                "forecast_direction": final_side,
-                "note": "Forecast the continuation entry zone from confirmed 1m swing structure; 1m counter-move does not vote on trade direction.",
+                "context_type": "OBSERVED_1M_COUNTER_IMPULSE_TO_STRUCTURAL_ENTRY_ZONE",
+                "note": "Use confirmed 1m corrective swing structure only to refine the MTF-approved continuation entry zone; 1m never votes on trade direction.",
             }
             forecast_price = safe_float(report.get("price"))
             forecast_atr = safe_float(report.get("atr14"))
@@ -6620,33 +6428,10 @@ def evaluate_signal_quality(report: dict) -> dict:
                         "forecast_entry_zone_low": max(0.0, forecast_level - forecast_half_width),
                         "forecast_entry_zone_high": forecast_level + forecast_half_width,
                         "forecast_entry_zone_basis": forecast_basis,
-                        "forecast_state": "ZONE_READY_WAITING_FOR_PRICE_APPROACH",
+                        "entry_zone_state": "STRUCTURAL_LIMIT_ZONE_READY",
                     })
-            warnings.append("1m counter-move classified as a corrective pullback; forecast zone is structural and entry confirmation still requires a later 1m recovery candle.")
-            forecast_source = report.get("one_minute_forecast_source")
-            if False and isinstance(forecast_source, dict):
-                try:
-                    impulse_forecast = impulse_forecast_component.build_impulse_forecast(
-                        forecast_source, final_side, early_event
-                    )
-                except Exception as forecast_exc:
-                    impulse_forecast = None
-                    warnings.append(
-                        f"1m impulse forecast helper unavailable for this candidate: {type(forecast_exc).__name__}"
-                    )
-                if isinstance(impulse_forecast, dict):
-                    report["impulse_forecast"] = impulse_forecast
-                    report["pullback_entry_context"].update({
-                        "forecast_target_price": impulse_forecast.get("entry_zone_mid"),
-                        "forecast_entry_zone_low": impulse_forecast.get("entry_zone_low"),
-                        "forecast_entry_zone_high": impulse_forecast.get("entry_zone_high"),
-                        "forecast_invalidation_price": impulse_forecast.get("invalidation_price"),
-                        "forecast_target_basis": impulse_forecast.get("target_basis"),
-                        "forecast_state": impulse_forecast.get("status", "PREPARED"),
-                        "fibonacci_confluence_used": impulse_forecast.get("fibonacci_confluence_used"),
-                        "fibonacci_selected_ratio": impulse_forecast.get("fibonacci_selected_ratio"),
-                        "fibonacci_selected_price": impulse_forecast.get("fibonacci_selected_price"),
-                    })
+            warnings.append("Observed 1m counter-move is correction context only; the final MTF-approved signal uses its structural limit-entry zone and does not wait for a separate 1m reclaim lifecycle.")
+
         else:
             reasons.append(
                 f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
