@@ -108,10 +108,10 @@ def main() -> int:
             "result": str(result),
             "pipeline_final_approved": report.get("final_approved") is True,
             "counter_impulse": pullback.get("countermove_1m"),
-            "entry_zone_status": pullback.get("status"),
-            "entry_zone_low": pullback.get("candidate_entry_zone_low"),
-            "entry_zone_high": pullback.get("candidate_entry_zone_high"),
-            "entry_zone_basis": pullback.get("candidate_entry_zone_basis"),
+            "entry_zone_status": report.get("entry_state") or report.get("entry_zone_state") or pullback.get("entry_zone_state") or pullback.get("status"),
+            "entry_zone_low": report.get("entry_zone_low") if report.get("entry_zone_low") is not None else pullback.get("candidate_entry_zone_low"),
+            "entry_zone_high": report.get("entry_zone_high") if report.get("entry_zone_high") is not None else pullback.get("candidate_entry_zone_high"),
+            "entry_zone_basis": report.get("entry_zone_basis") or report.get("entry_basis") or pullback.get("candidate_entry_zone_basis"),
         })
         captured.append(copy.deepcopy(report))
         return result
@@ -253,20 +253,24 @@ def main() -> int:
                 if isinstance(report.get("pullback_entry_context"), dict) else None
             ),
             "entry_zone_status": (
-                report.get("pullback_entry_context", {}).get("status")
-                if isinstance(report.get("pullback_entry_context"), dict) else None
+                report.get("entry_state") or report.get("entry_zone_state")
+                or (report.get("pullback_entry_context", {}).get("entry_zone_state")
+                    if isinstance(report.get("pullback_entry_context"), dict) else None)
             ),
             "entry_zone_low": (
-                report.get("pullback_entry_context", {}).get("candidate_entry_zone_low")
-                if isinstance(report.get("pullback_entry_context"), dict) else None
+                report.get("entry_zone_low") if report.get("entry_zone_low") is not None
+                else (report.get("pullback_entry_context", {}).get("candidate_entry_zone_low")
+                      if isinstance(report.get("pullback_entry_context"), dict) else None)
             ),
             "entry_zone_high": (
-                report.get("pullback_entry_context", {}).get("candidate_entry_zone_high")
-                if isinstance(report.get("pullback_entry_context"), dict) else None
+                report.get("entry_zone_high") if report.get("entry_zone_high") is not None
+                else (report.get("pullback_entry_context", {}).get("candidate_entry_zone_high")
+                      if isinstance(report.get("pullback_entry_context"), dict) else None)
             ),
             "entry_zone_basis": (
-                report.get("pullback_entry_context", {}).get("candidate_entry_zone_basis")
-                if isinstance(report.get("pullback_entry_context"), dict) else None
+                report.get("entry_zone_basis") or report.get("entry_basis")
+                or (report.get("pullback_entry_context", {}).get("candidate_entry_zone_basis")
+                    if isinstance(report.get("pullback_entry_context"), dict) else None)
             ),
             "telegram_delivery_result": (
                 delivery_outcomes[report_index].get("result")
