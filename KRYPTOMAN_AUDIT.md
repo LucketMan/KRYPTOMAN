@@ -462,7 +462,7 @@ The new task requires a complete pre-entry lifecycle, not merely the older 1m pi
 2. Calculate a structural target range and invalidation using local confirmed support/resistance/swing/liquidity levels and ATR buffers.
 3. Before target touch, persist and send one deduplicated PREPARED ENTRY ZONE; send one ENTRY ZONE APPROACHING event on entering the approach buffer.
 4. Zone touch arms the pullback watcher but does not confirm entry. The touch candle is excluded; one subsequent closed 1m candle must show a directional body and close beyond the touch candle's high (LONG) or low (SHORT) and beyond the prepared zone.
-5. The final LONG/SHORT signal is blocked until that matching forecast state is CONFIRMED and every existing MTF, 4/5, Participation, structure, financial, target and risk gate passes.
+5. HISTORICAL / SUPERSEDED by the 17 December 2026 timing-only rule: this earlier implementation blocked final LONG/SHORT until the matching 1m forecast reached CONFIRMED. Current behaviour must not require 1m CONFIRMED; independent MTF, 4/5, Participation, structure, financial, target and risk gates approve direction.
 6. Invalidation break, changed impulse, material target/invalidation revision, loss of senior MTF support or expiry cancels the pending zone.
 
 Implementation started in isolated branch `feat/1m-impulse-forecast-entry`: added `impulse_forecast.py`, integrated the lifecycle into the existing MAIN scan, added Telegram prepared/approach event cards and LONG CONFIRMED / SHORT CONFIRMED final card labels, and added focused lifecycle tests. No parallel scanner, private Bybit access or order execution was introduced.
@@ -499,7 +499,7 @@ The 1m state machine now checks fresh Last Price before the same-closed-candle e
 
 ## 1m / senior MTF separation
 
-The active early-warning record is no longer a last-stage veto. An unvalidated 1m counter-move is retained as a warning and cannot reverse or suppress the senior MTF direction; it only prevents creation of a prepared zone from that unvalidated observation. The final signal still requires a valid forecast lifecycle and all existing MTF, structure, cost and risk gates. A regression test checks that the removed veto is not reintroduced.
+The active early-warning record is no longer a last-stage veto. An unvalidated 1m counter-move is retained as a warning and cannot reverse or suppress the senior MTF direction; it only prevents creation of a prepared zone from that unvalidated observation. HISTORICAL / SUPERSEDED: the final signal previously required a valid 1m forecast lifecycle. Current direction approval is independent of 1m forecast/pullback state and still requires all existing MTF, structure, cost and risk gates. A regression test checks that the removed veto is not reintroduced.
 
 
 ## Current scalping/Fibonacci policy amendment — 17 December 2026
@@ -509,3 +509,6 @@ The only governing trading rules are in MASTER_TRADING_SPEC.md; MASTER_TRADING_S
 Fibonacci Extension context levels 1.272 and 1.618 are also exposed by the existing forecast when confirmed swing anchors and ATR validity checks are available. They are diagnostic potential objective/context references only: they cannot create a trade direction, forecast target, TP, or signal on their own. Structural/liquidity target selection and all entry confirmation/risk gates retain priority.
 
 Telegram PREPARED ENTRY ZONE now carries Fibonacci diagnostics when available: selected Retracement Confluence ratio/price and Extension 1.272/1.618 context prices. Missing confluence is omitted rather than presented as a signal. Extension values are explicitly context-only; structure and mandatory pullback/MTF/risk validation remain authoritative.
+
+## Current 1m direction/timing policy — 17 December 2026 (supersedes older pre-entry wording above)
+The 1m impulse forecast and pullback lifecycle is timing/entry-zone refinement only. It never chooses LONG/SHORT and the absence of `impulse_forecast_state.status == CONFIRMED` must not reject a direction that independently passes the closed 5m/15m, two-closed-5m, family-consensus, structure, regime, data-quality, cost and risk gates. When 1m pullback is not confirmed, record it as unconfirmed timing; do not claim a confirmed entry. This does not change post-fill position-reversal safeguards, which continue to require fresh closed 5m/15m evidence. Older branch/status paragraphs in this incident audit are historical; current verification is maintained in SCALPING_IMPLEMENTATION_AUDIT.md/.txt.

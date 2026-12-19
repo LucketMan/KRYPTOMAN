@@ -14,7 +14,7 @@ KRYPTOMAN AI — ЕДИНАЯ УПРАВЛЯЮЩАЯ СПЕЦИФИКАЦИЯ
 
 РАЗДЕЛ 1. ГЛАВНАЯ ЦЕЛЬ ПРОЕКТА
 KRYPTOMAN AI — автономный аналитический криптоагент для Bybit USDT Perpetual, работающий круглосуточно. Он самостоятельно анализирует рынок, выбирает инструменты, прогнозирует движение, рассчитывает предварительные зоны, подтверждает LONG/SHORT и сопровождает только позиции, открытие которых подтвердил пользователь. Автоматическое исполнение ордеров запрещено.
-Ключевой цикл: 1m IMPULSE FORECAST → ENTRY ZONE → PULLBACK ENTRY → CONFIRMED SIGNAL. Агент не преследует уже ушедшую цену и не отправляет сигналы ради активности.
+Ключевой цикл разделяет подтверждение направления и тайминг: 5m/15m + остальные hard gates подтверждают LONG/SHORT; 1m прогнозирует встречный импульс и уточняет зону/момент входа. Отсутствие 1m pullback confirmation само по себе не блокирует уже подтверждённое MTF-направление. Агент не преследует уже ушедшую цену и не отправляет сигналы ради активности.
 
 РАЗДЕЛ 2. ПОСТОЯННЫЙ МОНИТОРИНГ РЫНКА
 Постоянно получать публичные актуальные данные Bybit. В каждом цикле динамически выбирать до 10 наиболее перспективных USDT Perpetual по обороту, ликвидности, спреду, глубине стакана, Open Interest и активности. Исключать низколиквидные контракты и инструменты с устаревшими, неполными или противоречивыми данными; заменять их подходящими. Контролировать задержки, разрывы соединения и свежесть каждого обязательного набора данных. Нельзя принимать решение на устаревших данных.
@@ -37,14 +37,15 @@ KRYPTOMAN использует следующие роли таймфреймо�
 Для каждого прогноза рассчитать структурную целевую область импульса, противоположную зону входа, уровень invalidation, срок актуальности и статус. Нельзя подменять структурные уровни произвольными фиксированными процентами или одним ATR. Если цель или invalidation не подтверждаются структурой/данными — сценарий не публикуется. LONG подготавливается перед прогнозируемым движением вниз; SHORT — перед прогнозируемым движением вверх.
 
 РАЗДЕЛ 5. LONG — ПОЛНЫЙ ЖИЗНЕННЫЙ ЦИКЛ
-STAGE 1: обнаружить подтверждённые условия краткосрочного движения вниз на 1M; рассчитать нижнюю структурную цель/диапазон и invalidation.
-STAGE 2: до достижения цели отправить PREPARED LONG ENTRY ZONE с парой, ценой, прогнозом импульса, целью, диапазоном LONG-входа, invalidation, сроком и статусом. Это подготовительная зона, не сигнал и не исполнение ордера.
-STAGE 3: при достижении зоны перейти в ожидание отката. Одного касания недостаточно.
-STAGE 4: подтвердить откат вверх по последующей закрытой 1M свече и действующим структурным условиям. Свеча касания не может подтверждать откат.
-STAGE 5: передать неизменённую подготовленную зону в существующие MTF, family, structure, profitability и risk проверки. Только при прохождении всех фильтров выдать LONG CONFIRMED.
+ПАРАЛЛЕЛЬНЫЙ 1M TIMING PROCESS (не является gate направления):
+STAGE 1: если доступен подтверждённый встречный импульс вниз на 1M, рассчитать нижнюю структурную цель/диапазон и invalidation.
+STAGE 2: при наличии валидной зоны отправить PREPARED LONG ENTRY ZONE; это предварительная зона, не финальный сигнал и не исполнение ордера.
+STAGE 3: при достижении зоны отслеживать exhaustion и возможный откат. Одного касания недостаточно.
+STAGE 4: подтверждать тайминг входа только последующей закрытой 1M свечой и действующими структурными условиями. Если подтверждения нет, так и указывать; не блокировать из-за этого направление, прошедшее отдельные MTF/risk gates.
+STAGE 5: направление LONG подтверждается основным процессом: закрытые 5M + обязательные 15M, две последовательные закрытые 5M свечи, независимые семейства, структура, режим, финансовый сценарий, комиссии и risk gates. 1M timing status показывается отдельно и не отменяет подтверждённое направление.
 
 РАЗДЕЛ 6. SHORT — ПОЛНЫЙ ЖИЗНЕННЫЙ ЦИКЛ
-Зеркально LONG: обнаружить краткосрочный импульс вверх; рассчитать верхнюю структурную цель и invalidation; заранее отправить PREPARED SHORT ENTRY ZONE; дождаться касания; исключить свечу касания; подтвердить последующий откат вниз закрытой 1M свечой; затем провести все существующие MTF, аналитические, структурные, cost и risk проверки. Только после их успешного прохождения отправить SHORT CONFIRMED.
+Зеркально LONG: обнаружить краткосрочный импульс вверх; рассчитать верхнюю структурную цель и invalidation; заранее отправить PREPARED SHORT ENTRY ZONE; дождаться касания; исключить свечу касания; подтвердить последующий откат вниз закрытой 1M свечой; затем провести все существующие MTF, аналитические, структурные, cost и risk проверки. Направление SHORT подтверждается существующими MTF, family, structure, profitability и risk проверками независимо от наличия 1m pullback confirmation. 1m подтверждение отображается отдельно как статус тайминга.
 
 РАЗДЕЛ 7. РАСЧЁТ ЗОН И ОТМЕНА ПРОГНОЗОВ
 Каждый сценарий хранит направление импульса, текущую цену и время, ожидаемую дальность, target range, opposite entry zone, invalidation, expiry, уникальный scenario/forecast ID и lifecycle status. Расчёт основан на реальной структуре, подтверждённых swing/pivot, ликвидности и ATR noise buffer. LONG invalidation располагается структурно ниже projected lower target/entry zone; SHORT — выше projected upper target/entry zone. Нормальный откат к зоне не является invalidation.
@@ -86,10 +87,10 @@ Python-only для аналитики и решений. Без ChatGPT/Ollama/L
 Готовность подтверждается только после полного аудита кода; компиляции; import MAIN; регрессии и 1M tests; контролируемой проверки Telegram; свежей read-only проверки Supabase; восстановления состояния; точного совпадения Git HEAD; согласованности MD/TXT; отсутствия дублирующих процессов; длительного 24/7 soak. Компиляция и тесты не доказывают прибыльность. Качество прогнозов оценивается на исторических и текущих данных без подглядывания в будущее.
 
 РАЗДЕЛ 19. ИТОГОВАЯ КОНЦЕПЦИЯ
-KRYPTOMAN непрерывно сканирует рынок, динамически выбирает контракты, определяет старший контекст, прогнозирует 1M импульс, заранее рассчитывает противоположную зону, ждёт достижения и подтверждённого отката, проводит все строгие фильтры, выдаёт только качественные LONG/SHORT, сопровождает только подтверждённые пользователем позиции и сохраняет раздельную статистику.
-LONG: прогноз движения вниз → предварительная LONG-зона → достижение цели → подтверждение отката вверх → LONG CONFIRMED.
-SHORT: прогноз движения вверх → предварительная SHORT-зона → достижение цели → подтверждение отката вниз → SHORT CONFIRMED.
-Главный принцип: прогнозировать, рассчитывать, ждать подтверждения и только затем принимать окончательное аналитическое решение.
+KRYPTOMAN непрерывно сканирует рынок, определяет направление только по закрытым 5M/15M и обязательным фильтрам, рассчитывает структурные Entry/SL/TP. 1M параллельно прогнозирует встречный импульс и уточняет тайминг; отсутствие 1M pullback confirmation не блокирует подтверждённое MTF-направление. Агент выдаёт только качественные LONG/SHORT и отдельно показывает статус 1M timing.
+LONG: подтверждение направления по 5M/15M и обязательным фильтрам → расчёт структурных Entry/SL/TP → LONG CONFIRMED. 1M прогноз встречного движения вниз, зона и pullback используются параллельно для уточнения тайминга, но не являются обязательным gate направления.
+SHORT: подтверждение направления по 5M/15M и обязательным фильтрам → расчёт структурных Entry/SL/TP → SHORT CONFIRMED. 1M прогноз встречного движения вверх, зона и pullback используются параллельно для уточнения тайминга, но не являются обязательным gate направления.
+Главный принцип: направление определяется старшими обязательными фильтрами; 1M уточняет момент входа, не отменяя валидное направление.
 
 ПРАВИЛА ПРИМЕНЕНИЯ
 Любое изменение кода, тестов или документации должно соответствовать этой спецификации. Нельзя ослаблять фильтры, форсировать сигналы, подменять структурные цели фиксированными процентами или считать подготовленную зону фактом сделки. При отсутствии качественного сценария агент продолжает наблюдение молча.
@@ -112,7 +113,7 @@ pullback; entry-zone; manual; waiting_for_pullback; лимитный ордер;
 
 
 FIBONACCI ENTRY-FORECAST IMPLEMENTATION AMENDMENT — 17 DECEMBER 2026
-Fibonacci is integrated into the existing 1m forecast as OPTIONAL confluence refinement, never as direction vote or standalone target. Retracement candidates 0.382/0.500/0.618/0.786 derive only from supplied confirmed swing anchors and a valid ATR-relative swing range. A candidate refines an already selected structural/liquidity target only if it is on the expected counter-impulse side and within 0.30 ATR of that target. The forecast blends the structural target and Fibonacci reference; structure remains primary. If swing data or confluence is unavailable, the original structural forecast remains unchanged. Forecast output records candidate levels, selected ratio/price and confluence usage. Zone touch never confirms a trade; later closed-candle pullback and all existing MTF/risk gates remain mandatory.
+Fibonacci is integrated into the existing 1m forecast as OPTIONAL confluence refinement, never as direction vote or standalone target. Retracement candidates 0.382/0.500/0.618/0.786 derive only from supplied confirmed swing anchors and a valid ATR-relative swing range. A candidate refines an already selected structural/liquidity target only if it is on the expected counter-impulse side and within 0.30 ATR of that target. The forecast blends the structural target and Fibonacci reference; structure remains primary. If swing data or confluence is unavailable, the original structural forecast remains unchanged. Forecast output records candidate levels, selected ratio/price and confluence usage. Zone touch never confirms a trade. A later closed-candle 1M pullback may confirm entry timing, but it is not a prerequisite for final LONG/SHORT; the independent MTF/risk gates remain mandatory.
 
 Code integration is under test on branch feat/fibonacci-entry-forecast-upgrade. This does not prove improved win rate or profitability. Validate with regression, chronological out-of-sample replay, fees/slippage and live shadow mode before production use.
 
@@ -130,7 +131,7 @@ Telegram PREPARED ENTRY ZONE показывает Fibonacci-диагностик
 - 30M: структурный контроль BOS/CHoCH/MSS; нейтральность допустима; сильная подтверждённая противоположная структура требует WAIT/отмены.
 - 15M: обязательное подтверждение направления и структуры.
 - 5M: основной таймфрейм направления скальпа. Финальное подтверждение требует две последовательно закрытые свечи 5M.
-- 1M: прогноз встречного импульса, предварительная Entry Zone, exhaustion, pullback confirmation и тайминг; не выбирает LONG/SHORT самостоятельно.
+- 1M: прогноз встречного импульса, структурная Entry Zone, exhaustion и pullback для уточнения тайминга; не выбирает LONG/SHORT и не является обязательным gate допуска направления. Без подтверждения 1m отката бот не заявляет, что тайминг входа подтверждён.
 
 НАБОР ИНДИКАТОРОВ И НЕЗАВИСИМОСТЬ ПОДТВЕРЖДЕНИЙ
 - TREND: EMA20/50/200 и ADX+DI. Supertrend необязателен и допускается только после контролируемого доказательства пользы; EMA/ADX/Supertrend не считать независимыми коррелированными голосами.
@@ -142,7 +143,7 @@ Telegram PREPARED ENTRY ZONE показывает Fibonacci-диагностик
 
 FIBONACCI И ПОСЛЕДОВАТЕЛЬНОСТЬ ПРОГНОЗА
 Retracement 0.382/0.500/0.618/0.786 и Extensions 1.272/1.618 строятся только по подтверждённым значимым swing импульсам. Fibonacci — необязательная confluence/location, не направление, независимая цель, гарантированный разворот или обязательный vote. Сопоставлять со структурой, S/R, VWAP, ликвидностью и участием; избегать случайных локальных swings и look-ahead. Реализация текущей ветки уточняет только заранее выбранную структурную/ликвидностную цель, если Fib не дальше 0.30 ATR и находится на стороне ожидаемого встречного импульса. Extensions остаются только контекстом. Статистическая польза не доказана.
-Обязательная цепочка: 1M IMPULSE FORECAST → FIBONACCI/STRUCTURAL ENTRY ZONE → ZONE APPROACH → IMPULSE EXHAUSTION → CLOSED-CANDLE PULLBACK CONFIRMATION → FULL MTF/STRUCTURE/FAMILY/RISK FILTERS → LONG/SHORT CONFIRMED.
+Разделённые процессы: (A) направление — 5M primary + обязательное 15M подтверждение + 4/5 независимых семейств на обоих закрытых кадрах + 30M структурная безопасность + все cost/risk gates; (B) 1M — прогноз встречного импульса → Fib/структурная зона → подход → exhaustion → закрытый pullback для уточнения тайминга. Процесс (B) не является обязательным gate направления и не может отменять результат процесса (A). Если 1M откат не подтверждён, это явно указывается; нельзя объявлять 1M timing confirmed.
 LONG заранее готовит зону ниже текущей цены после прогноза встречного импульса вниз; SHORT — выше цены после прогноза встречного импульса вверх. Одно касание зоны не подтверждает вход.
 
 РЕЖИМ, КАЧЕСТВО ИМПУЛЬСА И FALSE BREAKOUT

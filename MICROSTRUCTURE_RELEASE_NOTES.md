@@ -36,7 +36,7 @@ The 1m forecast lifecycle remains isolated in feature branch feat/1m-impulse-for
 
 ## 17 December 2026 — current implementation and verification boundary
 
-The 1m forecast helper is integrated into the existing MAIN scan and consumes validated 1m structure, swing/support/resistance and liquidity levels, ATR and corroborating volume/VWAP/trade-flow/order-book context. It does not create a sixth technical family or a parallel engine. The lifecycle sends PREPARED ENTRY ZONE, one-shot ENTRY ZONE APPROACHING and CANCELLED events; fresh Last Price is checked for live approach/touch/invalidation, while final pullback confirmation requires a later closed 1m candle. Forecast statistics are persisted per symbol. Existing MTF/4-of-5/final risk and structural SL/TP gates remain mandatory. No orders are placed automatically.
+The 1m forecast helper is integrated into the existing MAIN scan and consumes validated 1m structure, swing/support/resistance and liquidity levels, ATR and corroborating volume/VWAP/trade-flow/order-book context. It does not create a sixth technical family or a parallel engine. The lifecycle sends PREPARED ENTRY ZONE, one-shot ENTRY ZONE APPROACHING and CANCELLED events; fresh Last Price is checked for live approach/touch/invalidation, while the optional 1m timing lifecycle confirms pullback only from a later closed 1m candle; missing confirmation does not gate MTF direction approval. Forecast statistics are persisted per symbol. Existing MTF/4-of-5/final risk and structural SL/TP gates remain mandatory. No orders are placed automatically.
 
 Current verification 17 December 2026: exact branch HEAD f1e237963550928ba991865173beb1be7463f766; focused regression 50147214511, Position Risk/Reversal 50147214756 and Codespace sync/full audit 50147202262 all passed. The live Codespace HEAD exactly matches the branch. Its full pytest passed 314 tests (10 skipped, 14 subtests), MAIN import and compile passed, and all 66 tracked files matched (13 tracked MD/TXT documents; no missing or differing files). These are offline/regression and synchronization checks, not profitability or 24/7 production proof. PR #55 remains draft/unmerged; main is unchanged.
 
@@ -55,7 +55,7 @@ Current verification 17 December 2026: exact branch HEAD f1e237963550928ba991865
 ## 17.12.2026 — Scalping timeframe policy
 - 5m is the primary scalp direction; 15m is mandatory confirmation.
 - 30m is a structural check; neutral is allowed; confirmed opposite BOS/CHoCH/MSS blocks.
-- 1h is a risk context. Opposite 1h does not automatically veto, but retains the 4/5 family floor on both 5m and 15m and requires enhanced structure, confirmed impulse/pullback, room and net-R/R checks.
+- 1h is a risk context. Opposite 1h does not automatically veto, but retains the 4/5 family floor on both 5m and 15m and requires enhanced structure, two closed-5m confirmations, room and net-R/R checks; 1m pullback remains optional timing refinement, not a direction gate.
 - 2h/4h are context only and have no automatic veto. 1m remains forecast/entry timing only.
 - This policy change is in fix/scalping-rules-final-alignment and remains subject to full regression and Codespaces audit.
 
@@ -67,3 +67,6 @@ The only governing trading rules are in MASTER_TRADING_SPEC.md; MASTER_TRADING_S
 Fibonacci Extension context levels 1.272 and 1.618 are also exposed by the existing forecast when confirmed swing anchors and ATR validity checks are available. They are diagnostic potential objective/context references only: they cannot create a trade direction, forecast target, TP, or signal on their own. Structural/liquidity target selection and all entry confirmation/risk gates retain priority.
 
 Telegram PREPARED ENTRY ZONE now carries Fibonacci diagnostics when available: selected Retracement Confluence ratio/price and Extension 1.272/1.618 context prices. Missing confluence is omitted rather than presented as a signal. Extension values are explicitly context-only; structure and mandatory pullback/MTF/risk validation remain authoritative.
+
+## 17 December 2026 — decouple 1m entry timing from direction approval
+The 1m impulse forecast/pullback lifecycle remains in the existing MAIN scan and remains useful for preparing and refining entry zones. It is not a final direction gate. A missing or unconfirmed 1m pullback must not veto a LONG/SHORT independently approved by mandatory closed 5m/15m confirmation, two closed 5m candles, family consensus, structure, regime, data quality, financial scenario, fees/slippage and risk gates. No 5m/15m, structure, family, cost or risk threshold is relaxed. The change is covered by `test_missing_1m_pullback_confirmation_does_not_veto_mtf_direction`; exact code-head regressions passed before this documentation-only follow-up. Fresh exact-HEAD Codespaces parity is required after these documentation commits. This does not certify predictive accuracy or profitability.

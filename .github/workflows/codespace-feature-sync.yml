@@ -6,6 +6,7 @@ on:
       - feat/1m-impulse-forecast-entry
       - fix/scalping-rules-final-alignment
       - feat/fibonacci-entry-forecast-upgrade
+      - fix/decouple-1m-direction-gate
 
 concurrency:
   group: kryptoman-codespace-apply

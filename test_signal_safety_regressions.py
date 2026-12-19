@@ -174,6 +174,22 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(any("MTF-направление этим наблюдением не отменяется" in warning
                             for warning in result["signal_warnings"]))
 
+    def test_missing_1m_pullback_confirmation_does_not_veto_mtf_direction(self):
+        report = self._quality_report_with_primary_participation("LONG", "LONG")
+        report["impulse_forecast_state"] = {
+            "status": "WAITING_FOR_PULLBACK",
+            "trade_direction": "LONG",
+        }
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
+        self.assertFalse(any("1m impulse forecast must reach" in reason
+                             for reason in result["signal_reasons"]))
+        self.assertTrue(any("1m pullback timing is not yet confirmed" in warning
+                            for warning in result["signal_warnings"]))
+
     def test_opposing_primary_market_structure_blocks_candidate(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report["multi_timeframe_alignment"]["timeframes"]["5m"]["family_directions"]["market_structure"] = "SHORT"
