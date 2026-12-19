@@ -12,6 +12,9 @@ on:
       - fix/strong-impulse-signal-quality
       - fix/correction-impulse-entry-policy
     paths:
+      - "*.md"
+      - "*.txt"
+      - "docs/**"
       - "main.py"
       - "impulse_forecast.py"
       - "tests/**"
