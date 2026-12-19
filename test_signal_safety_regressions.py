@@ -876,7 +876,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         report["multi_timeframe_alignment"]["timeframes"]["30m"] = {"direction": "LONG"}
         report["mtf_structural_levels"] = {
             "swing_lows_1m": [99.2], "swing_highs_1m": [100.8],
-            "atr14_1m": 0.2, "price_1m": 100.0,
+            "atr14_1m": 0.4, "price_1m": 100.0,
         }
         report["market_structure"] = {"event": "NONE"}
         report["indicator_context_mtf"] = {"structure_events": []}
