@@ -925,7 +925,7 @@ class SpecComplianceTests(unittest.TestCase):
             "market_structure": {"swing_highs": [100.6, 100.9, 101.4]},
             "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
         }
-        result = main.calculate_profitability_scenario(report)
+        result = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertTrue(result["scenario_created"], result["reasons"])
         self.assertAlmostEqual(result["take_profit_1"], 100.6)
         self.assertAlmostEqual(result["take_profit_2"], 100.9)
