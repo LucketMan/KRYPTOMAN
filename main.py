@@ -8946,10 +8946,11 @@ def _run_market_scan_impl() -> None:
             telegram_eligible += 1
     print("\n" + "=" * 64 + "\nKRYPTOMAN AI — FINAL SCAN SUMMARY")
     print(f"Successful analyses: {len(market_reports)} | Failed analyses: {len(failed_scans)}")
-    print(f"Initial candidates: {initial} | Final approved: {final} | Initially rejected: {rejected} | Validation errors: {val_errors}")
-    print(f"TELEGRAM FINAL GATE: eligible={telegram_eligible} | queue_accepted={telegram_queue_attempts} | queue_rejected={telegram_queue_rejections} | not_eligible={len(market_reports) - telegram_eligible}")
+    print(f"Initial candidates: {initial} | Pre-entry approved: {final} | Initially rejected: {rejected} | Validation errors: {val_errors}")
+    print(f"PRE-ENTRY TELEGRAM CANDIDATES: eligible={telegram_eligible} | not_eligible={len(market_reports) - telegram_eligible}")
+    print(f"TELEGRAM DELIVERY QUEUE: accepted={telegram_queue_attempts} | rejected={telegram_queue_rejections}")
     if telegram_eligible == 0:
-        print("TELEGRAM: no trading alert was queued because no report passed every final approval gate; see TELEGRAM SIGNAL NOT QUEUED reasons above.")
+        print("TELEGRAM: no pre-entry scenario passed the initial approval checks. Any pre-entry approval still requires confirmed 1m pullback and the fresh unconditional final market gate before a LONG/SHORT card can be queued.")
     print("LIVE ORDERS: DISABLED | DEMO ORDERS: DISABLED | AUTO EXECUTION: NOT IMPLEMENTED")
     print("SIGNAL SCANNER: independent of any user-confirmed position; a signal never implies an opened position.")
 
