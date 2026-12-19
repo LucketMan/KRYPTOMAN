@@ -3849,7 +3849,10 @@ def _update_impulse_forecast_lifecycle(report: dict) -> None:
                 }
                 # Share the scenario-level dedupe key with the regular scenario
                 # monitor so two different zone calculations cannot spam the owner.
-                approach_key = f"scenario:{scenario_id}:event:ENTRY_APPROACH"
+                approach_key = (
+                    f"scenario:{scenario_id}:event:ENTRY_APPROACH:"
+                    f"{approach_payload['approach_status']}"
+                )
                 if _queue_telegram_operational_event(
                     "SCANNER", "ENTRY_APPROACH", approach_payload, approach_key
                 ):
