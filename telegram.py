@@ -1102,7 +1102,7 @@ def _send_message_impl(message: str, *, dedupe_key: Optional[str] = None,
     if not isinstance(message, str) or not message.strip():
         raise ValueError("message must be a non-empty string")
     if not is_configured():
-        return {"sent": False, "status": "NOT_CONFIGURED", "reason": "Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID"}
+        return {"sent": False, "status": "NOT_CONFIGURED", "reason": "Set KRYPTOMAN_TELEGRAM_BOT_TOKEN and KRYPTOMAN_TELEGRAM_CHAT_ID"}
     parts = _split_message(message)
     if reply_markup is not None and not isinstance(reply_markup, dict):
         raise TypeError("reply_markup must be a dictionary")
@@ -1582,7 +1582,7 @@ def _send_message_async_impl(message: str, *, dedupe_key: Optional[str] = None,
     if not is_configured():
         future: Future = Future()
         future.set_result({"sent": False, "status": "NOT_CONFIGURED",
-            "reason": "Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID before queuing notifications"})
+            "reason": "Set KRYPTOMAN_TELEGRAM_BOT_TOKEN and KRYPTOMAN_TELEGRAM_CHAT_ID before queuing notifications"})
         return future
     future: Future = Future()
     with _FUTURES_LOCK:
