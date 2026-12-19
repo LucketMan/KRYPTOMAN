@@ -1859,7 +1859,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     net_percent_text = f"{expected_profit_tp2_pct:+.3f}% цены" if expected_profit_tp2_pct is not None else "—"
     def _tf_direction(tf):
         value = str((mtf_frames.get(tf) or {}).get("direction") or "—").upper().replace(" BIAS", "")
-        return _brief(value, 6)
+        return _brief(value, 12)
     mtf_compact = " ".join(
         f"{tf}:{_tf_direction(tf)}"
         for tf in ("4h", "2h", "1h", "30m", "15m", "5m", "1m", "1d") if tf in mtf_frames
@@ -4132,13 +4132,14 @@ def self_test() -> dict:
                 "margin_usdt": 2.0, "leverage": 5, "entry_confirmation": "close above zone",
                 "invalidation_condition": "close below stop"}}
         main_message, main_key, main_error = _build_signal_message(main_v30_report)
-        if (main_error is None and main_key and "🟣 BTCUSDT — CONFIRMED SETUP" in main_message
+        if (main_error is None and main_key and "🟣 BTCUSDT — ИТОГОВЫЙ СИГНАЛ" in main_message
                 and "LONG" in main_message
+                and "Зона лимитного входа: 99 – 101" in main_message
                 and "SL: 95 | TP1: 105 | TP2: 110 | TP3: 115" in main_message
                 and "Scenario ID: MAIN-" in main_message
-                and "Confirmation: 5m + 15m (30m context)" in main_message
+                and "MTF: 4h:— 2h:— 1h:— 30m:— 15m:— 5m:—" in main_message
                 and "Net R/R (TP2): 2.000" in main_message
-                and len(main_message.splitlines()) <= 11 and len(main_message) <= 900):
+                and len(main_message.splitlines()) <= 15 and len(main_message) <= 1100):
             passed.append("MAIN v3.0 approved report contract is accepted and formatted")
         else:
             failed.append("MAIN v3.0 approved report contract is accepted and formatted")
@@ -4151,9 +4152,9 @@ def self_test() -> dict:
         }
         mtf_report["profitability_scenario"].update({"net_profit_per_unit": 2.5, "net_loss_per_unit": 1.0})
         mtf_message, _, mtf_error = _build_signal_message(mtf_report)
-        if (mtf_error is None and "🟣 BTCUSDT — CONFIRMED SETUP" in mtf_message
-                and "Confirmation: 5m + 15m (30m context)" in mtf_message
-                and "MTF:" not in mtf_message and "Scenario ID: MAIN-" in mtf_message):
+        if (mtf_error is None and "🟣 BTCUSDT — ИТОГОВЫЙ СИГНАЛ" in mtf_message
+                and "MTF: 4h:— 2h:— 1h:— 30m:— 15m:LONG 5m:LONG" in mtf_message
+                and "Scenario ID: MAIN-" in mtf_message):
             passed.append("unified signal card includes compact MTF direction diagnostics")
         else:
             failed.append("unified signal card includes compact MTF direction diagnostics")
