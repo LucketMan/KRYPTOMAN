@@ -147,7 +147,10 @@ decisions_component = _load_local_component("decisions", ("decisions.py",))
 orderbook_component = _load_local_component("orderbook", ("orderbook.py",))
 microstructure_component = _load_local_component("microstructure", ("microstructure.py",))
 impulse_forecast_component = _load_local_component("impulse_forecast", ("impulse_forecast.py",))
-_IMPULSE_FORECAST_REQUIRED_API = ("build_impulse_forecast", "advance_impulse_forecast", "update_forecast_statistics")
+_IMPULSE_FORECAST_REQUIRED_API = (
+    "build_impulse_forecast", "advance_impulse_forecast", "update_forecast_statistics",
+    "favorable_tp1_progress_pct",
+)
 _impulse_forecast_missing_api = [name for name in _IMPULSE_FORECAST_REQUIRED_API if not callable(getattr(impulse_forecast_component, name, None))]
 if _impulse_forecast_missing_api:
     raise ImportError("MAIN requires impulse_forecast.py APIs: " + ", ".join(_impulse_forecast_missing_api))
@@ -2899,6 +2902,18 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         atr = safe_float(report.get("atr14"))
     if None in (price, low, high, stop, tp1, tp2, tp3, atr) or price <= 0 or low <= 0 or high <= low or atr <= 0:
         return False, "FINAL_PRICE_OR_LEVELS_INVALID"
+
+    # Prevent a technically valid but economically late signal: the live price
+    # must not have consumed 60% or more of the planned entry-to-TP1 path.
+    # This is direction-aware and independent of the ATR zone-edge allowance.
+    planned_entry = safe_float(scenario.get("entry_price"))
+    tp1_path_progress_pct = impulse_forecast_component.favorable_tp1_progress_pct(
+        side, planned_entry, price, tp1
+    )
+    if tp1_path_progress_pct is None:
+        return False, "FINAL_PLANNED_ENTRY_TO_TP1_PATH_INVALID"
+    if tp1_path_progress_pct >= 60.0:
+        return False, "FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE"
     forecast_low = safe_float(forecast_data.get("entry_zone_low"))
     forecast_high = safe_float(forecast_data.get("entry_zone_high"))
     if (forecast_low is None or forecast_high is None
@@ -2991,6 +3006,7 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         "distance_from_impulse_start_pct": abs(price - impulse_origin) / impulse_origin * 100.0,
         "max_distance_from_impulse_start_pct": safe_float(forecast_data.get("max_distance_from_impulse_start_pct")),
         "distance_to_impulse_target_pct": safe_float(forecast_data.get("distance_to_impulse_target_pct")),
+        "planned_entry_to_tp1_path_progress_pct": tp1_path_progress_pct,
         "remaining_trade_potential_tp1_pct": remaining_target_pcts["TP1"],
         "remaining_trade_potential_tp2_pct": remaining_target_pcts["TP2"],
         "remaining_trade_potential_tp3_pct": remaining_target_pcts["TP3"],
