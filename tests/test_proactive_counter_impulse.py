@@ -65,11 +65,8 @@ def test_does_not_infer_counter_impulse_without_price_and_momentum_alignment():
 
     event = _build_early_market_warning(report)
 
-    # Existing family-based warning may still be emitted, but it must not be
-    # mislabeled as a structural counter-impulse.
-    assert event is not None
-    assert event["classification"] == "EARLY_MARKET_CONTEXT"
-    assert event["direction"] == "LONG"
+    # The 1m family votes alone are not enough without independent event evidence.
+    assert event is None
 
 
 def test_counter_impulse_detector_is_limited_to_one_minute():
