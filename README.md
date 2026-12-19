@@ -8,6 +8,13 @@ Targets and zones must derive from validated structure, actual volatility and av
 
 Probability values remain hidden/unavailable until calibrated and independently validated. Collect outcome data and evaluate TP1 hit rate, TP1-before-SL, net expectancy/RR after costs, MAE/MFE, false forecasts, late entries, cancellations, regime, LONG/SHORT and horizon using leak-free out-of-sample historical replay against baseline. Do not enable a new model in signal admission or claim improved accuracy/profitability without demonstrated improvement. Tests must cover forecast → zone → pullback → exhaustion → reclaim → final gate, invalidation/expiry, late entry, adverse/conflicting setups and a valid approved setup. This policy supersedes conflicting legacy requirements below; preserve legacy material only as clearly labeled historical reference.
 
+## 19 DECEMBER 2026 — FULL SCENARIO-GATE DRY-RUN (IN REVIEW)
+
+The isolated tools/fresh_market_validation.py now invokes the real MAIN._record_scenario path instead of replacing it with a capture-only stub. This exercises scenario persistence in a temporary state directory, 1m counter-impulse forecast construction, structural Entry Zone selection, final entry-forecast validation, and the decision to defer or attempt a final Telegram signal. The report records each scenario-gate result, 1m timing classification, forecast status, Entry Zone, and any suppressed Telegram-send attempt.
+
+All Telegram send methods are replaced with deterministic dry-run suppression stubs; memory writes are disabled; all mutable runtime state and audit output remain isolated in a temporary directory; exchange orders are never enabled. Therefore this validates the real decision path and whether a send would be attempted, but it does not prove actual live Telegram delivery. Live Telegram delivery, real user-confirmed position lifecycle, historical replay and predictive performance remain separate verification requirements.
+
+
 ## 19 DECEMBER 2026 — PROACTIVE 1M COUNTER-IMPULSE FORECAST (IN REVIEW)
 
 The supplied runtime log showed 3 pre-entry approved candidates but no final trade-signal queue acceptance. INITUSDT and MMTUSDT had same-side LONG early observations while the MTF continuation was LONG. MMT's earlier 1m snapshot also showed a bearish local structure/price/momentum combination that the family-majority classifier had masked. In the later Codespace dry-run, MMTUSDT's 1m snapshot was instead strongly extended upward: price 0.18160 versus EMA20 0.17671, ATR 0.00238, RSI 68.73, Stochastic 90.5, and price above the Keltner upper band at 0.18096. The older classifier still reported LONG continuation and did not prepare a counter-impulse zone.
