@@ -4153,7 +4153,7 @@ def self_test() -> dict:
         mtf_report["profitability_scenario"].update({"net_profit_per_unit": 2.5, "net_loss_per_unit": 1.0})
         mtf_message, _, mtf_error = _build_signal_message(mtf_report)
         if (mtf_error is None and "🟣 BTCUSDT — ИТОГОВЫЙ СИГНАЛ" in mtf_message
-                and "MTF: 5m:LONG" in mtf_message
+                and "MTF: 15m:SHORT 5m:LONG" in mtf_message
                 and "Scenario ID: MAIN-" in mtf_message):
             passed.append("unified signal card includes compact MTF direction diagnostics")
         else:
