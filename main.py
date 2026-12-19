@@ -8039,11 +8039,11 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                                "NEUTRAL_BACKGROUND" if daily_direction == "NEUTRAL" else "UNAVAILABLE")
         if daily_opposes_candidate:
             base.setdefault("warnings", []).append(
-                "1d-контекст направлен против краткосрочного сигнала: это предупреждение о старшем рыночном режиме, "
-                "но не автоматический запрет. Основное направление строится на 5m/15m и 4-of-5 семействах; "
-                "один противоположный кадр 1h/2h/4h остаётся контекстом, однако два и более доступных противоположных старших кадра блокируют сценарий, "
-                "кроме подтверждённого структурного разворота на 30m и хотя бы одном старшем кадре при согласии STRUCTURE на 5m/15m. "
-                "Отдельно сильный противоположный структурный пробой 30m блокирует сценарий."
+                "1d-контекст направлен против краткосрочного сигнала: это только фоновое предупреждение и не самостоятельный запрет. "
+                "Одиночное расхождение лишь по направлению на одном 1h/2h/4h кадре остаётся контекстом; однако подтверждённый встречный BOS/MSS/CHoCH "
+                "или сильная встречная структура на 30m/1h/2h/4h блокирует сценарий. Два и более противоположных senior-кадра также блокируют, "
+                "кроме независимо подтверждённого структурного разворота на 30m и хотя бы одном старшем кадре при согласии STRUCTURE на 5m/15m. "
+                "Все шесть decision-кадров 4h/2h/1h/30m/15m/5m обязательны."
             )
         base["daily_context"] = {
             "available": daily_direction != "UNAVAILABLE",
@@ -8121,8 +8121,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         })
         base["decisions_report"] = decision
         base["mtf_frame_details"] = frame_details
-        # Only the 5m/15m primary pair feeds the direct CHoCH veto.
-        # 30m strong conflict is evaluated by the unified MTF policy; 1h/2h/4h are risk context.
+        # 5m/15m establish the working direction; the shared MTF consensus
+        # requires all six decision frames and hard-vetoes confirmed opposing
+        # 30m/1h/2h/4h BOS/MSS/CHoCH or strong senior structure.
         all_structure_events = [frame_details[name].get("structure_event") for name in directional_frames]
         primary_structure_events = [frame_details[name].get("structure_event")
                                     for name in ("5m", "15m") if name in frame_details]
