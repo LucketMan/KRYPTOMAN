@@ -377,7 +377,7 @@ class SpecComplianceTests(unittest.TestCase):
 
     def test_full_mtf_unification_emits_scenario_without_waiting_for_new_5m_close(self):
         self.assertEqual(set(main._MTF_WEIGHTS), {5, 15, 30, 60, 120, 240})
-        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60, 120, 240})))
+        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60, 120, 240}))
 
     def test_position_monitor_uses_raw_frame_evidence_before_shared_mtf_gate(self):
         decision = {"status": "INSUFFICIENT_EVIDENCE", "approved": False,
