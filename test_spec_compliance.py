@@ -399,27 +399,26 @@ class SpecComplianceTests(unittest.TestCase):
     def test_one_minute_is_timing_only_and_cannot_change_scalp_consensus(self):
         self.assertNotIn(1, main._MTF_WEIGHTS)
         self.assertNotIn(2, main._MTF_WEIGHTS)
-        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60, 120, 240}))
+        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60}))
 
-    def test_main_direction_weights_senior_frames_above_execution_frames(self):
+    def test_main_direction_uses_four_required_frames_not_4h_2h_bias(self):
         frames = self._frames()
-        # Senior 4h/2h/1h structure is LONG while 30m/15m/5m are SHORT.
-        # The lower execution pair cannot overturn the higher-timeframe bias.
-        for tf in (5, 15, 30):
+        # All four required main frames are SHORT; optional 4h/2h are LONG.
+        for tf in (5, 15, 30, 60):
             frames[tf]["decisions_report"]["score_long"] = 1.0
-            frames[tf]["decisions_report"]["score_short"] = 4.5
+            frames[tf]["decisions_report"]["score_short"] = 16.0
             frames[tf]["decisions_report"]["family_directions"] = {
                 family: "SHORT" for family in self.FAMILIES
             }
-        for tf in (60, 120, 240):
+        for tf in (120, 240):
             frames[tf]["decisions_report"]["score_long"] = 16.0
             frames[tf]["decisions_report"]["score_short"] = 0.25
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertGreater(result["weighted_score_long"], result["weighted_score_short"])
-        self.assertEqual(result["candidate"], "LONG")
+        self.assertGreater(result["weighted_score_short"], result["weighted_score_long"])
+        self.assertEqual(result["candidate"], "SHORT")
         self.assertEqual(result["primary_candidate"], "SHORT")
-        self.assertTrue(result["execution_conflict"])
-        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertFalse(result["execution_conflict"])
+        self.assertEqual(result["direction"], "SHORT")
         self.assertEqual(list(result["frame_directions"]), [240, 120, 60, 30, 15, 5])
 
     def test_mtf_accepts_primary_pair_and_context_without_daily_data(self):
@@ -531,7 +530,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_target_timeframe_configuration_and_optional_context(self):
         self.assertEqual(main.ANALYSIS_TIMEFRAMES, ("240", "120", "60", "30", "15", "5"))
         self.assertEqual(set(main.TIMEFRAME_MINUTES), {"5", "15", "30", "60", "120", "240"})
-        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60, 120, 240}))
+        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60}))
         self.assertNotIn("1", main.TIMEFRAME_MINUTES)
         self.assertNotIn("D", main.TIMEFRAME_MINUTES)
 
@@ -575,19 +574,18 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(result["hard_higher_conflict"])
         self.assertFalse(result["daily_context_available"])
 
-    def test_senior_weighted_direction_conflicting_with_execution_pair_blocks_entry(self):
+    def test_optional_4h_2h_opposition_does_not_veto_main_frame_scenario(self):
         state = {"decision_history": {}}
         reports = []
         family_votes = {"trend": "LONG", "momentum": "LONG",
                         "volatility_location": "LONG", "market_structure": "LONG",
                         "participation": "NEUTRAL"}
         for timeframe in (1, 5, 15, 30, 60, 120, 240, 1440):
-            event = "CHOCH_BEARISH" if timeframe in (60, 120, 240, 1440) else "NONE"
-            frame_families = (
-                {family: "SHORT" for family in family_votes}
-                if timeframe in (60, 120, 240) else dict(family_votes)
-            )
-            frame_long, frame_short = ((0.25, 16.0) if timeframe in (60, 120, 240) else (8.0, 1.0))
+            optional_opposition = timeframe in (120, 240)
+            event = "CHOCH_BEARISH" if optional_opposition else "NONE"
+            frame_families = ({family: "SHORT" for family in family_votes}
+                              if optional_opposition else dict(family_votes))
+            frame_long, frame_short = ((0.25, 16.0) if optional_opposition else (8.0, 1.0))
             reports.append({
                 "symbol": "BTCUSDT", "timeframe_minutes": timeframe,
                 "timeframe": main.timeframe_label_from_minutes(timeframe),
