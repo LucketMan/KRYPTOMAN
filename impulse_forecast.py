@@ -15,7 +15,7 @@ from typing import Any
 
 ACTIVE_STAGES = {"PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"}
 TERMINAL_STAGES = {"CONFIRMED", "CANCELLED", "EXPIRED"}
-MAX_FORECAST_CANDLES = 20
+MAX_FORECAST_CANDLES = 2  # 120-second search window, bounded by completed 1m candles
 MAX_PULLBACK_WAIT_CANDLES = 2
 
 
@@ -86,16 +86,15 @@ def build_impulse_forecast(
         return None
     if report.get("core_validation_passed") is not True:
         return None
-    # 1m is an entry-timing input, not a standalone directional vote.
-    # Require validated market data here; MAIN enforces the approved MTF
-    # continuation and explicit counter-impulse classifier before this call.
+    # MTF direction is already approved by MAIN. 1m/2m forecast correction prospectively;
+    # a fully-confirmed opposing 1m impulse is not a prerequisite.
     trade_direction = str(trade_direction or "").upper().replace(" BIAS", "").strip()
-    if trade_direction not in {"LONG", "SHORT"} or not isinstance(impulse_event, dict):
+    if trade_direction not in {"LONG", "SHORT"}:
         return None
-    impulse_direction = str(impulse_event.get("direction") or "").upper()
-    expected_impulse = "SHORT" if trade_direction == "LONG" else "LONG"
-    if impulse_direction != expected_impulse:
+    two_minute = report.get("two_minute_context")
+    if not isinstance(two_minute, dict) or two_minute.get("valid") is not True:
         return None
+    impulse_direction = "COUNTER_CORRECTION_FORECAST"
 
     price, atr = _num(report.get("price")), _num(report.get("atr14"))
     candle = report.get("last_closed_candle")
@@ -115,6 +114,15 @@ def build_impulse_forecast(
     resistances = _values(report, ("resistance_levels",))
     swing_lows = _values(structure, ("swing_lows", "confirmed_swing_lows"))
     swing_highs = _values(structure, ("swing_highs", "confirmed_swing_highs"))
+    two_minute_lows = _values(two_minute, ("swing_lows",))
+    two_minute_highs = _values(two_minute, ("swing_highs",))
+    supports = supports + two_minute_lows
+    resistances = resistances + two_minute_highs
+    swing_lows = swing_lows + two_minute_lows
+    swing_highs = swing_highs + two_minute_highs
+    atr2 = _num(two_minute.get("atr14"))
+    if atr2 is not None and atr2 > 0:
+        atr = max(atr, 0.5 * atr2)
     micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
     liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
     swept = _num(liquidity.get("swept_level"))
@@ -218,7 +226,7 @@ def build_impulse_forecast(
     ))
     return {
         "forecast_id": forecast_id,
-        "impulse_signature": str(impulse_event.get("signature") or ""),
+        "impulse_signature": "|".join((str(report.get("last_closed_candle_timestamp") or candle_ts), str(two_minute.get("last_closed_candle_timestamp") or ""), f"{target:.12g}", trade_direction)),
         "symbol": symbol,
         "status": "PREPARED",
         "trade_direction": trade_direction,
@@ -243,14 +251,14 @@ def build_impulse_forecast(
         "invalidation_price": invalidation,
         "atr": atr,
         "approach_buffer": 0.50 * atr,
-        "target_basis": "1M_CONFIRMED_STRUCTURE_AND_LIQUIDITY_WITH_OPTIONAL_FIBONACCI_CONFLUENCE",
+        "target_basis": "1M_2M_CONFIRMED_SWING_STRUCTURE_ATR_LIQUIDITY_WITH_OPTIONAL_FIBONACCI_CONFLUENCE",
         "fibonacci_retracement_levels": fib_levels,
         "fibonacci_extension_context_levels": fib_extensions,
         "fibonacci_extensions_are_context_only": True,
         "fibonacci_selected_ratio": fib_selected.get("ratio") if fib_selected else None,
         "fibonacci_selected_price": fib_selected.get("price") if fib_selected else None,
         "fibonacci_confluence_used": fib_selected is not None,
-        "invalidation_basis": "1M_CONFIRMED_OPPOSITE_PIVOT_PLUS_ATR_BUFFER",
+        "invalidation_basis": "1M_2M_CONFIRMED_OPPOSITE_PIVOT_PLUS_ATR_BUFFER",
         "created_candle_timestamp": candle_ts,
         "last_candle_timestamp": candle_ts,
         "age_candles": 0,
@@ -480,6 +488,8 @@ def advance_impulse_forecast(
         state = dict(forecast)
         state.update({
             "status": "PREPARED",
+            "created_candle_timestamp": timestamp,
+            "search_window_seconds": 120,
             "last_candle_timestamp": timestamp,
             "current_price": current_price,
             "last_candle_high": high,
@@ -528,8 +538,11 @@ def advance_impulse_forecast(
             and impulse_event.get("direction") in {"LONG", "SHORT"}
             and impulse_event.get("direction") != state.get("impulse_direction")):
         cancel_reason = "IMPULSE_DIRECTION_CHANGED"
-    if cancel_reason is None and state["age_candles"] > MAX_FORECAST_CANDLES:
-        cancel_reason = "FORECAST_EXPIRED"
+    created_ts = _timestamp(state.get("created_candle_timestamp"))
+    if cancel_reason is None and created_ts is not None and timestamp - created_ts >= 120:
+        cancel_reason = "ENTRY_SEARCH_WINDOW_EXPIRED_120S"
+    elif cancel_reason is None and state["age_candles"] > MAX_FORECAST_CANDLES:
+        cancel_reason = "ENTRY_SEARCH_WINDOW_EXPIRED_2_CLOSED_1M_CANDLES"
 
     if cancel_reason:
         state["status"] = "CANCELLED"
@@ -622,8 +635,8 @@ def advance_impulse_forecast(
             events.append(_event(state, "PULLBACK_CONFIRMED"))
         elif int(state.get("pullback_wait_candles", 0) or 0) >= MAX_PULLBACK_WAIT_CANDLES:
             state["status"] = "CANCELLED"
-            state["cancel_reason"] = "PULLBACK_NOT_CONFIRMED"
-            events.append(_event(state, "CANCELLED", "PULLBACK_NOT_CONFIRMED"))
+            state["cancel_reason"] = "ENTRY_SEARCH_WINDOW_EXPIRED_PULLBACK_NOT_CONFIRMED"
+            events.append(_event(state, "CANCELLED", "ENTRY_SEARCH_WINDOW_EXPIRED_PULLBACK_NOT_CONFIRMED"))
 
     state["last_candle_timestamp"] = timestamp
     state["last_candle_high"] = high

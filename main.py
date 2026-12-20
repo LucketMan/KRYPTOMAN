@@ -233,6 +233,70 @@ for _component_name, (_component_module, _required_names) in _COMPONENT_REQUIRED
         )
 
 
+def _aggregate_closed_1m_to_2m(candles: list[dict], now_ms: int | None = None) -> dict:
+    """Aggregate complete, consecutive 1m Bybit candles into 2m structure in MAIN."""
+    if not isinstance(candles, list) or len(candles) < 30:
+        return {"valid": False, "reason": "INSUFFICIENT_1M_HISTORY", "timeframe_minutes": 2}
+    now_ms = int(now_ms or time.time() * 1000)
+    buckets: dict[int, list[dict]] = {}
+    for row in candles:
+        if not isinstance(row, dict):
+            continue
+        try:
+            ts = int(row.get("timestamp"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        ts_ms = ts if ts > 10_000_000_000 else ts * 1000
+        bucket = (ts_ms // 120_000) * 120_000
+        offset = (ts_ms - bucket) // 60_000
+        if offset in (0, 1):
+            buckets.setdefault(bucket, []).append(row)
+    bars = []
+    for bucket, rows in sorted(buckets.items()):
+        if bucket + 120_000 > now_ms or len(rows) != 2:
+            continue
+        rows = sorted(rows, key=lambda x: int(x.get("timestamp") or 0))
+        try:
+            t0 = int(rows[0]["timestamp"]); t1 = int(rows[1]["timestamp"])
+            t0_ms = t0 if t0 > 10_000_000_000 else t0 * 1000
+            t1_ms = t1 if t1 > 10_000_000_000 else t1 * 1000
+            if t1_ms - t0_ms != 60_000:
+                continue
+            op = float(rows[0]["open"]); cl = float(rows[1]["close"])
+            hi = [float(x["high"]) for x in rows]; lo = [float(x["low"]) for x in rows]
+            vol = [float(x.get("volume") or 0) for x in rows]
+            turnover = [float(x.get("turnover") or 0) for x in rows]
+            if not all(math.isfinite(x) for x in [op, cl, *hi, *lo, *vol, *turnover]) or min(lo) <= 0:
+                continue
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        bars.append({"timestamp": bucket // 1000, "open": op, "high": max(hi), "low": min(lo),
+                     "close": cl, "volume": sum(vol), "turnover": sum(turnover), "confirm": True})
+    if len(bars) < 20:
+        return {"valid": False, "reason": "2M_AGGREGATION_INCOMPLETE", "timeframe_minutes": 2,
+                "completed_bars": len(bars)}
+    highs = [x["high"] for x in bars]; lows = [x["low"] for x in bars]
+    sh, sl = [], []
+    for i in range(2, len(bars)-2):
+        if highs[i] >= max(highs[i-2:i]) and highs[i] > max(highs[i+1:i+3]):
+            sh.append(highs[i])
+        if lows[i] <= min(lows[i-2:i]) and lows[i] < min(lows[i+1:i+3]):
+            sl.append(lows[i])
+    tr = []
+    for i, bar in enumerate(bars[-15:]):
+        prev_close = bars[-16+i]["close"] if i else bar["close"]
+        tr.append(max(bar["high"]-bar["low"], abs(bar["high"]-prev_close), abs(bar["low"]-prev_close)))
+    atr14 = sum(tr[-14:]) / min(14, len(tr))
+    last = bars[-1]
+    age = max(0.0, now_ms/1000 - (last["timestamp"] + 120))
+    valid = age <= 180 and atr14 > 0 and bool(sh or sl)
+    return {"valid": valid, "reason": "VALID" if valid else "2M_CONTEXT_STALE_OR_STRUCTURE_MISSING",
+            "timeframe_minutes": 2, "completed_bars": len(bars), "atr14": atr14,
+            "swing_highs": sh[-12:], "swing_lows": sl[-12:], "last_closed_candle": last,
+            "last_closed_candle_timestamp": last["timestamp"], "age_seconds": round(age, 3),
+            "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"}
+
+
 def _build_native_market_data(candle: dict, symbol: str, timeframe: str) -> dict:
     """Build the validator's documented OHLCV input directly from Bybit candles."""
     if not isinstance(candle, dict):
@@ -3024,6 +3088,8 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
     source = report.get("one_minute_forecast_source")
     if not isinstance(source, dict) or source.get("timeframe_minutes") != 1:
         return {"status": "1M_SOURCE_UNAVAILABLE", "events": []}
+    # Prospective correction search begins from approved MTF + 1m/2m structure;
+    # a confirmed opposing 1m event is optional context, not a prerequisite.
     event = source.get("early_market_warning")
     forecast = build_impulse_forecast(source, side, event if isinstance(event, dict) else None)
     state = _load_runtime_state()
@@ -3031,7 +3097,7 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
     with RUNTIME_STATE_LOCK:
         forecasts = state.setdefault("impulse_forecasts", {})
         previous = forecasts.get(symbol) if isinstance(forecasts.get(symbol), dict) else {}
-        updated, events = advance_impulse_forecast(previous, forecast, source, event if isinstance(event, dict) else None)
+        updated, events = advance_impulse_forecast(previous, forecast, source, None)
         if updated:
             updated["last_updated_at"] = utc_now()
             forecasts[symbol] = updated
@@ -3042,11 +3108,43 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
         _save_runtime_state()
     report["impulse_forecast_state"] = copy.deepcopy(updated)
     report["impulse_forecast_events"] = copy.deepcopy(events)
+    context_2m = source.get("two_minute_context") if isinstance(source.get("two_minute_context"), dict) else {}
+    if forecast is None:
+        forecast_reason = str(context_2m.get("reason") or "NO_STRUCTURAL_ENTRY_ZONE_OR_ZONE_ALREADY_TOUCHED")
+    else:
+        forecast_reason = "STRUCTURAL_ZONE_READY"
+    report["entry_search_diagnostics"] = {
+        "main_direction": side, "main_direction_source": "UNIFIED_MTF_ONLY",
+        "stage": updated.get("status", "ENTRY_SEARCH_NOT_CREATED"),
+        "forecast_created": isinstance(forecast, dict),
+        "forecast_reason": forecast_reason,
+        "entry_zone_low": updated.get("entry_zone_low"),
+        "entry_zone_high": updated.get("entry_zone_high"),
+        "entry_zone_mid": updated.get("entry_zone_mid"),
+        "invalidation_price": updated.get("invalidation_price"),
+        "created_candle_timestamp": updated.get("created_candle_timestamp"),
+        "search_window_seconds": 120,
+        "zone_reached": updated.get("status") in {"WAITING_FOR_PULLBACK", "CONFIRMED"},
+        "local_confirmation": updated.get("pullback_confirmation_basis"),
+        "cancel_reason": updated.get("cancel_reason"),
+        "2m_context_status": context_2m.get("reason", "2M_CONTEXT_UNAVAILABLE"),
+        "2m_context_age_seconds": context_2m.get("age_seconds"),
+        "2m_context_source": context_2m.get("source"),
+        "events": copy.deepcopy(events),
+    }
+    print("ENTRY SEARCH DIAGNOSTIC | "
+          f"{symbol} | side={side} | stage={updated.get('status', 'NOT_CREATED')} | "
+          f"forecast={isinstance(forecast, dict)} | reason={forecast_reason} | "
+          f"zone={updated.get('entry_zone_low')}..{updated.get('entry_zone_high')} | "
+          f"window=120s | 2m={context_2m.get('reason', 'UNAVAILABLE')} | "
+          f"events={[e.get('status') for e in events if isinstance(e, dict)]} | "
+          f"cancel={updated.get('cancel_reason')}")
     report["impulse_forecast_gate"] = {
         "status": updated.get("status", "NOT_PREPARED"),
         "confirmed": updated.get("status") == "CONFIRMED" and updated.get("trade_direction") == side,
         "direction_source": "UNIFIED_MTF_ONLY",
-        "timing_source": "VALIDATED_1M_STRUCTURE_AND_CLOSED_CANDLES",
+        "timing_source": "VALIDATED_1M_PLUS_AGGREGATED_2M_STRUCTURE_AND_CLOSED_CANDLES",
+        "search_window_seconds": 120,
         "telegram_preliminary_alerts": False,
     }
     if not report["impulse_forecast_gate"]["confirmed"]:
@@ -3054,7 +3152,7 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
         report["signal_status"] = "REJECTED"
         report["final_approved"] = False
         report["final_status"] = "WAITING_FOR_1M_ENTRY_CONFIRMATION"
-        report.setdefault("signal_reasons", []).append("MTF direction remains internal until the prospective 1m correction reaches its structural zone and closed-candle pullback confirmation completes.")
+        report.setdefault("signal_reasons", []).append("MTF direction remains internal while 1m/2m forecast a structural Entry Zone; wait for zone touch, local continuation confirmation and unchanged FINAL SIGNAL GATE.")
         scenario = report.get("profitability_scenario")
         if isinstance(scenario, dict):
             scenario["approved"] = False
@@ -8501,6 +8599,12 @@ def _run_market_scan_impl() -> None:
                     key: candles[-1].get(key)
                     for key in ("timestamp", "open", "high", "low", "close", "volume", "turnover")
                 }
+                if timeframe == "1":
+                    report["two_minute_context"] = _aggregate_closed_1m_to_2m(candles)
+                    print("ENTRY TIMING DATA | 2m aggregated from validated 1m bars | "
+                          f"valid={report['two_minute_context'].get('valid')} | "
+                          f"reason={report['two_minute_context'].get('reason')} | "
+                          f"bars={report['two_minute_context'].get('completed_bars', 0)}")
                 report["indicator_close"] = report.get("price")
                 quote_age = (
                     time.monotonic() - live_quote.get("_received_monotonic", 0.0)

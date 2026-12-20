@@ -30,6 +30,7 @@ def _report(side="LONG", ts=60, price=100.0, open_=99.9, high=100.2, low=99.8, c
 
 def _forecast(side="LONG"):
     report, event = _report(side)
+    report["two_minute_context"] = {"valid": True, "timeframe_minutes": 2, "atr14": 0.20, "swing_lows": [98.9, 99.0], "swing_highs": [100.8, 101.0], "last_closed_candle_timestamp": ts, "last_closed_candle": {"timestamp": ts, "open": 99.9, "high": 100.2, "low": 99.8, "close": 100.0}, "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"}
     result = build_impulse_forecast(report, side, event)
     assert result is not None
     return report, event, result
@@ -476,3 +477,36 @@ def test_pullback_confirmation_expires_after_two_closed_1m_candles_without_setup
     state, events = advance_impulse_forecast(state, forecast, weak_second, event)
     assert state["status"] == "CANCELLED"
     assert events[-1]["reason"] == "PULLBACK_NOT_CONFIRMED"
+
+
+def test_prospective_zone_does_not_require_confirmed_counter_impulse_event():
+    report, _event, _forecast = _forecast("LONG")
+    forecast = build_impulse_forecast(report, "LONG", None)
+    assert forecast is not None
+    assert forecast["trade_direction"] == "LONG"
+    assert forecast["impulse_direction"] == "COUNTER_CORRECTION_FORECAST"
+
+
+def test_missing_or_stale_2m_context_fails_closed():
+    report, _event, _forecast = _forecast("LONG")
+    report["two_minute_context"]["valid"] = False
+    assert build_impulse_forecast(report, "LONG", None) is None
+
+
+def test_search_window_is_two_closed_1m_candles():
+    from impulse_forecast import MAX_FORECAST_CANDLES
+    assert MAX_FORECAST_CANDLES == 2
+
+
+def test_2m_context_is_built_inside_existing_main_from_1m_bars():
+    import main
+    candles = []
+    for i in range(60):
+        ts = 1_800_000_000_000 + i * 60_000
+        base = 100 + (i % 7) * 0.1
+        candles.append({"timestamp": ts, "open": base, "high": base + 0.2,
+                       "low": base - 0.2, "close": base + 0.05, "volume": 10, "turnover": 1000})
+    ctx = main._aggregate_closed_1m_to_2m(candles, now_ms=1_800_000_000_000 + 60 * 60_000)
+    assert ctx["timeframe_minutes"] == 2
+    assert ctx["source"] == "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"
+    assert ctx["completed_bars"] >= 20
