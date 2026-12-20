@@ -5793,123 +5793,41 @@ def _has_confirmed_pullback_entry_context(report: dict, continuation_side: str) 
 
 
 def _counter_impulse_depth_atr(report: dict, continuation_side: str, price: float, atr: float) -> Optional[dict]:
-    """Measure the observed 1m counter-move against the nearest confirmed impulse pivot."""
-    if price <= 0 or atr <= 0:
-        return None
-    mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
-    highs = [safe_float(value) for value in (mtf.get("swing_highs_1m") or [])]
-    lows = [safe_float(value) for value in (mtf.get("swing_lows_1m") or [])]
-    highs = [value for value in highs if value is not None and value > 0]
-    lows = [value for value in lows if value is not None and value > 0]
-    side = str(continuation_side or "").upper()
-    if side == "LONG":
-        prior_impulse_highs = [value for value in highs if value > price]
-        if not prior_impulse_highs:
-            return None
-        reference = min(prior_impulse_highs)
-        depth = (reference - price) / atr
-        direction = "SHORT"
-    elif side == "SHORT":
-        prior_impulse_lows = [value for value in lows if value < price]
-        if not prior_impulse_lows:
-            return None
-        reference = max(prior_impulse_lows)
-        depth = (price - reference) / atr
-        direction = "LONG"
-    else:
-        return None
-    if depth <= 0:
-        return None
-    return {
-        "counter_impulse_direction": direction,
-        "reference_swing_price": reference,
-        "depth_atr": round(depth, 4),
-        "measurement": "DISTANCE_FROM_NEAREST_CONFIRMED_1M_IMPULSE_PIVOT_IN_ATR",
-    }
-
-
+    """Disabled: minute counter-impulse observations are excluded from trading logic."""
+    return None
 def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr: float) -> list[tuple[float, float, str]]:
-    """Return observed 1m corrective swings and direction-matched liquidity sweep levels."""
-    context = report.get("pullback_entry_context")
-    has_counter_context = isinstance(context, dict) and context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
+    """Build entry candidates from six-frame MTF support/resistance and 5m+ swings only.
+
+    Minute candles, minute pivots, minute ATR and local liquidity sweeps are
+    intentionally ignored; they cannot create or refine a trade zone.
+    """
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
-    keys = ("swing_lows_1m", "pullback_lows_1m", "supports_1m", "swing_lows") if is_long else (
-        "swing_highs_1m", "pullback_highs_1m", "resistances_1m", "swing_highs")
-    # Validated 1m swing levels may refine an MTF zone even when no
-    # counter-impulse classification exists; they remain optional candidates.
-    raw_1m = list(mtf.get("swing_lows_1m" if is_long else "swing_highs_1m") or [])
-    if has_counter_context:
-        for source in (report, structure):
-            for key in keys:
-                values = source.get(key, [])
-                if isinstance(values, (list, tuple)):
-                    raw_1m.extend(values)
-
-    # Primary entry-zone sources are validated MTF support/resistance and
-    # confirmed 5m+ swing pivots. These work without any 1m/2m counter-impulse.
     structural_key = "support_levels" if is_long else "resistance_levels"
     mtf_key = "supports" if is_long else "resistances"
     structural_values = list(report.get(structural_key) or []) + list(mtf.get(mtf_key) or [])
     swing_key = "swing_lows" if is_long else "swing_highs"
     structural_swings = list(structure.get(swing_key) or []) + list(mtf.get(swing_key) or [])
-
-    local_atr = safe_float(mtf.get("atr14_1m")) or atr
-    maximum_distance = max(2.5 * local_atr, price * 0.001)
+    valid_atr, valid_price = safe_float(atr), safe_float(price)
+    if valid_atr is None or valid_price is None or valid_atr <= 0 or valid_price <= 0:
+        return []
+    maximum_distance = max(2.5 * valid_atr, valid_price * 0.001)
     candidates = []
-    for value in structural_values:
+    for value, basis in [(item, "MTF_SUPPORT_RESISTANCE") for item in structural_values] + [
+        (item, "MTF_SWING_STRUCTURE") for item in structural_swings
+    ]:
         level = safe_float(value)
         if level is None or level <= 0:
             continue
-        if is_long and level < price and price - level <= maximum_distance:
-            candidates.append((price - level, level, "MTF_SUPPORT_RESISTANCE"))
-        elif not is_long and level > price and level - price <= maximum_distance:
-            candidates.append((level - price, level, "MTF_SUPPORT_RESISTANCE"))
-    for value in structural_swings:
-        level = safe_float(value)
-        if level is None or level <= 0:
-            continue
-        if is_long and level < price and price - level <= maximum_distance:
-            candidates.append((price - level, level, "MTF_SWING_STRUCTURE"))
-        elif not is_long and level > price and level - price <= maximum_distance:
-            candidates.append((level - price, level, "MTF_SWING_STRUCTURE"))
-    for value in raw_1m:
-        level = safe_float(value)
-        if level is None or level <= 0:
-            continue
-        if is_long and level < price and price - level <= maximum_distance:
-            candidates.append((price - level, level, "1M_PULLBACK_SWING"))
-        elif not is_long and level > price and level - price <= maximum_distance:
-            candidates.append((level - price, level, "1M_PULLBACK_SWING"))
-
-    # A completed liquidity sweep in the continuation direction can identify
-    # a real correction endpoint: sweep-low for LONG, sweep-high for SHORT.
-    liquidity = mtf.get("liquidity_sweep_1m")
-    if not isinstance(liquidity, dict):
-        micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
-        liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
-    expected_event = "LIQUIDITY_SWEEP_LOW" if is_long else "LIQUIDITY_SWEEP_HIGH"
-    expected_direction = "LONG" if is_long else "SHORT"
-    if (isinstance(liquidity, dict) and liquidity.get("status") == "READY"
-            and str(liquidity.get("event") or "").upper() == expected_event
-            and str(liquidity.get("direction") or "").upper() == expected_direction):
-        level = safe_float(liquidity.get("swept_level"))
-        if level is not None and level > 0:
-            if is_long and level < price and price - level <= maximum_distance:
-                candidates.append((price - level, level, "1M_LIQUIDITY_SWEEP"))
-            elif not is_long and level > price and level - price <= maximum_distance:
-                candidates.append((level - price, level, "1M_LIQUIDITY_SWEEP"))
-    return sorted(
-        {(distance, level, basis) for distance, level, basis in candidates},
-        key=lambda item: item[0],
-    )
-
-
+        if is_long and level < valid_price and valid_price - level <= maximum_distance:
+            candidates.append((valid_price - level, level, basis))
+        elif not is_long and level > valid_price and level - valid_price <= maximum_distance:
+            candidates.append((level - valid_price, level, basis))
+    return sorted(set(candidates), key=lambda item: item[0])
 def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool, atr: float) -> list[str]:
-    """List independent confirmed sources clustered around a candidate entry level."""
+    """Report only non-minute structural/technical confluence for an entry level."""
     mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
-    local_atr = safe_float(mtf.get("atr14_1m")) or atr
-    tolerance = max(0.20 * local_atr, level * 0.0003)
+    tolerance = max(0.20 * max(safe_float(atr) or 0.0, 0.0), level * 0.0003)
     sources = []
     support_key = "supports" if is_long else "resistances"
     structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
@@ -5917,41 +5835,13 @@ def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool,
     structural_values.extend(mtf.get(support_key, []) or [])
     if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in structural_values):
         sources.append("SUPPORT_RESISTANCE")
-
     fib_values = _numeric_price_levels(report.get("fibonacci"))
     if any(abs(value - level) <= tolerance for value in fib_values):
         sources.append("FIBONACCI")
-
     swing_key = "swing_lows" if is_long else "swing_highs"
     mtf_swing_values = list(structure.get(swing_key) or []) + list(mtf.get(swing_key) or [])
-    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance
-           for item in mtf_swing_values):
+    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in mtf_swing_values):
         sources.append("MTF_SWING_STRUCTURE")
-    swing_keys_1m = ("swing_lows_1m", "pullback_lows_1m", "swing_lows") if is_long else (
-        "swing_highs_1m", "pullback_highs_1m", "swing_highs")
-    swing_values_1m = list(mtf.get("swing_lows_1m" if is_long else "swing_highs_1m") or [])
-    if isinstance(report.get("pullback_entry_context"), dict):
-        for source in (report, structure):
-            for key in swing_keys_1m:
-                values = source.get(key, [])
-                if isinstance(values, (list, tuple)):
-                    swing_values_1m.extend(values)
-    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance
-           for item in swing_values_1m):
-        sources.append("1M_PULLBACK_SWING")
-
-    liquidity = mtf.get("liquidity_sweep_1m")
-    if not isinstance(liquidity, dict):
-        micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
-        liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
-    expected_event = "LIQUIDITY_SWEEP_LOW" if is_long else "LIQUIDITY_SWEEP_HIGH"
-    expected_direction = "LONG" if is_long else "SHORT"
-    liquidity_level = safe_float(liquidity.get("swept_level")) if isinstance(liquidity, dict) else None
-    if (isinstance(liquidity, dict) and liquidity.get("status") == "READY"
-            and str(liquidity.get("event") or "").upper() == expected_event
-            and str(liquidity.get("direction") or "").upper() == expected_direction
-            and liquidity_level is not None and abs(liquidity_level - level) <= tolerance):
-        sources.append("1M_LIQUIDITY_SWEEP")
     return list(dict.fromkeys(sources))
 def calculate_profitability_scenario(report: dict) -> dict:
     result = {"approved": False, "signal_approved": False, "scenario_created": False,
@@ -6375,59 +6265,8 @@ def _is_validated_1m_counter_impulse_event(early_event: Optional[dict], continua
     evidence = early_event.get("evidence")
     return isinstance(evidence, list) and "COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT" in evidence
 def _validated_countertrend_pullback(report: dict, continuation_side: Optional[str], early_event: Optional[dict]) -> bool:
-    """Validate 1m counter-move as a scalp pullback against 5m direction confirmed by 15m."""
-    if continuation_side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
-        return False
-    if not _is_validated_1m_counter_impulse_event(early_event, continuation_side):
-        return False
-    alignment = report.get("multi_timeframe_alignment")
-    frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
-    if not isinstance(frames, dict):
-        return False
-    # The pullback-timing path cannot bypass the shared MTF hard veto.
-    if alignment.get("hard_higher_conflict") is True or (
-        alignment.get("higher_majority_opposition") is True
-        and alignment.get("confirmed_senior_reversal") is not True
-    ):
-        return False
-    for tf in ("5m", "15m"):
-        frame = frames.get(tf)
-        if not isinstance(frame, dict):
-            return False
-        direction = str(frame.get("direction") or frame.get("bias") or "").upper().replace(" BIAS", "")
-        if direction != continuation_side:
-            return False
-    # 30m is a mandatory local-structure frame; a confirmed opposing
-    # BOS/MSS/CHoCH vetoes the pullback continuation. Missing-frame coverage
-    # is rejected by the shared six-frame MTF admission gate upstream.
-    frame30 = frames.get("30m")
-    if isinstance(frame30, dict):
-        direction30 = str(frame30.get("direction") or frame30.get("bias") or "").upper().replace(" BIAS", "")
-        structure30 = str(frame30.get("structure_event") or frame30.get("event") or "").upper()
-        if direction30 in ("LONG", "SHORT") and direction30 != continuation_side and any(
-            token in structure30 for token in ("CHOCH", "MSS", "BOS")
-        ):
-            return False
-    # Senior majority conflicts are hard-vetoed by shared MTF consensus;
-    # this secondary pullback validator independently refuses that blocked state.
-    mtf = report.get("indicator_context_mtf")
-    structure_events = mtf.get("structure_events", []) if isinstance(mtf, dict) else []
-    if isinstance(structure_events, list):
-        opposite_event = "BEARISH" if continuation_side == "LONG" else "BULLISH"
-        for item in structure_events:
-            event_text = (str(item.get("event") or item.get("type") or item).upper()
-                          if isinstance(item, dict) else str(item).upper())
-            if opposite_event in event_text and any(token in event_text for token in ("CHOCH", "MSS", "BOS")) and str(item.get("timeframe") if isinstance(item, dict) else "").lower() in ("5m", "15m"):
-                return False
-    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
-    event = str(structure.get("event") or "").upper()
-    if any(token in event for token in ("CHOCH", "MSS", "BOS")) and (
-        ("BEARISH" in event and continuation_side == "LONG")
-        or ("BULLISH" in event and continuation_side == "SHORT")):
-        return False
-    return True
-
-
+    """Disabled: no minute-based pullback/counter-impulse lifecycle exists."""
+    return False
 def _crowding_exhaustion_gate(report: dict, direction: str) -> dict:
     """Block crowded, extended entries only when independent exhaustion risks cluster."""
     side = str(direction or "").upper().replace(" BIAS", "")
@@ -6563,52 +6402,10 @@ def evaluate_signal_quality(report: dict) -> dict:
     report["crowding_exhaustion_diagnostics"] = crowding_gate
     if crowding_gate.get("blocked") is True:
         reasons.append("NO TRADE: " + str(crowding_gate.get("reason") or "crowding/exhaustion risk cluster"))
-    early_event = report.get("early_market_warning") if isinstance(report.get("early_market_warning"), dict) else None
-    validated_pullback = _validated_countertrend_pullback(report, final_side, early_event)
-    if final_side and early_event and early_event.get("direction") in ("LONG", "SHORT") and early_event.get("direction") != final_side:
-        if validated_pullback:
-            report["pullback_entry_context"] = {
-                "status": "CANDIDATE_CORRECTIVE_PULLBACK",
-                "continuation_direction": final_side,
-                "countermove_1m": early_event.get("direction"),
-                "stage": early_event.get("stage"),
-                "context_type": "OBSERVED_1M_COUNTER_IMPULSE_TO_STRUCTURAL_ENTRY_ZONE",
-                "note": "Use confirmed 1m corrective swing structure only to refine the MTF-approved continuation entry zone; 1m never votes on trade direction.",
-            }
-            current_1m_price = safe_float(
-                (report.get("mtf_structural_levels") or {}).get("price_1m")
-                if isinstance(report.get("mtf_structural_levels"), dict) else None
-            ) or safe_float(report.get("price"))
-            current_1m_atr = safe_float(
-                (report.get("mtf_structural_levels") or {}).get("atr14_1m")
-                if isinstance(report.get("mtf_structural_levels"), dict) else None
-            ) or safe_float(report.get("atr14"))
-            if current_1m_price is not None and current_1m_atr is not None and current_1m_atr > 0:
-                depth_context = _counter_impulse_depth_atr(
-                    report, final_side, current_1m_price, current_1m_atr
-                )
-                if depth_context:
-                    report["pullback_entry_context"]["counter_impulse_depth"] = depth_context
-                pullback_candidates = _pullback_entry_candidates(
-                    report, is_long=(final_side == "LONG"), price=current_1m_price, atr=current_1m_atr
-                )
-                if pullback_candidates:
-                    _, candidate_level, candidate_basis = pullback_candidates[0]
-                    candidate_half_width = current_1m_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
-                    report["pullback_entry_context"].update({
-                        "candidate_entry_zone_price": candidate_level,
-                        "candidate_entry_zone_low": max(0.0, candidate_level - candidate_half_width),
-                        "candidate_entry_zone_high": candidate_level + candidate_half_width,
-                        "candidate_entry_zone_basis": candidate_basis,
-                        "entry_zone_state": "STRUCTURAL_LIMIT_ZONE_READY",
-                    })
-            warnings.append("Observed 1m counter-move is correction context only; the final MTF-approved signal uses its structural limit-entry zone and does not wait for a separate 1m reclaim lifecycle.")
-
-        else:
-            warnings.append(
-                f"Противоположное движение 1m ({early_event.get('direction')}, {early_event.get('stage')}) "
-                "оставлено как локальный timing-контекст; направление и допуск сценария определяются MTF/структурой."
-            )
+    # Minute counter-impulse/pullback context is excluded entirely. Entry candidates
+    # are derived from validated six-frame MTF structure by the scenario builder.
+    report.pop("pullback_entry_context", None)
+    report.pop("early_market_warning", None)
     # Final safety gate checks the required primary frame data exist and are valid.
     # No duplicated per-frame Trend/Momentum/Participation checklist is imposed:
     # direction is established by 5m, confirmed by 15m and family consensus above.
@@ -7447,14 +7244,11 @@ def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings
 
 
 def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
-    """Collapse timeframe analyses into one candidate under the strict MTF hierarchy.
+    """Build the sole trade candidate from six validated frames: 4h→2h→1h→30m→15m→5m.
 
-    Fresh valid 4h/2h/1h/30m/15m/5m frames are all mandatory. The weighted
-    4h → 2h → 1h → 30m → 15m → 5m hierarchy defines the main direction;
-    5m/15m confirm execution and retain the four-of-five family quality gate.
-    1m supplies local counter-impulse and structural Entry Zone context only;
-    1d is background. Confirmed opposing structure blocks unless the
-    independently confirmed structural-reversal exception passes.
+    1m/2m are absent from this pipeline entirely. Direction, forecast, structural
+    Entry Zone, risk geometry and final release use only validated six-frame MTF
+    inputs and existing quality gates. 1d is background only.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:
@@ -7485,11 +7279,6 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # The mandatory 4/5 threshold is applied once to the unified five-family
         # consensus below; a strong opposing 5m direction still triggers veto.
         base = copy.deepcopy(base_source)
-        one_minute_source = frames.get(1)
-        if isinstance(one_minute_source, dict):
-            base["one_minute_forecast_source"] = copy.deepcopy(one_minute_source)
-        if isinstance(one_minute_source, dict) and isinstance(one_minute_source.get("early_market_warning"), dict):
-            base["early_market_warning"] = copy.deepcopy(one_minute_source["early_market_warning"] )
         usable: list[tuple[int, dict, float, float, float]] = []
         for tf, item in sorted(frames.items()):
             decision = item.get("decisions_report") if isinstance(item.get("decisions_report"), dict) else {}
@@ -7516,9 +7305,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # Otherwise the unified report has no defensible execution anchor.
         if not any(row[0] == 5 for row in usable):
             continue
-        # 1m is timing-only and 1d is context-only: neither contributes to
-        # directional scalp scoring, while both remain in frame diagnostics.
-        scalp_rows = [row for row in usable if row[0] not in (1, 1440)]
+        # The six active intraday frames vote; daily context is not a trade frame.
+        scalp_rows = [row for row in usable if row[0] != 1440]
         total_weight = sum(row[4] for row in scalp_rows)
         coverage = len(usable)
         long_score = (sum(row[2] * row[4] for row in scalp_rows) / total_weight) if total_weight else 0.0
@@ -7582,34 +7370,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # timeframe pivots are more relevant to profit targets than isolated 1m noise.
         mtf_supports, mtf_resistances = [], []
         mtf_swing_highs, mtf_swing_lows, mtf_fib_extensions = [], [], []
-        # Keep confirmed 1m pivots separately for entry timing only. They are
-        # deliberately excluded from directional votes and senior objectives.
-        pullback_swing_highs_1m, pullback_swing_lows_1m = [], []
-        pullback_atr_1m = None
-        pullback_price_1m = None
-        pullback_liquidity_1m = {"status": "UNAVAILABLE", "event": "NONE", "direction": "NEUTRAL", "swept_level": None}
         for tf, item, _lv, _sv, _w in usable:
             structure_item = item.get("market_structure") if isinstance(item.get("market_structure"), dict) else {}
-            if tf == 1:
-                pullback_atr_1m = safe_float(item.get("atr14"))
-                pullback_price_1m = safe_float(item.get("price"))
-                pullback_swing_highs_1m.extend(
-                    x for x in (structure_item.get("swing_highs") or []) if valid_number(x) and x > 0
-                )
-                pullback_swing_lows_1m.extend(
-                    x for x in (structure_item.get("swing_lows") or []) if valid_number(x) and x > 0
-                )
-                micro_item = item.get("microstructure") if isinstance(item.get("microstructure"), dict) else {}
-                liquidity_item = micro_item.get("liquidity") if isinstance(micro_item.get("liquidity"), dict) else {}
-                if liquidity_item:
-                    pullback_liquidity_1m = {
-                        "status": liquidity_item.get("status", "UNAVAILABLE"),
-                        "event": liquidity_item.get("event", "NONE"),
-                        "direction": liquidity_item.get("direction", "NEUTRAL"),
-                        "swept_level": safe_float(liquidity_item.get("swept_level")),
-                        "failed_breakout": liquidity_item.get("failed_breakout") is True,
-                    }
-                continue
             if tf < 5:
                 continue
             mtf_supports.extend(x for x in (item.get("support_levels") or []) if valid_number(x) and x > 0)
@@ -7624,11 +7386,6 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         base["mtf_structural_levels"] = {
             "supports": sorted(set(mtf_supports)), "resistances": sorted(set(mtf_resistances)),
             "swing_highs": sorted(set(mtf_swing_highs)), "swing_lows": sorted(set(mtf_swing_lows)),
-            "swing_highs_1m": sorted(set(pullback_swing_highs_1m)),
-            "swing_lows_1m": sorted(set(pullback_swing_lows_1m)),
-            "atr14_1m": pullback_atr_1m,
-            "price_1m": pullback_price_1m,
-            "liquidity_sweep_1m": pullback_liquidity_1m,
             "fibonacci_extensions": sorted(set(mtf_fib_extensions)),
             "source_timeframes": [timeframe_label_from_minutes(tf) for tf, *_ in usable if tf >= 5],
         }
