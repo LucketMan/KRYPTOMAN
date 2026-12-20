@@ -3108,6 +3108,37 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
         _save_runtime_state()
     report["impulse_forecast_state"] = copy.deepcopy(updated)
     report["impulse_forecast_events"] = copy.deepcopy(events)
+    context_2m = source.get("two_minute_context") if isinstance(source.get("two_minute_context"), dict) else {}
+    if forecast is None:
+        forecast_reason = str(context_2m.get("reason") or "NO_STRUCTURAL_ENTRY_ZONE_OR_ZONE_ALREADY_TOUCHED")
+    else:
+        forecast_reason = "STRUCTURAL_ZONE_READY"
+    report["entry_search_diagnostics"] = {
+        "main_direction": side, "main_direction_source": "UNIFIED_MTF_ONLY",
+        "stage": updated.get("status", "ENTRY_SEARCH_NOT_CREATED"),
+        "forecast_created": isinstance(forecast, dict),
+        "forecast_reason": forecast_reason,
+        "entry_zone_low": updated.get("entry_zone_low"),
+        "entry_zone_high": updated.get("entry_zone_high"),
+        "entry_zone_mid": updated.get("entry_zone_mid"),
+        "invalidation_price": updated.get("invalidation_price"),
+        "created_candle_timestamp": updated.get("created_candle_timestamp"),
+        "search_window_seconds": 120,
+        "zone_reached": updated.get("status") in {"WAITING_FOR_PULLBACK", "CONFIRMED"},
+        "local_confirmation": updated.get("pullback_confirmation_basis"),
+        "cancel_reason": updated.get("cancel_reason"),
+        "2m_context_status": context_2m.get("reason", "2M_CONTEXT_UNAVAILABLE"),
+        "2m_context_age_seconds": context_2m.get("age_seconds"),
+        "2m_context_source": context_2m.get("source"),
+        "events": copy.deepcopy(events),
+    }
+    print("ENTRY SEARCH DIAGNOSTIC | "
+          f"{symbol} | side={side} | stage={updated.get('status', 'NOT_CREATED')} | "
+          f"forecast={isinstance(forecast, dict)} | reason={forecast_reason} | "
+          f"zone={updated.get('entry_zone_low')}..{updated.get('entry_zone_high')} | "
+          f"window=120s | 2m={context_2m.get('reason', 'UNAVAILABLE')} | "
+          f"events={[e.get('status') for e in events if isinstance(e, dict)]} | "
+          f"cancel={updated.get('cancel_reason')}")
     report["impulse_forecast_gate"] = {
         "status": updated.get("status", "NOT_PREPARED"),
         "confirmed": updated.get("status") == "CONFIRMED" and updated.get("trade_direction") == side,
