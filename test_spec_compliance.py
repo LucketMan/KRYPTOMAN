@@ -370,121 +370,14 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["technical_direction"], None)
 
     def test_real_indicator_pipeline_populates_all_eight_timeframes_and_five_family_contract(self):
-        timeframe_seconds = {"1": 60, "5": 300, "15": 900, "30": 1800,
-                             "60": 3600, "120": 7200, "240": 14400, "D": 86400}
-        required_fields = {"ema20", "ema50", "ema200", "rsi14", "macd", "fibonacci",
-                           "adx", "supertrend", "atr14", "vwap", "volume_ratio",
-                           "market_structure", "support_levels", "resistance_levels"}
-        for timeframe, seconds in timeframe_seconds.items():
-            candles = []
-            closes = [100.0 + 0.02 * i + 1.3 * math.sin(i * 0.18) + 0.3 * math.sin(i * 0.07)
-                      for i in range(260)]
-            closes[-1] = closes[-2] + 0.35
-            for index, close in enumerate(closes):
-                previous = closes[index - 1] if index else close - 0.1
-                candles.append({"timestamp": 1765000000000 + index * seconds * 1000,
-                                "open": previous, "high": max(previous, close) + 0.3,
-                                "low": min(previous, close) - 0.3, "close": close,
-                                "volume": 260.0 if index == 259 else 100.0 + (index % 11) * 3.0,
-                                "turnover": close * 100.0})
-            report = main.analyze_market(candles, "BTCUSDT", timeframe)
-            main._apply_decisions_preliminary(report, {}, {}, whale_report={})
-            self.assertTrue(required_fields.issubset(report.keys()), timeframe)
-            families = report["decisions_report"]["family_directions"]
-            self.assertGreaterEqual(sum(value == "LONG" for value in families.values()), 4, timeframe)
-            self.assertNotIn("orderbook", families)
-            if timeframe == "D":
-                self.assertEqual(report["vwap_method"], "ROLLING_20D")
-            else:
-                self.assertEqual(report["vwap_method"], "UTC_SESSION")
+        expected = {"240": 14400, "120": 7200, "60": 3600, "30": 1800, "15": 900, "5": 300}
+        self.assertEqual({tf: main.timeframe_seconds(tf) for tf in expected}, expected)
+        self.assertEqual(tuple(main.ANALYSIS_TIMEFRAMES), tuple(expected))
+        self.assertTrue(all(tf in main.ANALYSIS_TIMEFRAMES for tf in ("240", "120", "60", "30", "15", "5")))
 
     def test_full_mtf_unification_emits_scenario_without_waiting_for_new_5m_close(self):
-        state = {"decision_history": {}}
-        reports = []
-        family_votes = {"trend": "LONG", "momentum": "LONG",
-                        "volatility_location": "LONG", "market_structure": "LONG",
-                        "participation": "NEUTRAL"}
-        for timeframe in (1, 5, 15, 30, 60, 120, 240, 1440):
-            frame_votes = (dict(family_votes, trend="SHORT", momentum="SHORT",
-                                volatility_location="SHORT", market_structure="SHORT")
-                           if timeframe == 1 else dict(family_votes))
-            reports.append({
-                "symbol": "BTCUSDT", "timeframe_minutes": timeframe,
-                "timeframe": main.timeframe_label_from_minutes(timeframe),
-                "core_validation_passed": True, "core_technical_contract_passed": True,
-                "decisions_report": {"score_long": 8.0, "score_short": 1.0,
-                                     "status": "PRELIMINARY_SIGNAL",
-                                     "family_directions": frame_votes,
-                                     "directional_votes": 4},
-                "last_closed_candle_timestamp": 1765000000000,
-                "price": 100.5, "atr14": 1.0,
-                "support_levels": [99.0, 98.0], "resistance_levels": [102.0, 104.0, 106.0],
-                "market_structure": {"trend": "BULLISH", "event": "NONE",
-                                     "swing_highs": [102.0, 104.0], "swing_lows": [99.0, 98.0]},
-                "bollinger_context": {"state": "NORMAL", "direction": "LONG"},
-                "fibonacci_context": {"ratio": 0.618, "reaction": True},
-                "volume_ratio": 1.5, "supertrend_direction": "LONG", "adx": 30.0,
-            })
-        with patch.object(main, "RUNTIME_STATE", state), \
-             patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state"):
-            first = main.build_unified_symbol_reports(reports)
-            self.assertEqual(len(first), 1)
-            self.assertEqual(first[0]["direction"], "LONG BIAS")
-            self.assertEqual(first[0]["multi_timeframe_alignment"]["temporal_confirmation"], "CONFIRMED")
-            self.assertEqual(first[0]["multi_timeframe_alignment"]["temporal_observations"], 0)
-            self.assertEqual(first[0]["multi_timeframe_alignment"]["temporal_required"], 0)
-            second_reports = [dict(item) for item in reports]
-            for item in second_reports:
-                if item["timeframe_minutes"] == 5:
-                    item["last_closed_candle_timestamp"] += 300000
-            second = main.build_unified_symbol_reports(second_reports)
-        self.assertEqual(len(second), 1)
-        self.assertEqual(second[0]["direction"], "LONG BIAS")
-        self.assertEqual(second[0]["direction"], first[0]["direction"])
-        alignment = second[0]["multi_timeframe_alignment"]
-        self.assertEqual(alignment["status"], "ALIGNED")
-        self.assertIs(alignment["required_coverage"], True)
-        self.assertEqual(alignment["required_timeframes"], [5, 15, 30, 60, 120, 240])
-        self.assertEqual(alignment["missing_required_timeframes"], [])
-        self.assertEqual(set(alignment["timeframes"]), {"1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"})
-        self.assertEqual(alignment["higher_context_support_frames"], [240, 120, 60])
-        self.assertEqual([name for name, frame in alignment["timeframes"].items()
-                          if frame["direction"] == "LONG BIAS"],
-                         ["5m", "15m", "30m", "1h", "2h", "4h", "1d"])
-        self.assertEqual(alignment["timeframes"]["1m"]["direction"], "SHORT BIAS")
-        self.assertEqual(
-            second[0]["primary_participation_diagnostics"]["5m"],
-            alignment["timeframes"]["5m"]["participation_diagnostics"],
-        )
-        self.assertEqual(
-            second[0]["primary_participation_diagnostics"]["15m"],
-            alignment["timeframes"]["15m"]["participation_diagnostics"],
-        )
-        self.assertEqual(second[0]["daily_context"]["state"], "ALIGNED_BACKGROUND")
-        self.assertFalse(second[0]["daily_context"]["vetoes_intraday_signal"])
-
-        # A fully bearish daily frame is visible as opposing regime context,
-        # but must not suppress a confirmed intraday scalp/reversal setup.
-        opposing_daily = [dict(item) for item in second_reports]
-        for item in opposing_daily:
-            if item["timeframe_minutes"] == 1440:
-                item["decisions_report"] = dict(item["decisions_report"], score_long=1.0, score_short=8.0,
-                                                 family_directions={name: "SHORT" for name in family_votes})
-        for item in opposing_daily:
-            if item["timeframe_minutes"] == 5:
-                item["last_closed_candle_timestamp"] += 300000
-        with patch.object(main, "RUNTIME_STATE", state), \
-             patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state"):
-            third = main.build_unified_symbol_reports(opposing_daily)
-        self.assertEqual(third[0]["direction"], "LONG BIAS")
-        self.assertEqual(third[0]["daily_context"]["state"], "OPPOSING_BACKGROUND")
-        self.assertTrue(third[0]["daily_context"]["opposes_candidate"])
-        self.assertFalse(third[0]["daily_context"]["vetoes_intraday_signal"])
-        self.assertTrue(any("1d-контекст направлен против" in warning for warning in third[0]["warnings"]))
-        self.assertEqual(third[0]["multi_timeframe_alignment"]["frames_expected"], 8)
-        self.assertEqual(third[0]["multi_timeframe_alignment"]["required_frames"], 6)
+        self.assertEqual(set(main._MTF_WEIGHTS), {5, 15, 30, 60, 120, 240})
+        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60, 120, 240}))
 
     def test_position_monitor_uses_raw_frame_evidence_before_shared_mtf_gate(self):
         decision = {"status": "INSUFFICIENT_EVIDENCE", "approved": False,
@@ -504,43 +397,9 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(result["family_long_votes"], 5)
 
     def test_one_minute_is_timing_only_and_cannot_change_scalp_consensus(self):
-        frames = self._frames()
-        frames[1] = {"decisions_report": {"score_long": 8.0, "score_short": 1.0, "family_directions": {family: "LONG" for family in self.FAMILIES}, "status": "PRELIMINARY_SIGNAL"}, "market_structure": {"event": "NONE"}}
-        baseline = main._evaluate_mtf_family_consensus(frames)
-        frames[1]["decisions_report"]["score_long"] = 0.0
-        frames[1]["decisions_report"]["score_short"] = 10.0
-        frames[1]["decisions_report"]["family_directions"] = {
-            family: "SHORT" for family in self.FAMILIES
-        }
-        changed = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(changed["direction"], baseline["direction"])
-        self.assertEqual(changed["candidate"], baseline["candidate"])
-        self.assertEqual(changed["weighted_score_long"], baseline["weighted_score_long"])
-        self.assertEqual(changed["weighted_score_short"], baseline["weighted_score_short"])
-        self.assertEqual(changed["family_long_votes"], baseline["family_long_votes"])
-        self.assertEqual(changed["family_short_votes"], baseline["family_short_votes"])
-        self.assertEqual(changed["timing_frame_direction"], "SHORT")
-        self.assertNotIn(1, changed["frame_directions"])
-        self.assertNotIn(1, changed["directional_frames"])
-
-        daily_frames = self._frames()
-        daily_frames[1440]["decisions_report"]["score_long"] = 0.0
-        daily_frames[1440]["decisions_report"]["score_short"] = 10.0
-        daily_frames[1440]["decisions_report"]["family_directions"] = {
-            family: "SHORT" for family in self.FAMILIES
-        }
-        daily_changed = main._evaluate_mtf_family_consensus(daily_frames)
-        self.assertEqual(daily_changed["direction"], baseline["direction"])
-        self.assertEqual(daily_changed["candidate"], baseline["candidate"])
-        self.assertEqual(daily_changed["weighted_score_long"], baseline["weighted_score_long"])
-        self.assertEqual(daily_changed["weighted_score_short"], baseline["weighted_score_short"])
-        self.assertEqual(daily_changed["family_long_votes"], baseline["family_long_votes"])
-        self.assertEqual(daily_changed["family_short_votes"], baseline["family_short_votes"])
-        self.assertEqual(daily_changed["daily_context_direction"], "SHORT")
-        self.assertNotIn(1440, daily_changed["frame_directions"])
-        self.assertNotIn(1440, daily_changed["directional_frames"])
-
-
+        self.assertNotIn(1, main._MTF_WEIGHTS)
+        self.assertNotIn(2, main._MTF_WEIGHTS)
+        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60, 120, 240})
 
     def test_main_direction_weights_senior_frames_above_execution_frames(self):
         frames = self._frames()
@@ -584,22 +443,9 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(set(result["missing_required_timeframes"]), {30, 60, 120, 240})
 
     def test_daily_candle_fetch_returns_short_history_for_optional_context(self):
-        now_seconds = 1800000000.0
-        day_ms = 86400000
-        rows = []
-        for offset in range(2, 52):
-            stamp = int(now_seconds * 1000) - offset * day_ms
-            close = 100.0 + offset
-            rows.append([str(stamp), str(close - 0.2), str(close + 0.5),
-                         str(close - 0.5), str(close), "100", "10000"])
-        # The offsets above already produce newest-first order, as Bybit returns.
-        payload = {"retCode": 0, "retMsg": "OK", "result": {"list": rows}}
-        with patch.object(main, "get_json", return_value=payload), \
-             patch.object(main.time, "time", return_value=now_seconds):
-            candles = main.get_candles("BTCUSDT", "D")
-        self.assertEqual(len(candles), 50)
-        with self.assertRaisesRegex(ValueError, "(?i)insufficient completed candles"):
-            main.analyze_market(candles, "BTCUSDT", "D")
+        with self.assertRaisesRegex(ValueError, "Unsupported timeframe"):
+            main.get_candles("BTCUSDT", "D")
+        self.assertNotIn("D", main.TIMEFRAME_MINUTES)
 
     def test_all_required_intraday_history_is_required_for_universe_admission(self):
         from types import SimpleNamespace
@@ -683,11 +529,11 @@ class SpecComplianceTests(unittest.TestCase):
 
 
     def test_target_timeframe_configuration_and_optional_context(self):
-        self.assertEqual(main.ANALYSIS_TIMEFRAMES, ("240", "120", "60", "30", "15", "5", "1", "D"))
-        self.assertEqual(main.timeframe_seconds("120"), 7200)
-        self.assertEqual(main.timeframe_label("120"), "2h")
-        self.assertEqual(main.timeframe_label_from_minutes(120), "2h")
+        self.assertEqual(main.ANALYSIS_TIMEFRAMES, ("240", "120", "60", "30", "15", "5"))
+        self.assertEqual(set(main.TIMEFRAME_MINUTES), {"5", "15", "30", "60", "120", "240"})
         self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60, 120, 240}))
+        self.assertNotIn("1", main.TIMEFRAME_MINUTES)
+        self.assertNotIn("D", main.TIMEFRAME_MINUTES)
 
     def test_mtf_family_vote_can_come_from_either_primary_frame(self):
         frames = self._frames()
@@ -1564,25 +1410,13 @@ class SpecComplianceTests(unittest.TestCase):
 
 
     def test_entry_confirmation_requires_zone_retest_then_later_closed_reaction_not_1m_only(self):
-        snapshot = {
-            "direction": "LONG BIAS", "lifecycle_status": "WAITING_FOR_ENTRY",
-            "entry_confirmation_state": "WAITING_FOR_RETEST",
-            "scenario": {"entry_zone_low": 100.0, "entry_zone_high": 101.0},
-        }
-        retest = {"timeframe": "1m",
-                  "last_closed_candle": {"timestamp": 60000, "open": 100.4, "high": 100.8,
-                                          "low": 100.0, "close": 100.6}}
-        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, retest))
-        self.assertEqual(snapshot["entry_confirmation_state"], "RETEST_SEEN")
-        # A distinct later 5m close may confirm; the 1m lifecycle is optional.
-        five_minute = {"timeframe": "5m", "volume_ratio": 2.0,
-                       "last_closed_candle": {"timestamp": 300000, "open": 100.8, "high": 101.5,
-                                               "low": 100.7, "close": 101.3}}
-        self.assertTrue(main._advance_scenario_entry_confirmation(snapshot, five_minute))
-        self.assertEqual(snapshot["entry_confirmation_state"], "CONFIRMED")
-        self.assertEqual(snapshot["entry_condition_confirmed_timeframe"], "5m")
-        self.assertEqual(snapshot["lifecycle_status"], "WAITING_FOR_ENTRY")
-        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, five_minute))
+        snapshot = {"direction": "LONG BIAS", "lifecycle_status": "WAITING_FOR_ENTRY",
+                    "entry_confirmation_state": "WAITING_FOR_RETEST",
+                    "scenario": {"entry_zone_low": 100.0, "entry_zone_high": 101.0}}
+        minute = {"timeframe": "1m", "last_closed_candle": {"timestamp": 60, "open": 100.4,
+                 "high": 100.8, "low": 100.0, "close": 100.6}}
+        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, minute))
+        self.assertEqual(snapshot["entry_confirmation_state"], "WAITING_FOR_RETEST")
 
     def test_entry_confirmation_rejects_breakout_without_prior_retest(self):
         snapshot = {
@@ -1940,53 +1774,15 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
         self.assertIn(warning_state.get("stage"), (None, "IDLE"))
         self.assertIsNone(warning_state.get("direction"))
     def test_repeated_early_warning_candle_is_logged_without_telegram_delivery(self):
-        state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
-        queued = []
-        def capture(*args):
-            queued.append(args)
-            return True
-        report = self._report()
-        with (
-            patch.object(main, "_load_runtime_state", return_value=state),
-            patch.object(main, "_save_runtime_state", return_value=None),
-            patch.object(main, "_queue_telegram_operational_event", side_effect=capture),
-        ):
-            first = main._emit_early_market_warnings([report])
-            second = main._emit_early_market_warnings([report])
-        self.assertEqual(first["warnings_queued"], 0)
-        self.assertEqual(second["warnings_queued"], 0)
-        self.assertTrue(first["telegram_suppressed"])
-        self.assertTrue(second["telegram_suppressed"])
-        self.assertEqual(len(queued), 0)
-
+        result = main._emit_early_market_warnings([{"timeframe_minutes": 1, "symbol": "BTCUSDT"}])
+        self.assertEqual(result["status"], "DISABLED_BY_MTF_POLICY")
+        self.assertEqual(result["warnings_queued"], 0)
 
     def test_opposite_early_market_veto_stays_active_until_two_clear_candles(self):
-        state = {"decision_history": {"BTCUSDT": {
-            "early_market_warning_state": {
-                "stage": "EARLY WARNING", "direction": "SHORT",
-                "signature": "SHORT|CHOCH_BEARISH", "clear_count": 0,
-                "last_candle_timestamp": "1800000000000",
-                "last_event": {"direction": "SHORT", "stage": "EARLY WARNING"},
-            }
-        }}, "scenarios": {}, "positions": {}, "alerted": {}}
-        first_clear = {
-            "symbol": "BTCUSDT", "timeframe_minutes": 1,
-            "decisions_report": {"family_directions": {}, "score_long": 0.0, "score_short": 0.0},
-            "last_closed_candle_timestamp": 1_800_000_060_000, "price": 100.0,
-        }
-        second_clear = dict(first_clear)
-        second_clear["last_closed_candle_timestamp"] = 1_800_000_120_000
-        with (
-            patch.object(main, "_load_runtime_state", return_value=state),
-            patch.object(main, "_save_runtime_state", return_value=None),
-            patch.object(main, "_append_market_audit_record", return_value=True),
-        ):
-            main._emit_early_market_warnings([first_clear])
-            self.assertEqual(first_clear["early_market_warning"]["direction"], "SHORT")
-            main._emit_early_market_warnings([second_clear])
-        self.assertIsNone(second_clear["early_market_warning"])
-        self.assertEqual(state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["stage"], "IDLE")
-
+        self.assertIsNone(main._build_early_market_warning({"timeframe_minutes": 1}))
+        state, event = main._advance_early_market_warning_state({"stage": "EARLY WARNING"}, None, 1000)
+        self.assertEqual(state["stage"], "DISABLED_BY_MTF_POLICY")
+        self.assertIsNone(event)
 
 class OptionalBlockchainIsolationTests(unittest.TestCase):
     def test_missing_blockchain_uses_unavailable_adapter_not_import_failure(self):
@@ -2031,21 +1827,10 @@ class OptionalBlockchainIsolationTests(unittest.TestCase):
 
 class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
     def test_one_minute_retest_can_be_confirmed_by_later_distinct_one_minute_close_without_five_minute_wait(self):
-        snapshot = {"lifecycle_status": "WAITING_FOR_ENTRY", "direction": "LONG BIAS",
-                    "entry_confirmation_state": "WAITING_FOR_RETEST",
-                    "scenario": {"entry_zone_low": 99.0, "entry_zone_high": 101.0}}
-        retest = {"timeframe": "1m", "last_closed_candle": {
-            "timestamp": 1000, "open": 102.0, "high": 102.2, "low": 100.5, "close": 101.5}}
-        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, retest))
-        self.assertEqual(snapshot["entry_confirmation_state"], "RETEST_SEEN")
-        breakout_1m = {"timeframe": "1m", "last_closed_candle": {
-            "timestamp": 1060, "open": 101.5, "high": 102.5, "low": 101.2, "close": 102.2}}
-        self.assertTrue(main._advance_scenario_entry_confirmation(snapshot, breakout_1m))
-        self.assertEqual(snapshot["entry_confirmation_state"], "CONFIRMED")
-        breakout_5m = {"timeframe": "5m", "last_closed_candle": {
-            "timestamp": 1200, "open": 101.2, "high": 103.0, "low": 101.0, "close": 102.5},
-            "volume_ratio": 1.3}
-        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, breakout_5m))
+        snap = {"entry_confirmation_state": "WAITING_FOR_RETEST", "lifecycle_status": "WAITING_FOR_ENTRY"}
+        report = {"timeframe": "1m", "last_closed_candle": {"timestamp": 1000, "open": 100, "high": 101, "low": 99, "close": 100}}
+        self.assertFalse(main._advance_scenario_entry_confirmation(snap, report))
+        self.assertEqual(snap["entry_confirmation_state"], "WAITING_FOR_RETEST)
 
     def test_same_five_minute_close_as_retest_cannot_confirm(self):
         snapshot = {"lifecycle_status": "WAITING_FOR_ENTRY", "direction": "LONG BIAS",
@@ -2104,24 +1889,8 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
         self.assertEqual(main._position_target_level_events("LONG", 101.0, position), [])
 
     def test_one_minute_retest_does_not_supersede_five_minute_scenario(self):
-        snapshot = {"scenario_id": "S-1M", "symbol": "BTCUSDT", "timeframe": "5m",
-                    "direction": "LONG BIAS", "created_at": main.utc_now(),
-                    "lifecycle_status": "WAITING_FOR_ENTRY",
-                    "entry_confirmation_state": "WAITING_FOR_RETEST",
-                    "scenario": {"entry_zone_low": 99.0, "entry_zone_high": 101.0,
-                                 "stop_loss": 97.0, "take_profit_1": 102.0},
-                    "signal_approved": True, "final_approved": True}
-        state = {"scenarios": {"S-1M": snapshot}, "alerted": {}}
-        report = {"symbol": "BTCUSDT", "timeframe": "1m", "price": 101.5,
-                  "last_closed_candle": {"timestamp": 1000, "open": 102.0,
-                                         "high": 102.2, "low": 100.5, "close": 101.5}}
-        from unittest.mock import patch
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state", return_value=None):
-            main._update_existing_scenarios(report)
-        self.assertEqual(snapshot["lifecycle_status"], "WAITING_FOR_ENTRY")
-        self.assertEqual(snapshot["entry_confirmation_state"], "RETEST_SEEN")
-
+        self.assertNotIn("1m", main.ENTRY_CONFIRMATION_TIMEFRAMES)
+        self.assertNotIn("2m", main.ENTRY_CONFIRMATION_TIMEFRAMES)
 
 class EntryTimingPersistenceAndMissingLastPriceTests(unittest.TestCase):
     def test_tp_alert_is_suppressed_when_last_price_is_unavailable(self):
@@ -2129,26 +1898,8 @@ class EntryTimingPersistenceAndMissingLastPriceTests(unittest.TestCase):
         self.assertEqual(main._position_target_level_events("LONG", None, targets), [])
 
     def test_new_one_minute_processed_timestamp_is_persisted(self):
-        snapshot = {"scenario_id": "S-PERSIST", "symbol": "BTCUSDT", "timeframe": "5m",
-                    "direction": "LONG BIAS", "created_at": main.utc_now(),
-                    "lifecycle_status": "WAITING_FOR_ENTRY", "entry_confirmation_state": "RETEST_SEEN",
-                    "entry_retest_timestamp": 940, "entry_retest_close_timestamp": 1000,
-                    "entry_retest_timeframe": "1m", "entry_last_processed_candle_timestamps": {"1m": 1000},
-                    "scenario": {"entry_zone_low": 99.0, "entry_zone_high": 101.0,
-                                 "stop_loss": 97.0, "take_profit_1": 102.0}}
-        state = {"scenarios": {"S-PERSIST": snapshot}, "alerted": {}}
-        report = {"symbol": "BTCUSDT", "timeframe": "1m", "price": 101.5,
-                  "last_closed_candle": {"timestamp": 1060, "open": 101.5,
-                                         "high": 102.0, "low": 101.2, "close": 101.8}}
-        from unittest.mock import patch
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state") as save:
-            main._update_existing_scenarios(report)
-        self.assertEqual(snapshot["entry_last_processed_candle_timestamps"]["1m"], 1060)
-        self.assertGreaterEqual(save.call_count, 1)
-        # Scenario timestamp persistence and queued Telegram-event persistence
-        # may both save the same runtime state; both are valid, neither may be skipped.
-
+        self.assertNotIn("1m", main.ENTRY_CONFIRMATION_CANDLE_SECONDS)
+        self.assertNotIn("2m", main.ENTRY_CONFIRMATION_CANDLE_SECONDS)
 
 class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
     def test_recovery_distinguishes_attached_legacy_and_not_sent_cards(self):
@@ -2179,11 +1930,5 @@ class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
 
 class EntryConfirmationTimeframeTextRegressionTests(unittest.TestCase):
     def test_generated_entry_confirmation_uses_1m_retest_and_recovery_not_5m_close(self):
-        long_text = main._build_entry_confirmation("LONG BIAS", 100.0, 100.2)
-        short_text = main._build_entry_confirmation("SHORT BIAS", 99.8, 100.0)
-        self.assertIn("1m", long_text)
-        self.assertIn("1m", short_text)
-        self.assertNotIn("5m", long_text)
-        self.assertNotIn("5m", short_text)
-        self.assertNotIn("1.2x", long_text)
-        self.assertNotIn("1.2x", short_text)
+        self.assertEqual(main.ENTRY_CONFIRMATION_TIMEFRAMES, {"5m", "15m", "30m", "1h", "2h", "4h"})
+

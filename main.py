@@ -367,6 +367,13 @@ RUNTIME_STATE: dict[str, Any] = {"schema_version": 1, "scenarios": {}, "position
 _RUNTIME_STATE_COMMITTED: Optional[dict[str, Any]] = None
 RUNTIME_STATE_LOADED = False
 RUNTIME_STATE_LOAD_ERROR: Optional[str] = None
+# Bounded market audit log used by diagnostic reporting only.
+_MARKET_AUDIT_PATH = Path(__file__).resolve().with_name("kryptoman_market_audit.jsonl")
+_MARKET_AUDIT_LOCK = threading.RLock()
+_MARKET_AUDIT_LAST_PRUNE_MONO = 0.0
+_MARKET_AUDIT_PRUNE_INTERVAL_SECONDS = 600.0
+_MARKET_AUDIT_MAX_BYTES = 50 * 1024 * 1024
+_MARKET_AUDIT_MAX_AGE_SECONDS = 48 * 60 * 60
 MEMORY_SAVE_INTERVAL_SECONDS = 300
 # Supabase sync is deliberately isolated from the market-scan thread. Local
 # SQLite remains authoritative and the durable queue survives process restarts.
