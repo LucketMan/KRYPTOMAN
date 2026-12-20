@@ -22,3 +22,11 @@ No row marked PASS solely from an earlier commit's workflow.
 
 ## Correction forecast and counter-impulse policy
 KRYPTOMAN estimates a plausible structural correction/pullback from the validated six-frame MTF scenario and calculates a prospective Entry Zone before price touches it. A completed or observed counter-impulse is not a prerequisite. 1m/2m counter-impulse, correction candles, retests and minute context are excluded entirely; no minute input can refine or gate the zone. The entry zone is anchored to validated MTF support/resistance and confirmed 5m+ swings.
+
+
+## Prospective Entry Zone — latest source behavior
+- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the six active frames in the scenario result.
+- `entry_zone_waits_for_touch` and `entry_zone_waits_for_minute_confirmation` are explicitly false: the calculated zone is planned before price touch and does not create a minute confirmation lifecycle.
+- This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
+- Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
+- Repeated live signal delivery, statistical calibration and profitability remain separate production validation items; passing source tests does not establish them.
