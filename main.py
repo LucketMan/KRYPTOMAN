@@ -6050,9 +6050,11 @@ def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr
     mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
     keys = ("swing_lows_1m", "pullback_lows_1m", "supports_1m", "swing_lows") if is_long else (
         "swing_highs_1m", "pullback_highs_1m", "resistances_1m", "swing_highs")
-    raw_1m = []
+    # Validated 1m swing levels may refine an MTF zone even when no
+    # counter-impulse classification exists; they remain optional candidates.
+    raw_1m = list(mtf.get("swing_lows_1m" if is_long else "swing_highs_1m") or [])
     if has_counter_context:
-        for source in (report, structure, mtf):
+        for source in (report, structure):
             for key in keys:
                 values = source.get(key, [])
                 if isinstance(values, (list, tuple)):
@@ -6139,18 +6141,18 @@ def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool,
     if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance
            for item in mtf_swing_values):
         sources.append("MTF_SWING_STRUCTURE")
+    swing_keys_1m = ("swing_lows_1m", "pullback_lows_1m", "swing_lows") if is_long else (
+        "swing_highs_1m", "pullback_highs_1m", "swing_highs")
+    swing_values_1m = list(mtf.get("swing_lows_1m" if is_long else "swing_highs_1m") or [])
     if isinstance(report.get("pullback_entry_context"), dict):
-        swing_keys_1m = ("swing_lows_1m", "pullback_lows_1m", "swing_lows") if is_long else (
-            "swing_highs_1m", "pullback_highs_1m", "swing_highs")
-        swing_values_1m = []
-        for source in (report, structure, mtf):
+        for source in (report, structure):
             for key in swing_keys_1m:
                 values = source.get(key, [])
                 if isinstance(values, (list, tuple)):
                     swing_values_1m.extend(values)
-        if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance
-               for item in swing_values_1m):
-            sources.append("1M_PULLBACK_SWING")
+    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance
+           for item in swing_values_1m):
+        sources.append("1M_PULLBACK_SWING")
 
     liquidity = mtf.get("liquidity_sweep_1m")
     if not isinstance(liquidity, dict):
