@@ -30,9 +30,9 @@ def _report(side="LONG", ts=60, price=100.0, open_=99.9, high=100.2, low=99.8, c
 
 def _forecast(side="LONG"):
     report, event = _report(side)
+    report["two_minute_context"] = {"valid": True, "timeframe_minutes": 2, "atr14": 0.20, "swing_lows": [98.9, 99.0], "swing_highs": [100.8, 101.0], "last_closed_candle_timestamp": ts, "last_closed_candle": {"timestamp": ts, "open": 99.9, "high": 100.2, "low": 99.8, "close": 100.0}, "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"}
     result = build_impulse_forecast(report, side, event)
     assert result is not None
-    report["two_minute_context"] = {"valid": True, "timeframe_minutes": 2, "atr14": 0.20, "swing_lows": [98.9, 99.0], "swing_highs": [100.8, 101.0], "last_closed_candle_timestamp": ts, "last_closed_candle": {"timestamp": ts, "open": 99.9, "high": 100.2, "low": 99.8, "close": 100.0}, "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"}
     return report, event, result
 
 
