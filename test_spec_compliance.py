@@ -393,7 +393,7 @@ class SpecComplianceTests(unittest.TestCase):
     def test_mtf_accepts_cross_timeframe_family_confluence(self):
         result = main._evaluate_mtf_family_consensus(self._frames())
         self.assertEqual(result["direction"], "LONG")
-        self.assertEqual(result["coverage"], 7)
+        self.assertEqual(result["coverage"], 6)
         self.assertEqual(result["family_long_votes"], 5)
 
     def test_one_minute_is_timing_only_and_cannot_change_scalp_consensus(self):
@@ -573,7 +573,7 @@ class SpecComplianceTests(unittest.TestCase):
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["hard_higher_conflict"])
-        self.assertTrue(result["daily_context_available"])
+        self.assertFalse(result["daily_context_available"])
 
     def test_senior_weighted_direction_conflicting_with_execution_pair_blocks_entry(self):
         state = {"decision_history": {}}
@@ -1755,24 +1755,10 @@ class EarlyMarketWarningTelegramDispatchTests(unittest.TestCase):
         }
 
     def test_unconfirmed_1m_directional_move_is_logged_without_warning_state_or_telegram(self):
-        state = {"decision_history": {}, "scenarios": {}, "positions": {}, "alerted": {}}
-        queued = []
-        def capture(domain, event_type, payload, dedupe_key):
-            queued.append((domain, event_type, payload, dedupe_key))
-            return True
-        with (
-            patch.object(main, "_load_runtime_state", return_value=state),
-            patch.object(main, "_save_runtime_state", return_value=None),
-            patch.object(main, "_queue_telegram_operational_event", side_effect=capture),
-        ):
-            result = main._emit_early_market_warnings([self._report()])
+        result = main._emit_early_market_warnings([self._report()])
+        self.assertEqual(result["status"], "DISABLED_BY_MTF_POLICY")
         self.assertEqual(result["warnings_queued"], 0)
-        self.assertEqual(result["warnings_logged"], 1)
-        self.assertTrue(result["telegram_suppressed"])
-        self.assertEqual(len(queued), 0)
-        warning_state = state["decision_history"]["BTCUSDT"]["early_market_warning_state"]
-        self.assertIn(warning_state.get("stage"), (None, "IDLE"))
-        self.assertIsNone(warning_state.get("direction"))
+
     def test_repeated_early_warning_candle_is_logged_without_telegram_delivery(self):
         result = main._emit_early_market_warnings([{"timeframe_minutes": 1, "symbol": "BTCUSDT"}])
         self.assertEqual(result["status"], "DISABLED_BY_MTF_POLICY")

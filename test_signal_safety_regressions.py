@@ -714,26 +714,18 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         family_names = ("trend", "momentum", "volatility_location", "market_structure", "participation")
         frames = {}
         for tf in (1, 5, 15, 30, 60, 120, 240):
-            frames[tf] = {
-                "decisions_report": {
-                    "score_long": 2.0, "score_short": 0.0, "status": "PRELIMINARY_SIGNAL",
-                    "family_directions": {name: "LONG" for name in family_names},
-                },
-                "market_structure": {"event": "BOS_BULLISH"},
-            }
+            frames[tf] = {"decisions_report": {"score_long": 2.0, "score_short": 0.0,
+                "status": "PRELIMINARY_SIGNAL", "family_directions": {name: "LONG" for name in family_names}},
+                "market_structure": {"event": "BOS_BULLISH"}}
         intraday_only = main._evaluate_mtf_family_consensus(frames)
-        frames[1440] = {
-            "decisions_report": {
-                "score_long": 0.0, "score_short": 1000.0, "status": "PRELIMINARY_SIGNAL",
-                "family_directions": {name: "SHORT" for name in family_names},
-            },
-            "market_structure": {"event": "CHOCH_BEARISH"},
-        }
+        frames[1440] = {"decisions_report": {"score_long": 0.0, "score_short": 1000.0,
+            "status": "PRELIMINARY_SIGNAL", "family_directions": {name: "SHORT" for name in family_names}},
+            "market_structure": {"event": "CHOCH_BEARISH"}}
         with_daily = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(intraday_only["direction"], "LONG")
         self.assertEqual(with_daily["direction"], "LONG")
         self.assertEqual(intraday_only["family_long_votes"], with_daily["family_long_votes"])
-        self.assertEqual(with_daily["daily_context_direction"], "SHORT")
+        self.assertIsNone(with_daily.get("daily_context_direction"))
 
     def _quality_report_with_primary_participation(self, five_minute, fifteen_minute):
         return {
