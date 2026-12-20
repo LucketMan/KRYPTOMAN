@@ -64,3 +64,12 @@ Integrate into existing MAIN and current modules. No second scanner, parallel tr
 
 ## 10. Audit and launch status
 A successful compile/test or Codespaces sync does not prove profitability, live Telegram delivery, forecast calibration, or 24/7 reliability. Report exact commit, changed files, test results and outstanding end-to-end/live-validation issues. Do not claim production readiness until actual signal creation, final gate, Telegram delivery simulation and repeated live-data dry runs are verified on the same SHA.
+
+
+## 11. Краткое русское уточнение текущего правила
+
+KRYPTOMAN анализирует только 4h → 2h → 1h → 30m → 15m → 5m. 1m и 2m полностью исключены: они не могут участвовать в прогнозе, направлении, Entry Zone, ширине зоны, SL/TP, риске, подтверждении, инвалидации, задержке или Telegram. Никаких минутных свечей, ожидания касания, ретеста или встречного импульса как обязательного условия нет.
+
+Бот заранее оценивает вероятное основное движение и структурную коррекцию/откат, строит перспективную **лимитную Entry Zone** по подтверждённым уровням MTF S/R и swing-структуре 5m+, затем рассчитывает структурный Stop Loss, TP1, TP2 и TP3. Зона формируется до её касания; касание не требуется для публикации одобренного сценария. Не выдумывать цели и не ослаблять фильтры качества, Data Validation, MTF, структуры, риска и Net R/R.
+
+Пользователь вручную открывает сделку. Telegram отправляет только финальный actionable LONG или SHORT с инструментом, направлением, Entry Zone, точкой входа, SL, TP1/TP2/TP3, кратким обоснованием и сценарием движения. NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, промежуточные предупреждения и приближение к зоне не отправлять. Старшая структура 4h/2h/1h/30m/15m/5m изменяет, пересчитывает или отменяет сценарий; 1m/2m не могут это делать. Вероятность и горизонт прогноза не статистически откалиброваны.
