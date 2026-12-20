@@ -161,3 +161,14 @@ KRYPTOMAN должен определять подтверждённое осн�
 - Telegram LONG/SHORT admission is blocked until the forecast lifecycle reaches CONFIRMED for the same MTF direction. The normal final market gate still runs before delivery.
 - Forecast state and per-symbol lifecycle counters are persisted in existing runtime state. No exchange execution, account access, amount sizing, or leverage setting is introduced.
 - This is deterministic logic, not evidence of profitability. Live/paper-trading measurement is required before performance claims.
+
+
+## Current entry-search policy (supersedes older entry-timing wording)
+
+- Main direction remains approved by the existing senior-first MTF + structure + risk gates. 1m and 2m are timing/location only and cannot set direction.
+- MAIN starts prospective entry search from validated 1m structure and completed 2m bars aggregated from consecutive 1m Bybit candles. A fully confirmed opposing 1m impulse is not required.
+- Entry Zone uses 1m/2m confirmed swing/support/resistance/liquidity levels, ATR/volatility and optional Fibonacci confluence; no fixed percentage or ATR-only target.
+- One per-symbol lifecycle searches at most 120 seconds/two completed 1m candles. Zone touch alone is not entry; closed-candle local rejection and directional continuation are required. Missed/expired/invalidated scenarios cannot be chased or reused.
+- Existing final MTF, 5m/15m, freshness, risk, SL/TP, cost, RR, position/reversal and Telegram deduplication gates remain mandatory. Telegram emits only final approved LONG/SHORT.
+- 2m is synthesized within existing MAIN; no independent scanner, decision engine or extra Bybit interval feed.
+- Offline regression tests and live dry-run do not establish profitability or paper-trading readiness.

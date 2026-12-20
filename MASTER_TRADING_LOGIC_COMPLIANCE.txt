@@ -412,3 +412,14 @@ This current rule overrides any older or historical trading-policy statement in 
 ## 20 December 2026 — MAIN-integrated 1m entry confirmation
 
 The active branch now connects `impulse_forecast.py` as a deterministic entry-timing helper inside `main.py`, not as a second scanner or directional engine. LONG/SHORT direction still comes only from the unified MTF decision. Prepared zone, approach, and zone-touch states remain internal and cannot send preliminary Telegram trade alerts. Final signal admission waits for the same MTF direction to complete the closed-1m-candle rejection/exhaustion then directional-break sequence, with the existing final market gate still required. Post-zone confirmation expires after two closed 1m candles (approximately two minutes); failure cancels the setup rather than chasing price. Runtime forecast state/statistics use the existing persisted runtime-state file. No trading execution, account access, amount sizing, or leverage setting is added. This is an implementation statement, not a performance claim; CI and live/paper validation remain required before deployment.
+
+
+## Current entry-search policy (supersedes older entry-timing wording)
+
+- Main direction remains approved by the existing senior-first MTF + structure + risk gates. 1m and 2m are timing/location only and cannot set direction.
+- MAIN starts prospective entry search from validated 1m structure and completed 2m bars aggregated from consecutive 1m Bybit candles. A fully confirmed opposing 1m impulse is not required.
+- Entry Zone uses 1m/2m confirmed swing/support/resistance/liquidity levels, ATR/volatility and optional Fibonacci confluence; no fixed percentage or ATR-only target.
+- One per-symbol lifecycle searches at most 120 seconds/two completed 1m candles. Zone touch alone is not entry; closed-candle local rejection and directional continuation are required. Missed/expired/invalidated scenarios cannot be chased or reused.
+- Existing final MTF, 5m/15m, freshness, risk, SL/TP, cost, RR, position/reversal and Telegram deduplication gates remain mandatory. Telegram emits only final approved LONG/SHORT.
+- 2m is synthesized within existing MAIN; no independent scanner, decision engine or extra Bybit interval feed.
+- Offline regression tests and live dry-run do not establish profitability or paper-trading readiness.

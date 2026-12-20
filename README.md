@@ -8,8 +8,8 @@ The controlling trading specification is [MASTER_TRADING_SPEC.md](MASTER_TRADING
 
 - Determine the main market direction from a weighted structure/MTF consensus in senior-first order: **4h → 2h → 1h → 30m → 15m → 5m**, with the highest directional weight on 4h and progressively lower weight toward 5m.
 - The 5m/15m pair confirms execution of the already-established higher-timeframe bias; it cannot independently set or overturn global LONG/SHORT. If it disagrees with the weighted senior bias, no new signal is released.
-- Use 1m only to identify a local counter-impulse/correction, confirmed local swing extremes, liquidity interaction and a more precise limit-entry zone. 1m has no vote in main direction.
-- For a main LONG, detect and validate a local SHORT counter-impulse/correction; for a main SHORT, detect and validate a local LONG counter-impulse/correction. A final scanner signal is permitted only when that 1m counter-impulse is classified as corrective and a real local swing/liquidity-based limit zone is ready. Generic S/R or Fibonacci cannot substitute for a missing 1m correction-entry anchor.
+- Use validated 1m data aggregated into completed 2m bars to prospectively forecast a counter-correction, refine a structural Entry Zone and time entry. Neither 1m nor 2m has a vote in main direction; a long confirmed opposite impulse is not a prerequisite
+- For a main LONG, forecast a correction down; for a main SHORT, forecast a correction up. Entry search begins prospectively from confirmed 1m/2m structure, swing/liquidity levels and volatility, without waiting for a fully developed opposite impulse. A final scanner signal requires the zone to be reached and local continuation confirmation Generic S/R or Fibonacci cannot substitute for a missing 1m correction-entry anchor.
 - Build Entry Zone from confirmed structure, swing levels, liquidity, Support/Resistance, ATR/volatility and Fibonacci only when structurally confirmed. No fixed universal retracement, arbitrary levels or ATR-only entry.
 - Require all six working timeframes (4h/2h/1h/30m/15m/5m), agreement between 5m and 15m, at least 4/5 technical families on the execution pair, and senior support from at least two of 1h/2h/4h including 1h or 4h. Preserve structural vetoes and all existing data-quality, liquidity and risk gates; do not loosen them to increase signal count.
 - Telegram scanner messages are final LONG/SHORT cards only. No early warnings, prepared-zone messages, entry-approach reminders or intermediate correction confirmations.
@@ -37,7 +37,7 @@ python main.py
 
 Run `python main.py` only when intentionally starting the agent. Compilation and offline tests do not start the bot. Passing tests do not establish profitability, live signal quality, Telegram delivery, Supabase availability or 24/7 stability.
 
-The active correction-entry path is implemented inside `main.py`: validated 1m counter-impulse → confirmed local swing/liquidity candidate → structural limit-entry zone → full MTF, structural, cost and risk validation. `impulse_forecast.py` is integrated into MAIN as a deterministic 1m entry-timing helper only; it cannot set direction or send preliminary Telegram alerts. Final LONG/SHORT waits for a confirmed pullback in the already-approved MTF direction.
+The active correction-entry path is implemented inside `main.py`: validated 1m counter-impulse → confirmed local swing/liquidity candidate → structural limit-entry zone → full MTF, structural, cost and risk validation. `impulse_forecast.py` is integrated into MAIN as a deterministic 1m entry-timing helper only; it cannot set direction or send preliminary Telegram alerts. Final LONG/SHORT waits for zone touch and closed-candle local continuation confirmation, within a maximum 120-second search window; stale/missed zones expire and are recalculated from fresh data. 2m is aggregated from validated 1m Bybit candles (no second market engine).
 
 ## Safety boundaries
 
