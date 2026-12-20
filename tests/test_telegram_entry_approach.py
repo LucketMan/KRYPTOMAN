@@ -87,3 +87,11 @@ def test_main_keeps_unknown_funding_explicitly_excluded():
     assert "funding_available = funding_rate is not None" in builder_source
     assert '"funding_included": funding_available' in builder_source
     assert "Funding rate unavailable; funding cost is unknown and excluded from the estimate." in builder_source
+
+
+def test_final_signal_card_mtf_display_excludes_minute_direction_and_counter_impulse():
+    source = (ROOT / "telegram.py").read_text(encoding="utf-8")
+    assert 'timeframe_order = ("4h", "2h", "1h", "30m", "15m", "5m", "1d")' in source
+    assert 'mtf_frames.get("1m")' not in source
+    assert 'countermove_1m' not in source
+    assert 'Встречный импульс 1m:' not in source
