@@ -1,8 +1,9 @@
-"""LEGACY / INACTIVE helper retained for historical regression only.
+"""Active deterministic 1m entry-timing helper used by MAIN.
 
-This module is not imported or called by main.py and is not part of the active
-correction-impulse entry policy. Do not reconnect its forecast -> zone touch ->
-exhaustion/reclaim lifecycle to signal admission or Telegram.
+Direction is supplied only by the approved MTF report. The lifecycle prepares
+and tracks a prospective correction zone; zone touch alone is not confirmation.
+Prepared/approach/touch events are internal diagnostics. Only confirmed timing
+can release a final signal. No network calls, execution, or independent scoring.
 """
 
 from __future__ import annotations
