@@ -7996,7 +7996,7 @@ def _run_market_scan_impl() -> None:
                     key: candles[-1].get(key)
                     for key in ("timestamp", "open", "high", "low", "close", "volume", "turnover")
                 }
-                                report["indicator_close"] = report.get("price")
+                report["indicator_close"] = report.get("price")
                 quote_age = (
                     time.monotonic() - live_quote.get("_received_monotonic", 0.0)
                     if isinstance(live_quote, dict) else float("inf")
