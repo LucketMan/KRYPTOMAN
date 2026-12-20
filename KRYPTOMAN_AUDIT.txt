@@ -98,3 +98,14 @@ Static/code regressions and exact tracked GitHub↔Codespaces synchronization pa
 - Added regression file tests/test_optional_context_timeframes_and_prospective_entry.py for absent, neutral and opposing 4h/2h context and disabled wait hook.
 - Current source commit: 15769436cfd292d90d362a6178c3717549a8e547. Test execution, full action audit and live Codespaces parity are still PENDING; do not infer them from prior historical snapshots.
 - Earlier audit sections and SHA snapshots are historical results from older code; they do not certify this new 4h/2h policy revision.
+
+
+## Final code/test status for the current requirement set — 20.12.2026
+
+- Main code revision: 2302afcb54578e2d321ec7ec8d12233274af62fa (KRYPTOMAN v3.2.37).
+- Hidden signal-release dependency found and removed: Telegram eligibility previously required snapshot.entry_confirmation_state == CONFIRMED even though the entry-confirmation hook was disabled. This could silently prevent every approved prospective signal from reaching Telegram. Eligibility now checks a valid PROSPECTIVE_MTF_STRUCTURAL_PULLBACK zone with waits-for-touch/minute-confirmation explicitly false; snapshot state is PROSPECTIVE_ZONE_READY.
+- Required timeframe admission is 1h/30m/15m/5m. 4h/2h are optional context and cannot hard-veto direction, Entry Zone, final approval or Telegram release due to absence, neutrality or direction-only disagreement. Opposing 4h/2h CHoCH/BOS remains diagnostic/context only; main-frame structure/risk checks remain.
+- Entry Zone is calculated from validated main-frame support/resistance and confirmed 5m+ structure before price touch. The final signal path has no required touch/retest/reaction/minute-candle confirmation. A forecast-ready zone must have valid entry and low/high geometry.
+- Optional 4h/2h support is surfaced as qualitative context confidence (SUPPORTIVE_4H_2H_CONTEXT / OPPOSING_4H_2H_CONTEXT / MIXED / NEUTRAL-UNAVAILABLE); this label is uncalibrated and informational only, not a probability or gate.
+- GitHub regression workflow 50614037050 on the current code/tests: compile core modules PASS, compile regression files PASS, undefined-name check PASS, 315 tests PASS, 10 skipped.
+- Codespaces sync/auxiliary regression/one-cycle public Bybit smoke on the exact final commit: pending final apply workflow. No live Telegram signal or exchange order was sent/executed.
