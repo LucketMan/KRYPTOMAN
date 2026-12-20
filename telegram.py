@@ -1881,21 +1881,14 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         scenario.get("entry_zone_basis")
         or scenario.get("entry_basis")
         or scenario.get("entry_source")
-        or pullback_context.get("entry_zone_basis")
-        or pullback_context.get("candidate_entry_zone_basis")
     )
-    continuation = (
-        f"Сценарий: завершение {counter_impulse}-коррекции → продолжение {direction}"
-        if counter_impulse in ("LONG", "SHORT")
-        else f"Сценарий: продолжение основного движения {direction} при сохранении MTF-структуры"
-    )
+    continuation = f"Сценарий: вероятное структурное продолжение {direction} после планового MTF отката к Entry Zone"
     lines = [
         f"🟣 {symbol} — ИТОГОВЫЙ СИГНАЛ",
         direction,
         f"Текущая цена: {_price(current_price)}",
         f"Основное направление: {direction}",
         f"MTF: {mtf_main}",
-        *([counter_line] if counter_line else []),
         f"Зона лимитного входа: {entry_zone}",
         *([f"Основание зоны: {_brief(entry_basis, 140)}"] if entry_basis else []),
         continuation,
