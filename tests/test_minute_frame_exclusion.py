@@ -30,3 +30,12 @@ def test_minute_report_cannot_mutate_existing_scenario_lifecycle():
             "last_closed_candle": {"timestamp": 1, "open": 100, "high": 101, "low": 99, "close": 100}})
     assert snapshot["lifecycle_status"] == "WAITING_FOR_ENTRY"
     assert snapshot["entry_confirmation_state"] == "WAITING_FOR_RETEST"
+
+def test_legacy_forecast_gate_cannot_block_final_mtf_approval_without_minute_source():
+    report = {"direction": "LONG BIAS", "final_approved": True,
+              "profitability_scenario": {"entry_zone_low": 99.0, "entry_zone_high": 101.0}}
+    result = main._apply_active_impulse_forecast_gate(report)
+    assert result["status"] == "DISABLED_BY_MTF_POLICY"
+    assert report["final_approved"] is True
+    assert report["entry_search_diagnostics"]["main_direction_source"] == "SIX_TIMEFRAME_MTF"
+    assert report["entry_search_diagnostics"]["entry_zone_low"] == 99.0

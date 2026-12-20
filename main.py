@@ -3026,129 +3026,32 @@ def _is_same_active_impulse_episode(existing_record: Any, new_forecast: Any, tra
     )
 
 def _apply_active_impulse_forecast_gate(report: dict) -> dict:
-    """Advance the existing 1m forecast state and release only a confirmed MTF entry.
+    """Compatibility no-op: minute forecast/retest is fully disabled.
 
-    1m is strictly timing-only: the direction comes from the already-approved
-    unified MTF report. Prepared/approaching/zone-touch states remain internal
-    and cannot create Telegram LONG/SHORT alerts.
+    Direction, scenario and Entry Zone come from the approved six-frame MTF
+    pipeline. This hook cannot require a 1m/2m source, alter final approval,
+    create a separate entry lifecycle, or wait for a later retest.
     """
     if not isinstance(report, dict):
         return {"status": "INVALID_REPORT", "events": []}
+    scenario = report.get("profitability_scenario")
+    scenario = scenario if isinstance(scenario, dict) else {}
     side = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
-    if side not in ("LONG", "SHORT"):
-        return {"status": "NO_MTF_DIRECTION", "events": []}
-    source = report.get("one_minute_forecast_source")
-    if not isinstance(source, dict) or source.get("timeframe_minutes") != 1:
-        return {"status": "1M_SOURCE_UNAVAILABLE", "events": []}
-    # Prospective correction search begins from approved MTF + 1m/2m structure;
-    # a confirmed opposing 1m event is optional context, not a prerequisite.
-    event = source.get("early_market_warning")
-    forecast = build_impulse_forecast(source, side, event if isinstance(event, dict) else None)
-    state = _load_runtime_state()
-    symbol = str(report.get("symbol") or "").upper()
-    with RUNTIME_STATE_LOCK:
-        forecasts = state.setdefault("impulse_forecasts", {})
-        previous = forecasts.get(symbol) if isinstance(forecasts.get(symbol), dict) else {}
-        updated, events = advance_impulse_forecast(previous, forecast, source, None)
-        if updated:
-            updated["last_updated_at"] = utc_now()
-            forecasts[symbol] = updated
-        else:
-            forecasts.pop(symbol, None)
-        stats_map = state.setdefault("impulse_forecast_statistics", {})
-        stats_map[symbol] = update_forecast_statistics(stats_map.get(symbol), events)
-        _save_runtime_state()
-    report["impulse_forecast_state"] = copy.deepcopy(updated)
-    report["impulse_forecast_events"] = copy.deepcopy(events)
-    context_2m = source.get("two_minute_context") if isinstance(source.get("two_minute_context"), dict) else {}
-    if forecast is None:
-        forecast_reason = str(context_2m.get("reason") or "NO_STRUCTURAL_ENTRY_ZONE_OR_ZONE_ALREADY_TOUCHED")
-    else:
-        forecast_reason = "STRUCTURAL_ZONE_READY"
-    source_structure = source.get("market_structure") if isinstance(source.get("market_structure"), dict) else {}
-    current_candle_ts = safe_float(source.get("last_closed_candle_timestamp"))
-    created_candle_ts = safe_float(updated.get("created_candle_timestamp"))
-    if current_candle_ts is not None and current_candle_ts > 10_000_000_000:
-        current_candle_ts /= 1000.0
-    if created_candle_ts is not None and created_candle_ts > 10_000_000_000:
-        created_candle_ts /= 1000.0
-    elapsed_search_seconds = (
-        max(0.0, current_candle_ts - created_candle_ts)
-        if current_candle_ts is not None and created_candle_ts is not None else None
-    )
-    report["entry_search_diagnostics"] = {
-        "main_direction": side, "main_direction_source": "UNIFIED_MTF_ONLY",
-        "stage": updated.get("status", "ENTRY_SEARCH_NOT_CREATED"),
-        "forecast_created": isinstance(forecast, dict),
-        "forecast_reason": forecast_reason,
-        "entry_zone_low": updated.get("entry_zone_low"),
-        "entry_zone_high": updated.get("entry_zone_high"),
-        "entry_zone_mid": updated.get("entry_zone_mid"),
-        "entry_zone_calculation_basis": updated.get("target_basis"),
-        "entry_zone_target": updated.get("impulse_target_price"),
-        "entry_zone_atr_1m": source.get("atr14"),
-        "entry_zone_atr_2m": context_2m.get("atr14"),
-        "entry_zone_1m_supports": copy.deepcopy(source.get("support_levels", [])),
-        "entry_zone_1m_resistances": copy.deepcopy(source.get("resistance_levels", [])),
-        "entry_zone_1m_swing_lows": copy.deepcopy(source_structure.get("swing_lows", [])),
-        "entry_zone_1m_swing_highs": copy.deepcopy(source_structure.get("swing_highs", [])),
-        "entry_zone_2m_swing_lows": copy.deepcopy(context_2m.get("swing_lows", [])),
-        "entry_zone_2m_swing_highs": copy.deepcopy(context_2m.get("swing_highs", [])),
-        "invalidation_price": updated.get("invalidation_price"),
-        "created_candle_timestamp": updated.get("created_candle_timestamp"),
-        "elapsed_search_seconds": elapsed_search_seconds,
-        "remaining_search_seconds": max(0.0, 120.0 - elapsed_search_seconds) if elapsed_search_seconds is not None else None,
-        "search_window_seconds": 120,
-        "zone_reached": updated.get("status") in {"WAITING_FOR_PULLBACK", "CONFIRMED"},
-        "local_confirmation": updated.get("pullback_confirmation_basis"),
-        "cancel_reason": updated.get("cancel_reason"),
-        "2m_context_status": context_2m.get("reason", "2M_CONTEXT_UNAVAILABLE"),
-        "2m_context_age_seconds": context_2m.get("age_seconds"),
-        "2m_context_source": context_2m.get("source"),
-        "events": copy.deepcopy(events),
+    diagnostics = {
+        "main_direction": side,
+        "main_direction_source": "SIX_TIMEFRAME_MTF",
+        "stage": "MTF_STRUCTURAL_ENTRY_ZONE",
+        "forecast_created": False,
+        "forecast_reason": "MINUTE_FORECAST_DISABLED; ENTRY_ZONE_FROM_APPROVED_MTF_STRUCTURE",
+        "entry_zone_low": scenario.get("entry_zone_low", report.get("entry_zone_low")),
+        "entry_zone_high": scenario.get("entry_zone_high", report.get("entry_zone_high")),
+        "entry_zone_mid": scenario.get("entry_zone_mid", report.get("entry_zone_mid")),
+        "status": "DISABLED_BY_MTF_POLICY",
     }
-    print("ENTRY SEARCH DIAGNOSTIC | "
-          f"{symbol} | side={side} | stage={updated.get('status', 'NOT_CREATED')} | "
-          f"forecast={isinstance(forecast, dict)} | reason={forecast_reason} | "
-          f"zone={updated.get('entry_zone_low')}..{updated.get('entry_zone_high')} | "
-          f"window=120s | 2m={context_2m.get('reason', 'UNAVAILABLE')} | "
-          f"events={[e.get('status') for e in events if isinstance(e, dict)]} | "
-          f"cancel={updated.get('cancel_reason')}")
-    report["impulse_forecast_gate"] = {
-        "status": updated.get("status", "NOT_PREPARED"),
-        "confirmed": updated.get("status") == "CONFIRMED" and updated.get("trade_direction") == side,
-        "direction_source": "UNIFIED_MTF_ONLY",
-        "timing_source": "VALIDATED_1M_PLUS_AGGREGATED_2M_STRUCTURE_AND_CLOSED_CANDLES",
-        "search_window_seconds": 120,
-        "telegram_preliminary_alerts": False,
-    }
-    # This forecast is diagnostic/optional timing context only. The approved
-    # MTF scenario already carries its own structural limit-entry zone and has
-    # passed the independent freshness, structure, financial and risk gates.
-    # Never revoke a fully approved LONG/SHORT solely because 1m/2m has not
-    # completed a special counter-impulse or pullback sequence.
-    if report["impulse_forecast_gate"]["confirmed"]:
-        report["entry_timing_confirmation"] = {
-            "status": "OPTIONAL_CONTEXT_CONFIRMED", "direction": side,
-            "confirmation_timestamp": updated.get("confirmed_candle_timestamp"),
-            "zone_low": updated.get("entry_zone_low"), "zone_high": updated.get("entry_zone_high"),
-            "zone_mid": updated.get("entry_zone_mid"),
-            "zone_calculation_basis": updated.get("target_basis"),
-            "zone_invalidation_price": updated.get("invalidation_price"),
-            "confirmation_basis": updated.get("pullback_confirmation_basis"),
-        }
-    else:
-        report["entry_timing_confirmation"] = {
-            "status": "NOT_REQUIRED_FOR_SIGNAL",
-            "reason": "APPROVED_MTF_STRUCTURAL_ENTRY_ZONE_IS_PRIMARY",
-            "forecast_status": updated.get("status", "NOT_PREPARED"),
-            "forecast_reason": forecast_reason,
-        }
-    # Preserve the final scenario's approved structural entry, SL and TP.
-    # The optional microstructure forecast must not replace or invalidate it.
-    report["impulse_forecast_gate"]["is_signal_veto"] = False
-    report["impulse_forecast_gate"]["policy"] = "OPTIONAL_ENTRY_TIMING_CONTEXT_ONLY"
-    return report["impulse_forecast_gate"]
+    report["impulse_forecast_state"] = {"status": "DISABLED_BY_MTF_POLICY", "reason": "1M_2M_EXCLUDED"}
+    report["impulse_forecast_events"] = []
+    report["entry_search_diagnostics"] = diagnostics
+    return {"status": "DISABLED_BY_MTF_POLICY", "events": []}
 
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
