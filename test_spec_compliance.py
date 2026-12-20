@@ -1930,5 +1930,5 @@ class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
 
 class EntryConfirmationTimeframeTextRegressionTests(unittest.TestCase):
     def test_generated_entry_confirmation_uses_1m_retest_and_recovery_not_5m_close(self):
-        self.assertEqual(main.ENTRY_CONFIRMATION_TIMEFRAMES, {"5m", "15m", "30m", "1h", "2h", "4h"})
+        self.assertEqual(main.ENTRY_CONFIRMATION_TIMEFRAMES, set())
 

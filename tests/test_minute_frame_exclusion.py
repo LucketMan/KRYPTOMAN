@@ -10,9 +10,8 @@ def test_mtf_weights_and_required_frames_exclude_minute_frames():
     assert main._MTF_REQUIRED_TIMEFRAMES == frozenset({5, 15, 30, 60, 120, 240})
 
 def test_entry_confirmation_frame_set_has_no_minute_frames():
-    assert main.ENTRY_CONFIRMATION_TIMEFRAMES == {"5m", "15m", "30m", "1h", "2h", "4h"}
-    assert "1m" not in main.ENTRY_CONFIRMATION_CANDLE_SECONDS
-    assert "2m" not in main.ENTRY_CONFIRMATION_CANDLE_SECONDS
+    assert main.ENTRY_CONFIRMATION_TIMEFRAMES == set()
+    assert main.ENTRY_CONFIRMATION_CANDLE_SECONDS == {}
 
 def test_legacy_minute_forecast_module_is_disabled():
     import impulse_forecast
