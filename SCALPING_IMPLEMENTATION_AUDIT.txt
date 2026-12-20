@@ -26,3 +26,11 @@ MASTER_TRADING_SPEC, README, audit and compliance files now use the same six-fra
 - Structural scenario/Entry Zone forecast is deterministic MTF inference, not a statistically calibrated probability or horizon; forecast probability/horizon remain unset.
 - A live-data cycle can legitimately produce no signal when existing quality/risk gates reject all candidates.
 - Production readiness requires all latest-SHA regression, repeated live Bybit dry-run, Telegram delivery simulation, invalidation/dedup and Codespaces synchronization checks to pass. No profitability claim.
+
+
+## Prospective Entry Zone — latest source behavior
+- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the six active frames in the scenario result.
+- `entry_zone_waits_for_touch` and `entry_zone_waits_for_minute_confirmation` are explicitly false: the calculated zone is planned before price touch and does not create a minute confirmation lifecycle.
+- This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
+- Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
+- Repeated live signal delivery, statistical calibration and profitability remain separate production validation items; passing source tests does not establish them.
