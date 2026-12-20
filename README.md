@@ -3,9 +3,9 @@
 Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces manually actionable LONG/SHORT scenarios; it does not place exchange orders.
 
 ## Current trading policy
-- Active frames: **4h → 2h → 1h → 30m → 15m → 5m**.
+- Main working frames: **1h → 30m → 15m → 5m**. Optional context: **4h/2h**; missing, neutral or direction-only disagreement cannot gate a qualified signal.
 - 1m and 2m are fully excluded—not optional context/refinement. They cannot influence direction, forecast, Entry Zone, zone width, SL/TP, risk, confirmation, invalidation, Telegram, or scenario state.
-- MAIN proactively calculates a structurally grounded Entry Zone, SL and TP from validated MTF S/R and confirmed 5m+ swings before price touches the zone.
+- MAIN proactively calculates a structurally grounded Entry Zone, SL and TP from validated main-frame MTF S/R and confirmed 5m+ swings before price touches the zone; 4h/2h enrich context only.
 - Preserve Data Validation, MTF, structure, financial and risk filters. Missing structural targets or invalid risk geometry means reject, never invent.
 - Telegram sends final actionable LONG/SHORT only; no NO TRADE/WATCH/DEVELOPING/EARLY/zone approach or minute alerts.
 - User manually opens trades. No order execution, wallet access, leverage or position sizing.
@@ -27,11 +27,11 @@ Only use test results from the exact latest commit. Passing tests do not prove p
 
 
 ## Correction forecast and counter-impulse policy
-KRYPTOMAN estimates a plausible structural correction/pullback from the validated six-frame MTF scenario and calculates a prospective Entry Zone before price touches it. A completed or observed counter-impulse is not a prerequisite. 1m/2m counter-impulse, correction candles, retests and minute context are excluded entirely; no minute input can refine or gate the zone. The entry zone is anchored to validated MTF support/resistance and confirmed 5m+ swings.
+KRYPTOMAN estimates a plausible structural correction/pullback from the validated four-main-frame scenario with optional 4h/2h context and calculates a prospective Entry Zone before price touches it. A completed or observed counter-impulse is not a prerequisite. 1m/2m counter-impulse, correction candles, retests and minute context are excluded entirely; no minute input can refine or gate the zone. The entry zone is anchored to validated MTF support/resistance and confirmed 5m+ swings.
 
 
 ## Prospective Entry Zone — latest source behavior
-- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the six active frames in the scenario result.
+- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the four mandatory main frames; 4h/2h are separately marked optional context.
 - `entry_zone_waits_for_touch` and `entry_zone_waits_for_minute_confirmation` are explicitly false: the calculated zone is planned before price touch and does not create a minute confirmation lifecycle.
 - This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
 - Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
