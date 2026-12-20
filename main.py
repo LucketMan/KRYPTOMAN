@@ -4485,11 +4485,11 @@ def safe_float(value: Any, default: Optional[float] = None) -> Optional[float]:
 
 
 def timeframe_label(tf: str) -> str:
-    return {"1": "1m", "5": "5m", "15": "15m", "30": "30m", "60": "1h", "120": "2h", "240": "4h", "D": "1d"}.get(tf, str(tf))
+    return {"5": "5m", "15": "15m", "30": "30m", "60": "1h", "120": "2h", "240": "4h", "D": "1d"}.get(tf, str(tf))
 
 
 def timeframe_label_from_minutes(minutes: int) -> str:
-    return {1: "1m", 5: "5m", 15: "15m", 30: "30m", 60: "1h", 120: "2h", 240: "4h", 1440: "1d"}.get(minutes, f"{minutes}m")
+    return {5: "5m", 15: "15m", 30: "30m", 60: "1h", 120: "2h", 240: "4h", 1440: "1d"}.get(minutes, f"{minutes}m")
 
 
 def timeframe_seconds(tf: str) -> int:
