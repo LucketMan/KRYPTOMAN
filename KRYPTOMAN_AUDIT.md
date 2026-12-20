@@ -71,3 +71,11 @@ Final documentation/repository SHA: fdf83a2c8b879ed1ca09e67f97912356ede84e44. Th
 
 ## Release status
 Static/code regressions and exact tracked GitHub↔Codespaces synchronization passed. However, a live approved LONG/SHORT with emitted Entry Zone, repeated multi-cycle scenario recalculation/invalidation, and real Telegram delivery have not been end-to-end demonstrated. Forecast probability/horizon calibration, profitability and 24/7 reliability remain unverified. Do not claim production certification or guaranteed profitable trading based on these checks.
+
+
+## Prospective Entry Zone — latest source behavior
+- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the six active frames in the scenario result.
+- `entry_zone_waits_for_touch` and `entry_zone_waits_for_minute_confirmation` are explicitly false: the calculated zone is planned before price touch and does not create a minute confirmation lifecycle.
+- This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
+- Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
+- Repeated live signal delivery, statistical calibration and profitability remain separate production validation items; passing source tests does not establish them.
