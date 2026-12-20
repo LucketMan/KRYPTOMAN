@@ -18,3 +18,7 @@ Policy source: MASTER_TRADING_SPEC.md / .txt
 | GitHub/Codespaces exact SHA sync | Latest Apply workflow must pass; audit outcome pending |
 
 No row marked PASS solely from an earlier commit's workflow.
+
+
+## Correction forecast and counter-impulse policy
+KRYPTOMAN estimates a plausible structural correction/pullback from the validated six-frame MTF scenario and calculates a prospective Entry Zone before price touches it. A completed or observed counter-impulse is not a prerequisite. 1m/2m counter-impulse, correction candles, retests and minute context are excluded entirely; no minute input can refine or gate the zone. The entry zone is anchored to validated MTF support/resistance and confirmed 5m+ swings.

@@ -24,3 +24,7 @@ python -m compileall -q .
 python -m pytest -q
 
 Only use test results from the exact latest commit. Passing tests do not prove profitability, calibrated prediction, reliable Telegram delivery, live readiness or 24/7 uptime. See docs/REPOSITORY_AUDIT_2026-12-20.md and SPEC_COMPLIANCE_MATRIX.md.
+
+
+## Correction forecast and counter-impulse policy
+KRYPTOMAN estimates a plausible structural correction/pullback from the validated six-frame MTF scenario and calculates a prospective Entry Zone before price touches it. A completed or observed counter-impulse is not a prerequisite. 1m/2m counter-impulse, correction candles, retests and minute context are excluded entirely; no minute input can refine or gate the zone. The entry zone is anchored to validated MTF support/resistance and confirmed 5m+ swings.
