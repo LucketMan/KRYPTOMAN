@@ -1,3 +1,8 @@
+# KRYPTOMAN AI — 20.12.2026 minute-frame exclusion policy
+# Trade decisions use ONLY 4h → 2h → 1h → 30m → 15m → 5m.
+# 1m/2m are not fetched or analyzed and cannot influence direction, entry, SL/TP,
+# risk, confirmation, invalidation, signal queues, or Telegram release.
+# Existing validated MTF structure, data-quality and risk gates remain unchanged.
 """
 KRYPTOMAN AI
 MAIN.PY — Market Analysis Core
@@ -339,8 +344,8 @@ MIN_24H_TURNOVER_USDT = 10_000_000.0
 MAX_TICKER_AGE_SECONDS = 15.0
 MAX_TICKER_FUTURE_SKEW_SECONDS = 5.0
 MAX_SPREAD_PCT = 0.35
-ANALYSIS_TIMEFRAMES = ("240", "120", "60", "30", "15", "5", "1", "D")
-TIMEFRAME_MINUTES = {"1": 1, "5": 5, "15": 15, "30": 30, "60": 60, "120": 120, "240": 240, "D": 1440}
+ANALYSIS_TIMEFRAMES = ("240", "120", "60", "30", "15", "5")
+TIMEFRAME_MINUTES = {"5": 5, "15": 15, "30": 30, "60": 60, "120": 120, "240": 240}
 CANDLE_LIMIT = 1000
 MIN_CANDLES_REQUIRED = 200
 # Minimum completed candles required before indicator/EMA analysis on a timeframe.
@@ -3534,9 +3539,9 @@ def _record_scenario(report: dict) -> str:
     return "NOT_QUEUED"
 
 
-ENTRY_CONFIRMATION_TIMEFRAMES = {"1m", "5m", "15m", "30m", "1h", "2h", "4h"}
+ENTRY_CONFIRMATION_TIMEFRAMES = {"5m", "15m", "30m", "1h", "2h", "4h"}
 ENTRY_CONFIRMATION_CANDLE_SECONDS = {
-    "1m": 60, "5m": 300, "15m": 900, "30m": 1800,
+    "5m": 300, "15m": 900, "30m": 1800,
     "1h": 3600, "2h": 7200, "4h": 14400,
 }
 
@@ -7748,10 +7753,10 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
     return {"passed": sum(checks.values()), "failed": len(checks)-sum(checks.values()), "checks": checks}
 
 
-_MTF_WEIGHTS = {1: 0.0, 5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00, 1440: 0.0}
-# Final admission requires the complete decision hierarchy: 4h, 2h, 1h,
-# 30m, 15m and 5m. 1m is mandatory in the separate pullback-entry lifecycle;
-# 1d remains background context and never votes on scalp direction.
+_MTF_WEIGHTS = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00}
+# Final admission and entry-zone lifecycle use only the six configured market frames.
+# 1m and 2m are absent from scanning, scoring, forecasting, confirmation and risk.
+# No separate minute-based entry timing or candle wait may gate a final signal.
 _MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30, 60, 120, 240})
 
 

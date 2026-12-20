@@ -1,3 +1,18 @@
+# CURRENT TRADING POLICY — 20 DECEMBER 2026 (AUTHORITATIVE)
+
+**1m and 2m are fully excluded from runtime trading logic.** KRYPTOMAN scans and makes decisions only on 4h → 2h → 1h → 30m → 15m → 5m. Minute data cannot set direction, build or modify Entry Zone, affect SL/TP or risk, confirm, invalidate, delay, block or cancel a signal. No minute candle close, minute retest or separate minute lifecycle is required.
+
+The existing MAIN pipeline forecasts the market scenario and structural pullback/retest Entry Zone from validated MTF structure, confirmed swings, liquidity/levels and volatility context. It must calculate the zone proactively before price reaches it, retain existing quality/data/MTF/risk filters, and re-evaluate or cancel only when the six primary timeframes invalidate the scenario. Telegram is reserved for final actionable LONG/SHORT cards; no interim status/zone approach/NO TRADE messages. Manual entry only; no exchange order execution, leverage or position sizing. This policy supersedes conflicting historical descriptions elsewhere in the repository.
+
+## Required regression checks
+- LONG and SHORT approval work without 1m/2m inputs.
+- 1m/2m absent from configured scan frames, MTF weights and entry-confirmation frames.
+- No minute lifecycle can gate final MTF LONG/SHORT Telegram delivery.
+- Predictive Entry Zone exists before price touches it and is grounded in validated structure.
+- Existing data, MTF, structural, financial and risk gates are unchanged.
+- Structure changes on 4h/2h/1h/30m/15m/5m invalidate or recalculate the scenario.
+- Telegram deduplication and stale/conflicting signal protections remain active.
+
 # CURRENT ENTRY-ZONE POLICY — 20 DECEMBER 2026 (AUTHORITATIVE)
 
 Direction is determined by the approved senior-first MTF analysis (4h → 2h → 1h → 30m → 15m → 5m) and existing technical-family, structure, data-quality and risk gates. A predictive limit-entry zone is calculated from validated MTF Support/Resistance and confirmed 5m+ swing structure. ATR is volatility-distance/zone-width context; Fibonacci is structural confluence only. A special counter-impulse, completed 1m/2m pattern, or local 1m pullback lifecycle is NOT a prerequisite to scenario creation or final LONG/SHORT approval.
