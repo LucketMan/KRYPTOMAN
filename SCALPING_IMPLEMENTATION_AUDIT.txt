@@ -1,36 +1,34 @@
 # KRYPTOMAN AI — CURRENT IMPLEMENTATION AUDIT
 Date: 20.12.2026
 Branch: main
-Scope: main.py, entry-zone/correction helpers, scenario/final gate, Telegram flow, position monitor, regression tests and policy docs.
+Authoritative policy: MASTER_TRADING_SPEC.md / .txt
+Verified code/test snapshot: ed801d8583a3239cda10b085ad8d1bafa6e2b476
 
-## Minute-frame exclusion changes
-- Removed 1m swing/pullback candidates and 1m liquidity-sweep candidates from Entry Zone generation.
-- Removed minute swing and liquidity as entry confluence.
-- Removed 1m ATR from entry-zone width; width now uses validated main MTF ATR only.
-- Removed the 1m report source, early-warning event and counter-impulse from unified scenario construction.
-- Removed the 1m-to-2m candle aggregation branch from the active market scan.
-- Disabled counter-impulse validation/depth, persisted minute-warning veto and separate impulse episode helpers.
-- Removed the runtime call that queued/logged minute early-warning scans.
-- Replaced 1m candle retest/recovery text with planned MTF Entry Zone, ready for manual decision without a touch/candle wait.
-- Corrected final scan log; it no longer claims 1m confirmation is needed.
-- Position monitor uses validated 5m/15m and senior MTF structure; minute warning is disabled.
-- Updated tests that encoded minute confirmation as required behavior.
+## Active timeframe policy
+- Main working frames: 1h, 30m, 15m, 5m.
+- Optional context only: 4h and 2h; no absent, neutral or direction-only opposing context is a hard veto.
+- 1m/2m are fully excluded from active trade logic and cannot influence direction, forecast, Entry Zone, zone width, entry reference, SL/TP, risk, filters, confirmation, invalidation, scenario state, Telegram or position monitor. Disabled legacy helpers are compatibility-only.
+
+## Defects corrected in the active code path
+- Removed 1m swing/pullback and liquidity-sweep candidates from Entry Zone generation.
+- Removed minute swing/liquidity as entry confluence and 1m ATR from zone width.
+- Removed minute report, early-warning and counter-impulse context from unified scenario construction.
+- Removed active 1m-to-2m candle aggregation.
+- Disabled counter-impulse validation/depth, persisted minute-warning veto and separate minute impulse lifecycle.
+- Removed runtime minute early-warning scan/queue path.
+- Replaced entry wording that implied later 1m retest/recovery with prospective structural MTF Entry Zone.
+- Disabled legacy entry-confirmation hook and corrected Telegram eligibility: approved prospective zone metadata is sufficient; no CONFIRMED retest state is required.
+- Removed 4h/2h as required direction/approval/final-gate coverage; main direction and required coverage use 1h/30m/15m/5m.
+- Senior-frame hard structural veto now only applies to the required main-frame 1h structure; 4h/2h opposition remains contextual diagnostics.
 
 ## Active decision pipeline
-Only 4h → 2h → 1h → 30m → 15m → 5m are configured and required. MAIN is the single decision engine. Entry candidates come from MTF support/resistance and confirmed 5m+ swing structure; existing MTF, Data Validation, technical-family, structural conflict, SL/TP, cost and Net R/R filters remain. Telegram is final actionable LONG/SHORT only. Manual trading only.
+MAIN remains the sole scanner and decision engine. Prospective entry candidates use validated main-frame support/resistance and confirmed 5m+ swing structure. Existing Data Validation, MTF, technical-family, genuine main-frame structural conflict, SL/TP, cost, Net R/R, freshness, dedup and final gates remain. Telegram is final actionable LONG/SHORT only. User executes manually; no exchange orders or private account access.
 
-## Documents
-MASTER_TRADING_SPEC, README, audit and compliance files now use the same six-frame policy. Legacy implementation reports that previously described minute-based entry timing have been rewritten or marked historical/superseded.
+## Tests and verification
+- GitHub run 50614978182: compile PASS, undefined-name check PASS, 316 tests PASS, 10 skipped.
+- Codespaces apply run 50614978160: exact ed801 source/test snapshot applied to main; offline regression 306 passed/10 skipped/14 subtests; correction-entry and auxiliary regressions 68 passed.
+- One-cycle public Bybit smoke passed pipeline invariants with 10 contracts/60 timeframe analyses/10 reports/0 failed analyses. No candidate passed final filters that cycle; no signal, Telegram message or order was emitted.
+- Latest docs-only GitHub HEAD b7f2ab3 is after the Codespaces-verified ed801 snapshot; this docs HEAD sync is still pending a new Codespaces apply/audit.
 
-## Known limitations
-- Structural scenario/Entry Zone forecast is deterministic MTF inference, not a statistically calibrated probability or horizon; forecast probability/horizon remain unset.
-- A live-data cycle can legitimately produce no signal when existing quality/risk gates reject all candidates.
-- Production readiness requires all latest-SHA regression, repeated live Bybit dry-run, Telegram delivery simulation, invalidation/dedup and Codespaces synchronization checks to pass. No profitability claim.
-
-
-## Prospective Entry Zone — latest source behavior
-- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the six active frames in the scenario result.
-- `entry_zone_waits_for_touch` and `entry_zone_waits_for_minute_confirmation` are explicitly false: the calculated zone is planned before price touch and does not create a minute confirmation lifecycle.
-- This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
-- Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
-- Repeated live signal delivery, statistical calibration and profitability remain separate production validation items; passing source tests does not establish them.
+## Limits
+Structural forecast/Entry Zone is deterministic inference, not statistically calibrated probability or horizon. Actual Telegram delivery, repeated multi-cycle invalidation, profitability and 24/7 reliability are unverified. A no-signal dry run is not permission to loosen filters.
