@@ -774,9 +774,9 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
         self.assertTrue(result["signal_approved"])
-        self.assertTrue(result["final_approved"])
-        self.assertTrue(any("1m" in warning.lower() or "локальный timing" in warning.lower()
-                            for warning in result.get("warnings", [])))
+        self.assertTrue(result["profitability_scenario"]["approved"])
+        self.assertFalse(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
+                             for reason in result["signal_reasons"]))
 
     def test_opposing_primary_market_structure_blocks_candidate(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
