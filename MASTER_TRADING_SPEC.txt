@@ -151,3 +151,13 @@ KRYPTOMAN должен определять подтверждённое осн�
 Оценивать качество по TP1-before-SL, SL-before-TP1, Net R/R, MAE/MFE, ложным коррекционным классификациям, качеству зон и результатам отдельно по LONG/SHORT и символам. Не менять торговые правила автоматически на основании нескольких сделок.
 
 Это вероятностный аналитический сценарий, а не гарантия движения цены.
+
+
+## Active 1m prospective entry timing (integrated in MAIN)
+
+- Unified MTF (4h→2h→1h→30m→15m→5m) alone establishes LONG/SHORT direction. The 1m helper receives that direction and cannot vote, reverse it, or bypass existing risk, freshness, structural, or final gates.
+- MAIN advances a persistent 1m forecast lifecycle from validated 1m structure and closed candles. It tracks a prospective correction target/Entry Zone, approach, zone touch, rejection/exhaustion, and a later directional break.
+- Zone touch alone is not confirmation. Prepared zone, approach, target-touch, and developing states remain internal; no preliminary Telegram trade signal is sent.
+- Telegram LONG/SHORT admission is blocked until the forecast lifecycle reaches CONFIRMED for the same MTF direction. The normal final market gate still runs before delivery.
+- Forecast state and per-symbol lifecycle counters are persisted in existing runtime state. No exchange execution, account access, amount sizing, or leverage setting is introduced.
+- This is deterministic logic, not evidence of profitability. Live/paper-trading measurement is required before performance claims.

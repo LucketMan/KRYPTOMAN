@@ -1,8 +1,4 @@
-"""Historical unit tests for the inactive legacy impulse-forecast helper.
-
-These tests do not represent the active KRYPTOMAN signal path. The runtime
-uses observed 1m counter-impulses and structural limit-entry zones instead.
-"""
+"""Regression tests for the active MAIN-integrated 1m entry-timing lifecycle."""
 
 import pytest
 import main
@@ -459,9 +455,24 @@ def test_active_impulse_episode_identity_rejects_changed_or_unproven_episode():
     assert main._is_same_active_impulse_episode(terminal, changed_signature, "LONG") is False
 
 
-def test_main_does_not_import_or_run_legacy_forecast_lifecycle():
-    """The legacy helper must stay disconnected from active signal admission."""
+def test_main_integrates_forecast_as_entry_timing_only_and_blocks_preliminary_alerts():
     with open(main.__file__, encoding="utf-8") as source_file:
         source = source_file.read()
-    assert "impulse_forecast" not in source
-    assert not hasattr(main, "_update_impulse_forecast_lifecycle")
+    assert "_apply_active_impulse_forecast_gate(report)" in source
+    assert "direction_source" in source and "UNIFIED_MTF_ONLY" in source
+    assert "telegram_preliminary_alerts" in source and "False" in source
+    assert "impulse_forecast_component = _load_local_component" in source
+
+
+def test_pullback_confirmation_expires_after_two_closed_1m_candles_without_setup():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
+    state, _ = advance_impulse_forecast(state, forecast, touched, event)
+    weak_first, _ = _report("LONG", ts=180, price=99.0, open_=99.1, high=99.2, low=98.95, close=99.0)
+    state, events = advance_impulse_forecast(state, forecast, weak_first, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    weak_second, _ = _report("LONG", ts=240, price=99.0, open_=99.1, high=99.2, low=98.95, close=99.0)
+    state, events = advance_impulse_forecast(state, forecast, weak_second, event)
+    assert state["status"] == "CANCELLED"
+    assert events[-1]["reason"] == "PULLBACK_NOT_CONFIRMED"

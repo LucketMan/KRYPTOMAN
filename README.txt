@@ -37,7 +37,7 @@ python main.py
 
 Run `python main.py` only when intentionally starting the agent. Compilation and offline tests do not start the bot. Passing tests do not establish profitability, live signal quality, Telegram delivery, Supabase availability or 24/7 stability.
 
-The active correction-entry path is implemented inside `main.py`: validated 1m counter-impulse → confirmed local swing/liquidity candidate → structural limit-entry zone → full MTF, structural, cost and risk validation. `impulse_forecast.py` remains an inactive historical helper and must not be reconnected as a parallel engine or a Telegram intermediate-event source.
+The active correction-entry path is implemented inside `main.py`: validated 1m counter-impulse → confirmed local swing/liquidity candidate → structural limit-entry zone → full MTF, structural, cost and risk validation. `impulse_forecast.py` is integrated into MAIN as a deterministic 1m entry-timing helper only; it cannot set direction or send preliminary Telegram alerts. Final LONG/SHORT waits for a confirmed pullback in the already-approved MTF direction.
 
 ## Safety boundaries
 

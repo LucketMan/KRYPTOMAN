@@ -205,6 +205,12 @@ OrderBookConfig = orderbook_component.OrderBookConfig
 fibonacci_component = _load_local_component("kryptoman_fibonacci", ("fibonacci.py",))
 calculate_fibonacci = fibonacci_component.calculate_fibonacci
 
+# Active 1m entry-timing helper; it cannot set direction or bypass MTF/risk gates.
+impulse_forecast_component = _load_local_component("kryptoman_impulse_forecast", ("impulse_forecast.py",))
+build_impulse_forecast = impulse_forecast_component.build_impulse_forecast
+advance_impulse_forecast = impulse_forecast_component.advance_impulse_forecast
+update_forecast_statistics = impulse_forecast_component.update_forecast_statistics
+
 # Fail fast on an incomplete component release instead of waiting for the first
 # market cycle to discover a missing method deep inside a worker.
 _COMPONENT_REQUIRED_API = {
@@ -3002,6 +3008,67 @@ def _is_same_active_impulse_episode(existing_record: Any, new_forecast: Any, tra
         and previous_signature
         and previous_signature == new_signature
     )
+
+def _apply_active_impulse_forecast_gate(report: dict) -> dict:
+    """Advance the existing 1m forecast state and release only a confirmed MTF entry.
+
+    1m is strictly timing-only: the direction comes from the already-approved
+    unified MTF report. Prepared/approaching/zone-touch states remain internal
+    and cannot create Telegram LONG/SHORT alerts.
+    """
+    if not isinstance(report, dict):
+        return {"status": "INVALID_REPORT", "events": []}
+    side = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
+    if side not in ("LONG", "SHORT"):
+        return {"status": "NO_MTF_DIRECTION", "events": []}
+    source = report.get("one_minute_forecast_source")
+    if not isinstance(source, dict) or source.get("timeframe_minutes") != 1:
+        return {"status": "1M_SOURCE_UNAVAILABLE", "events": []}
+    event = source.get("early_market_warning")
+    forecast = build_impulse_forecast(source, side, event if isinstance(event, dict) else None)
+    state = _load_runtime_state()
+    symbol = str(report.get("symbol") or "").upper()
+    with RUNTIME_STATE_LOCK:
+        forecasts = state.setdefault("impulse_forecasts", {})
+        previous = forecasts.get(symbol) if isinstance(forecasts.get(symbol), dict) else {}
+        updated, events = advance_impulse_forecast(previous, forecast, source, event if isinstance(event, dict) else None)
+        if updated:
+            updated["last_updated_at"] = utc_now()
+            forecasts[symbol] = updated
+        else:
+            forecasts.pop(symbol, None)
+        stats_map = state.setdefault("impulse_forecast_statistics", {})
+        stats_map[symbol] = update_forecast_statistics(stats_map.get(symbol), events)
+        _save_runtime_state()
+    report["impulse_forecast_state"] = copy.deepcopy(updated)
+    report["impulse_forecast_events"] = copy.deepcopy(events)
+    report["impulse_forecast_gate"] = {
+        "status": updated.get("status", "NOT_PREPARED"),
+        "confirmed": updated.get("status") == "CONFIRMED" and updated.get("trade_direction") == side,
+        "direction_source": "UNIFIED_MTF_ONLY",
+        "timing_source": "VALIDATED_1M_STRUCTURE_AND_CLOSED_CANDLES",
+        "telegram_preliminary_alerts": False,
+    }
+    if not report["impulse_forecast_gate"]["confirmed"]:
+        report["signal_approved"] = False
+        report["signal_status"] = "REJECTED"
+        report["final_approved"] = False
+        report["final_status"] = "WAITING_FOR_1M_ENTRY_CONFIRMATION"
+        report.setdefault("signal_reasons", []).append("MTF direction remains internal until the prospective 1m correction reaches its structural zone and closed-candle pullback confirmation completes.")
+        scenario = report.get("profitability_scenario")
+        if isinstance(scenario, dict):
+            scenario["approved"] = False
+            scenario["signal_approved"] = False
+            scenario["scenario_status"] = "REJECTED"
+            scenario.setdefault("reasons", []).append("WAITING_FOR_1M_ENTRY_CONFIRMATION")
+    else:
+        report["entry_timing_confirmation"] = {
+            "status": "CONFIRMED", "direction": side,
+            "confirmation_timestamp": updated.get("confirmed_candle_timestamp"),
+            "zone_low": updated.get("entry_zone_low"), "zone_high": updated.get("entry_zone_high"),
+            "confirmation_basis": updated.get("pullback_confirmation_basis"),
+        }
+    return report["impulse_forecast_gate"]
 
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
@@ -8665,6 +8732,7 @@ def _run_market_scan_impl() -> None:
                 report["final_status"] = "RISK_MARKET_ASSESSMENT_REQUIRED" if isinstance(risk_gate, dict) and risk_gate.get("status") == "INSUFFICIENT_MARKET_DATA" else "RISK_MARKET_ASSESSMENT_REJECTED"
                 report.setdefault("critic_warnings", []).append("RISK market assessment did not pass; refresh market data and review the risk factors.")
             _enforce_final_decision_consistency(report)
+            _apply_active_impulse_forecast_gate(report)
             print(f"Validation: {report['final_status']} | Final approval: {report['final_approved']}")
             for error in report.get("critic_errors", []): print(f"CRITICAL: {error}")
             for warning in report.get("critic_warnings", []): print(f"WARNING: {warning}")
