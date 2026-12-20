@@ -3489,10 +3489,7 @@ def _record_scenario(report: dict) -> str:
 # Entry confirmation is intentionally disabled: approved MTF scenarios release final signals directly.
 ENTRY_CONFIRMATION_TIMEFRAMES: set[str] = set()
 SCENARIO_MONITOR_TIMEFRAMES = {"5m", "15m", "30m", "1h", "2h", "4h"}
-ENTRY_CONFIRMATION_CANDLE_SECONDS = {
-    "5m": 300, "15m": 900, "30m": 1800,
-    "1h": 3600, "2h": 7200, "4h": 14400,
-}
+ENTRY_CONFIRMATION_CANDLE_SECONDS: dict[str, int] = {}
 
 
 def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
