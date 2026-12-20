@@ -1,3 +1,9 @@
+# CURRENT CONTROLLING ENTRY-SEARCH POLICY — 20 DECEMBER 2026
+
+This current rule supersedes older conflicting wording in this document and historical audit notes. KRYPTOMAN first approves main LONG/SHORT direction using senior-first MTF, structure and existing risk/final gates. It prospectively forecasts a correction and calculates Entry Zone from validated 1m data and completed 2m candles aggregated from consecutive 1m Bybit candles; a fully confirmed opposite 1m impulse is not a prerequisite. Search is bounded to 120 seconds/two completed 1m candles. Zone touch alone is not an entry: closed local correction exhaustion/rejection and continuation in the approved direction are required. Missed, expired or invalidated setups are recalculated from fresh data and never chased. Existing freshness, 5m/15m and senior structure, SL/TP, risk, Net RR, position/reversal, deduplication and FINAL SIGNAL GATE checks remain mandatory. Telegram emits only final approved LONG/SHORT. No second scanner, MAIN, parallel decision engine or separate 2m feed. This is not a profitability or paper-trading readiness claim.
+
+---
+
 # ACTIVE TRADING POLICY — 19 DECEMBER 2026
 
 The sole active trading standard is MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt: the user's nine-section rule “KRYPTOMAN AI — Правило поиска коррекционных импульсов для входа в основное движение”.
