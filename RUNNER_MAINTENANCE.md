@@ -14,4 +14,4 @@ GitHub main is the verified source. Before launch, check exact HEAD SHA and comp
 Compile Python, validate MD/TXT and JSON/JSONL, run regression suites, compare source hashes, and report exact status. A successful runner maintenance or source sync is not proof of trading readiness.
 
 ## Trading policy
-Only 4h → 2h → 1h → 30m → 15m → 5m are active. 1m/2m are completely excluded from decision, Entry Zone, risk, Telegram and lifecycle. No minute confirmation or wait.
+Main working frames are 1h → 30m → 15m → 5m. 4h/2h are optional context only and cannot gate a qualified signal. 1m/2m are completely excluded from decision, Entry Zone, risk, Telegram and lifecycle. No minute confirmation or wait.
