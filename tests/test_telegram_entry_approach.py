@@ -65,15 +65,17 @@ def test_only_final_signal_new_reaches_signal_sender():
     assert result == {"queued": True}
 
 
-def test_legacy_1m_forecast_lifecycle_is_absent_from_main():
+def test_active_1m_forecast_is_integrated_as_timing_gate_only():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     function_names = {
         node.name for node in tree.body
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
     }
-    assert "_update_impulse_forecast_lifecycle" not in function_names
-    assert "impulse_forecast_component" not in source
+    assert "_apply_active_impulse_forecast_gate" in function_names
+    assert "_apply_active_impulse_forecast_gate(report)" in source
+    assert "UNIFIED_MTF_ONLY" in source
+    assert "telegram_preliminary_alerts" in source
     assert "MANDATORY_1M_ENTRY_FORECAST_MISSING" not in source
 
 
