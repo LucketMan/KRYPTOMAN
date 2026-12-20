@@ -3170,21 +3170,14 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
         "search_window_seconds": 120,
         "telegram_preliminary_alerts": False,
     }
-    if not report["impulse_forecast_gate"]["confirmed"]:
-        report["signal_approved"] = False
-        report["signal_status"] = "REJECTED"
-        report["final_approved"] = False
-        report["final_status"] = "WAITING_FOR_1M_ENTRY_CONFIRMATION"
-        report.setdefault("signal_reasons", []).append("MTF direction remains internal while 1m/2m forecast a structural Entry Zone; wait for zone touch, local continuation confirmation and unchanged FINAL SIGNAL GATE.")
-        scenario = report.get("profitability_scenario")
-        if isinstance(scenario, dict):
-            scenario["approved"] = False
-            scenario["signal_approved"] = False
-            scenario["scenario_status"] = "REJECTED"
-            scenario.setdefault("reasons", []).append("WAITING_FOR_1M_ENTRY_CONFIRMATION")
-    else:
+    # This forecast is diagnostic/optional timing context only. The approved
+    # MTF scenario already carries its own structural limit-entry zone and has
+    # passed the independent freshness, structure, financial and risk gates.
+    # Never revoke a fully approved LONG/SHORT solely because 1m/2m has not
+    # completed a special counter-impulse or pullback sequence.
+    if report["impulse_forecast_gate"]["confirmed"]:
         report["entry_timing_confirmation"] = {
-            "status": "CONFIRMED", "direction": side,
+            "status": "OPTIONAL_CONTEXT_CONFIRMED", "direction": side,
             "confirmation_timestamp": updated.get("confirmed_candle_timestamp"),
             "zone_low": updated.get("entry_zone_low"), "zone_high": updated.get("entry_zone_high"),
             "zone_mid": updated.get("entry_zone_mid"),
@@ -3192,16 +3185,17 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
             "zone_invalidation_price": updated.get("invalidation_price"),
             "confirmation_basis": updated.get("pullback_confirmation_basis"),
         }
-        # Carry the forecasted Entry Zone into the FINAL signal card as context.
-        # Keep the already-final-gated entry price, SL and TP untouched.
-        scenario = report.get("profitability_scenario")
-        if isinstance(scenario, dict):
-            scenario["entry_zone_low"] = updated.get("entry_zone_low")
-            scenario["entry_zone_high"] = updated.get("entry_zone_high")
-            scenario["entry_zone_mid"] = updated.get("entry_zone_mid")
-            scenario["entry_zone_basis"] = updated.get("target_basis")
-            scenario["entry_zone_invalidation_price"] = updated.get("invalidation_price")
-            scenario["entry_timing_confirmation"] = copy.deepcopy(report["entry_timing_confirmation"])
+    else:
+        report["entry_timing_confirmation"] = {
+            "status": "NOT_REQUIRED_FOR_SIGNAL",
+            "reason": "APPROVED_MTF_STRUCTURAL_ENTRY_ZONE_IS_PRIMARY",
+            "forecast_status": updated.get("status", "NOT_PREPARED"),
+            "forecast_reason": forecast_reason,
+        }
+    # Preserve the final scenario's approved structural entry, SL and TP.
+    # The optional microstructure forecast must not replace or invalidate it.
+    report["impulse_forecast_gate"]["is_signal_veto"] = False
+    report["impulse_forecast_gate"]["policy"] = "OPTIONAL_ENTRY_TIMING_CONTEXT_ONLY"
     return report["impulse_forecast_gate"]
 
 def _record_scenario(report: dict) -> str:
@@ -5995,21 +5989,21 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
 
 # ------------------------------ SCENARIO ------------------------------
 def _has_confirmed_pullback_entry_context(report: dict, continuation_side: str) -> bool:
-    """Require a validated 1m counter-impulse and structural limit zone for signal entry."""
+    """Compatibility helper: require a real MTF structural entry candidate, not a 1m impulse."""
     side = str(continuation_side or "").upper().replace(" BIAS", "").strip()
-    context = report.get("pullback_entry_context") if isinstance(report, dict) else None
-    return bool(
-        side in ("LONG", "SHORT")
-        and isinstance(context, dict)
-        and context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
-        and context.get("continuation_direction") == side
-        and context.get("entry_zone_state") == "STRUCTURAL_LIMIT_ZONE_READY"
-        and valid_number(context.get("candidate_entry_zone_price"))
-        and valid_number(context.get("candidate_entry_zone_low"))
-        and valid_number(context.get("candidate_entry_zone_high"))
-        and context.get("candidate_entry_zone_low") <= context.get("candidate_entry_zone_price")
-        <= context.get("candidate_entry_zone_high")
-    )
+    if not isinstance(report, dict) or side not in ("LONG", "SHORT"):
+        return False
+    direction = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
+    if direction and direction != side:
+        return False
+    price, atr = safe_float(report.get("price")), safe_float(report.get("atr14"))
+    if price is None or atr is None or price <= 0 or atr <= 0:
+        return False
+    candidates = _pullback_entry_candidates(report, is_long=(side == "LONG"), price=price, atr=atr)
+    return bool(candidates and any(
+        item[2] in {"MTF_SUPPORT_RESISTANCE", "MTF_SWING_STRUCTURE", "1M_PULLBACK_SWING", "1M_LIQUIDITY_SWEEP"}
+        for item in candidates
+    ))
 
 
 def _counter_impulse_depth_atr(report: dict, continuation_side: str, price: float, atr: float) -> Optional[dict]:
@@ -6056,17 +6050,42 @@ def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr
     mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
     keys = ("swing_lows_1m", "pullback_lows_1m", "supports_1m", "swing_lows") if is_long else (
         "swing_highs_1m", "pullback_highs_1m", "resistances_1m", "swing_highs")
-    raw = []
+    raw_1m = []
     if has_counter_context:
         for source in (report, structure, mtf):
             for key in keys:
                 values = source.get(key, [])
                 if isinstance(values, (list, tuple)):
-                    raw.extend(values)
+                    raw_1m.extend(values)
+
+    # Primary entry-zone sources are validated MTF support/resistance and
+    # confirmed 5m+ swing pivots. These work without any 1m/2m counter-impulse.
+    structural_key = "support_levels" if is_long else "resistance_levels"
+    mtf_key = "supports" if is_long else "resistances"
+    structural_values = list(report.get(structural_key) or []) + list(mtf.get(mtf_key) or [])
+    swing_key = "swing_lows" if is_long else "swing_highs"
+    structural_swings = list(structure.get(swing_key) or []) + list(mtf.get(swing_key) or [])
+
     local_atr = safe_float(mtf.get("atr14_1m")) or atr
     maximum_distance = max(2.5 * local_atr, price * 0.001)
     candidates = []
-    for value in raw:
+    for value in structural_values:
+        level = safe_float(value)
+        if level is None or level <= 0:
+            continue
+        if is_long and level < price and price - level <= maximum_distance:
+            candidates.append((price - level, level, "MTF_SUPPORT_RESISTANCE"))
+        elif not is_long and level > price and level - price <= maximum_distance:
+            candidates.append((level - price, level, "MTF_SUPPORT_RESISTANCE"))
+    for value in structural_swings:
+        level = safe_float(value)
+        if level is None or level <= 0:
+            continue
+        if is_long and level < price and price - level <= maximum_distance:
+            candidates.append((price - level, level, "MTF_SWING_STRUCTURE"))
+        elif not is_long and level > price and level - price <= maximum_distance:
+            candidates.append((level - price, level, "MTF_SWING_STRUCTURE"))
+    for value in raw_1m:
         level = safe_float(value)
         if level is None or level <= 0:
             continue
@@ -6114,17 +6133,23 @@ def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool,
     if any(abs(value - level) <= tolerance for value in fib_values):
         sources.append("FIBONACCI")
 
-    swing_keys = ("swing_lows_1m", "pullback_lows_1m", "swing_lows") if is_long else (
-        "swing_highs_1m", "pullback_highs_1m", "swing_highs")
-    swing_values = []
-    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
-    for source in (report, structure, mtf):
-        for key in swing_keys:
-            values = source.get(key, [])
-            if isinstance(values, (list, tuple)):
-                swing_values.extend(values)
-    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in swing_values):
-        sources.append("1M_PULLBACK_SWING")
+    swing_key = "swing_lows" if is_long else "swing_highs"
+    mtf_swing_values = list(structure.get(swing_key) or []) + list(mtf.get(swing_key) or [])
+    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance
+           for item in mtf_swing_values):
+        sources.append("MTF_SWING_STRUCTURE")
+    if isinstance(report.get("pullback_entry_context"), dict):
+        swing_keys_1m = ("swing_lows_1m", "pullback_lows_1m", "swing_lows") if is_long else (
+            "swing_highs_1m", "pullback_highs_1m", "swing_highs")
+        swing_values_1m = []
+        for source in (report, structure, mtf):
+            for key in swing_keys_1m:
+                values = source.get(key, [])
+                if isinstance(values, (list, tuple)):
+                    swing_values_1m.extend(values)
+        if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance
+               for item in swing_values_1m):
+            sources.append("1M_PULLBACK_SWING")
 
     liquidity = mtf.get("liquidity_sweep_1m")
     if not isinstance(liquidity, dict):
@@ -6177,20 +6202,14 @@ def calculate_profitability_scenario(report: dict) -> dict:
     side = "below" if is_long else "above"
     structural = _nearest_level(side_levels, price, side)
     pullback_context = report.get("pullback_entry_context")
-    if not _has_confirmed_pullback_entry_context(report, "LONG" if is_long else "SHORT"):
-        result["reasons"].append(
-            "NO TRADE: нет подтверждённого 1m встречного импульса и обоснованной коррекционной лимитной зоны "
-            "для продолжения основного MTF-направления"
-        )
-        return result
-    # In the active policy, the 1m correction swing/sweep is the entry anchor.
-    # Higher-TF S/R and Fibonacci may confirm/confluence with that anchor, but
-    # must never replace it with a generic trend-chasing entry.
+    # Entry zone is predicted from approved MTF structural S/R and confirmed
+    # 5m+ swing structure. A special 1m counter-impulse is optional timing
+    # context, never a prerequisite for creating the financial scenario.
     candidates = _pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr)
     if not candidates:
         result["reasons"].append(
-            "NO TRADE: 1m counter-impulse is present, but no confirmed local swing/liquidity level "
-            "supports a prospective pullback limit zone"
+            "NO TRADE: no confirmed MTF support/resistance or swing structure "
+            "supports a prospective limit-entry zone"
         )
         return result
     if not candidates:
@@ -6797,9 +6816,9 @@ def evaluate_signal_quality(report: dict) -> dict:
             warnings.append("Observed 1m counter-move is correction context only; the final MTF-approved signal uses its structural limit-entry zone and does not wait for a separate 1m reclaim lifecycle.")
 
         else:
-            reasons.append(
-                f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
-                "нет подтверждённой коррекционной классификации — сценарий блокируется. NO TRADE."
+            warnings.append(
+                f"Противоположное движение 1m ({early_event.get('direction')}, {early_event.get('stage')}) "
+                "оставлено как локальный timing-контекст; направление и допуск сценария определяются MTF/структурой."
             )
     # Final safety gate checks the required primary frame data exist and are valid.
     # No duplicated per-frame Trend/Momentum/Participation checklist is imposed:
