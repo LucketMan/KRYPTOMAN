@@ -5813,18 +5813,15 @@ def calculate_profitability_scenario(report: dict) -> dict:
     side_levels = supports if is_long else resistances
     side = "below" if is_long else "above"
     structural = _nearest_level(side_levels, price, side)
-    pullback_context = report.get("pullback_entry_context")
-    # Entry zone is predicted from approved MTF structural S/R and confirmed
-    # 5m+ swing structure. Minute-frame inputs are excluded, not optional context.
+    # Proactively forecast a limit-entry pullback from approved six-frame MTF
+    # structure and confirmed 5m+ swing levels. Do not wait for a zone touch,
+    # minute candle close, or separate retest lifecycle to calculate the plan.
     candidates = _pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr)
     if not candidates:
         result["reasons"].append(
             "NO TRADE: no confirmed MTF support/resistance or swing structure "
             "supports a prospective limit-entry zone"
         )
-        return result
-    if not candidates:
-        result["reasons"].append("Нет обоснованной зоны входа по подтверждённой MTF Support/Resistance, swing или Fibonacci confluence")
         return result
     scored_candidates = []
     for distance, level, base in candidates:
@@ -5846,6 +5843,18 @@ def calculate_profitability_scenario(report: dict) -> dict:
     entry_zone_atr = atr
     zone_half = entry_zone_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
     entry_low, entry_high = entry - zone_half, entry + zone_half
+    # Explicitly mark the zone as a prospective structural forecast, not a
+    # reactive price-touch confirmation. This metadata travels with the final
+    # scenario and is auditable without claiming calibrated probability.
+    result.update({
+        "entry_zone_forecast_status": "PROSPECTIVE_MTF_STRUCTURAL_PULLBACK",
+        "entry_zone_forecast_basis": entry_basis,
+        "entry_zone_forecast_frames": ["4h", "2h", "1h", "30m", "15m", "5m"],
+        "entry_zone_waits_for_touch": False,
+        "entry_zone_waits_for_minute_confirmation": False,
+        "forecast_probability": None,
+        "forecast_calibration_status": "STRUCTURAL_SCENARIO_NOT_STATISTICALLY_CALIBRATED",
+    })
     if entry_low <= 0:
         result["reasons"].append("Entry zone содержит недопустимую цену"); return result
     structure_context = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
