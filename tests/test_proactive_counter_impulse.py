@@ -58,7 +58,7 @@ def _mtf(side="LONG"):
 
 
 def test_detects_observed_bearish_counter_impulse_for_long_context():
-    assert main._build_early_market_warning({"timeframe_minutes": 1}) is None
+    assert _build_early_market_warning({"timeframe_minutes": 1}) is None
 
 def test_detects_observed_bullish_counter_impulse_for_short_context():
     assert main._build_early_market_warning({"timeframe_minutes": 1}) is None
@@ -88,7 +88,7 @@ def test_overextension_alone_does_not_forecast_a_counter_impulse():
 
 def test_counter_impulse_is_only_context_and_cannot_change_mtf_direction():
     report = _mtf("LONG")
-    assert main._validated_countertrend_pullback(report, "LONG", None) is False
+    assert _validated_countertrend_pullback(report, "LONG", None) is False
 
 def test_missing_or_conflicting_mtf_blocks_counter_impulse_context():
     event = _build_early_market_warning(_report())
