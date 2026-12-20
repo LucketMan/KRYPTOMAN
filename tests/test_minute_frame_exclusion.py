@@ -64,3 +64,15 @@ def test_main_no_longer_builds_1m_to_2m_context_in_runtime_scan():
     assert "pullback_swing_highs_1m.extend" not in code
     assert "pullback_swing_lows_1m.extend" not in code
     assert "entry_zone_atr = max(safe_float(mtf_structural.get(\"atr14_1m\"))" not in code
+
+
+def test_main_does_not_load_minute_forecast_runtime_component_or_metadata():
+    import sys
+    from pathlib import Path
+    assert "kryptoman_impulse_forecast" not in sys.modules
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    assert '("impulse_forecast.py",)' not in source
+    assert 'scenario["final_entry_timing_metrics"]' not in source
+    assert '"counter_impulse_direction"' not in source
+    assert '"counter_impulse_stage"' not in source
+    assert '"counter_impulse_depth_atr"' not in source
