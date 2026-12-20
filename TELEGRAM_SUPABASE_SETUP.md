@@ -1,3 +1,11 @@
+# CURRENT TRADING DECISION POLICY — 2026-12-20
+
+This document's operational/trading guidance is subordinate to the current KRYPTOMAN policy: only 4h → 2h → 1h → 30m → 15m → 5m may influence a trade. 1m and 2m are completely excluded from fetching, aggregation, direction, forecasting, Entry Zone, SL/TP, risk, confirmation, invalidation, signal gating or delay. No minute candle close or separate minute retest lifecycle is required.
+
+MAIN is the sole deterministic decision engine; the predictive Entry Zone must be structurally grounded and calculated before price reaches it. Preserve all MTF, structure, data-validation and risk filters. Telegram scanner messages are final actionable LONG/SHORT only; no interim status, early-warning or zone-approach messages. User opens trades manually; no auto-execution, leverage or position sizing. For detailed policy, see README.md and MASTER_TRADING_SPEC.md.
+
+---
+
 # ACTIVE TRADING POLICY — 19 DECEMBER 2026
 
 The sole active trading standard is MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt: the user's nine-section rule “KRYPTOMAN AI — Правило поиска коррекционных импульсов для входа в основное движение”.
