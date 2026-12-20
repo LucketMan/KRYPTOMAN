@@ -16,7 +16,7 @@ from typing import Any
 ACTIVE_STAGES = {"PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"}
 TERMINAL_STAGES = {"CONFIRMED", "CANCELLED", "EXPIRED"}
 MAX_FORECAST_CANDLES = 20
-MAX_PULLBACK_WAIT_CANDLES = 8
+MAX_PULLBACK_WAIT_CANDLES = 2
 
 
 def _num(value: Any) -> float | None:
@@ -618,7 +618,7 @@ def advance_impulse_forecast(
             state["confirmed_candle_timestamp"] = timestamp
             state["pullback_confirmation_basis"] = "CLOSED_1M_EXHAUSTION_REJECTION_THEN_DIRECTIONAL_BREAK"
             events.append(_event(state, "PULLBACK_CONFIRMED"))
-        elif int(state.get("pullback_wait_candles", 0) or 0) > MAX_PULLBACK_WAIT_CANDLES:
+        elif int(state.get("pullback_wait_candles", 0) or 0) >= MAX_PULLBACK_WAIT_CANDLES:
             state["status"] = "CANCELLED"
             state["cancel_reason"] = "PULLBACK_NOT_CONFIRMED"
             events.append(_event(state, "CANCELLED", "PULLBACK_NOT_CONFIRMED"))
