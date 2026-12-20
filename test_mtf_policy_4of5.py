@@ -73,11 +73,11 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         self.assertTrue(result["strong_30m_conflict"])
 
     def test_opposing_senior_families_block_candidate_without_diluting_primary_votes(self):
-        data = {5: frame(), 15: frame()}
+        data = {5: frame(), 15: frame(), 30: frame(direction="SHORT", votes=5)}
         data[60] = frame(direction="SHORT", votes=5)
         data[120] = frame(direction="SHORT", votes=5)
         data[240] = frame(direction="SHORT", votes=5)
-        for tf in (60, 120, 240):
+        for tf in (30, 60, 120, 240):
             data[tf]["decisions_report"]["score_long"] = 0.25
             data[tf]["decisions_report"]["score_short"] = 16.0
         result = main._evaluate_mtf_family_consensus(data)
@@ -92,10 +92,11 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
 
     def test_senior_weighted_bias_opposing_execution_pair_blocks_entry(self):
         data = frames()
+        data[30] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
         data[60] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
         data[120] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
         data[240] = frame(direction="SHORT", votes=5, event="CHOCH_BEARISH")
-        for tf in (60, 120, 240):
+        for tf in (30, 60, 120, 240):
             data[tf]["decisions_report"]["score_long"] = 0.25
             data[tf]["decisions_report"]["score_short"] = 16.0
         result = main._evaluate_mtf_family_consensus(data)
