@@ -1220,7 +1220,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher_opposing_frames = [tf for tf in (240, 120, 60) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
     # Senior support is reported as context; a single opposing senior frame is
     # context, while two opposing senior frames or a confirmed opposing
-    # structure break is a hard veto. 1m never votes in this decision.
+    # structure break is a hard veto. Minute frames are excluded entirely.
     higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
     strong_senior_conflict_frames = []
     for tf in (240, 120, 60):
@@ -1442,7 +1442,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
     evidence_families = sum((momentum_opposite, supertrend_opposite, ema_opposite,
                              flow_opposite, structure_opposite))
     primary_coverage = len(primary_lower)
-    # Never warn immediately from pre-entry candles or a lone 1m/flow/CHoCH event.
+    # Position reversal warning requires post-entry primary MTF structure and corroboration.
     # Both primary frames must contain candles that closed after the user's actual fill.
     early_warning = (
         post_entry_primary_ready
@@ -1458,7 +1458,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
     )
     candle_snapshot = {tf: (collected.get(tf, {}).get("last_closed_candle_timestamp")) for tf in ("5", "15")}
     # Position reversal stages advance on primary 5m/15m closes only.
-    # A fresh 1m candle cannot clear or advance the position thesis by itself.
+    # Minute candles cannot clear or advance the position thesis.
     snapshot_key = "|".join(f"{tf}:{candle_snapshot.get(tf) or 'NA'}" for tf in ("5", "15"))
     early_evidence = []
     if not post_entry_primary_ready:
@@ -1546,8 +1546,7 @@ def _advance_position_reversal_state(previous: dict, assessment: dict) -> tuple[
     post_entry_ready = assessment.get("post_entry_confirmation_ready") is True
     opposite_primary = int(assessment.get("early_opposite_lower_timeframes", 0) or 0)
     evidence_families = int(assessment.get("early_evidence_families", 0) or 0)
-    # A market-wide 1m observation is not a position reversal. Position warnings
-    # require post-fill primary candles and independently corroborating evidence.
+    # Position warnings require post-fill primary candles and independent structural corroboration.
     warning_now = (
         new_snapshot and post_entry_ready
         and assessment.get("early_reversal_warning") is True
@@ -5828,7 +5827,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     structural = _nearest_level(side_levels, price, side)
     pullback_context = report.get("pullback_entry_context")
     # Entry zone is predicted from approved MTF structural S/R and confirmed
-    # 5m+ swing structure. Minute-frame inputs are not used, even as optional context.
+    # 5m+ swing structure. Minute-frame inputs are excluded, not optional context.
     candidates = _pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr)
     if not candidates:
         result["reasons"].append(
@@ -7303,7 +7302,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             )
 
         # Consolidate structural objectives from 5m and higher frames. Higher
-        # timeframe pivots are more relevant to profit targets than isolated 1m noise.
+        # Structural pivots from the six active frames define profit targets; minute noise is excluded.
         mtf_supports, mtf_resistances = [], []
         mtf_swing_highs, mtf_swing_lows, mtf_fib_extensions = [], [], []
         for tf, item, _lv, _sv, _w in usable:
@@ -7496,7 +7495,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
-            "reason": "Основное направление определяется взвешенной иерархией 4h → 2h → 1h → 30m → 15m → 5m. Для входа 5m/15m обязаны подтвердить это направление и пройти фильтр 4/5 технических семейств; 1h/2h/4h должны дать senior-поддержку. Подтверждённый встречный BOS/MSS/CHoCH или сильная встречная структура блокирует сценарий; большинство встречных senior-кадров блокирует, кроме независимо подтверждённого структурного разворота. 1m используется только для локального встречного импульса, коррекции и уточнения структурной лимитной Entry Zone; 1d — фон.",
+            "reason": "Основное направление определяется взвешенной иерархией 4h → 2h → 1h → 30m → 15m → 5m. Для входа 5m/15m обязаны подтвердить это направление и пройти фильтр 4/5 технических семейств; 1h/2h/4h должны дать senior-поддержку. Подтверждённый встречный BOS/MSS/CHoCH или сильная встречная структура блокирует сценарий; большинство встречных senior-кадров блокирует, кроме независимо подтверждённого структурного разворота. 1m/2m полностью исключены из анализа; Entry Zone строится по валидированной структуре шести активных MTF; 1d — фон.",
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,
@@ -8144,11 +8143,7 @@ def _run_market_scan_impl() -> None:
                 failed_scans.append(message)
                 print(f"SCAN FAILED: {message}")
     apply_multi_timeframe_alignment(market_reports)
-    early_warning_summary = _emit_early_market_warnings(market_reports)
-    if early_warning_summary.get("warnings_queued") or early_warning_summary.get("symbols_checked"):
-        print("1m EARLY EVENT SCAN: "
-              f"symbols_checked={early_warning_summary.get('symbols_checked')} | "
-              f"warnings_queued={early_warning_summary.get('warnings_queued')} | warnings_logged={early_warning_summary.get('warnings_logged', 0)}")
+    # No minute-frame early-warning scan is called or queued.
     raw_timeframe_report_count = len(market_reports)
     market_reports = build_unified_symbol_reports(market_reports)
     for item in market_reports:
@@ -8267,7 +8262,7 @@ def _run_market_scan_impl() -> None:
     print(f"PRE-ENTRY TELEGRAM CANDIDATES: eligible={telegram_eligible} | not_eligible={len(market_reports) - telegram_eligible}")
     print(f"TELEGRAM DELIVERY QUEUE: accepted={telegram_queue_attempts} | rejected={telegram_queue_rejections}")
     if telegram_eligible == 0:
-        print("TELEGRAM: no pre-entry scenario passed the initial approval checks. Any pre-entry approval still requires confirmed 1m pullback and the fresh unconditional final market gate before a LONG/SHORT card can be queued.")
+        print("TELEGRAM: no pre-entry scenario passed the initial approval checks. Approved six-frame MTF scenarios proceed through the fresh final structural/risk market gate; no minute confirmation is required.")
     print("LIVE ORDERS: DISABLED | DEMO ORDERS: DISABLED | AUTO EXECUTION: NOT IMPLEMENTED")
     print("SIGNAL SCANNER: independent of any user-confirmed position; a signal never implies an opened position.")
 
