@@ -1090,8 +1090,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     follows the stated senior-to-execution priority. The 5m/15m pair retains
     the existing four-of-five technical-family quality gate and must agree;
     30m supplies intermediate structure; 1h/2h/4h provide mandatory senior
-    support and structural vetoes. 1m is correction/entry context only and
-    never votes on global direction; 1d is background only.
+    support and structural vetoes. 1m/2m are excluded completely; 1d is background only.
     """
     weights = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -1306,7 +1305,7 @@ def _decision_frame_evidence(decision: dict) -> tuple[float, float, str]:
 
     The unified five-family approval threshold is intentionally NOT applied
     here: it is applied once after cross-timeframe family aggregation.
-    1m is timing-only; 30m/1h/2h/4h are directional/structure inputs; 1d is context-only.
+    Only six configured MTF frames are trade inputs; 1m/2m are excluded and 1d is context-only.
     """
     if not isinstance(decision, dict):
         return 0.0, 0.0, "NEUTRAL"
@@ -1401,13 +1400,12 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
     frame_rows = [(TIMEFRAME_MINUTES[tf], report.get("direction"), report) for tf, report in collected.items()]
     coverage = len(frame_rows)
     # Early reversal evidence is calculated only for a user-confirmed OPEN
-    # position. 5m/15m are the primary pair; 1m may raise an EARLY warning only,
-    # but cannot confirm or advance a reversal to DEVELOPING/CONFIRMED by itself.
+    # position. 5m/15m and senior MTF structure provide reversal evidence; minute warnings are excluded.
     lower = {tf: item for tf, item in collected.items() if tf in ("5", "15")}
     primary_lower = {tf: item for tf, item in lower.items() if tf in ("5", "15")}
     opposite_bias = "SHORT BIAS" if side == "LONG" else "LONG BIAS"
     opposite_lower = sum(1 for item in primary_lower.values() if item.get("direction") == opposite_bias)
-    timing_opposite = bool(lower.get("1") and lower["1"].get("direction") == opposite_bias)
+    timing_opposite = False  # 1m/2m are excluded from all position/risk decisions.
     momentum_opposite = any(
         ((safe_float(item.get("rsi14")) is not None and
           ((side == "LONG" and safe_float(item.get("rsi14")) <= 45.0) or
@@ -1458,7 +1456,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
             or (opposite_lower >= 1 and flow_opposite and structure_opposite)
         )
     )
-    candle_snapshot = {tf: (collected.get(tf, {}).get("last_closed_candle_timestamp")) for tf in ("1", "5", "15")}
+    candle_snapshot = {tf: (collected.get(tf, {}).get("last_closed_candle_timestamp")) for tf in ("5", "15")}
     # Position reversal stages advance on primary 5m/15m closes only.
     # A fresh 1m candle cannot clear or advance the position thesis by itself.
     snapshot_key = "|".join(f"{tf}:{candle_snapshot.get(tf) or 'NA'}" for tf in ("5", "15"))
@@ -1471,7 +1469,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
         frames_text = ", ".join(timeframe_label_from_minutes(tf) for tf in shared_mtf["opposite_choch_frames"])
         early_evidence.append(f"противоположный CHoCH блокирует новый сценарий на {frames_text}; требуется ручная оценка позиции")
     if opposite_lower: early_evidence.append(f"противоположное направление на 5m/15m: {opposite_lower}")
-    if timing_opposite: early_evidence.append("1m показывает противоположное направление: раннее предупреждение, не подтверждённый разворот и не команда закрыть позицию")
+    
     if momentum_opposite: early_evidence.append("RSI/MACD направлены против позиции")
     if supertrend_opposite: early_evidence.append("Supertrend против позиции")
     if ema_opposite: early_evidence.append("EMA20/EMA50 против позиции")
@@ -2726,28 +2724,8 @@ def _supersede_active_preentry_scenarios(state: dict, symbol: str, timeframe: st
 
 
 def _active_early_market_warning_opposes(state: dict, symbol: str, direction: str) -> bool:
-    """Fail closed when a persisted 1m opposite-side warning is still active."""
-    if not isinstance(state, dict):
-        return False
-    history_map = state.get("decision_history")
-    history = history_map.get(str(symbol or "").upper()) if isinstance(history_map, dict) else None
-    warning = history.get("early_market_warning_state") if isinstance(history, dict) else None
-    if not isinstance(warning, dict):
-        return False
-    stage = str(warning.get("stage") or "IDLE").upper()
-    try:
-        clear_count = int(warning.get("clear_count", 0) or 0)
-    except (TypeError, ValueError, OverflowError):
-        clear_count = 0
-    warning_direction = str(warning.get("direction") or "").upper()
-    return (
-        stage not in ("IDLE", "CANCELLED")
-        and clear_count < 2
-        and warning_direction in ("LONG", "SHORT")
-        and warning_direction != str(direction or "").upper()
-    )
-
-
+    """Disabled compatibility helper: persisted minute warnings cannot affect trades."""
+    return False
 def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str]:
     """Compatibility shim: a separate 1m forecast lifecycle is not required by the active policy."""
     return True, "LEGACY_1M_FORECAST_NOT_REQUIRED"
@@ -2999,32 +2977,8 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     return True, "FINAL_PRETELEGRAM_MARKET_CHECK_PASSED"
 
 def _is_same_active_impulse_episode(existing_record: Any, new_forecast: Any, trade_direction: str) -> bool:
-    """Keep lifecycle progress only while the same validated 1m counter-impulse episode remains active."""
-    if not isinstance(existing_record, dict) or not isinstance(new_forecast, dict):
-        return False
-    previous_state = existing_record.get("state")
-    previous_forecast = existing_record.get("forecast")
-    if not isinstance(previous_state, dict) or not isinstance(previous_forecast, dict):
-        return False
-    if str(previous_state.get("status") or "").upper() not in (
-        "PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK", "CONFIRMED"
-    ):
-        return False
-    side = str(trade_direction or "").upper().replace(" BIAS", "").strip()
-    previous_side = str(existing_record.get("trade_direction") or "").upper().replace(" BIAS", "").strip()
-    new_side = str(new_forecast.get("trade_direction") or side).upper().replace(" BIAS", "").strip()
-    previous_signature = str(previous_forecast.get("impulse_signature") or "").strip()
-    new_signature = str(new_forecast.get("impulse_signature") or "").strip()
-    # Missing signatures cannot prove episode identity; fail closed and start a
-    # fresh lifecycle rather than accidentally carrying an unrelated pullback.
-    return bool(
-        side in ("LONG", "SHORT")
-        and previous_side == side
-        and new_side == side
-        and previous_signature
-        and previous_signature == new_signature
-    )
-
+    """Disabled compatibility helper: no minute-based forecast lifecycle exists."""
+    return False
 def _apply_active_impulse_forecast_gate(report: dict) -> dict:
     """Compatibility no-op: minute forecast/retest is fully disabled.
 
@@ -4705,8 +4659,8 @@ def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) ->
     """Select contracts only when every required decision frame is fresh.
 
     Missing, short, stale or invalid 4h/2h/1h/30m/15m/5m data rejects a symbol
-    before analysis. The 1m pullback lifecycle is validated separately before
-    final signal release; 1d remains optional background context.
+    before analysis. No 1m/2m feed, lifecycle or confirmation is requested; 1d
+    remains optional background context.
     Successful snapshots are cached to avoid duplicate REST requests.
     """
     if not isinstance(ranked_symbols, list) or not isinstance(top_n, int) or isinstance(top_n, bool) or top_n < 1:
@@ -5435,20 +5389,12 @@ def calculate_support_resistance(
 
 
 def _build_entry_confirmation(direction: str, entry_low: float, entry_high: float) -> str:
-    """Describe the internal 1m retest/recovery trigger; no 5m close wait."""
-    if direction == "LONG BIAS":
-        return (f"LONG: сначала цена должна вернуться в Entry Zone "
-                f"{entry_low:.8g}–{entry_high:.8g}; затем отдельная более поздняя 1m-свеча "
-                f"должна закрыться выше {entry_high:.8g} и своего открытия. "
-                f"Без предварительного теста зоны подтверждение не засчитывается.")
-    if direction == "SHORT BIAS":
-        return (f"SHORT: сначала цена должна вернуться в Entry Zone "
-                f"{entry_low:.8g}–{entry_high:.8g}; затем отдельная более поздняя 1m-свеча "
-                f"должна закрыться ниже {entry_low:.8g} и своего открытия. "
-                f"Без предварительного теста зоны подтверждение не засчитывается.")
-    raise ValueError("Entry confirmation requires LONG BIAS or SHORT BIAS")
-
-
+    """Describe the precomputed MTF Entry Zone; it is actionable without retest."""
+    if direction in ("LONG BIAS", "SHORT BIAS"):
+        side = "LONG" if direction == "LONG BIAS" else "SHORT"
+        return (f"{side}: заранее рассчитанная MTF Entry Zone {entry_low:.8g}–{entry_high:.8g}; "
+                "сценарий готов к ручному входу. Минутное касание, свечное закрытие или ретест не требуются.")
+    raise ValueError("Entry zone requires LONG BIAS or SHORT BIAS")
 def _nearest_level(levels: list[float], price: float, side: str) -> Optional[float]:
     eligible = [x for x in levels if x < price] if side == "below" else [x for x in levels if x > price]
     return max(eligible) if side == "below" and eligible else min(eligible) if eligible else None
@@ -5787,7 +5733,7 @@ def _has_confirmed_pullback_entry_context(report: dict, continuation_side: str) 
         return False
     candidates = _pullback_entry_candidates(report, is_long=(side == "LONG"), price=price, atr=atr)
     return bool(candidates and any(
-        item[2] in {"MTF_SUPPORT_RESISTANCE", "MTF_SWING_STRUCTURE", "1M_PULLBACK_SWING", "1M_LIQUIDITY_SWEEP"}
+        item[2] in {"MTF_SUPPORT_RESISTANCE", "MTF_SWING_STRUCTURE"}
         for item in candidates
     ))
 
@@ -5882,8 +5828,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     structural = _nearest_level(side_levels, price, side)
     pullback_context = report.get("pullback_entry_context")
     # Entry zone is predicted from approved MTF structural S/R and confirmed
-    # 5m+ swing structure. A special 1m counter-impulse is optional timing
-    # context, never a prerequisite for creating the financial scenario.
+    # 5m+ swing structure. Minute-frame inputs are not used, even as optional context.
     candidates = _pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr)
     if not candidates:
         result["reasons"].append(
@@ -7326,7 +7271,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         direction = raw_direction
         # Scalp signals are evaluated immediately from the current MTF evidence.
         # Do NOT impose a wait for one/two newly closed 5m candles or 5m hysteresis.
-        # 5m remains an analytical timeframe; pullback/entry timing is handled on 1m.
+        # Entry zone is planned from validated six-frame structure; no minute timing lifecycle.
         temporal_status = "CONFIRMED" if raw_direction in ("LONG BIAS", "SHORT BIAS") else "NO_CANDIDATE"
         temporal_observations = 0
         temporal_required = 0
