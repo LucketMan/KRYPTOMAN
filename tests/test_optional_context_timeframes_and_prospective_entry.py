@@ -1,0 +1,52 @@
+"""Regression tests for optional senior context and immediate prospective signal admission."""
+
+import main
+
+
+FAMILIES = ("trend", "momentum", "volatility_location", "market_structure", "participation")
+
+
+def frame(side="LONG"):
+    long_score, short_score = (8.0, 2.0) if side == "LONG" else (2.0, 8.0) if side == "SHORT" else (5.0, 5.0)
+    family_directions = {name: side for name in FAMILIES}
+    decision = {
+        "score_long": long_score,
+        "score_short": short_score,
+        "family_directions": family_directions,
+        "status": "OK",
+    }
+    return {"decisions_report": decision, "market_structure": {"event": "NONE"}}
+
+
+def main_frames():
+    return {5: frame(), 15: frame(), 30: frame(), 60: frame()}
+
+
+def test_long_passes_with_no_4h_or_2h_data():
+    result = main._evaluate_mtf_family_consensus(main_frames())
+    assert result["direction"] == "LONG"
+    assert result["required_coverage"] is True
+    assert result["missing_required_timeframes"] == []
+
+
+def test_opposing_4h_and_2h_are_context_not_veto():
+    reports = main_frames()
+    reports[120] = frame("SHORT")
+    reports[240] = frame("SHORT")
+    result = main._evaluate_mtf_family_consensus(reports)
+    assert result["direction"] == "LONG"
+    assert result["hard_higher_conflict"] is False
+
+
+def test_neutral_4h_and_2h_do_not_block_main_scenario():
+    reports = main_frames()
+    reports[120] = frame("NEUTRAL")
+    reports[240] = frame("NEUTRAL")
+    result = main._evaluate_mtf_family_consensus(reports)
+    assert result["direction"] == "LONG"
+
+
+def test_entry_confirmation_compatibility_hook_never_waits_or_confirms():
+    assert main.ENTRY_CONFIRMATION_TIMEFRAMES == set()
+    assert main._advance_scenario_entry_confirmation({}, {}) is False
+
