@@ -1,3 +1,13 @@
+# CURRENT AUTHORITATIVE POLICY — 2026-12-20 (supersedes conflicting historical sections)
+
+Runtime trading decisions use exactly **4h → 2h → 1h → 30m → 15m → 5m**. 1m and 2m are excluded: not fetched, aggregated, scored, used in direction, forecast, Entry Zone, SL/TP, risk, confirmation, invalidation, signal release, delay, block or cancel. No minute candle close/retest/recovery lifecycle is required.
+
+MAIN remains the sole engine and must forecast direction plus a structurally grounded pullback/retest Entry Zone before price reaches it. Preserve all validated MTF, structure, data, financial and risk filters; do not lower them or invent levels. Recalculate/cancel only on relevant changes in the six active frames. Telegram sends final actionable LONG/SHORT only, with instrument, Entry Zone, entry reference, SL, TP1/2/3, rationale and key structure; no interim statuses/zone alerts. Manual trade opening only; no auto-execution, leverage or position sizing.
+
+Historical content below is not proof of current compliance. Only fresh tests/audit on the latest commit can establish status.
+
+---
+
 # CURRENT ENTRY-ZONE POLICY — 20 DECEMBER 2026 (AUTHORITATIVE)
 
 Direction is determined by the approved senior-first MTF analysis (4h → 2h → 1h → 30m → 15m → 5m) and existing technical-family, structure, data-quality and risk gates. A predictive limit-entry zone is calculated from validated MTF Support/Resistance and confirmed 5m+ swing structure. ATR is volatility-distance/zone-width context; Fibonacci is structural confluence only. A special counter-impulse, completed 1m/2m pattern, or local 1m pullback lifecycle is NOT a prerequisite to scenario creation or final LONG/SHORT approval.
