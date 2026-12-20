@@ -51,7 +51,7 @@ Integrate into existing MAIN and current modules. No second scanner, parallel tr
 1. LONG and SHORT approval work without 1m/2m fields.
 2. Missing minute data cannot block, delay or cancel a valid MTF signal.
 3. Minute fields cannot change direction, Entry Zone, zone width, SL/TP, risk, invalidation or Telegram status.
-4. Only six active frames are scanned/weighted/required.
+4. Only 1h/30m/15m/5m are required and determine main direction; 4h/2h are optional context only.
 5. No minute-to-two-minute aggregation or minute lifecycle is active.
 6. Final signal can pass MTF/structure/risk/fresh-price gates immediately; no later touch/candle requirement.
 7. Structural Entry Zone exists before price touches it and uses validated MTF S/R or 5m+ swings.
