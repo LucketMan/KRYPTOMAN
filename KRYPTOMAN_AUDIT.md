@@ -11,7 +11,7 @@ Scope: runtime Python, minute-frame decision dependencies, Entry Zone, scenario 
 - Live scan had a timeframe == "1" branch aggregating 1m candles into 2m. Removed from active scan path.
 - Position monitor could read persisted opposite-side 1m warning as a veto helper. Disabled the compatibility helper and removed minute-warning scan from runtime.
 - Entry-confirmation text described a later 1m close after zone touch. Replaced with immediate actionable planned MTF zone wording; no candle/touch/retest requirement.
-- Final scan log falsely stated 1m pullback confirmation was required. Corrected to six-frame MTF + fresh final structural/risk gate.
+- Final scan log falsely stated 1m pullback confirmation was required. Corrected to required main-frame MTF (1h/30m/15m/5m) + fresh final structural/risk gate; 4h/2h are optional context.
 - Regression tests had previously encoded 1m pullback/confirmation as expected behavior. Replaced with tests asserting minute fields are inert and MTF structure creates zones.
 
 ## Active architecture
@@ -36,7 +36,7 @@ Verified source SHA at the time of this validation: 8ecf4d0346162a3394582d20f0b1
 - Codespaces Apply workflow: SUCCESS; Python compile and MAIN import PASS.
 - Full offline regression suite: 303 passed, 10 skipped, 14 subtests passed.
 - Additional audit groups: 83 passed/1 skipped/14 subtests; 86 passed; 134 passed/9 skipped. The audit's tests-directory group also reported 57 passed. These are grouped suites and overlap with the full regression count; do not add them as unique tests.
-- Fresh public Bybit one-cycle dry-run: PASS_PIPELINE_INVARIANTS. All six required frames were present and fresh. Telegram and exchange orders were disabled.
+- Fresh public Bybit one-cycle dry-run: PASS_PIPELINE_INVARIANTS. All six configured frames were present and fresh in that historical run; at that time the source treated 4h/2h as mandatory, a policy later superseded. Telegram and exchange orders were disabled.
 - Important live dry-run result: no unified MTF candidate passed; Entry Zone was NOT_CREATED and result was SCENARIO_NOT_CREATED. This confirms pipeline invariants and fail-closed filters, not a successful live signal or Entry Zone forecast.
 - Full Codespaces repository audit: SUCCESS. Reference HEAD and live HEAD both matched 8ecf4d0346162a3394582d20f0b1b12393f2b9fc; missing tracked files=0, different files=0, tracked worktree clean. Fourteen untracked/local runtime files were preserved.
 - JSON valid files=2; JSONL valid files=1; 26 MD/TXT files valid UTF-8/nonempty; 5 paired MD/TXT docs checked; formatting/pair errors=0.
@@ -66,7 +66,7 @@ Final documentation/repository SHA: fdf83a2c8b879ed1ca09e67f97912356ede84e44. Th
 - Full Codespaces repository audit run 50607355813: SUCCESS on final repository SHA. Live Codespaces HEAD and GitHub main HEAD matched exactly (fdf83a2c8b879ed1ca09e67f97912356ede84e44); source hash comparison PASS; tracked worktree clean; missing tracked files=0; differing tracked files=0.
 - Audit passed Python compileall, MAIN import, MD/TXT spec alignment, JSON/JSONL/MD/TXT UTF-8/nonempty and paired-doc checks, regression groups 1–3, correction-entry/final-only Telegram regression group, cleanup and runner maintenance.
 - Test groups reported 83 passed/1 skipped/14 subtests; 87 passed; 134 passed/9 skipped; tests/ 58 passed. Groups overlap and are not additive unique totals.
-- Fresh public Bybit validation run 50607355765: SUCCESS / PASS_PIPELINE_INVARIANTS on the exact final SHA. 10 selected contracts were scanned across all six required frames (4h, 2h, 1h, 30m, 15m, 5m). No candidate passed MTF/final filters; Entry Zone remained NOT_CREATED and result was SCENARIO_NOT_CREATED. This is a conservative rejection on current market data, not a successful live signal or forecast demonstration. Telegram and exchange orders were disabled; nothing was sent or executed.
+- Fresh public Bybit validation run 50607355765: SUCCESS / PASS_PIPELINE_INVARIANTS on the exact final SHA. 10 selected contracts were scanned across the six configured frames (4h, 2h, 1h, 30m, 15m, 5m) under the prior strict-six-frame policy; that requirement is now superseded. No candidate passed MTF/final filters; Entry Zone remained NOT_CREATED and result was SCENARIO_NOT_CREATED. This is a conservative rejection on current market data, not a successful live signal or forecast demonstration. Telegram and exchange orders were disabled; nothing was sent or executed.
 - Current Codespaces has four local untracked policy/status MD/TXT files that the audit preserved rather than deleting; they are not part of GitHub main. Canonical tracked source and tracked documents match main. These local extra files should not be treated as repository source of truth.
 
 ## Release status
@@ -74,7 +74,7 @@ Static/code regressions and exact tracked GitHub↔Codespaces synchronization pa
 
 
 ## Prospective Entry Zone — latest source behavior
-- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the six active frames in the scenario result.
+- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the four mandatory main frames; 4h/2h are optional context.
 - `entry_zone_waits_for_touch` and `entry_zone_waits_for_minute_confirmation` are explicitly false: the calculated zone is planned before price touch and does not create a minute confirmation lifecycle.
 - This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
 - Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
