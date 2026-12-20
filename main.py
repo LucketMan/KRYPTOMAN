@@ -6825,7 +6825,10 @@ def apply_component_consensus_gate(report: dict) -> None:
 
 # ------------------------------ MULTI-TIMEFRAME ------------------------------
 def apply_multi_timeframe_alignment(reports: list[dict]) -> None:
+    """Compare only required main frames for admission; 4h/2h are context."""
     grouped: dict[str, dict[int, dict]] = {}
+    main_frames = {5, 15, 30, 60}
+    optional_context_frames = {120, 240}
     for report in reports:
         if (isinstance(report, dict) and isinstance(report.get("symbol"), str)
                 and isinstance(report.get("timeframe_minutes"), int)
@@ -6834,31 +6837,38 @@ def apply_multi_timeframe_alignment(reports: list[dict]) -> None:
     for frames in grouped.values():
         for minutes, report in frames.items():
             current = report.get("direction", "NEUTRAL")
-            higher = {tf: item.get("direction", "NEUTRAL") for tf, item in frames.items() if tf > minutes}
-            directional = [d for d in higher.values() if d in ("LONG BIAS", "SHORT BIAS")]
-            if not higher or not directional:
+            higher_main = {
+                tf: item.get("direction", "NEUTRAL")
+                for tf, item in frames.items() if tf in main_frames and tf > minutes
+            }
+            optional_context = {
+                tf: item.get("direction", "NEUTRAL")
+                for tf, item in frames.items() if tf in optional_context_frames
+            }
+            directional = [d for d in higher_main.values() if d in ("LONG BIAS", "SHORT BIAS")]
+            if not higher_main or not directional:
                 status, aligned = "INSUFFICIENT", None
             elif current not in ("LONG BIAS", "SHORT BIAS"):
                 status, aligned = "NO_CANDIDATE", False
             elif any(d != current for d in directional):
                 status, aligned = "CONFLICT", False
-            elif (len(higher) == sum(1 for tf in _MTF_WEIGHTS if tf > minutes)
-                  and len(directional) == len(higher)):
+            elif len(directional) == len(higher_main):
                 status, aligned = "ALIGNED", True
             else:
-                # Agreement among only the available higher frames is partial,
-                # never a claim that the configured timeframe set is aligned.
                 status, aligned = "PARTIAL", None
             report["analysis_role"] = "MAIN_AGGREGATED"
             report["independent_eligible"] = False
             report["multi_timeframe_alignment"] = {
                 "status": status, "aligned": aligned,
                 "current_timeframe": minutes, "current_direction": current,
-                "higher_timeframes": {timeframe_label_from_minutes(tf): d for tf, d in higher.items()},
-                "reason": "Сопоставлены направления текущего и всех доступных старших таймфреймов; конфликт большинства 1h/2h/4h блокирует сценарий без подтверждённого структурного разворота на 30m и старшем кадре."
+                "higher_timeframes": {timeframe_label_from_minutes(tf): d for tf, d in higher_main.items()},
+                "optional_context_timeframes": {
+                    timeframe_label_from_minutes(tf): d for tf, d in optional_context.items()
+                },
+                "reason": "Admission alignment compares only required 1h/30m/15m/5m main frames. 4h/2h are optional context and cannot create a hard direction conflict or veto by direction alone."
             }
             if status == "CONFLICT":
-                report.setdefault("warnings", []).append("Направление конфликтует с одним или несколькими старшими таймфреймами.")
+                report.setdefault("warnings", []).append("Направление конфликтует с одним или несколькими основными рабочими таймфреймами.")
 
 
 def _candle_timestamp_seconds(value: Any) -> Optional[float]:
