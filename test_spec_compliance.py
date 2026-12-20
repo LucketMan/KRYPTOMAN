@@ -622,7 +622,8 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(alignment["opposite_choch_frames"], [120, 240])
         self.assertFalse(alignment["opposite_choch_block"])
         self.assertFalse(alignment["opposite_choch_block"])
-        self.assertFalse(alignment["higher_majority_opposition"])
+        self.assertTrue(alignment["higher_majority_opposition"])
+        self.assertFalse(alignment["hard_higher_conflict"])
         self.assertFalse(alignment["hard_higher_conflict"])
 
     def test_neutral_senior_context_without_any_senior_support_blocks_primary_scalp(self):
