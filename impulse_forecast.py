@@ -534,7 +534,8 @@ def advance_impulse_forecast(
     elif (cancel_reason is None and direction == "SHORT" and invalidation is not None
             and (high >= invalidation or current_price >= invalidation)):
         cancel_reason = "INVALIDATION_BROKEN"
-    if (cancel_reason is None and isinstance(impulse_event, dict)
+    if (cancel_reason is None and state.get("impulse_direction") != "COUNTER_CORRECTION_FORECAST"
+            and isinstance(impulse_event, dict)
             and impulse_event.get("direction") in {"LONG", "SHORT"}
             and impulse_event.get("direction") != state.get("impulse_direction")):
         cancel_reason = "IMPULSE_DIRECTION_CHANGED"

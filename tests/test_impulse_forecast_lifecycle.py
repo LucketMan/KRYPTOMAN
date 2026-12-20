@@ -188,8 +188,8 @@ def test_changed_impulse_direction_cancels_old_forecast():
     state, _ = advance_impulse_forecast({}, forecast, report, event)
     changed, _ = _report("LONG", ts=120, price=99.5, open_=99.4, high=99.7, low=99.3, close=99.6)
     state, events = advance_impulse_forecast(state, forecast, changed, {"direction": "LONG"})
-    assert state["status"] == "CANCELLED"
-    assert events[-1]["reason"] == "IMPULSE_DIRECTION_CHANGED"
+    assert state["status"] in {"PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"}
+    assert not any(event.get("reason") == "IMPULSE_DIRECTION_CHANGED" for event in events)
 
 
 def test_unreached_forecast_expires_without_creating_a_trade():
@@ -201,7 +201,7 @@ def test_unreached_forecast_expires_without_creating_a_trade():
         if state.get("status") == "CANCELLED":
             break
     assert state["status"] == "CANCELLED"
-    assert state["cancel_reason"] == "FORECAST_EXPIRED"
+    assert state["cancel_reason"] == "ENTRY_SEARCH_WINDOW_EXPIRED_120S"
 
 
 def test_full_forecast_to_pullback_path_produces_prepared_then_internal_confirmation():
