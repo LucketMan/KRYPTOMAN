@@ -462,3 +462,17 @@ def test_main_integrates_forecast_as_entry_timing_only_and_blocks_preliminary_al
     assert "direction_source" in source and "UNIFIED_MTF_ONLY" in source
     assert "telegram_preliminary_alerts" in source and "False" in source
     assert "impulse_forecast_component = _load_local_component" in source
+
+
+def test_pullback_confirmation_expires_after_two_closed_1m_candles_without_setup():
+    report, event, forecast = _forecast("LONG")
+    state, _ = advance_impulse_forecast({}, forecast, report, event)
+    touched, _ = _report("LONG", ts=120, price=98.95, open_=99.0, high=99.1, low=98.9, close=98.95)
+    state, _ = advance_impulse_forecast(state, forecast, touched, event)
+    weak_first, _ = _report("LONG", ts=180, price=99.0, open_=99.1, high=99.2, low=98.95, close=99.0)
+    state, events = advance_impulse_forecast(state, forecast, weak_first, event)
+    assert state["status"] == "WAITING_FOR_PULLBACK"
+    weak_second, _ = _report("LONG", ts=240, price=99.0, open_=99.1, high=99.2, low=98.95, close=99.0)
+    state, events = advance_impulse_forecast(state, forecast, weak_second, event)
+    assert state["status"] == "CANCELLED"
+    assert events[-1]["reason"] == "PULLBACK_NOT_CONFIRMED"
