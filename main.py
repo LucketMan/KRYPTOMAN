@@ -3112,7 +3112,8 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
         "status": updated.get("status", "NOT_PREPARED"),
         "confirmed": updated.get("status") == "CONFIRMED" and updated.get("trade_direction") == side,
         "direction_source": "UNIFIED_MTF_ONLY",
-        "timing_source": "VALIDATED_1M_PLUS_AGGREGATED_2M_STRUCTURE_AND_CLOSED_CANDLES",\n        "search_window_seconds": 120,
+        "timing_source": "VALIDATED_1M_PLUS_AGGREGATED_2M_STRUCTURE_AND_CLOSED_CANDLES",
+        "search_window_seconds": 120,
         "telegram_preliminary_alerts": False,
     }
     if not report["impulse_forecast_gate"]["confirmed"]:
