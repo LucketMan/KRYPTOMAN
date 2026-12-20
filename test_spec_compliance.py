@@ -1175,7 +1175,7 @@ class SpecComplianceTests(unittest.TestCase):
             "critic_available": True, "financial_scenario_valid": True,
             "final_status": "APPROVED", "symbol": "BTCUSDT", "direction": "LONG BIAS",
             "scenario_id": "SCENARIO123", "price": 100.5, "market_regime": "TRENDING",
-            "pullback_entry_context": {"countermove_1m": "SHORT", "entry_zone_basis": "confirmed 1m swing low + liquidity + ATR"},
+            "profitability_scenario_entry_basis": "validated MTF support + confirmed 5m swing",
             "decisions_report": {"family_directions": {
                 "trend": "LONG", "momentum": "LONG", "volatility_location": "LONG",
                 "market_structure": "LONG", "participation": "LONG"}, "score_long": 8.0},
@@ -1188,7 +1188,7 @@ class SpecComplianceTests(unittest.TestCase):
                     "participation": {"direction": "NEUTRAL", "qualifying": False},
                 },
                 "timeframes": {
-                "1m": {"direction": "LONG BIAS"}, "5m": {"direction": "LONG BIAS"},
+                "5m": {"direction": "LONG BIAS"},
                 "15m": {"direction": "LONG BIAS"}, "30m": {"direction": "LONG BIAS"},
                 "1h": {"direction": "LONG BIAS"}, "2h": {"direction": "LONG BIAS"},
                 "4h": {"direction": "NEUTRAL"}, "1d": {"direction": "SHORT BIAS"}}},
@@ -1218,8 +1218,8 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertIn("LONG", message)
         self.assertIn("Текущая цена: 100.5", message)
         self.assertIn("Зона лимитного входа: 99.8 – 100.2", message)
-        self.assertIn("Встречный импульс 1m: SHORT", message)
-        self.assertIn("Основание зоны: confirmed 1m swing low + liquidity + ATR", message)
+        self.assertNotIn("1m", message.lower())
+        self.assertNotIn("2m", message.lower())
         self.assertIn("MTF: 4h:NEUTRAL 2h:LONG 1h:LONG 30m:LONG 15m:LONG 5m:LONG", message)
         self.assertIn("SL: 98 | TP1: 102 | TP2: 104 | TP3: 106", message)
         self.assertIn("Технические семейства: 4/5", message)
@@ -1238,7 +1238,7 @@ class SpecComplianceTests(unittest.TestCase):
 
         short_report = dict(report)
         short_report["direction"] = "SHORT BIAS"
-        short_report["pullback_entry_context"] = {"countermove_1m": "LONG", "entry_zone_basis": "confirmed 1m swing high + liquidity + ATR"}
+        short_report.pop("pullback_entry_context", None)
         short_report["decisions_report"] = {"family_directions": {
             "trend": "SHORT", "momentum": "SHORT", "volatility_location": "SHORT",
             "market_structure": "SHORT", "participation": "SHORT"}, "score_short": 8.0}
@@ -1248,7 +1248,7 @@ class SpecComplianceTests(unittest.TestCase):
                 for name in ("trend", "momentum", "volatility_location", "market_structure", "participation")
             },
             "timeframes": {
-                tf: {"direction": "SHORT BIAS"} for tf in ("1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d")
+                tf: {"direction": "SHORT BIAS"} for tf in ("5m", "15m", "30m", "1h", "2h", "4h", "1d")
             },
         }
         short_report["profitability_scenario"] = {**report["profitability_scenario"],
@@ -1409,7 +1409,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(state["positions"]["POS-FIRST"]["status"], "OPEN")
 
 
-    def test_entry_confirmation_requires_zone_retest_then_later_closed_reaction_not_1m_only(self):
+    def test_entry_confirmation_helper_never_gates_final_signal(self):
         snapshot = {"direction": "LONG BIAS", "lifecycle_status": "WAITING_FOR_ENTRY",
                     "entry_confirmation_state": "WAITING_FOR_RETEST",
                     "scenario": {"entry_zone_low": 100.0, "entry_zone_high": 101.0}}
@@ -1418,7 +1418,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, minute))
         self.assertEqual(snapshot["entry_confirmation_state"], "WAITING_FOR_RETEST")
 
-    def test_entry_confirmation_rejects_breakout_without_prior_retest(self):
+    def test_any_candle_retest_or_breakout_cannot_advance_entry_confirmation(self):
         snapshot = {
             "direction": "SHORT BIAS", "lifecycle_status": "WAITING_FOR_ENTRY",
             "entry_confirmation_state": "WAITING_FOR_RETEST",
@@ -1812,13 +1812,13 @@ class OptionalBlockchainIsolationTests(unittest.TestCase):
 
 
 class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
-    def test_one_minute_retest_can_be_confirmed_by_later_distinct_one_minute_close_without_five_minute_wait(self):
+    def test_minute_retest_is_disabled_and_does_not_confirm_signal(self):
         snap = {"entry_confirmation_state": "WAITING_FOR_RETEST", "lifecycle_status": "WAITING_FOR_ENTRY"}
         report = {"timeframe": "1m", "last_closed_candle": {"timestamp": 1000, "open": 100, "high": 101, "low": 99, "close": 100}}
         self.assertFalse(main._advance_scenario_entry_confirmation(snap, report))
         self.assertEqual(snap["entry_confirmation_state"], "WAITING_FOR_RETEST")
 
-    def test_same_five_minute_close_as_retest_cannot_confirm(self):
+    def test_no_candle_retest_state_is_advanced(self):
         snapshot = {"lifecycle_status": "WAITING_FOR_ENTRY", "direction": "LONG BIAS",
                     "entry_confirmation_state": "WAITING_FOR_RETEST",
                     "scenario": {"entry_zone_low": 99.0, "entry_zone_high": 101.0}}
@@ -1874,7 +1874,7 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
         self.assertTrue(position["tp1_hit"])
         self.assertEqual(main._position_target_level_events("LONG", 101.0, position), [])
 
-    def test_one_minute_retest_does_not_supersede_five_minute_scenario(self):
+    def test_minute_frames_are_absent_from_entry_confirmation_config(self):
         self.assertNotIn("1m", main.ENTRY_CONFIRMATION_TIMEFRAMES)
         self.assertNotIn("2m", main.ENTRY_CONFIRMATION_TIMEFRAMES)
 
@@ -1883,7 +1883,7 @@ class EntryTimingPersistenceAndMissingLastPriceTests(unittest.TestCase):
         targets = {"take_profit_1": 101.0, "take_profit_2": 102.0, "take_profit_3": 103.0}
         self.assertEqual(main._position_target_level_events("LONG", None, targets), [])
 
-    def test_new_one_minute_processed_timestamp_is_persisted(self):
+    def test_minute_processed_candle_timestamp_config_is_empty(self):
         self.assertNotIn("1m", main.ENTRY_CONFIRMATION_CANDLE_SECONDS)
         self.assertNotIn("2m", main.ENTRY_CONFIRMATION_CANDLE_SECONDS)
 
@@ -1915,6 +1915,6 @@ class ConfirmationButtonRecoveryDiagnosticsTests(unittest.TestCase):
 
 
 class EntryConfirmationTimeframeTextRegressionTests(unittest.TestCase):
-    def test_generated_entry_confirmation_uses_1m_retest_and_recovery_not_5m_close(self):
+    def test_generated_entry_confirmation_text_has_no_minute_retest_requirement(self):
         self.assertEqual(main.ENTRY_CONFIRMATION_TIMEFRAMES, set())
 
