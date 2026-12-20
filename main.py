@@ -6050,17 +6050,42 @@ def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr
     mtf = report.get("mtf_structural_levels") if isinstance(report.get("mtf_structural_levels"), dict) else {}
     keys = ("swing_lows_1m", "pullback_lows_1m", "supports_1m", "swing_lows") if is_long else (
         "swing_highs_1m", "pullback_highs_1m", "resistances_1m", "swing_highs")
-    raw = []
+    raw_1m = []
     if has_counter_context:
         for source in (report, structure, mtf):
             for key in keys:
                 values = source.get(key, [])
                 if isinstance(values, (list, tuple)):
-                    raw.extend(values)
+                    raw_1m.extend(values)
+
+    # Primary entry-zone sources are validated MTF support/resistance and
+    # confirmed 5m+ swing pivots. These work without any 1m/2m counter-impulse.
+    structural_key = "support_levels" if is_long else "resistance_levels"
+    mtf_key = "supports" if is_long else "resistances"
+    structural_values = list(report.get(structural_key) or []) + list(mtf.get(mtf_key) or [])
+    swing_key = "swing_lows" if is_long else "swing_highs"
+    structural_swings = list(structure.get(swing_key) or []) + list(mtf.get(swing_key) or [])
+
     local_atr = safe_float(mtf.get("atr14_1m")) or atr
     maximum_distance = max(2.5 * local_atr, price * 0.001)
     candidates = []
-    for value in raw:
+    for value in structural_values:
+        level = safe_float(value)
+        if level is None or level <= 0:
+            continue
+        if is_long and level < price and price - level <= maximum_distance:
+            candidates.append((price - level, level, "MTF_SUPPORT_RESISTANCE"))
+        elif not is_long and level > price and level - price <= maximum_distance:
+            candidates.append((level - price, level, "MTF_SUPPORT_RESISTANCE"))
+    for value in structural_swings:
+        level = safe_float(value)
+        if level is None or level <= 0:
+            continue
+        if is_long and level < price and price - level <= maximum_distance:
+            candidates.append((price - level, level, "MTF_SWING_STRUCTURE"))
+        elif not is_long and level > price and level - price <= maximum_distance:
+            candidates.append((level - price, level, "MTF_SWING_STRUCTURE"))
+    for value in raw_1m:
         level = safe_float(value)
         if level is None or level <= 0:
             continue
@@ -6171,15 +6196,9 @@ def calculate_profitability_scenario(report: dict) -> dict:
     side = "below" if is_long else "above"
     structural = _nearest_level(side_levels, price, side)
     pullback_context = report.get("pullback_entry_context")
-    if not _has_confirmed_pullback_entry_context(report, "LONG" if is_long else "SHORT"):
-        result["reasons"].append(
-            "NO TRADE: нет подтверждённого 1m встречного импульса и обоснованной коррекционной лимитной зоны "
-            "для продолжения основного MTF-направления"
-        )
-        return result
-    # In the active policy, the 1m correction swing/sweep is the entry anchor.
-    # Higher-TF S/R and Fibonacci may confirm/confluence with that anchor, but
-    # must never replace it with a generic trend-chasing entry.
+    # Entry zone is predicted from approved MTF structural S/R and confirmed
+    # 5m+ swing structure. A special 1m counter-impulse is optional timing
+    # context, never a prerequisite for creating the financial scenario.
     candidates = _pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr)
     if not candidates:
         result["reasons"].append(
@@ -6791,9 +6810,9 @@ def evaluate_signal_quality(report: dict) -> dict:
             warnings.append("Observed 1m counter-move is correction context only; the final MTF-approved signal uses its structural limit-entry zone and does not wait for a separate 1m reclaim lifecycle.")
 
         else:
-            reasons.append(
-                f"СИЛЬНОЕ ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m ({early_event.get('direction')}, {early_event.get('stage')}); "
-                "нет подтверждённой коррекционной классификации — сценарий блокируется. NO TRADE."
+            warnings.append(
+                f"Противоположное движение 1m ({early_event.get('direction')}, {early_event.get('stage')}) "
+                "оставлено как локальный timing-контекст; направление и допуск сценария определяются MTF/структурой."
             )
     # Final safety gate checks the required primary frame data exist and are valid.
     # No duplicated per-frame Trend/Momentum/Participation checklist is imposed:
