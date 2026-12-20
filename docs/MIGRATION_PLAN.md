@@ -1,11 +1,11 @@
 # KRYPTOMAN — CURRENT MIGRATION PLAN
 Date: 20.12.2026
-Goal: remove legacy minute-entry lifecycle and align the existing MAIN pipeline with the current six-frame proactive structural Entry Zone specification.
+Goal: remove legacy minute-entry lifecycle and align the existing MAIN pipeline with the current four-main-frame proactive structural Entry Zone specification.
 
 ## Required target
-- Active frames: 4h → 2h → 1h → 30m → 15m → 5m only.
+- Main working frames: 1h → 30m → 15m → 5m. 4h/2h are optional context only and cannot hard-gate signal admission.
 - MAIN remains the sole scanner and decision engine.
-- Direction, forecast, Entry Zone, SL/TP, risk, invalidation and final Telegram gate use validated six-frame MTF structure.
+- Direction, forecast, Entry Zone, SL/TP, risk, invalidation and final Telegram gate use validated main-frame 1h/30m/15m/5m structure; 4h/2h only add context.
 - Entry Zone is prospective, based on MTF S/R and confirmed 5m+ swings; calculate before price touches it.
 - Preserve Data Validation, 4-of-5 technical family, MTF, structural veto, cost, SL/TP, Net R/R and final fresh-market gates.
 - Telegram final actionable LONG/SHORT only; manual trade entry.
