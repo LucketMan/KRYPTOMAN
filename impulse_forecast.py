@@ -359,6 +359,21 @@ def _update_forecast_progress(
     return True
 
 
+def _is_local_rejection_candle(direction: str, open_price: float, high: float, low: float, close: float) -> bool:
+    """Closed-candle zone rejection/exhaustion; never a standalone entry signal."""
+    candle_range = high - low
+    if candle_range <= 0:
+        return False
+    close_location = (close - low) / candle_range
+    if direction == "LONG":
+        lower_wick = min(open_price, close) - low
+        return lower_wick / candle_range >= 0.20 and close_location >= 0.55 and close >= open_price
+    if direction == "SHORT":
+        upper_wick = high - max(open_price, close)
+        return upper_wick / candle_range >= 0.20 and close_location <= 0.45 and close <= open_price
+    return False
+
+
 def advance_impulse_forecast(
     previous: dict | None,
     forecast: dict | None,
@@ -574,55 +589,42 @@ def advance_impulse_forecast(
             state["zone_touched_timestamp"] = timestamp
             state["pullback_wait_candles"] = 0
             events.append(_event(state, "IMPULSE_TARGET_REACHED"))
+            # A zone-touch candle may itself show rejection/exhaustion. The next
+            # closed 1m candle must break that rejection candle directionally.
+            if _is_local_rejection_candle(direction, open_price, high, low, close):
+                state["pullback_exhaustion_timestamp"] = timestamp
+                state["pullback_exhaustion_high"] = high
+                state["pullback_exhaustion_low"] = low
+                state["pullback_exhaustion_close"] = close
+                events.append(_event(state, "LOCAL_ZONE_REJECTION"))
 
     elif stage == "WAITING_FOR_PULLBACK":
-        after_touch = timestamp > (_timestamp(state.get("zone_touched_timestamp")) or timestamp)
-        # Do not count the touch candle itself against the two-minute window.
+        touch_timestamp = _timestamp(state.get("zone_touched_timestamp"))
+        after_touch = touch_timestamp is not None and timestamp > touch_timestamp
+        touch_candle_close = touch_timestamp is not None and timestamp == touch_timestamp
+        # The touch candle itself is not counted as a waiting minute. When a
+        # live-price touch was recorded before its candle closed, its closed
+        # OHLC may now supply the rejection leg of the two-step confirmation.
         if after_touch:
             state["pullback_wait_candles"] = int(state.get("pullback_wait_candles", 0) or 0) + 1
         confirmed = False
-        # A touch is not an entry. Require a two-step closed-candle sequence:
-        # (1) rejection/exhaustion at the zone, then (2) directional break of
-        # that rejection candle. This reduces one-candle bounce/whipsaw entries.
-        if after_touch and previous_high is not None and previous_low is not None:
-            candle_range = high - low
-            lower_wick = min(open_price, close) - low
-            upper_wick = high - max(open_price, close)
-            close_location = (close - low) / candle_range if candle_range > 0 else 0.5
-            if direction == "LONG":
-                exhaustion = (
-                    candle_range > 0
-                    and lower_wick / candle_range >= 0.20
-                    and close_location >= 0.55
-                    and close >= open_price
-                )
-                if state.get("pullback_exhaustion_timestamp") is None:
-                    if exhaustion:
-                        state["pullback_exhaustion_timestamp"] = timestamp
-                        state["pullback_exhaustion_high"] = high
-                        state["pullback_exhaustion_low"] = low
-                        state["pullback_exhaustion_close"] = close
-                else:
+        if (after_touch or touch_candle_close) and previous_high is not None and previous_low is not None:
+            if state.get("pullback_exhaustion_timestamp") is None:
+                if _is_local_rejection_candle(direction, open_price, high, low, close):
+                    state["pullback_exhaustion_timestamp"] = timestamp
+                    state["pullback_exhaustion_high"] = high
+                    state["pullback_exhaustion_low"] = low
+                    state["pullback_exhaustion_close"] = close
+                    events.append(_event(state, "LOCAL_ZONE_REJECTION"))
+            elif after_touch:
+                if direction == "LONG":
                     exhaustion_high = _num(state.get("pullback_exhaustion_high"))
                     confirmed = (
                         close > open_price and exhaustion_high is not None
                         and close > exhaustion_high
                         and (target_high is None or close > target_high)
                     )
-            elif direction == "SHORT":
-                exhaustion = (
-                    candle_range > 0
-                    and upper_wick / candle_range >= 0.20
-                    and close_location <= 0.45
-                    and close <= open_price
-                )
-                if state.get("pullback_exhaustion_timestamp") is None:
-                    if exhaustion:
-                        state["pullback_exhaustion_timestamp"] = timestamp
-                        state["pullback_exhaustion_high"] = high
-                        state["pullback_exhaustion_low"] = low
-                        state["pullback_exhaustion_close"] = close
-                else:
+                elif direction == "SHORT":
                     exhaustion_low = _num(state.get("pullback_exhaustion_low"))
                     confirmed = (
                         close < open_price and exhaustion_low is not None

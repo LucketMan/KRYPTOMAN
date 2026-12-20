@@ -48,6 +48,8 @@ def test_fibonacci_only_refines_existing_structure_target_as_confluence():
 def test_no_fibonacci_swings_keeps_structural_forecast_without_fib_vote():
     report = _report()
     report["market_structure"] = {"swing_lows": [], "swing_highs": []}
+    report["two_minute_context"]["swing_lows"] = []
+    report["two_minute_context"]["swing_highs"] = []
     result = build_impulse_forecast(
         report, "LONG", {"direction": "SHORT", "signature": "counter-pulse-2"}
     )
@@ -61,6 +63,8 @@ def test_fibonacci_does_not_create_forecast_without_structural_target():
     report = _report()
     report["support_levels"] = []
     report["market_structure"] = {"swing_lows": [], "swing_highs": []}
+    report["two_minute_context"]["swing_lows"] = []
+    report["two_minute_context"]["swing_highs"] = []
     assert build_impulse_forecast(
         report, "LONG", {"direction": "SHORT", "signature": "counter-pulse-3"}
     ) is None
