@@ -1,9 +1,11 @@
 """Offline regression tests for KRYPTOMAN AI specification compliance."""
 import math
+import json
+import urllib.error
 import time
 import unittest
 import threading
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import main
 import decisions
@@ -50,6 +52,21 @@ def _with_validated_pullback_entry_context(report):
 
 
 class SpecComplianceTests(unittest.TestCase):
+    def test_bybit_primary_403_retries_official_bytick_endpoint(self):
+        primary = "https://api.bybit.com/v5/market/tickers?category=linear"
+        alternate = "https://api.bytick.com/v5/market/tickers?category=linear"
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.status = 200
+        response.read.return_value = json.dumps({"retCode": 0, "result": {"list": []}}).encode()
+        forbidden = urllib.error.HTTPError(primary, 403, "Forbidden", None, None)
+        with patch.object(main.urllib.request, "urlopen", side_effect=[forbidden, response]) as request:
+            payload = main.get_json(primary, timeout=1, retries=0)
+        self.assertEqual(payload["retCode"], 0)
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(request.call_args_list[0].args[0].full_url, primary)
+        self.assertEqual(request.call_args_list[1].args[0].full_url, alternate)
+
     TIMEFRAMES = (5, 15, 30, 60, 120, 240, 1440)
     FAMILIES = ("trend", "momentum", "volatility_location", "market_structure", "participation")
 
