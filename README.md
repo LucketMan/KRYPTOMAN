@@ -20,6 +20,14 @@ freshness and invalidate/recalculate only from the six active timeframes. Preser
 existing data-validation, MTF, structural, financial and risk filters; do not loosen
 them to increase signal count or invent targets when structure is absent.
 
+## Correction / counter-impulse context
+
+KRYPTOMAN forecasts a probable correction, counter-impulse or retest using validated
+structure on the six primary frames only, and uses that to plan the future pullback
+Entry Zone. This is structural MTF forecast context, not a 1m/2m impulse engine or
+minute-based confirmation lifecycle. The scenario and zone are calculated before
+price must touch them; a final approved LONG/SHORT is not held for a later retest.
+
 ## Telegram and manual trading
 
 Telegram scanner output is only a final actionable LONG or SHORT card containing
