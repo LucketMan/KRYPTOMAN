@@ -61,7 +61,7 @@ def test_detects_observed_bearish_counter_impulse_for_long_context():
     assert _build_early_market_warning({"timeframe_minutes": 1}) is None
 
 def test_detects_observed_bullish_counter_impulse_for_short_context():
-    assert main._build_early_market_warning({"timeframe_minutes": 1}) is None
+    assert _build_early_market_warning({"timeframe_minutes": 1}) is None
 
 def test_1m_family_vote_without_opposing_structure_is_not_a_counter_impulse():
     report = _report(market_structure={"trend": "BULLISH", "event": "NONE"})
