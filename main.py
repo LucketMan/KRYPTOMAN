@@ -3113,6 +3113,17 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
         forecast_reason = str(context_2m.get("reason") or "NO_STRUCTURAL_ENTRY_ZONE_OR_ZONE_ALREADY_TOUCHED")
     else:
         forecast_reason = "STRUCTURAL_ZONE_READY"
+    source_structure = source.get("market_structure") if isinstance(source.get("market_structure"), dict) else {}
+    current_candle_ts = safe_float(source.get("last_closed_candle_timestamp"))
+    created_candle_ts = safe_float(updated.get("created_candle_timestamp"))
+    if current_candle_ts is not None and current_candle_ts > 10_000_000_000:
+        current_candle_ts /= 1000.0
+    if created_candle_ts is not None and created_candle_ts > 10_000_000_000:
+        created_candle_ts /= 1000.0
+    elapsed_search_seconds = (
+        max(0.0, current_candle_ts - created_candle_ts)
+        if current_candle_ts is not None and created_candle_ts is not None else None
+    )
     report["entry_search_diagnostics"] = {
         "main_direction": side, "main_direction_source": "UNIFIED_MTF_ONLY",
         "stage": updated.get("status", "ENTRY_SEARCH_NOT_CREATED"),
@@ -3121,8 +3132,20 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
         "entry_zone_low": updated.get("entry_zone_low"),
         "entry_zone_high": updated.get("entry_zone_high"),
         "entry_zone_mid": updated.get("entry_zone_mid"),
+        "entry_zone_calculation_basis": updated.get("target_basis"),
+        "entry_zone_target": updated.get("impulse_target_price"),
+        "entry_zone_atr_1m": source.get("atr14"),
+        "entry_zone_atr_2m": context_2m.get("atr14"),
+        "entry_zone_1m_supports": copy.deepcopy(source.get("support_levels", [])),
+        "entry_zone_1m_resistances": copy.deepcopy(source.get("resistance_levels", [])),
+        "entry_zone_1m_swing_lows": copy.deepcopy(source_structure.get("swing_lows", [])),
+        "entry_zone_1m_swing_highs": copy.deepcopy(source_structure.get("swing_highs", [])),
+        "entry_zone_2m_swing_lows": copy.deepcopy(context_2m.get("swing_lows", [])),
+        "entry_zone_2m_swing_highs": copy.deepcopy(context_2m.get("swing_highs", [])),
         "invalidation_price": updated.get("invalidation_price"),
         "created_candle_timestamp": updated.get("created_candle_timestamp"),
+        "elapsed_search_seconds": elapsed_search_seconds,
+        "remaining_search_seconds": max(0.0, 120.0 - elapsed_search_seconds) if elapsed_search_seconds is not None else None,
         "search_window_seconds": 120,
         "zone_reached": updated.get("status") in {"WAITING_FOR_PULLBACK", "CONFIRMED"},
         "local_confirmation": updated.get("pullback_confirmation_basis"),
@@ -3164,8 +3187,21 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
             "status": "CONFIRMED", "direction": side,
             "confirmation_timestamp": updated.get("confirmed_candle_timestamp"),
             "zone_low": updated.get("entry_zone_low"), "zone_high": updated.get("entry_zone_high"),
+            "zone_mid": updated.get("entry_zone_mid"),
+            "zone_calculation_basis": updated.get("target_basis"),
+            "zone_invalidation_price": updated.get("invalidation_price"),
             "confirmation_basis": updated.get("pullback_confirmation_basis"),
         }
+        # Carry the forecasted Entry Zone into the FINAL signal card as context.
+        # Keep the already-final-gated entry price, SL and TP untouched.
+        scenario = report.get("profitability_scenario")
+        if isinstance(scenario, dict):
+            scenario["entry_zone_low"] = updated.get("entry_zone_low")
+            scenario["entry_zone_high"] = updated.get("entry_zone_high")
+            scenario["entry_zone_mid"] = updated.get("entry_zone_mid")
+            scenario["entry_zone_basis"] = updated.get("target_basis")
+            scenario["entry_zone_invalidation_price"] = updated.get("invalidation_price")
+            scenario["entry_timing_confirmation"] = copy.deepcopy(report["entry_timing_confirmation"])
     return report["impulse_forecast_gate"]
 
 def _record_scenario(report: dict) -> str:
