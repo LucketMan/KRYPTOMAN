@@ -210,11 +210,8 @@ OrderBookConfig = orderbook_component.OrderBookConfig
 fibonacci_component = _load_local_component("kryptoman_fibonacci", ("fibonacci.py",))
 calculate_fibonacci = fibonacci_component.calculate_fibonacci
 
-# Active 1m entry-timing helper; it cannot set direction or bypass MTF/risk gates.
-impulse_forecast_component = _load_local_component("kryptoman_impulse_forecast", ("impulse_forecast.py",))
-build_impulse_forecast = impulse_forecast_component.build_impulse_forecast
-advance_impulse_forecast = impulse_forecast_component.advance_impulse_forecast
-update_forecast_statistics = impulse_forecast_component.update_forecast_statistics
+# Legacy minute forecast module is intentionally not loaded by MAIN.
+# It remains in the repository only as an inert migration reference.
 
 # Fail fast on an incomplete component release instead of waiting for the first
 # market cycle to discover a missing method deep inside a worker.
@@ -2942,19 +2939,10 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         if remaining_pct < floor:
             return False, f"FINAL_{label}_STRUCTURAL_DISTANCE_TOO_SMALL"
 
-    pullback_context = report.get("pullback_entry_context")
-    pullback_context = pullback_context if isinstance(pullback_context, dict) else {}
     risk_flags = [str(item) for item in (crowding_gate.get("risk_flags") or [])]
-    scenario["final_entry_timing_metrics"] = {
+    scenario["final_entry_metrics"] = {
         "entry_basis": scenario.get("entry_basis") or scenario.get("entry_zone_basis"),
-        "counter_impulse_direction": pullback_context.get("countermove_1m"),
-        "counter_impulse_stage": pullback_context.get("stage"),
-        "counter_impulse_depth_atr": (
-            safe_float((pullback_context.get("counter_impulse_depth") or {}).get("depth_atr"))
-            if isinstance(pullback_context.get("counter_impulse_depth"), dict) else None
-        ),
         "entry_zone_basis": scenario.get("entry_zone_basis"),
-        "pullback_context_status": pullback_context.get("status"),
         "entry_zone_distance_atr": round(
             max(0.0, (price - high) if side == "LONG" else (low - price)) / atr, 6
         ),
