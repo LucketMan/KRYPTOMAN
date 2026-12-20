@@ -131,3 +131,13 @@ Static/code regressions and exact tracked GitHub↔Codespaces synchronization pa
 - Codespaces apply run 50614978160: applied 79 files from exact current main commit ed801d8583a3239cda10b085ad8d1bafa6e2b476; Codespaces branch main and SYNCED_HEAD exact match.
 - Codespaces offline regression: 306 passed, 10 skipped, 14 subtests passed. Correction-entry and auxiliary regressions: 68 passed. One-cycle public Bybit pipeline smoke: PASS; 10 contracts, 60 timeframe analyses, 10 unified reports, 0 failed analyses, coverage COMPLETE.
 - The live scan produced no actionable scenario in that cycle: market data was fresh, but the current 5m/15m structure/family gates rejected candidates. No Telegram signal was sent and no exchange order was placed. This is a safe NO-SIGNAL dry run, not proof of trading profitability or guaranteed future signal delivery.
+
+
+## Latest policy/documentation alignment — 20.12.2026
+This section supersedes earlier conflicting active-policy wording and older pending/verified snapshots; those historical results apply only to their listed SHAs.
+- Main trading frames are 1h/30m/15m/5m. 4h/2h are optional context only. 1m/2m are fully excluded from active trading decisions.
+- Prospective Entry Zone is calculated from validated main-frame S/R and confirmed 5m+ structure before price touch. No touch, retest, reaction or minute confirmation is required for signal release.
+- Existing Data Validation, quality, MTF, structure, freshness, cost, SL/TP, Net R/R, dedup and final gates remain. Telegram is final actionable LONG/SHORT only; user manually executes.
+- Current verified code/test snapshot: ed801d8583a3239cda10b085ad8d1bafa6e2b476. GitHub run 50614978182: compile/undefined-name PASS, 316 tests PASS, 10 skipped. Codespaces apply 50614978160 applied 79 files at exact ed801; Codespaces offline tests 306 passed/10 skipped/14 subtests; correction-entry/auxiliary regression 68 passed; public Bybit pipeline smoke passed (10 contracts, 60 timeframe analyses, 10 reports, 0 failed analyses).
+- The dry-run had no approved candidate/Entry Zone, no Telegram message and no exchange order. This does not prove a live signal can be delivered, forecast probability/horizon calibration, profitability or 24/7 reliability.
+- Current GitHub docs alignment commits are newer than the verified Codespaces SHA. Codespaces must be reapplied/audited against the latest documentation HEAD before claiming full exact sync.
