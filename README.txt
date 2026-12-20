@@ -1,3 +1,25 @@
+# STRICT CURRENT POLICY — 20 DECEMBER 2026 — FULL MINUTE-FRAME EXCLUSION
+
+The only active trading frames are **4h → 2h → 1h → 30m → 15m → 5m**. 1m and 2m are
+fully excluded, including optional refinement/context: they are not fetched or analyzed
+for trade decisions and cannot influence direction, forecast, Entry Zone, confluence,
+ATR/zone width, SL/TP, risk, confirmation, invalidation, signal release, delay, block,
+cancel, Telegram or scenario state. No 1m→2m aggregation, minute lifecycle, candle-close
+wait, minute retest or counter-impulse requirement exists. All later legacy sections in
+this document that mention minute-frame trading inputs or minute confirmation are
+historical only and superseded by this block.
+
+MAIN is the sole engine. It proactively forecasts a structurally plausible pullback/retest
+zone from validated six-frame MTF structure, confirmed 5m+ swings, support/resistance,
+BOS/CHoCH/MSS, liquidity levels and volatility context. Entry Zone, structural SL and
+real structural TP are calculated before price touches the zone; zone touch is not a
+publication prerequisite. Preserve existing quality/data/MTF/risk filters. Telegram emits
+only final actionable LONG/SHORT cards; user manually opens trades. No auto execution,
+wallet access, leverage or position sizing. Do not claim production readiness or
+profitability solely from unit tests.
+
+---
+
 # KRYPTOMAN AI — CURRENT POLICY (20 DECEMBER 2026)
 
 ## Trading timeframe policy
