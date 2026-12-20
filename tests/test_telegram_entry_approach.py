@@ -65,19 +65,16 @@ def test_only_final_signal_new_reaches_signal_sender():
     assert result == {"queued": True}
 
 
-def test_active_1m_forecast_is_integrated_as_timing_gate_only():
+def test_legacy_minute_forecast_hook_is_disabled_and_cannot_gate_mtf_signal():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
-    function_names = {
-        node.name for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    }
+    function_names = {node.name for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
     assert "_apply_active_impulse_forecast_gate" in function_names
     assert "_apply_active_impulse_forecast_gate(report)" in source
-    assert "UNIFIED_MTF_ONLY" in source
-    assert "telegram_preliminary_alerts" in source
+    assert "DISABLED_BY_MTF_POLICY" in source
     assert "MANDATORY_1M_ENTRY_FORECAST_MISSING" not in source
-
+    assert 'ENTRY_CONFIRMATION_TIMEFRAMES: set[str] = set()' in source
 
 def test_main_keeps_unknown_funding_explicitly_excluded():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
