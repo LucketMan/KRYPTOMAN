@@ -2985,6 +2985,23 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
     report["entry_search_diagnostics"] = diagnostics
     return {"status": "DISABLED_BY_MTF_POLICY", "events": []}
 
+def _prospective_entry_zone_ready(scenario: Any) -> bool:
+    """A structurally valid forecast zone is signal-ready before any market touch."""
+    if not isinstance(scenario, dict):
+        return False
+    if scenario.get("entry_zone_forecast_status") != "PROSPECTIVE_MTF_STRUCTURAL_PULLBACK":
+        return False
+    if scenario.get("entry_zone_waits_for_touch") is not False:
+        return False
+    if scenario.get("entry_zone_waits_for_minute_confirmation") is not False:
+        return False
+    entry = safe_float(scenario.get("entry_price"))
+    low = safe_float(scenario.get("entry_zone_low"))
+    high = safe_float(scenario.get("entry_zone_high"))
+    return bool(entry is not None and low is not None and high is not None
+                and low > 0 and low <= entry <= high)
+
+
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -3073,7 +3090,7 @@ def _record_scenario(report: dict) -> str:
                     "direction": report.get("direction"), "created_at": created_at,
                     "status": scenario.get("scenario_status"), "entry_state": scenario.get("entry_state"),
                     "lifecycle_status": lifecycle_status, "scenario": copy.deepcopy(scenario),
-                    "entry_confirmation_state": "WAITING_FOR_RETEST",
+                    "entry_confirmation_state": "PROSPECTIVE_ZONE_READY",
                     "entry_retest_timestamp": None,
                     "entry_last_processed_candle_timestamp": None,
                     "entry_confirmation_notified": False,
@@ -3096,11 +3113,11 @@ def _record_scenario(report: dict) -> str:
             for field in ("position_id", "cancel_reason", "last_price",
                           "entry_approach_notified", "entry_approach_status",
                           "entry_approach_price", "entry_approach_notified_at",
-                          "entry_confirmation_state", "entry_retest_timestamp",
-                          "entry_retest_close_timestamp", "entry_retest_timeframe",
-                          "entry_last_processed_candle_timestamp", "entry_last_processed_candle_timestamps",
-                          "entry_confirmation_notified", "entry_condition_confirmed_at",
-                          "entry_condition_confirmed_price", "entry_retest_candle_close", "signal_performance"):
+                          
+                          
+                          
+                          
+                           "signal_performance"):
                 if field in existing:
                     snapshot[field] = existing[field]
         state["scenarios"][scenario_id] = snapshot
@@ -3127,7 +3144,7 @@ def _record_scenario(report: dict) -> str:
             and scenario.get("approved") is True
             and scenario.get("signal_approved") is True
             and scenario.get("scenario_status") == "APPROVED"
-            and snapshot.get("entry_confirmation_state") == "CONFIRMED"
+            and _prospective_entry_zone_ready(scenario)
         )
         gate_values = {
             "signal_approved": report.get("signal_approved") is True,
@@ -3140,7 +3157,7 @@ def _record_scenario(report: dict) -> str:
             "scenario_approved": scenario.get("approved") is True,
             "scenario_signal_approved": scenario.get("signal_approved") is True,
             "scenario_status_approved": scenario.get("scenario_status") == "APPROVED",
-            "entry_zone_retest_and_reaction_confirmed": snapshot.get("entry_confirmation_state") == "CONFIRMED",
+            "entry_zone_forecast_ready": _prospective_entry_zone_ready(scenario),
         }
         failed_gates = [name for name, passed in gate_values.items() if not passed]
         failed_retry_ready = True
@@ -6059,7 +6076,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
         warnings.append("Funding rate учтён консервативно за один settlement; фактический платёж зависит от времени входа относительно расписания биржи и удержания позиции.")
     else:
         warnings.append("Funding rate unavailable; funding cost is unknown and excluded from the estimate.")
-    # Do not claim an executable entry: require a future price confirmation and invalidate if structure breaks.
+    # Entry Zone is a prospective manual-entry plan; do not wait for a future touch or confirmation. Invalidate only if structure breaks.
     confirmation = _build_entry_confirmation(direction, entry_low, entry_high)
     invalidation = (f"Отмена LONG: цена закрепляется ниже {stop:.8g} или теряется поддержка" if is_long
                     else f"Отмена SHORT: цена закрепляется выше {stop:.8g} или пробивается сопротивление")
