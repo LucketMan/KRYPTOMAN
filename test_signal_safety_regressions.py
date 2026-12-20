@@ -1324,7 +1324,7 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
         }}
         main.apply_mtf_gate(report)
         warnings = report.get("warnings", [])
-        self.assertTrue(any("strong opposing senior structure on 240" in item for item in warnings))
+        self.assertTrue(any("strong opposing senior structure on 60" in item for item in warnings))
         self.assertTrue(any("CRITICAL MTF BLOCK" in item for item in warnings))
 
     def test_mtf_diagnostic_distinguishes_single_senior_opposition_from_majority_block(self):
