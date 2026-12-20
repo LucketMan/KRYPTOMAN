@@ -47,3 +47,10 @@ Repository compliance and automated checks passed on the same SHA, but this is n
 - This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
 - Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
 - Repeated live signal delivery, statistical calibration and profitability remain separate production validation items; passing source tests does not establish them.
+
+
+## Current source revision — 20.12.2026
+- Trading-code commit: 15769436cfd292d90d362a6178c3717549a8e547.
+- Required main frames: 1h/30m/15m/5m. Optional context: 4h/2h. Missing/neutral/opposing 4h/2h cannot gate direction, Entry Zone, final approval or Telegram release.
+- New tests: tests/test_optional_context_timeframes_and_prospective_entry.py.
+- Compile, pytest, Codespaces SHA parity, full audit and live-signal/Telegram end-to-end status: PENDING for this exact revision. Earlier pass reports apply to earlier SHAs only.
