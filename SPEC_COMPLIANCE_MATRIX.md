@@ -62,3 +62,13 @@ Repository compliance and automated checks passed on the same SHA, but this is n
 - Prospective Entry Zone before price touch; no retest/reaction/1m/2m confirmation gate: SOURCE PASS; hidden Telegram confirmation-state gate removed.
 - Regression: workflow 50614037050 — 315 passed, 10 skipped; compile and undefined-name checks passed.
 - Codespaces latest SHA parity, auxiliary tests and public Bybit one-cycle dry-run still pending final apply workflow. Live Telegram delivery/profitability remain unverified.
+
+
+## Current requirement-set implementation and verification (20.12.2026)
+
+- Code: KRYPTOMAN v3.2.37; main.py source commit 2302afcb54578e2d321ec7ec8d12233274af62fa.
+- Required trading frames: 1h/30m/15m/5m. 4h/2h are optional context only; no missing, neutral or direction-only disagreement is a hard signal gate.
+- Entry Zone is prospective, calculated before market touch. No touch, retest, reaction or 1m/2m confirmation gate. The hidden Telegram gate requiring entry_confirmation_state=CONFIRMED was removed; valid prospective zone metadata now makes an approved scenario Telegram-eligible.
+- Optional 4h/2h support/opposition is reported as qualitative context confidence; it is uncalibrated and does not change direction or admission.
+- GitHub regression run 50614135320: core compile PASS, regression compile PASS, undefined-name check PASS, 315 tests PASS, 10 skipped.
+- Final Codespaces source parity, auxiliary regressions and public Bybit one-cycle dry-run are pending the final apply workflow. No live Telegram signal or exchange order has been sent/executed.
