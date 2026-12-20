@@ -6124,6 +6124,7 @@ def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool,
     tolerance = max(0.20 * local_atr, level * 0.0003)
     sources = []
     support_key = "supports" if is_long else "resistances"
+    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
     structural_values = list(report.get("support_levels" if is_long else "resistance_levels") or [])
     structural_values.extend(mtf.get(support_key, []) or [])
     if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in structural_values):
