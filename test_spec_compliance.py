@@ -1563,7 +1563,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(state["positions"]["POS-FIRST"]["status"], "OPEN")
 
 
-    def test_entry_confirmation_requires_zone_retest_then_later_1m_confirmation_not_5m_wait(self):
+    def test_entry_confirmation_requires_zone_retest_then_later_closed_reaction_not_1m_only(self):
         snapshot = {
             "direction": "LONG BIAS", "lifecycle_status": "WAITING_FOR_ENTRY",
             "entry_confirmation_state": "WAITING_FOR_RETEST",
@@ -1574,19 +1574,15 @@ class SpecComplianceTests(unittest.TestCase):
                                           "low": 100.0, "close": 100.6}}
         self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, retest))
         self.assertEqual(snapshot["entry_confirmation_state"], "RETEST_SEEN")
-        # A 5m close cannot be used to impose the former 10-minute entry wait.
+        # A distinct later 5m close may confirm; the 1m lifecycle is optional.
         five_minute = {"timeframe": "5m", "volume_ratio": 2.0,
                        "last_closed_candle": {"timestamp": 300000, "open": 100.8, "high": 101.5,
                                                "low": 100.7, "close": 101.3}}
-        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, five_minute))
-        breakout = {"timeframe": "1m",
-                    "last_closed_candle": {"timestamp": 120000, "open": 100.8, "high": 101.5,
-                                            "low": 100.7, "close": 101.3}}
-        self.assertTrue(main._advance_scenario_entry_confirmation(snapshot, breakout))
+        self.assertTrue(main._advance_scenario_entry_confirmation(snapshot, five_minute))
         self.assertEqual(snapshot["entry_confirmation_state"], "CONFIRMED")
-        self.assertEqual(snapshot["entry_condition_confirmed_timeframe"], "1m")
+        self.assertEqual(snapshot["entry_condition_confirmed_timeframe"], "5m")
         self.assertEqual(snapshot["lifecycle_status"], "WAITING_FOR_ENTRY")
-        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, breakout))
+        self.assertFalse(main._advance_scenario_entry_confirmation(snapshot, five_minute))
 
     def test_entry_confirmation_rejects_breakout_without_prior_retest(self):
         snapshot = {
