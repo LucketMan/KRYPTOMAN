@@ -39,3 +39,28 @@ def test_legacy_forecast_gate_cannot_block_final_mtf_approval_without_minute_sou
     assert report["final_approved"] is True
     assert report["entry_search_diagnostics"]["main_direction_source"] == "SIX_TIMEFRAME_MTF"
     assert report["entry_search_diagnostics"]["entry_zone_low"] == 99.0
+
+
+def test_entry_confirmation_text_has_no_minute_candle_or_retest_requirement():
+    long_text = main._build_entry_confirmation("LONG BIAS", 99.0, 100.0)
+    short_text = main._build_entry_confirmation("SHORT BIAS", 101.0, 102.0)
+    for text in (long_text, short_text):
+        assert "1m" not in text.lower()
+        assert "2m" not in text.lower()
+        assert "ретест не требуются" in text
+        assert "MTF Entry Zone" in text
+
+def test_persisted_minute_warning_cannot_veto_trade_direction():
+    state = {"decision_history": {"BTCUSDT": {"early_market_warning_state": {
+        "stage": "DEVELOPING", "direction": "SHORT", "clear_count": 0}}}}
+    assert main._active_early_market_warning_opposes(state, "BTCUSDT", "LONG") is False
+    assert main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT") is False
+
+def test_main_no_longer_builds_1m_to_2m_context_in_runtime_scan():
+    source = (main.__file__)
+    from pathlib import Path
+    code = Path(source).read_text(encoding="utf-8")
+    assert 'if timeframe == "1":' not in code
+    assert "pullback_swing_highs_1m.extend" not in code
+    assert "pullback_swing_lows_1m.extend" not in code
+    assert "entry_zone_atr = max(safe_float(mtf_structural.get(\"atr14_1m\"))" not in code
