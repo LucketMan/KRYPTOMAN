@@ -22,6 +22,12 @@ def _report():
         "support_levels": [98.9],
         "resistance_levels": [103.0],
         "contract_rules": {"tick_size": 0.01},
+        "two_minute_context": {"valid": True, "timeframe_minutes": 2, "atr14": 1.2,
+            "swing_lows": [98.0], "swing_highs": [102.0],
+            "last_closed_candle_timestamp": 1700000000,
+            "last_closed_candle": {"timestamp": 1700000000, "open": 100.1, "high": 100.2,
+                "low": 99.6, "close": 99.8},
+            "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"},
     }
 
 
@@ -36,7 +42,7 @@ def test_fibonacci_only_refines_existing_structure_target_as_confluence():
     assert [item["ratio"] for item in result["fibonacci_extension_context_levels"]] == [1.272, 1.618]
     assert result["fibonacci_extensions_are_context_only"] is True
     assert result["entry_zone_low"] < result["entry_zone_mid"] < result["entry_zone_high"]
-    assert result["target_basis"].startswith("1M_CONFIRMED_STRUCTURE_AND_LIQUIDITY")
+    assert result["target_basis"].startswith("1M_2M_CONFIRMED_SWING_STRUCTURE")
 
 
 def test_no_fibonacci_swings_keeps_structural_forecast_without_fib_vote():

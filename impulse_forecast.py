@@ -540,7 +540,7 @@ def advance_impulse_forecast(
             and impulse_event.get("direction") != state.get("impulse_direction")):
         cancel_reason = "IMPULSE_DIRECTION_CHANGED"
     created_ts = _timestamp(state.get("created_candle_timestamp"))
-    if cancel_reason is None and created_ts is not None and timestamp - created_ts >= 120:
+    if cancel_reason is None and created_ts is not None and timestamp - created_ts > 120:
         cancel_reason = "ENTRY_SEARCH_WINDOW_EXPIRED_120S"
     elif cancel_reason is None and state["age_candles"] > MAX_FORECAST_CANDLES:
         cancel_reason = "ENTRY_SEARCH_WINDOW_EXPIRED_2_CLOSED_1M_CANDLES"

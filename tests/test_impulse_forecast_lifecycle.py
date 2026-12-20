@@ -15,7 +15,7 @@ def _report(side="LONG", ts=60, price=100.0, open_=99.9, high=100.2, low=99.8, c
         supports, resistances = [99.2], [101.1]
         swing_lows, swing_highs = [99.2], [101.1]
         event_direction = "LONG"
-    return {
+    report = {
         "symbol": "TESTUSDT", "timeframe_minutes": 1,
         "core_validation_passed": True, "core_technical_contract_passed": True,
         "price": price, "atr14": 1.0,
@@ -25,12 +25,18 @@ def _report(side="LONG", ts=60, price=100.0, open_=99.9, high=100.2, low=99.8, c
         "last_closed_candle": {
             "timestamp": ts, "open": open_, "high": high, "low": low, "close": close,
         },
-    }, {"direction": event_direction, "stage": "DEVELOPING REVERSAL", "signature": event_direction + "|STRUCTURE|MOMENTUM"}
+        "two_minute_context": {"valid": True, "timeframe_minutes": 2, "atr14": 0.20,
+            "swing_lows": [98.9, 99.0], "swing_highs": [100.8, 101.0],
+            "last_closed_candle_timestamp": ts,
+            "last_closed_candle": {"timestamp": ts, "open": 99.9, "high": 100.2,
+                "low": 99.8, "close": 100.0},
+            "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"},
+    }
+    return report, {"direction": event_direction, "stage": "DEVELOPING REVERSAL", "signature": event_direction + "|STRUCTURE|MOMENTUM"}
 
 
 def _forecast(side="LONG"):
     report, event = _report(side)
-    report["two_minute_context"] = {"valid": True, "timeframe_minutes": 2, "atr14": 0.20, "swing_lows": [98.9, 99.0], "swing_highs": [100.8, 101.0], "last_closed_candle_timestamp": report.get("last_closed_candle_timestamp"), "last_closed_candle": {"timestamp": report.get("last_closed_candle_timestamp"), "open": 99.9, "high": 100.2, "low": 99.8, "close": 100.0}, "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"}
     result = build_impulse_forecast(report, side, event)
     assert result is not None
     return report, event, result
@@ -201,7 +207,7 @@ def test_unreached_forecast_expires_without_creating_a_trade():
         if state.get("status") == "CANCELLED":
             break
     assert state["status"] == "CANCELLED"
-    assert state["cancel_reason"] == "ENTRY_SEARCH_WINDOW_EXPIRED_120S"
+    assert state["cancel_reason"] == "ENTRY_SEARCH_WINDOW_EXPIRED_2_CLOSED_1M_CANDLES"
 
 
 def test_full_forecast_to_pullback_path_produces_prepared_then_internal_confirmation():
