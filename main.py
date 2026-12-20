@@ -6361,8 +6361,23 @@ def evaluate_signal_quality(report: dict) -> dict:
                 family_map = frame.get("family_directions") if isinstance(frame, dict) else {}
                 if isinstance(family_map, dict) and str(family_map.get("market_structure", "")).upper() == opposite_side:
                     opposite_structure.append(tf)
-            if opposite_structure:
-                reasons.append("NO TRADE: primary market structure opposes " + final_side + " on " + ", ".join(opposite_structure) + ".")
+            # A single opposing STRUCTURE-family vote is evidence, not an
+            # independent hard veto: the approved 4/5-family MTF consensus already
+            # weighs structure alongside trend, momentum, location and participation.
+            # Hard-block only a confirmed opposite structural event on BOTH primary
+            # frames; the broader senior BOS/MSS/CHoCH and impulse gates remain active.
+            opposite_structure_events = []
+            for tf in opposite_structure:
+                frame = alignment_frames.get(tf) if isinstance(alignment_frames, dict) else {}
+                event = str(frame.get("structure_event") or "").upper() if isinstance(frame, dict) else ""
+                if event in ("BOS_BEARISH", "CHoCH_BEARISH", "MSS_BEARISH") and final_side == "LONG":
+                    opposite_structure_events.append(tf)
+                elif event in ("BOS_BULLISH", "CHoCH_BULLISH", "MSS_BULLISH") and final_side == "SHORT":
+                    opposite_structure_events.append(tf)
+            if len(opposite_structure) == 2 and len(opposite_structure_events) == 2:
+                reasons.append("NO TRADE: confirmed opposing primary structure event on both 5m/15m frames.")
+            elif opposite_structure:
+                warnings.append("Opposing primary structure-family evidence on " + ", ".join(opposite_structure) + "; weighted 4/5-family MTF consensus and confirmed BOS/MSS/CHoCH gates decide, not this isolated family vote.")
             opposite_impulse_frames = []
             for tf in ("5m", "15m"):
                 frame = alignment_frames.get(tf)
