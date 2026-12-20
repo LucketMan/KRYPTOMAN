@@ -1081,7 +1081,7 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Determine main direction from the full 4h → 2h → 1h → 30m → 15m → 5m hierarchy.
+    """Determine main direction from required 1h → 30m → 15m → 5m frames; 4h/2h are optional context.
 
     The four main frames (1h/30m/15m/5m) must be present and valid. 4h/2h are
     optional context only: they may add confidence or context warnings, but
@@ -1227,8 +1227,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             {"BOS_BEARISH", "MSS_BEARISH", "CHOCH_BEARISH"}
             if candidate == "LONG" else {"BOS_BULLISH", "MSS_BULLISH", "CHOCH_BULLISH"}
         )
-        # A confirmed opposing structure break on 4h/2h/1h is itself a
-        # material conflict; do not require four extra indicator-family votes
+        # A confirmed opposing structure break on the required 1h main frame is
+        # a material conflict; optional 4h/2h context cannot veto.
         # to acknowledge a BOS/MSS/CHoCH already confirmed by structure.
         if (senior_event in opposing_events
                 or (row.get("direction") == opposite_side
@@ -7278,12 +7278,12 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                "Shared MTF evaluator withheld candidate: weighted 4h/2h/1h/30m/15m/5m direction, 5m/15m execution confirmation, 4-of-5 family votes, senior support, or structural admission checks failed."
+                "Shared MTF evaluator withheld candidate: weighted 1h/30m/15m/5m direction, 5m/15m execution confirmation, 4-of-5 family votes, or main-frame structural admission checks failed. Optional 4h/2h context is non-blocking."
             )
         direction = raw_direction
         # Scalp signals are evaluated immediately from the current MTF evidence.
         # Do NOT impose a wait for one/two newly closed 5m candles or 5m hysteresis.
-        # Entry zone is planned from validated six-frame structure; no minute timing lifecycle.
+        # Entry zone is planned from validated main-frame structure with optional 4h/2h context; no touch/retest or minute lifecycle.
         temporal_status = "CONFIRMED" if raw_direction in ("LONG BIAS", "SHORT BIAS") else "NO_CANDIDATE"
         temporal_observations = 0
         temporal_required = 0
