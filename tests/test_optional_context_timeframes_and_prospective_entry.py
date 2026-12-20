@@ -50,3 +50,15 @@ def test_entry_confirmation_compatibility_hook_never_waits_or_confirms():
     assert main.ENTRY_CONFIRMATION_TIMEFRAMES == set()
     assert main._advance_scenario_entry_confirmation({}, {}) is False
 
+
+
+def test_per_frame_alignment_ignores_optional_4h_2h_direction_conflict():
+    reports = []
+    for minutes in (5, 15, 30, 60):
+        reports.append({"symbol": "TESTUSDT", "timeframe_minutes": minutes, "direction": "LONG BIAS"})
+    for minutes in (120, 240):
+        reports.append({"symbol": "TESTUSDT", "timeframe_minutes": minutes, "direction": "SHORT BIAS"})
+    main.apply_multi_timeframe_alignment(reports)
+    five_minute = next(item for item in reports if item["timeframe_minutes"] == 5)
+    assert five_minute["multi_timeframe_alignment"]["status"] == "ALIGNED"
+    assert five_minute["multi_timeframe_alignment"]["optional_context_timeframes"] == {"2h": "SHORT BIAS", "4h": "SHORT BIAS"}
