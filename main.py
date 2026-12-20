@@ -5989,21 +5989,21 @@ def analyze_market(candles: list[dict], symbol: str, timeframe: str) -> dict:
 
 # ------------------------------ SCENARIO ------------------------------
 def _has_confirmed_pullback_entry_context(report: dict, continuation_side: str) -> bool:
-    """Require a validated 1m counter-impulse and structural limit zone for signal entry."""
+    """Compatibility helper: require a real MTF structural entry candidate, not a 1m impulse."""
     side = str(continuation_side or "").upper().replace(" BIAS", "").strip()
-    context = report.get("pullback_entry_context") if isinstance(report, dict) else None
-    return bool(
-        side in ("LONG", "SHORT")
-        and isinstance(context, dict)
-        and context.get("status") == "CANDIDATE_CORRECTIVE_PULLBACK"
-        and context.get("continuation_direction") == side
-        and context.get("entry_zone_state") == "STRUCTURAL_LIMIT_ZONE_READY"
-        and valid_number(context.get("candidate_entry_zone_price"))
-        and valid_number(context.get("candidate_entry_zone_low"))
-        and valid_number(context.get("candidate_entry_zone_high"))
-        and context.get("candidate_entry_zone_low") <= context.get("candidate_entry_zone_price")
-        <= context.get("candidate_entry_zone_high")
-    )
+    if not isinstance(report, dict) or side not in ("LONG", "SHORT"):
+        return False
+    direction = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
+    if direction and direction != side:
+        return False
+    price, atr = safe_float(report.get("price")), safe_float(report.get("atr14"))
+    if price is None or atr is None or price <= 0 or atr <= 0:
+        return False
+    candidates = _pullback_entry_candidates(report, is_long=(side == "LONG"), price=price, atr=atr)
+    return bool(candidates and any(
+        item[2] in {"MTF_SUPPORT_RESISTANCE", "MTF_SWING_STRUCTURE", "1M_PULLBACK_SWING", "1M_LIQUIDITY_SWEEP"}
+        for item in candidates
+    ))
 
 
 def _counter_impulse_depth_atr(report: dict, continuation_side: str, price: float, atr: float) -> Optional[dict]:
@@ -6133,17 +6133,23 @@ def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool,
     if any(abs(value - level) <= tolerance for value in fib_values):
         sources.append("FIBONACCI")
 
-    swing_keys = ("swing_lows_1m", "pullback_lows_1m", "swing_lows") if is_long else (
-        "swing_highs_1m", "pullback_highs_1m", "swing_highs")
-    swing_values = []
-    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
-    for source in (report, structure, mtf):
-        for key in swing_keys:
-            values = source.get(key, [])
-            if isinstance(values, (list, tuple)):
-                swing_values.extend(values)
-    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in swing_values):
-        sources.append("1M_PULLBACK_SWING")
+    swing_key = "swing_lows" if is_long else "swing_highs"
+    mtf_swing_values = list(structure.get(swing_key) or []) + list(mtf.get(swing_key) or [])
+    if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance
+           for item in mtf_swing_values):
+        sources.append("MTF_SWING_STRUCTURE")
+    if isinstance(report.get("pullback_entry_context"), dict):
+        swing_keys_1m = ("swing_lows_1m", "pullback_lows_1m", "swing_lows") if is_long else (
+            "swing_highs_1m", "pullback_highs_1m", "swing_highs")
+        swing_values_1m = []
+        for source in (report, structure, mtf):
+            for key in swing_keys_1m:
+                values = source.get(key, [])
+                if isinstance(values, (list, tuple)):
+                    swing_values_1m.extend(values)
+        if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance
+               for item in swing_values_1m):
+            sources.append("1M_PULLBACK_SWING")
 
     liquidity = mtf.get("liquidity_sweep_1m")
     if not isinstance(liquidity, dict):
@@ -6202,8 +6208,8 @@ def calculate_profitability_scenario(report: dict) -> dict:
     candidates = _pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr)
     if not candidates:
         result["reasons"].append(
-            "NO TRADE: 1m counter-impulse is present, but no confirmed local swing/liquidity level "
-            "supports a prospective pullback limit zone"
+            "NO TRADE: no confirmed MTF support/resistance or swing structure "
+            "supports a prospective limit-entry zone"
         )
         return result
     if not candidates:
