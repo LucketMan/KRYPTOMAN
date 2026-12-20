@@ -9,7 +9,7 @@
 - Git tree: 80 entries including directories.
 - Python files: 40 (runtime modules, tests, and utility scripts).
 - Markdown/TXT documentation and requirements: 17 listed files.
-- Runtime architecture is single-engine: `main.py` is the signal/scenario aggregator; `impulse_forecast.py` is marked legacy/inactive and is not part of active signal admission. Do not reconnect it as a parallel prediction/Telegram lifecycle.
+- Runtime architecture is single-engine: `main.py` is the signal/scenario aggregator; `impulse_forecast.py` was inactive at the 19 Dec audit snapshot. The 20 Dec follow-up integrates it into MAIN as entry timing only; see the dated addendum below.
 - No project source or documentation file was deleted during this audit. Historical audit notes and regression fixtures are retained because they preserve traceability and compatibility coverage.
 
 ## Active-policy/code alignment checked
@@ -61,3 +61,8 @@ Other paired historical audit/compliance documents retain dated supplemental rec
 - No automated execution, live order test, or extended market soak was performed.
 
 **Audit outcome:** source/Codespaces synchronization, compilation/import, specification/document checks and offline regressions passed. Only the README TXT formatting drift was corrected; no trading filters were weakened and no source modules were removed.
+
+
+## 20 December 2026 — MAIN-integrated 1m entry confirmation
+
+The active branch now connects `impulse_forecast.py` as a deterministic entry-timing helper inside `main.py`, not as a second scanner or directional engine. LONG/SHORT direction still comes only from the unified MTF decision. Prepared zone, approach, and zone-touch states remain internal and cannot send preliminary Telegram trade alerts. Final signal admission waits for the same MTF direction to complete the closed-1m-candle rejection/exhaustion then directional-break sequence, with the existing final market gate still required. Post-zone confirmation expires after two closed 1m candles (approximately two minutes); failure cancels the setup rather than chasing price. Runtime forecast state/statistics use the existing persisted runtime-state file. No trading execution, account access, amount sizing, or leverage setting is added. This is an implementation statement, not a performance claim; CI and live/paper validation remain required before deployment.
