@@ -763,7 +763,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             }},
         }
 
-    def test_lone_opposite_1m_developing_warning_is_context_not_directional_veto(self):
+    def test_opposite_early_market_warning_blocks_new_signal(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report["early_market_warning"] = {
             "direction": "SHORT", "stage": "DEVELOPING REVERSAL",
@@ -773,10 +773,9 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                              "reasons": [], "warnings": []}
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
-        self.assertTrue(result["signal_approved"])
-        self.assertTrue(result["final_approved"])
-        self.assertTrue(any("1m" in warning.lower() or "локальный timing" in warning.lower()
-                            for warning in result.get("warnings", [])))
+        self.assertFalse(result["signal_approved"])
+        self.assertTrue(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
+                            for reason in result["signal_reasons"]))
 
     def test_opposing_primary_market_structure_blocks_candidate(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
