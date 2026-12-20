@@ -54,3 +54,11 @@ Repository compliance and automated checks passed on the same SHA, but this is n
 - Required main frames: 1h/30m/15m/5m. Optional context: 4h/2h. Missing/neutral/opposing 4h/2h cannot gate direction, Entry Zone, final approval or Telegram release.
 - New tests: tests/test_optional_context_timeframes_and_prospective_entry.py.
 - Compile, pytest, Codespaces SHA parity, full audit and live-signal/Telegram end-to-end status: PENDING for this exact revision. Earlier pass reports apply to earlier SHAs only.
+
+
+## Current requirement-set validation — 20.12.2026
+- Main source: 2302afcb54578e2d321ec7ec8d12233274af62fa (v3.2.37); final repo documentation/tests will be on the subsequent docs commit.
+- Required frames 1h/30m/15m/5m: SOURCE PASS; 4h/2h optional context only.
+- Prospective Entry Zone before price touch; no retest/reaction/1m/2m confirmation gate: SOURCE PASS; hidden Telegram confirmation-state gate removed.
+- Regression: workflow 50614037050 — 315 passed, 10 skipped; compile and undefined-name checks passed.
+- Codespaces latest SHA parity, auxiliary tests and public Bybit one-cycle dry-run still pending final apply workflow. Live Telegram delivery/profitability remain unverified.
