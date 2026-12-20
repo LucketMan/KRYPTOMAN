@@ -85,3 +85,16 @@ Static/code regressions and exact tracked GitHub↔Codespaces synchronization pa
 - Commit `4fafc4c01b2ba83670f623267a077bbf6166b96d`: Position risk and reversal regression workflow SUCCESS; compile checks passed; 314 unit tests passed with 10 skipped; 59 pytest tests passed.
 - These automated suites verify code safety and minute-frame exclusion assertions, but do not prove that a live Bybit market produced a qualified signal, that Telegram delivered it end-to-end, or that forecast outcomes are profitable/calibrated.
 - The full Codespaces parity audit must pass against the current main SHA before declaring GitHub/Codespaces synchronized.
+
+
+## Current source correction — 20.12.2026 (latest code revision)
+
+- Main trading admission now requires only 1h/30m/15m/5m. 4h/2h are optional context and cannot veto due to missing data, neutral direction, or direction-only disagreement.
+- MTF direction scoring now uses the four main frames only; 4h/2h remain available for contextual report and structural candidate enrichment.
+- The hard senior-structure conflict loop is restricted to 1h (a required main frame); 4h/2h no longer set hard higher-frame conflict or final-gate majority opposition.
+- Per-frame MTF alignment now compares required main frames only and records 4h/2h separately as optional context, so their opposing direction does not poison a main-frame report.
+- Final approval coverage and symbol preflight require 1h/30m/15m/5m only. The six-frame scan may still collect optional 4h/2h context when available.
+- Entry Zone is prospective and the signal path does not wait for price touch, retest, reaction or minute confirmation. Entry confirmation compatibility hook is disabled.
+- Added regression file tests/test_optional_context_timeframes_and_prospective_entry.py for absent, neutral and opposing 4h/2h context and disabled wait hook.
+- Current source commit: 15769436cfd292d90d362a6178c3717549a8e547. Test execution, full action audit and live Codespaces parity are still PENDING; do not infer them from prior historical snapshots.
+- Earlier audit sections and SHA snapshots are historical results from older code; they do not certify this new 4h/2h policy revision.
