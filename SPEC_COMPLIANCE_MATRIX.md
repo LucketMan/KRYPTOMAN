@@ -36,13 +36,13 @@ Repository compliance and automated checks passed on the same SHA, but this is n
 
 - Latest repository SHA `fdf83a2c8b879ed1ca09e67f97912356ede84e44`; audited trading-code SHA `6ce6e8a78899c747ec9be6824204cccdf5c83215` (subsequent commits are documentation-only).
 - Full Codespaces audit run `50607355813`: PASS; live Codespaces HEAD matches main, tracked tree clean, zero missing/different tracked files, compile/import, spec/docs formats and regression groups all passed.
-- Fresh Bybit public-data dry-run run `50607355765`: PASS_PIPELINE_INVARIANTS, 10 contracts/six active frames scanned. No candidate passed; Entry Zone NOT_CREATED, no Telegram message and no order. Therefore live signal/Entry Zone generation and real Telegram delivery remain unverified.
+- Fresh Bybit public-data dry-run run `50607355765`: PASS_PIPELINE_INVARIANTS, 10 contracts across six configured frames scanned in that historical strict-six-frame revision; current policy requires four main frames and treats 4h/2h as optional. No candidate passed; Entry Zone NOT_CREATED, no Telegram message and no order. Therefore live signal/Entry Zone generation and real Telegram delivery remain unverified.
 - Four local untracked Codespaces policy/status MD/TXT files were preserved and are not in GitHub main; canonical tracked project source/docs are synchronized.
 - This confirms code/repository regression compliance, not profitability, forecast calibration, multi-cycle live behavior or production/24×7 readiness.
 
 
 ## Prospective Entry Zone — latest source behavior
-- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the six active frames in the scenario result.
+- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the four mandatory main frames; 4h/2h are optional context.
 - `entry_zone_waits_for_touch` and `entry_zone_waits_for_minute_confirmation` are explicitly false: the calculated zone is planned before price touch and does not create a minute confirmation lifecycle.
 - This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
 - Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
