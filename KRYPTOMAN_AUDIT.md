@@ -44,3 +44,16 @@ Verified source SHA at the time of this validation: 8ecf4d0346162a3394582d20f0b1
 
 ## Remaining release blockers
 A live cycle has not yet produced a final approved scenario and Entry Zone. Multi-cycle scenario persistence/recalculation, final Telegram delivery end-to-end and statistically calibrated forecast probability/horizon remain unproven. Therefore this bot is not certified for production/24×7 trading and no profitability claim is made.
+
+
+## Latest final-SHA verification — 20.12.2026 (supersedes earlier snapshot above)
+Latest audited main SHA: 6ce6e8a78899c747ec9be6824204cccdf5c83215.
+
+- Position risk/reversal regression workflow 50606616921: SUCCESS; compile core and test files, undefined-name check, and position-risk regression all passed.
+- Full Codespaces repository audit 50606688895: SUCCESS. All job steps passed: refresh remote-main audit reference, live Codespaces repository audit, Python compile/MAIN import, MD/TXT spec alignment, JSON/JSONL/MD/TXT and paired-doc validation, regression groups 1–3, correction-entry/final-only Telegram regression, cleanup and runner maintenance.
+- Codespaces finalize/sync workflow 50606666106: SUCCESS. Fast-forward to main, removed confirmed legacy KRYPTONITE artifact and old generated backups, read-only Telegram/Supabase preflight, post-sync compile and focused safety smoke tests passed.
+- Fresh Bybit market validation dry-run 50606688941: SUCCESS. Verified applied revision and ran fresh public market data through real analysis/final gates. No actionable trade candidate/Entry Zone was generated in that cycle; no Telegram message or exchange order was sent. This is a pipeline/invariant pass, not an end-to-end signal proof.
+- GitHub and live Codespaces repository audit were run against the same SHA; missing tracked files=0, differing tracked files=0 and tracked worktree clean (per audit workflow).
+
+## Remaining limitations — not production certification
+Live signal generation and Entry Zone output in a passing market cycle, repeated scenario lifecycle/invalidation, actual Telegram delivery, forecast probability/horizon calibration, profitability and long-term 24/7 reliability remain unverified. Keep all quality/risk filters intact; a no-candidate dry run is not a reason to weaken them. Automated repo checks passing does not prove a profitable or production-ready trading system.
