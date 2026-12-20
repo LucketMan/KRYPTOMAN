@@ -593,6 +593,30 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             self.assertFalse(ok)
             self.assertEqual(reason, "FINAL_SCENARIO_NOT_APPROVED")
 
+    def test_final_pretelegram_gate_sends_prospective_zone_before_price_touch(self):
+        scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
+            "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
+            "stop_loss": 95.0, "take_profit_1": 104.0,
+            "take_profit_2": 106.0, "take_profit_3": 108.0, "funding_rate": 0.0,
+        }
+        report = {
+            "symbol": "TESTUSDT", "analysis_role": "MAIN_AGGREGATED",
+            "direction": "LONG BIAS", "signal_approved": True, "final_approved": True,
+            "final_status": "APPROVED", "critic_available": True,
+            "financial_scenario_valid": True, "critic_errors": [],
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "price": 101.5, "atr14": 1.0,
+            "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
+            "market_structure": {"event": "BOS_BULLISH"},
+        }
+        ok, reason = main._final_pretelegram_market_gate(
+            report, scenario, "LONG", _confirmed_forecast("LONG", 100.0, 100.1, 4.0)
+        )
+        self.assertTrue(ok, reason)
+        self.assertNotEqual(reason, "FINAL_ENTRY_ZONE_TOUCH_REQUIRED")
+
     def test_final_pretelegram_gate_accepts_structural_zone_without_1m_forecast(self):
         scenario = {
             "scenario_created": True, "approved": True, "signal_approved": True,
