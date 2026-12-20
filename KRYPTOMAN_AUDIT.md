@@ -28,3 +28,19 @@ MASTER_TRADING_SPEC and README describe current behavior. Audit/compliance docs 
 - Structural direction and prospective zone are deterministic MTF inference, not a statistically calibrated probability forecast. forecast_probability and forecast_horizon_minutes remain uncalibrated/unset.
 - A single public-data dry run may fail to produce a candidate because no current market setup passes the existing filters; this is not permission to loosen filters.
 - Compile, full regression, fresh Bybit pipeline, Telegram final-signal simulation and Codespaces SHA synchronization must all pass on the same final commit before considering launch. This report does not claim profitability or production readiness.
+
+
+## Validation snapshot — 20.12.2026
+Verified source SHA at the time of this validation: 8ecf4d0346162a3394582d20f0b1b12393f2b9fc.
+
+- Codespaces Apply workflow: SUCCESS; Python compile and MAIN import PASS.
+- Full offline regression suite: 303 passed, 10 skipped, 14 subtests passed.
+- Additional audit groups: 83 passed/1 skipped/14 subtests; 86 passed; 134 passed/9 skipped. The audit's tests-directory group also reported 57 passed. These are grouped suites and overlap with the full regression count; do not add them as unique tests.
+- Fresh public Bybit one-cycle dry-run: PASS_PIPELINE_INVARIANTS. All six required frames were present and fresh. Telegram and exchange orders were disabled.
+- Important live dry-run result: no unified MTF candidate passed; Entry Zone was NOT_CREATED and result was SCENARIO_NOT_CREATED. This confirms pipeline invariants and fail-closed filters, not a successful live signal or Entry Zone forecast.
+- Full Codespaces repository audit: SUCCESS. Reference HEAD and live HEAD both matched 8ecf4d0346162a3394582d20f0b1b12393f2b9fc; missing tracked files=0, different files=0, tracked worktree clean. Fourteen untracked/local runtime files were preserved.
+- JSON valid files=2; JSONL valid files=1; 26 MD/TXT files valid UTF-8/nonempty; 5 paired MD/TXT docs checked; formatting/pair errors=0.
+- Audit run: 50604803634. Apply run: 50604707873. Fresh market validation: 50604803569.
+
+## Remaining release blockers
+A live cycle has not yet produced a final approved scenario and Entry Zone. Multi-cycle scenario persistence/recalculation, final Telegram delivery end-to-end and statistically calibrated forecast probability/horizon remain unproven. Therefore this bot is not certified for production/24×7 trading and no profitability claim is made.

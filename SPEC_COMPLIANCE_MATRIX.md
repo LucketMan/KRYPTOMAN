@@ -18,3 +18,17 @@ Reference: MASTER_TRADING_SPEC.md
 | code, tests, docs synchronized | rewritten README/master spec/audit/compliance; latest Codespaces SHA audit pending |
 
 Status is not declared fully compliant until every test and live-path check completes on the same SHA.
+
+
+## Latest validation snapshot (20.12.2026)
+Source SHA verified: 8ecf4d0346162a3394582d20f0b1b12393f2b9fc
+- Python compile / MAIN import: PASS
+- Offline regression: 303 passed, 10 skipped, 14 subtests
+- Full Codespaces repository audit: PASS
+- GitHub/Codespaces HEAD match; missing files=0; different files=0; tracked worktree clean
+- JSON/JSONL/MD/TXT format and paired docs: PASS (2 JSON, 1 JSONL, 26 docs, 5 pairs, no errors)
+- Fresh Bybit pipeline dry-run: PASS invariants, six frames fresh, but no candidate/Entry Zone created and no Telegram sent
+- Telegram final signal flow: regression PASS; actual live Telegram delivery not performed
+- Forecast probability/horizon calibration and repeated live scenario lifecycle: NOT VERIFIED
+
+Do not mark production readiness from these tests. No filters were weakened.
