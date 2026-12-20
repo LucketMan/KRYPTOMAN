@@ -3635,7 +3635,7 @@ def _update_existing_scenarios(report: dict) -> None:
                 continue
             previous_state = snapshot.get("lifecycle_status", "WAITING_FOR_ENTRY")
             scenario_timeframe = snapshot.get("timeframe")
-            one_minute_timing_retest = scenario_timeframe == "5m" and timeframe == "1m"
+            one_minute_timing_retest = scenario_timeframe in ("5m", "MTF", "MAIN_MTF", "UNIFIED_MTF") and timeframe == "1m"
             if (scenario_timeframe != timeframe and not one_minute_timing_retest
                     and previous_state in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE")):
                 # Retire legacy per-timeframe alerts when the unified MTF
