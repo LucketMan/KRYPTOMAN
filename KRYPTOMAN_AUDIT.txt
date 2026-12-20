@@ -79,3 +79,9 @@ Static/code regressions and exact tracked GitHub↔Codespaces synchronization pa
 - This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
 - Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
 - Repeated live signal delivery, statistical calibration and profitability remain separate production validation items; passing source tests does not establish them.
+
+
+## Latest regression evidence (20.12.2026)
+- Commit `4fafc4c01b2ba83670f623267a077bbf6166b96d`: Position risk and reversal regression workflow SUCCESS; compile checks passed; 314 unit tests passed with 10 skipped; 59 pytest tests passed.
+- These automated suites verify code safety and minute-frame exclusion assertions, but do not prove that a live Bybit market produced a qualified signal, that Telegram delivered it end-to-end, or that forecast outcomes are profitable/calibrated.
+- The full Codespaces parity audit must pass against the current main SHA before declaring GitHub/Codespaces synchronized.
