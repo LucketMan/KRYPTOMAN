@@ -614,6 +614,7 @@ class SpecComplianceTests(unittest.TestCase):
         alignment = unified[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["status"], "PARTIAL")
         self.assertTrue(alignment["context_disagrees"])
+        self.assertEqual(alignment["context_confidence_label"], "OPPOSING_4H_2H_CONTEXT")
         self.assertEqual(alignment["main_direction_candidate"], "LONG")
         self.assertEqual(alignment["primary_execution_candidate"], "LONG")
         self.assertTrue(alignment["primary_execution_confirmed"])
