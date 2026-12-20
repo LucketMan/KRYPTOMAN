@@ -598,7 +598,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "scenario_created": True, "approved": True, "signal_approved": True,
             "scenario_status": "APPROVED", "scenario_created_at": main.utc_now(),
             "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
-            "stop_loss": 95.0, "take_profit_1": 104.0,
+            "stop_loss": 98.0, "take_profit_1": 104.0,
             "take_profit_2": 106.0, "take_profit_3": 108.0, "funding_rate": 0.0,
         }
         report = {
