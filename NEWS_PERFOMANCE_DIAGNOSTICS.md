@@ -2,7 +2,7 @@
 Date: 20.12.2026
 
 ## Trading policy
-The only active trading frames are 4h → 2h → 1h → 30m → 15m → 5m. 1m/2m are fully excluded from any trading decision. News and external context cannot substitute for validated MTF structure or set trade direction by themselves.
+Main working frames are 1h → 30m → 15m → 5m. Optional contextual frames are 4h and 2h only; they may enrich regime/structure confidence but cannot gate a qualified signal by absence, neutrality or direction-only disagreement. 1m and 2m are fully excluded from trading logic.
 
 ## Data handling
 - News, blockchain, derivatives, funding, open interest, long/short ratio and whale data are optional contextual sources.
@@ -11,4 +11,4 @@ The only active trading frames are 4h → 2h → 1h → 30m → 15m → 5m. 1m/2
 - Known funding may enter cost/risk estimates; unknown funding remains explicitly unavailable.
 
 ## Signal flow
-MAIN remains the only decision engine. It creates a prospective Entry Zone from six-frame validated S/R and confirmed 5m+ swings, then applies existing structure, data, risk and Net R/R gates. Telegram receives only final actionable LONG/SHORT; no news/developing/zone/intermediate notifications.
+MAIN remains the only decision engine. It calculates a prospective Entry Zone before price touch using validated main-frame S/R and confirmed 5m+ swings, then applies existing structure, data, quality, risk and Net R/R gates. Telegram receives final actionable LONG/SHORT only; no news/developing/zone/intermediate notifications.
