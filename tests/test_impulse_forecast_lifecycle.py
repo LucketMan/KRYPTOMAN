@@ -63,10 +63,10 @@ def test_upward_1m_impulse_prepares_short_zone_then_confirms_fall():
     report, event, forecast = _forecast("SHORT")
     state, events = advance_impulse_forecast({}, forecast, report, event)
     assert events[0]["status"] == "PREPARED_ENTRY_ZONE"
-    touched, _ = _report("SHORT", ts=120, price=101.05, open_=101.1, high=101.2, low=101.0, close=101.05)
+    touched, _ = _report("SHORT", ts=120, price=100.75, open_=100.9, high=101.0, low=100.65, close=100.75)
     state, _ = advance_impulse_forecast(state, forecast, touched, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
-    breakout, _ = _report("SHORT", ts=180, price=100.95, open_=101.05, high=101.15, low=100.9, close=100.95)
+    breakout, _ = _report("SHORT", ts=180, price=100.55, open_=100.75, high=100.8, low=100.5, close=100.55)
     state, events = advance_impulse_forecast(state, forecast, breakout, event)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
@@ -142,7 +142,7 @@ def test_live_price_touch_requires_a_closed_candle_after_the_touch_candle():
     assert state["zone_touched_timestamp"] == 120
     assert events[-1]["status"] == "IMPULSE_TARGET_REACHED"
 
-    touch_candle, _ = _report("LONG", ts=120, price=99.55, open_=98.95, high=99.6, low=98.7, close=99.55)
+    touch_candle, _ = _report("LONG", ts=120, price=99.55, open_=99.2, high=99.6, low=98.89, close=99.55)
     touch_candle["atr14"] = 0.2
     state, events = advance_impulse_forecast(state, None, touch_candle, None)
     assert state["status"] == "WAITING_FOR_PULLBACK"
