@@ -858,15 +858,14 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertTrue(result["signal_approved"])
         self.assertFalse(any("BOTH closed 5m and 15m" in reason for reason in result["signal_reasons"]))
 
-    def test_validated_1m_countermove_builds_structural_entry_zone_context(self):
+    def test_minute_countermove_cannot_build_or_refine_entry_zone_context(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report["analysis_role"] = "MAIN_AGGREGATED"
         report["symbol"] = "TESTUSDT"
         report["price"] = 100.0
         report["atr14"] = 0.5
         report["early_market_warning"] = {
-            "direction": "SHORT",
-            "stage": "OBSERVED_COUNTER_IMPULSE",
+            "direction": "SHORT", "stage": "OBSERVED_COUNTER_IMPULSE",
             "classification": "COUNTER_IMPULSE_TIMING_ONLY",
             "evidence": ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"],
         }
@@ -886,14 +885,10 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             main, "calculate_profitability_scenario", return_value=approved_scenario
         ):
             result = main.evaluate_signal_quality(report)
-        context = report.get("pullback_entry_context", {})
         self.assertTrue(result["signal_approved"], result["signal_reasons"])
-        self.assertEqual(context.get("context_type"), "OBSERVED_1M_COUNTER_IMPULSE_TO_STRUCTURAL_ENTRY_ZONE")
-        self.assertEqual(context.get("countermove_1m"), "SHORT")
-        self.assertEqual(context.get("candidate_entry_zone_price"), 99.2)
-        self.assertLess(context.get("candidate_entry_zone_low"), 99.2)
-        self.assertGreater(context.get("candidate_entry_zone_high"), 99.2)
-        self.assertIn("counter_impulse_depth", context)
+        self.assertIsNone(report.get("pullback_entry_context"))
+        self.assertIsNone(report.get("early_market_warning"))
+
     def test_missing_primary_impulse_diagnostics_fail_closed(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report.pop("multi_timeframe_alignment", None)
@@ -1095,18 +1090,22 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertIn("РАННЕЕ ДВИЖЕНИЕ РЫНКА", message)
         self.assertIn("не подтверждённый вход", message)
 
-    def test_short_confirmation_requires_zone_retest_before_breakdown(self):
+    def test_short_entry_zone_is_actionable_without_minute_retest(self):
         text = main._build_entry_confirmation("SHORT BIAS", 100.0, 101.0)
-        self.assertIn("сначала цена должна вернуться", text)
-        self.assertIn("ниже 100", text)
-        self.assertIn("Без предварительного теста зоны подтверждение не засчитывается", text)
+        self.assertIn("MTF Entry Zone", text)
+        self.assertIn("сценарий готов к ручному входу", text)
+        self.assertIn("Минутное касание", text)
+        self.assertNotIn("1m", text.lower())
+        self.assertNotIn("2m", text.lower())
 
-    def test_long_confirmation_requires_zone_retest_before_breakout(self):
+    def test_long_entry_zone_is_actionable_without_minute_retest(self):
         text = main._build_entry_confirmation("LONG BIAS", 100.0, 101.0)
-        self.assertIn("сначала цена должна вернуться", text)
-        self.assertIn("выше 101", text)
-        self.assertIn("Без предварительного теста зоны подтверждение не засчитывается", text)
- 
+        self.assertIn("MTF Entry Zone", text)
+        self.assertIn("сценарий готов к ручному входу", text)
+        self.assertIn("Минутное касание", text)
+        self.assertNotIn("1m", text.lower())
+        self.assertNotIn("2m", text.lower())
+
     def test_net_profit_protection_warns_before_giving_back_profit_for_both_sides(self):
         # The monitor receives signed net PnL, so LONG and SHORT share the same
         # protection math after direction-aware PnL has been calculated.
@@ -1169,27 +1168,12 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "microstructure": {},
         }
         self.assertIsNone(main._build_early_market_warning(report))
-    def test_active_opposite_early_warning_is_a_final_signal_dispatch_veto(self):
-        state = {
-            "decision_history": {
-                "BTCUSDT": {
-                    "early_market_warning_state": {
-                        "stage": "DEVELOPING REVERSAL", "direction": "LONG",
-                        "clear_count": 0,
-                    }
-                }
-            }
-        }
-        self.assertTrue(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
-        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "LONG"))
-        state["decision_history"]["BTCUSDT"]["early_market_warning_state"]["clear_count"] = 2
+    def test_persisted_minute_warning_cannot_veto_final_signal_dispatch(self):
+        state = {"decision_history": {"BTCUSDT": {"early_market_warning_state": {
+            "stage": "DEVELOPING REVERSAL", "direction": "LONG", "clear_count": 0}}}}
         self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "SHORT"))
+        self.assertFalse(main._active_early_market_warning_opposes(state, "BTCUSDT", "LONG"))
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-class EarlyMarketTelegramRegressionTests(unittest.TestCase):
     def test_qualified_early_market_episode_is_logged_but_never_queued_to_telegram(self):
         result = main._emit_early_market_warnings([{"symbol": "ETHUSDT", "timeframe_minutes": 1}])
         self.assertEqual(result["status"], "DISABLED_BY_MTF_POLICY")
