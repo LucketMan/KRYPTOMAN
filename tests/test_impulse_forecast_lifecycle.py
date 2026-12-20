@@ -207,7 +207,7 @@ def test_unreached_forecast_expires_without_creating_a_trade():
         if state.get("status") == "CANCELLED":
             break
     assert state["status"] == "CANCELLED"
-    assert state["cancel_reason"] == "ENTRY_SEARCH_WINDOW_EXPIRED_2_CLOSED_1M_CANDLES"
+    assert state["cancel_reason"] == "ENTRY_SEARCH_WINDOW_EXPIRED_120S"
 
 
 def test_full_forecast_to_pullback_path_produces_prepared_then_internal_confirmation():
@@ -482,7 +482,7 @@ def test_pullback_confirmation_expires_after_two_closed_1m_candles_without_setup
     weak_second, _ = _report("LONG", ts=240, price=99.0, open_=99.1, high=99.2, low=98.95, close=99.0)
     state, events = advance_impulse_forecast(state, forecast, weak_second, event)
     assert state["status"] == "CANCELLED"
-    assert events[-1]["reason"] == "PULLBACK_NOT_CONFIRMED"
+    assert events[-1]["reason"] == "ENTRY_SEARCH_WINDOW_EXPIRED_120S"
 
 
 def test_prospective_zone_does_not_require_confirmed_counter_impulse_event():
