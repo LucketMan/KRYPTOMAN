@@ -72,3 +72,15 @@ Repository compliance and automated checks passed on the same SHA, but this is n
 - Optional 4h/2h support/opposition is reported as qualitative context confidence; it is uncalibrated and does not change direction or admission.
 - GitHub regression run 50614135320: core compile PASS, regression compile PASS, undefined-name check PASS, 315 tests PASS, 10 skipped.
 - Final Codespaces source parity, auxiliary regressions and public Bybit one-cycle dry-run are pending the final apply workflow. No live Telegram signal or exchange order has been sent/executed.
+
+
+## Final requirement-set verification — 20.12.2026
+
+- Main trading logic source: 3d3a7e9e58756f02add20c9f80f26b829bcf66ef. Current repo/test/documentation HEAD at validation: ed801d8583a3239cda10b085ad8d1bafa6e2b476.
+- Required trading frames 1h/30m/15m/5m; 4h/2h optional context only. Context support/opposition is reported qualitatively and never hard-gates direction, Entry Zone, approval or Telegram release.
+- Entry Zone is prospective and sent before price touch when the scenario passes quality, structure, risk and data checks. Removed hidden Telegram eligibility requirement for entry_confirmation_state=CONFIRMED; valid prospective zone metadata now qualifies as PROSPECTIVE_ZONE_READY. No touch/retest/reaction/1m/2m confirmation gate.
+- Added official Bybit api.bytick.com fallback after primary api.bybit.com failures; dynamic universe remains dynamic and no fixed-symbol fallback was added.
+- GitHub regression run 50614978182: compile PASS, undefined-name check PASS, 316 tests PASS, 10 skipped.
+- Codespaces apply run 50614978160: applied 79 files from exact current main commit ed801d8583a3239cda10b085ad8d1bafa6e2b476; Codespaces branch main and SYNCED_HEAD exact match.
+- Codespaces offline regression: 306 passed, 10 skipped, 14 subtests passed. Correction-entry and auxiliary regressions: 68 passed. One-cycle public Bybit pipeline smoke: PASS; 10 contracts, 60 timeframe analyses, 10 unified reports, 0 failed analyses, coverage COMPLETE.
+- The live scan produced no actionable scenario in that cycle: market data was fresh, but the current 5m/15m structure/family gates rejected candidates. No Telegram signal was sent and no exchange order was placed. This is a safe NO-SIGNAL dry run, not proof of trading profitability or guaranteed future signal delivery.
