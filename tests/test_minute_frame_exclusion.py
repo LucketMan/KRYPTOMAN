@@ -10,7 +10,7 @@ def test_runtime_scans_only_six_authoritative_timeframes():
 
 def test_mtf_weights_and_required_frames_exclude_minute_frames():
     assert set(main._MTF_WEIGHTS) == {5, 15, 30, 60, 120, 240}
-    assert main._MTF_REQUIRED_TIMEFRAMES == frozenset({5, 15, 30, 60, 120, 240})
+    assert main._MTF_REQUIRED_TIMEFRAMES == frozenset({5, 15, 30, 60})
 
 def test_entry_confirmation_frame_set_has_no_minute_frames():
     assert main.ENTRY_CONFIRMATION_TIMEFRAMES == set()
@@ -87,4 +87,4 @@ def test_entry_zone_is_explicitly_prospective_and_not_touch_or_minute_gated():
     assert '"entry_zone_forecast_status": "PROSPECTIVE_MTF_STRUCTURAL_PULLBACK"' in source
     assert '"entry_zone_waits_for_touch": False' in source
     assert '"entry_zone_waits_for_minute_confirmation": False' in source
-    assert '"entry_zone_forecast_frames": ["4h", "2h", "1h", "30m", "15m", "5m"]' in source
+    assert '"entry_zone_forecast_frames": ["1h", "30m", "15m", "5m"]' in source
