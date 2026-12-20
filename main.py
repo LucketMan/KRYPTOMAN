@@ -5876,6 +5876,10 @@ def calculate_profitability_scenario(report: dict) -> dict:
         "entry_zone_forecast_basis": entry_basis,
         "entry_zone_forecast_frames": ["1h", "30m", "15m", "5m"],
         "entry_zone_optional_context_frames": ["4h", "2h"],
+        "context_confidence_label": (
+            (report.get("multi_timeframe_alignment") or {}).get("context_confidence_label")
+            if isinstance(report.get("multi_timeframe_alignment"), dict) else None
+        ),
         "entry_zone_waits_for_touch": False,
         "entry_zone_waits_for_minute_confirmation": False,
         "forecast_probability": None,
