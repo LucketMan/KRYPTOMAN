@@ -76,3 +76,12 @@ def test_main_does_not_load_minute_forecast_runtime_component_or_metadata():
     assert '"counter_impulse_direction"' not in source
     assert '"counter_impulse_stage"' not in source
     assert '"counter_impulse_depth_atr"' not in source
+
+
+def test_entry_zone_is_explicitly_prospective_and_not_touch_or_minute_gated():
+    from pathlib import Path
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    assert '"entry_zone_forecast_status": "PROSPECTIVE_MTF_STRUCTURAL_PULLBACK"' in source
+    assert '"entry_zone_waits_for_touch": False' in source
+    assert '"entry_zone_waits_for_minute_confirmation": False' in source
+    assert '"entry_zone_forecast_frames": ["4h", "2h", "1h", "30m", "15m", "5m"]' in source
