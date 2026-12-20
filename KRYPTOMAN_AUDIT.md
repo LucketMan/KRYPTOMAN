@@ -16,7 +16,7 @@ Scope: runtime Python, minute-frame decision dependencies, Entry Zone, scenario 
 
 ## Active architecture
 - MAIN is the single scanner/decision engine.
-- Active analysis frames are exactly 4h, 2h, 1h, 30m, 15m, 5m.
+- Main required trade frames are 1h, 30m, 15m, 5m; 4h/2h are optional context only and cannot gate a qualified scenario.
 - impulse_forecast.py is a disabled compatibility module; it does not forecast or gate trades.
 - Telegram is final-signal only; no automatic execution or account access.
 - Existing Data Validation, MTF, structure, cost, SL/TP, Net R/R, dedup and final gate remain in place.
