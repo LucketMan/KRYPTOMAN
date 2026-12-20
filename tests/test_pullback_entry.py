@@ -113,15 +113,24 @@ def test_senior_bias_suffix_is_normalized_and_counts_as_support():
 from main import _has_confirmed_pullback_entry_context
 
 
-def test_final_entry_accepts_mtf_structural_zone_without_1m_counter_impulse():
-    for side, key, level in (("LONG", "support_levels", 99.0), ("SHORT", "resistance_levels", 101.0)):
-        report = {"price": 100.0, "atr14": 0.5, "direction": f"{side} BIAS",
-                  key: [level], "mtf_structural_levels": {("supports" if side == "LONG" else "resistances"): [level]}}
+def test_final_entry_requires_confirmed_counter_impulse_zone_for_long_and_short():
+    for side in ("LONG", "SHORT"):
+        report = {"pullback_entry_context": {
+            "status": "CANDIDATE_CORRECTIVE_PULLBACK",
+            "continuation_direction": side,
+            "entry_zone_state": "STRUCTURAL_LIMIT_ZONE_READY",
+            "candidate_entry_zone_price": 99.0,
+            "candidate_entry_zone_low": 98.8,
+            "candidate_entry_zone_high": 99.2,
+        }}
         assert _has_confirmed_pullback_entry_context(report, side)
+        report["pullback_entry_context"]["continuation_direction"] = "SHORT" if side == "LONG" else "LONG"
+        assert not _has_confirmed_pullback_entry_context(report, side)
 
 
-def test_final_entry_does_not_require_a_1m_zone_or_counter_impulse():
+def test_final_entry_rejects_missing_or_unconfirmed_1m_zone():
     assert not _has_confirmed_pullback_entry_context({}, "LONG")
     assert not _has_confirmed_pullback_entry_context(
-        {"direction": "LONG BIAS", "price": 100.0, "atr14": 0.5,
-         "support_levels": [], "mtf_structural_levels": {}}, "LONG")
+        {"pullback_entry_context": {"status": "CANDIDATE_CORRECTIVE_PULLBACK",
+                                    "continuation_direction": "LONG",
+                                    "entry_zone_state": "WAITING_FOR_ZONE"}}, "LONG")

@@ -216,20 +216,3 @@ def test_counter_impulse_depth_is_measured_against_confirmed_1m_pivot_and_atr():
     assert short_depth["counter_impulse_direction"] == "LONG"
     assert short_depth["reference_swing_price"] == 98.0
     assert short_depth["depth_atr"] == 8.0
-
-
-def test_mtf_structural_entry_candidates_do_not_require_1m_counter_impulse():
-    from main import _pullback_entry_candidates
-
-    long_report = {
-        "support_levels": [99.2],
-        "mtf_structural_levels": {"supports": [99.2], "swing_lows": [99.1]},
-    }
-    short_report = {
-        "resistance_levels": [100.8],
-        "mtf_structural_levels": {"resistances": [100.8], "swing_highs": [100.9]},
-    }
-    assert any(item[2] == "MTF_SUPPORT_RESISTANCE" for item in
-               _pullback_entry_candidates(long_report, is_long=True, price=100.0, atr=0.5))
-    assert any(item[2] == "MTF_SWING_STRUCTURE" for item in
-               _pullback_entry_candidates(short_report, is_long=False, price=100.0, atr=0.5))
