@@ -1093,7 +1093,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     support and structural vetoes. 1m is correction/entry context only and
     never votes on global direction; 1d is background only.
     """
-    weights = {1: 0.0, 5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00, 1440: 0.0}
+    weights = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
     for raw_tf, item in (frame_reports or {}).items():
@@ -1403,7 +1403,7 @@ def _assess_position_technical_state(symbol: str, side: str, opened_at: Any = No
     # Early reversal evidence is calculated only for a user-confirmed OPEN
     # position. 5m/15m are the primary pair; 1m may raise an EARLY warning only,
     # but cannot confirm or advance a reversal to DEVELOPING/CONFIRMED by itself.
-    lower = {tf: item for tf, item in collected.items() if tf in ("1", "5", "15")}
+    lower = {tf: item for tf, item in collected.items() if tf in ("5", "15")}
     primary_lower = {tf: item for tf, item in lower.items() if tf in ("5", "15")}
     opposite_bias = "SHORT BIAS" if side == "LONG" else "LONG BIAS"
     opposite_lower = sum(1 for item in primary_lower.values() if item.get("direction") == opposite_bias)
