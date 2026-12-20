@@ -488,7 +488,7 @@ def test_prospective_zone_does_not_require_confirmed_counter_impulse_event():
 
 
 def test_missing_or_stale_2m_context_fails_closed():
-    report, _event, _forecast = _forecast("LONG")
+    report, _event, forecast_result = _forecast("LONG")
     report["two_minute_context"]["valid"] = False
     assert build_impulse_forecast(report, "LONG", None) is None
 
