@@ -562,8 +562,10 @@ def advance_impulse_forecast(
             events.append(_event(state, "IMPULSE_TARGET_REACHED"))
 
     elif stage == "WAITING_FOR_PULLBACK":
-        state["pullback_wait_candles"] = int(state.get("pullback_wait_candles", 0) or 0) + 1
         after_touch = timestamp > (_timestamp(state.get("zone_touched_timestamp")) or timestamp)
+        # Do not count the touch candle itself against the two-minute window.
+        if after_touch:
+            state["pullback_wait_candles"] = int(state.get("pullback_wait_candles", 0) or 0) + 1
         confirmed = False
         # A touch is not an entry. Require a two-step closed-candle sequence:
         # (1) rejection/exhaustion at the zone, then (2) directional break of
