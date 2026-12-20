@@ -1,5 +1,5 @@
 # KRYPTOMAN AI — 20.12.2026 minute-frame exclusion policy
-# Trade decisions use ONLY 4h → 2h → 1h → 30m → 15m → 5m.
+# Main trade decisions require 1h → 30m → 15m → 5m; 4h/2h are optional context only.
 # 1m/2m are not fetched or analyzed and cannot influence direction, entry, SL/TP,
 # risk, confirmation, invalidation, signal queues, or Telegram release.
 # Existing validated MTF structure, data-quality and risk gates remain unchanged.
@@ -1154,9 +1154,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     )
     primary_candidate = primary[5] if primary_pair_aligned else "NEUTRAL"
 
-    # The weighted 4h → 2h → 1h → 30m → 15m → 5m consensus defines
-    # the main market direction. 5m/15m must then confirm that direction
-    # before an executable scalp scenario can pass.
+    # Weighted 1h → 30m → 15m → 5m main-frame consensus defines direction.
+    # 4h/2h are optional context and cannot veto. 5m/15m must confirm direction.
     candidate = weighted_side
     primary_aligned = (
         primary_pair_aligned
@@ -2961,8 +2960,8 @@ def _is_same_active_impulse_episode(existing_record: Any, new_forecast: Any, tra
 def _apply_active_impulse_forecast_gate(report: dict) -> dict:
     """Compatibility no-op: minute forecast/retest is fully disabled.
 
-    Direction, scenario and Entry Zone come from the approved six-frame MTF
-    pipeline. This hook cannot require a 1m/2m source, alter final approval,
+    Direction, scenario and Entry Zone come from the approved four-main-frame MTF
+    pipeline; optional 4h/2h context cannot gate or delay the scenario. This hook cannot require a 1m/2m source, alter final approval,
     create a separate entry lifecycle, or wait for a later retest.
     """
     if not isinstance(report, dict):
@@ -4435,7 +4434,7 @@ def apply_mtf_gate(report: dict) -> None:
         )
     elif status == "CONFLICT":
         report.setdefault("warnings", []).append(
-            "MTF conflict: weighted 4h/2h/1h/30m/15m/5m main direction, 5m/15m execution confirmation, senior support, or structural admission checks failed. Confirmed opposing 30m/senior BOS/MSS/CHoCH and an opposing senior majority block unless a confirmed structural reversal passes."
+            "MTF conflict: weighted 1h/30m/15m/5m main direction, 5m/15m execution confirmation, or main-frame structural admission checks failed. Optional 4h/2h context does not independently block."
         )
 
 
@@ -5719,7 +5718,7 @@ def _counter_impulse_depth_atr(report: dict, continuation_side: str, price: floa
     """Disabled: minute counter-impulse observations are excluded from trading logic."""
     return None
 def _pullback_entry_candidates(report: dict, *, is_long: bool, price: float, atr: float) -> list[tuple[float, float, str]]:
-    """Build entry candidates from six-frame MTF support/resistance and 5m+ swings only.
+    """Build entry candidates from main-frame MTF support/resistance and 5m+ swings; optional 4h/2h levels may enrich context.
 
     Minute candles, minute pivots, minute ATR and local liquidity sweeps are
     intentionally ignored; they cannot create or refine a trade zone.
@@ -6326,7 +6325,7 @@ def evaluate_signal_quality(report: dict) -> dict:
     if crowding_gate.get("blocked") is True:
         reasons.append("NO TRADE: " + str(crowding_gate.get("reason") or "crowding/exhaustion risk cluster"))
     # Minute counter-impulse/pullback context is excluded entirely. Entry candidates
-    # are derived from validated six-frame MTF structure by the scenario builder.
+    # are derived from validated main-frame MTF structure by the scenario builder; 4h/2h remain optional context.
     report.pop("pullback_entry_context", None)
     report.pop("early_market_warning", None)
     # Final safety gate checks the required primary frame data exist and are valid.
@@ -7306,7 +7305,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             )
 
         # Consolidate structural objectives from 5m and higher frames. Higher
-        # Structural pivots from the six active frames define profit targets; minute noise is excluded.
+        # Main-frame and available optional-context structural pivots may inform targets; minute noise is excluded.
         mtf_supports, mtf_resistances = [], []
         mtf_swing_highs, mtf_swing_lows, mtf_fib_extensions = [], [], []
         for tf, item, _lv, _sv, _w in usable:
@@ -7443,7 +7442,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                 "Одиночное расхождение лишь по направлению на одном 1h/2h/4h кадре остаётся контекстом; однако подтверждённый встречный BOS/MSS/CHoCH "
                 "или сильная встречная структура на 30m/1h/2h/4h блокирует сценарий. Два и более противоположных senior-кадра также блокируют, "
                 "кроме независимо подтверждённого структурного разворота на 30m и хотя бы одном старшем кадре при согласии STRUCTURE на 5m/15m. "
-                "Все шесть decision-кадров 4h/2h/1h/30m/15m/5m обязательны."
+                "Обязательны только 1h/30m/15m/5m; 4h/2h — дополнительный контекст без блокировки."
             )
         base["daily_context"] = {
             "available": daily_direction != "UNAVAILABLE",
@@ -7499,7 +7498,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
-            "reason": "Основное направление определяется взвешенной иерархией 4h → 2h → 1h → 30m → 15m → 5m. Для входа 5m/15m обязаны подтвердить это направление и пройти фильтр 4/5 технических семейств; 1h/2h/4h должны дать senior-поддержку. Подтверждённый встречный BOS/MSS/CHoCH или сильная встречная структура блокирует сценарий; большинство встречных senior-кадров блокирует, кроме независимо подтверждённого структурного разворота. 1m/2m полностью исключены из анализа; Entry Zone строится по валидированной структуре шести активных MTF; 1d — фон.",
+            "reason": "Основное направление определяется MTF 1h/30m/15m/5m. Для входа 5m/15m обязаны подтвердить сценарий и пройти фильтр 4/5 технических семейств; 4h/2h учитываются только как дополнительный контекст и не блокируют при отсутствии, нейтральности или расхождении направления. Подтверждённое встречное структурное событие на основных рабочих кадрах и риск-фильтры продолжают блокировать опасный сценарий. 1m/2m полностью исключены; Entry Zone строится заранее по валидированной структуре основных кадров, при необходимости с дополнительными контекстными уровнями 4h/2h; 1d — фон.", 
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,
@@ -7526,13 +7525,13 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         })
         base["decisions_report"] = decision
         base["mtf_frame_details"] = frame_details
-        # The shared MTF consensus derives main direction from the weighted
-        # 4h → 2h → 1h → 30m → 15m → 5m hierarchy. 5m/15m must confirm it;
-        # confirmed opposing 30m/1h/2h/4h BOS/MSS/CHoCH remains a hard veto.
+        # Shared MTF consensus derives direction from 1h/30m/15m/5m main frames.
+        # 5m/15m must confirm it; opposing structure on main frames remains a risk gate.
+
         all_structure_events = [frame_details[name].get("structure_event") for name in directional_frames]
         primary_structure_events = [frame_details[name].get("structure_event")
                                     for name in ("5m", "15m") if name in frame_details]
-        veto_structure_frames = ("30m", "1h", "2h", "4h")
+        veto_structure_frames = ("30m", "1h")
         # A senior CHoCH alone is diagnostic; majority opposing 1h/2h/4h direction is hard-vetoed by MTF consensus above.
         candidate_side = "LONG" if direction == "LONG BIAS" else "SHORT" if direction == "SHORT BIAS" else None
         opposite_choch = ("CHOCH_BEARISH" if candidate_side == "LONG" else "CHOCH_BULLISH") if candidate_side else None
@@ -7553,7 +7552,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "primary_opposite_choch_count": primary_opposite_choch_count,
             "senior_opposite_choch_frames": senior_opposite_choch_frames,
             "structure_conflict": primary_opposite_choch_count >= 2,
-            "interpretation": "5M_15M_PRIMARY_PAIR_VETO; 30M_STRONG_CONFLICT_ONLY; 1H_2H_4H_MAJORITY_DIRECTION_CONFLICT_VETO; COUNTERTREND_REQUIRES_30M_AND_SENIOR_CHOCH",
+            "interpretation": "5M_15M_PRIMARY_PAIR_VETO; 30M_AND_1H_MAIN_STRUCTURE_RISK; 4H_2H_OPTIONAL_CONTEXT_ONLY; COUNTERTREND_REQUIRES_MAIN_FRAME_STRUCTURAL_SUPPORT",
         }
         base["mtf_coverage_complete"] = enough_coverage
         base["mtf_required_coverage"] = len(available_timeframes & required_timeframes)
@@ -8266,7 +8265,7 @@ def _run_market_scan_impl() -> None:
     print(f"PRE-ENTRY TELEGRAM CANDIDATES: eligible={telegram_eligible} | not_eligible={len(market_reports) - telegram_eligible}")
     print(f"TELEGRAM DELIVERY QUEUE: accepted={telegram_queue_attempts} | rejected={telegram_queue_rejections}")
     if telegram_eligible == 0:
-        print("TELEGRAM: no pre-entry scenario passed the initial approval checks. Approved six-frame MTF scenarios proceed through the fresh final structural/risk market gate; no minute confirmation is required.")
+        print("TELEGRAM: no pre-entry scenario passed the initial approval checks. Approved main-frame scenarios (4h/2h optional context) proceed through the fresh final structural/risk market gate; no zone touch or minute confirmation is required.")
     print("LIVE ORDERS: DISABLED | DEMO ORDERS: DISABLED | AUTO EXECUTION: NOT IMPLEMENTED")
     print("SIGNAL SCANNER: independent of any user-confirmed position; a signal never implies an opened position.")
 
