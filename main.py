@@ -3340,6 +3340,7 @@ def _record_scenario(report: dict) -> str:
             and scenario.get("approved") is True
             and scenario.get("signal_approved") is True
             and scenario.get("scenario_status") == "APPROVED"
+            and snapshot.get("entry_confirmation_state") == "CONFIRMED"
         )
         gate_values = {
             "signal_approved": report.get("signal_approved") is True,
@@ -3352,6 +3353,7 @@ def _record_scenario(report: dict) -> str:
             "scenario_approved": scenario.get("approved") is True,
             "scenario_signal_approved": scenario.get("signal_approved") is True,
             "scenario_status_approved": scenario.get("scenario_status") == "APPROVED",
+            "entry_zone_retest_and_reaction_confirmed": snapshot.get("entry_confirmation_state") == "CONFIRMED",
         }
         failed_gates = [name for name, passed in gate_values.items() if not passed]
         failed_retry_ready = True
@@ -3532,15 +3534,22 @@ def _record_scenario(report: dict) -> str:
     return "NOT_QUEUED"
 
 
-def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
-    """Confirm entry timing on 1m after a zone retest; never wait for 2 new 5m closes.
+ENTRY_CONFIRMATION_TIMEFRAMES = {"1m", "5m", "15m", "30m", "1h", "2h", "4h"}
+ENTRY_CONFIRMATION_CANDLE_SECONDS = {
+    "1m": 60, "5m": 300, "15m": 900, "30m": 1800,
+    "1h": 3600, "2h": 7200, "4h": 14400,
+}
 
-    This is only an entry-condition notification. It never confirms a user
-    position or submits an exchange order. Higher-timeframe direction and
-    structural/risk gates must already have approved the scenario.
+
+def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
+    """Confirm a structural zone retest and later directional reaction on a closed candle.
+
+    1m is optional timing context. Confirmation can use approved market
+    timeframes and always requires a distinct candle after the retest candle.
+    This never confirms a user position or submits an exchange order.
     """
-    timeframe = report.get("timeframe")
-    if timeframe != "1m" or not isinstance(snapshot, dict):
+    timeframe = str(report.get("timeframe") or "")
+    if timeframe not in ENTRY_CONFIRMATION_TIMEFRAMES or not isinstance(snapshot, dict):
         return False
     candle = report.get("last_closed_candle")
     if not isinstance(candle, dict):
@@ -3549,20 +3558,18 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
         candle_ts = int(candle.get("timestamp"))
     except (TypeError, ValueError, OverflowError):
         return False
-    if candle_ts <= 0:
+    if candle_ts <= 0 or snapshot.get("entry_confirmation_state") == "CONFIRMED":
         return False
     processed = snapshot.get("entry_last_processed_candle_timestamps")
     if not isinstance(processed, dict):
         processed = {}
-    prior_ts = processed.get("1m")
+    prior_ts = processed.get(timeframe)
     try:
         if prior_ts is not None and candle_ts <= int(prior_ts):
             return False
     except (TypeError, ValueError, OverflowError):
         return False
-    if snapshot.get("entry_confirmation_state") == "CONFIRMED":
-        return False
-    processed["1m"] = candle_ts
+    processed[timeframe] = candle_ts
     snapshot["entry_last_processed_candle_timestamps"] = processed
     if snapshot.get("lifecycle_status") not in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE"):
         return False
@@ -3583,12 +3590,13 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
     direction = str(snapshot.get("direction") or "").upper()
     touched_zone = low_price <= high_zone and high_price >= low_zone
     state = str(snapshot.get("entry_confirmation_state") or "WAITING_FOR_RETEST")
+    candle_seconds = ENTRY_CONFIRMATION_CANDLE_SECONDS[timeframe]
     if state == "WAITING_FOR_RETEST" and touched_zone:
         snapshot["entry_confirmation_state"] = "RETEST_SEEN"
         snapshot["entry_retest_timestamp"] = candle_ts
-        snapshot["entry_retest_close_timestamp"] = candle_ts + 60
+        snapshot["entry_retest_close_timestamp"] = candle_ts + candle_seconds
         snapshot["entry_retest_candle_close"] = close_price
-        snapshot["entry_retest_timeframe"] = "1m"
+        snapshot["entry_retest_timeframe"] = timeframe
         return False
     if state != "RETEST_SEEN":
         return False
@@ -3596,12 +3604,11 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
         retest_close_ts = int(snapshot.get("entry_retest_close_timestamp"))
     except (TypeError, ValueError, OverflowError):
         try:
-            retest_close_ts = int(snapshot.get("entry_retest_timestamp")) + 60
+            retest_tf = str(snapshot.get("entry_retest_timeframe") or timeframe)
+            retest_close_ts = int(snapshot.get("entry_retest_timestamp")) + ENTRY_CONFIRMATION_CANDLE_SECONDS.get(retest_tf, candle_seconds)
         except (TypeError, ValueError, OverflowError):
             return False
-    # A distinct, later closed 1m candle is the entry-timing confirmation.
-    # No 5m candle-close dependency or volume-ratio threshold is imposed here.
-    candle_close_ts = candle_ts + 60
+    candle_close_ts = candle_ts + candle_seconds
     if candle_close_ts <= retest_close_ts:
         return False
     if direction == "LONG BIAS":
@@ -3615,9 +3622,8 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
     snapshot["entry_confirmation_state"] = "CONFIRMED"
     snapshot["entry_condition_confirmed_at"] = utc_now()
     snapshot["entry_condition_confirmed_price"] = close_price
-    snapshot["entry_condition_confirmed_timeframe"] = "1m"
+    snapshot["entry_condition_confirmed_timeframe"] = timeframe
     return True
-
 
 def _update_existing_scenarios(report: dict) -> None:
     """Advance pre-entry states and notify meaningful transitions durably."""
@@ -3635,8 +3641,8 @@ def _update_existing_scenarios(report: dict) -> None:
                 continue
             previous_state = snapshot.get("lifecycle_status", "WAITING_FOR_ENTRY")
             scenario_timeframe = snapshot.get("timeframe")
-            one_minute_timing_retest = scenario_timeframe in ("5m", "MTF", "MAIN_MTF", "UNIFIED_MTF") and timeframe == "1m"
-            if (scenario_timeframe != timeframe and not one_minute_timing_retest
+            entry_lifecycle_retest = scenario_timeframe in ("5m", "MTF", "MAIN_MTF", "UNIFIED_MTF") and timeframe in ENTRY_CONFIRMATION_TIMEFRAMES
+            if (scenario_timeframe != timeframe and not entry_lifecycle_retest
                     and previous_state in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE")):
                 # Retire legacy per-timeframe alerts when the unified MTF
                 # scanner resumes. Confirmed positions are never superseded.
@@ -3645,7 +3651,7 @@ def _update_existing_scenarios(report: dict) -> None:
                 snapshot["updated_at"] = utc_now()
                 changed = True
                 continue
-            if scenario_timeframe != timeframe and not one_minute_timing_retest:
+            if scenario_timeframe != timeframe and not entry_lifecycle_retest:
                 continue
             if previous_state not in ("WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE"):
                 continue
