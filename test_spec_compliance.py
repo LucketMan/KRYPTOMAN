@@ -639,15 +639,19 @@ class SpecComplianceTests(unittest.TestCase):
 
     def test_strong_opposing_30m_structure_vetoes_candidate(self):
         frames = self._frames()
-        for tf in (30, 60):
-            frames[tf]["decisions_report"]["score_long"] = 1.0
-            frames[tf]["decisions_report"]["score_short"] = 8.0
+        # The 5m/15m/1h main direction remains LONG; 30m carries a strong
+        # opposing structure break. Optional 4h/2h cannot manufacture direction.
+        for tf in (5, 15, 60):
+            frames[tf]["decisions_report"]["score_long"] = 16.0
+            frames[tf]["decisions_report"]["score_short"] = 0.25
             frames[tf]["decisions_report"]["family_directions"] = {
-                family: "SHORT" for family in self.FAMILIES
+                family: "LONG" for family in self.FAMILIES
             }
-        for tf in (120, 240):
-            frames[tf]["decisions_report"]["score_long"] = 20.0
-            frames[tf]["decisions_report"]["score_short"] = 0.1
+        frames[30]["decisions_report"]["score_long"] = 1.0
+        frames[30]["decisions_report"]["score_short"] = 8.0
+        frames[30]["decisions_report"]["family_directions"] = {
+            family: "SHORT" for family in self.FAMILIES
+        }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
         self.assertEqual(result["direction"], "NEUTRAL")
