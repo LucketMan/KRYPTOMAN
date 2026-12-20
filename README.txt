@@ -16,8 +16,8 @@ The controlling trading specification is [MASTER_TRADING_SPEC.md](MASTER_TRADING
 
 - Determine the main market direction from a weighted structure/MTF consensus in senior-first order: **4h → 2h → 1h → 30m → 15m → 5m**, with the highest directional weight on 4h and progressively lower weight toward 5m.
 - The 5m/15m pair confirms execution of the already-established higher-timeframe bias; it cannot independently set or overturn global LONG/SHORT. If it disagrees with the weighted senior bias, no new signal is released.
-- Use validated 1m candles aggregated into completed 2m bars to prospectively forecast a counter-correction, calculate and refine a structural Entry Zone, and time the entry. Neither 1m nor 2m can set or change main direction; a fully confirmed opposite impulse is not required.
-- For LONG, forecast a possible correction down and identify a buy zone; for SHORT, forecast a possible correction up and identify a sell zone. Wait up to 120 seconds for the zone and local continuation confirmation; expire/recalculate stale zones and never chase a missed move.
+- Calculate predictive Entry Zone from validated MTF Support/Resistance and confirmed 5m+ swing structure. 1m/2m, local liquidity and counter-moves may refine it, but are optional timing context and cannot block an approved MTF signal merely because a minute pattern is missing.
+- For LONG, use a structural support/swing-low zone below price; for SHORT, use resistance/swing-high above price. Monitor freshness and structural invalidation; do not chase passed/expired zones.
 - Build Entry Zone from confirmed structure, swing levels, liquidity, Support/Resistance, ATR/volatility and Fibonacci only when structurally confirmed. No fixed universal retracement, arbitrary levels or ATR-only entry.
 - Require all six working timeframes (4h/2h/1h/30m/15m/5m), agreement between 5m and 15m, at least 4/5 technical families on the execution pair, and senior support from at least two of 1h/2h/4h including 1h or 4h. Preserve structural vetoes and all existing data-quality, liquidity and risk gates; do not loosen them to increase signal count.
 - Telegram scanner messages are final LONG/SHORT cards only. No early warnings, prepared-zone messages, entry-approach reminders or intermediate correction confirmations.
@@ -45,7 +45,7 @@ python main.py
 
 Run `python main.py` only when intentionally starting the agent. Compilation and offline tests do not start the bot. Passing tests do not establish profitability, live signal quality, Telegram delivery, Supabase availability or 24/7 stability.
 
-The active correction-entry path is implemented inside the existing MAIN pipeline: approved MTF direction → prospective 1m/2m structure and volatility analysis → structural Entry Zone → wait/confirm local continuation → unchanged final MTF, structure, data-quality, cost, SL/TP, risk and R/R gates. 2m bars are aggregated from consecutive completed 1m Bybit candles, not fetched through a separate scanner. `impulse_forecast.py` is an integrated timing/state helper only; it cannot set direction or send preliminary Telegram alerts. The 120-second lifecycle expires or invalidates stale zones and never chases price.
+The active entry-zone path is implemented inside existing MAIN: approved MTF direction → MTF structural Entry Zone → unchanged freshness/structure/financial/risk gates → final LONG/SHORT card. `impulse_forecast.py` is an optional diagnostic/timing helper only; its 1m/2m lifecycle cannot revoke final MTF approval, create direction, or send preliminary Telegram alerts.
 
 ## Safety boundaries
 
