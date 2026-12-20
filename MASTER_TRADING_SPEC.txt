@@ -7,30 +7,29 @@ Status: authoritative current policy
 ## 1. Purpose
 KRYPTOMAN is a deterministic Python market-analysis agent. It must use validated market structure to infer a probable LONG or SHORT scenario, prospectively calculate a structurally justified pullback/retest Entry Zone, structural SL and real TP1/TP2/TP3, and send a final actionable signal after existing quality gates pass. It must not wait for price to touch the planned zone before calculating or publishing the scenario. User decides and manually opens the trade.
 
-## 2. Active timeframes — strict exclusion
-Only these frames are active, in senior-first order:
-**4h → 2h → 1h → 30m → 15m → 5m**
+## 2. Active timeframes and strict exclusion
+Main working frames (required for trade direction, Entry Zone, approval and signal): **1h → 30m → 15m → 5m**.
+Optional contextual frames: **4h and 2h**. They may add regime/structure context and confidence, but are never required for signal admission, direction, Entry Zone, final approval or Telegram release. Missing, neutral, or directionally conflicting 4h/2h alone must not block a qualified main-frame scenario.
 
 1m and 2m are completely excluded—not optional refinement, diagnostics, confluence, context, or timing. They must not be fetched/analyzed for trading, aggregated, or influence direction, impulse/correction forecast, Entry Zone or entry reference, zone width/ATR, structural SL/TP, risk or Net R/R, quality/MTF/structure filters, signal approval or final market gate, confirmation, invalidation, scenario state, signal queue, Telegram or position protection, waiting, delay, block, cancellation or release. No 1m/2m candle-close, retest, rejection, recovery, counter-impulse or separate lifecycle may be required. Legacy helpers may remain only as disabled compatibility stubs; no active call path may consume minute data.
 
-## 3. MTF hierarchy
-- 4h: global regime, senior structure, major levels and bias support.
-- 2h: senior scenario confirmation and intermediate structure.
-- 1h: impulse/trend strength and continuation/reversal context.
-- 30m: local structure, liquidity levels and key support/resistance.
-- 15m: scenario structure and quality confirmation.
-- 5m: execution reference, local confirmed swings, entry zone geometry, structural SL/TP refinement.
-Senior structure defines direction; a lower-frame candle cannot randomly override it. Preserve all existing MTF, 4-of-5 technical-family, Data Validation, BOS/CHoCH/MSS and structural conflict checks.
+## 3. MTF roles and admission
+- 1h: main-frame trend, impulse, market structure and continuation/reversal context.
+- 30m: main-frame structure, liquidity and key support/resistance.
+- 15m: scenario structure, directional/quality support and pullback context.
+- 5m: execution reference, local confirmed swings, Entry Zone geometry and structural SL/TP refinement.
+- 4h/2h: optional background/context only. Their agreement raises confidence; neutral, unavailable or direction-only disagreement is not a veto. They cannot create a signal by themselves or replace main-frame quality, structure, risk or Data Validation.
+Preserve existing main-frame MTF, 4-of-5 technical-family, Data Validation, BOS/CHoCH/MSS and genuine structural-conflict checks. Do not require all main frames to have identical direction when a difference is a normal correction/pullback; assess structure and risk rather than blindly vetoing.
 
 ## 4. Proactive scenario and Entry Zone
-MAIN remains the only decision engine. Using validated six-frame structure, confirmed 5m+ swings, support/resistance, BOS/CHoCH/MSS, liquidity levels, volatility and existing technical-family evidence:
+MAIN remains the only decision engine. Using validated main-frame (1h/30m/15m/5m) structure and optional 4h/2h context, confirmed 5m+ swings, support/resistance, BOS/CHoCH/MSS, liquidity levels, volatility and existing technical-family evidence:
 1. infer likely direction and structural continuation/reversal scenario;
 2. estimate a plausible correction/pullback/retest toward structural entry confluence;
 3. calculate a prospective Entry Zone before its touch, anchored to actual MTF S/R or confirmed swings—not a random current-price band or synthetic ATR target;
 4. select the best valid entry candidate using structural confluence, freshness, distance and risk geometry;
 5. calculate structural invalidation/SL and real structure-based TP1/TP2/TP3;
 6. include fees, slippage and known funding in Net R/R; unknown funding remains explicitly unavailable, not fabricated;
-7. re-evaluate and cancel/recalculate only from the six active frames when structure, price freshness or risk geometry invalidates the plan.
+7. re-evaluate and cancel/recalculate from main-frame structure; 4h/2h may add context but cannot independently invalidate a scenario when structure, price freshness or risk geometry invalidates the plan.
 
 ATR is volatility/zone-width context only. Fibonacci is confluence only and cannot create an entry/target without confirmed structure. If a valid entry, structural stop/targets, or minimum Net R/R is missing, reject rather than invent levels. Forecast probability and time horizon are currently not statistically calibrated; do not present heuristic structure as a proven probability.
 
@@ -40,7 +39,7 @@ After the approved MTF scenario and existing data, structure, financial and risk
 Signal card must contain symbol, side, Entry Zone, entry reference, SL, TP1/TP2/TP3, concise structural rationale, key levels and expected scenario path. Telegram user-facing scanner output is final LONG/SHORT only. No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, zone approach/touch, weak setup or internal diagnostics. Preserve deduplication, stale-scenario, conflicting-signal and fresh final-gate protections.
 
 ## 6. Invalidation
-If validated 4h/2h/1h/30m/15m/5m structure changes, recalculate or cancel the plan. Never keep publishing an old zone as active. Do not send an opposite signal without a confirmed structural basis. Minute data cannot invalidate, cancel or reverse a scenario.
+If validated main-frame (1h/30m/15m/5m) structure changes, recalculate or cancel the plan. 4h/2h provide additional context but do not automatically cancel it. Never keep publishing an old zone as active. Do not send an opposite signal without a confirmed structural basis. Minute data cannot invalidate, cancel or reverse a scenario.
 
 ## 7. Manual execution and safety
 No exchange order execution, wallet/private account access, automatic position opening/closing, leverage setting or position sizing. User opens and manages the trade manually. Position protection uses validated post-entry primary MTF structure and user-confirmed position context, never minute warnings.
@@ -68,8 +67,8 @@ A successful compile/test or Codespaces sync does not prove profitability, live 
 
 ## 11. Краткое русское уточнение текущего правила
 
-KRYPTOMAN анализирует только 4h → 2h → 1h → 30m → 15m → 5m. 1m и 2m полностью исключены: они не могут участвовать в прогнозе, направлении, Entry Zone, ширине зоны, SL/TP, риске, подтверждении, инвалидации, задержке или Telegram. Никаких минутных свечей, ожидания касания, ретеста или встречного импульса как обязательного условия нет.
+Основные торговые таймфреймы KRYPTOMAN: 1h → 30m → 15m → 5m. 4h и 2h — только дополнительный контекст, не обязательные фильтры допуска. 1m и 2m полностью исключены: они не могут участвовать в прогнозе, направлении, Entry Zone, ширине зоны, SL/TP, риске, подтверждении, инвалидации, задержке или Telegram. Никаких минутных свечей, ожидания касания, ретеста или встречного импульса как обязательного условия нет.
 
 Бот заранее оценивает вероятное основное движение и структурную коррекцию/откат, строит перспективную **лимитную Entry Zone** по подтверждённым уровням MTF S/R и swing-структуре 5m+, затем рассчитывает структурный Stop Loss, TP1, TP2 и TP3. Зона формируется до её касания; касание не требуется для публикации одобренного сценария. Не выдумывать цели и не ослаблять фильтры качества, Data Validation, MTF, структуры, риска и Net R/R.
 
-Пользователь вручную открывает сделку. Telegram отправляет только финальный actionable LONG или SHORT с инструментом, направлением, Entry Zone, точкой входа, SL, TP1/TP2/TP3, кратким обоснованием и сценарием движения. NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, промежуточные предупреждения и приближение к зоне не отправлять. Старшая структура 4h/2h/1h/30m/15m/5m изменяет, пересчитывает или отменяет сценарий; 1m/2m не могут это делать. Вероятность и горизонт прогноза не статистически откалиброваны.
+Пользователь вручную открывает сделку. Telegram отправляет только финальный actionable LONG или SHORT с инструментом, направлением, Entry Zone, точкой входа, SL, TP1/TP2/TP3, кратким обоснованием и сценарием движения. NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, промежуточные предупреждения и приближение к зоне не отправлять. Основная структура 1h/30m/15m/5m изменяет, пересчитывает или отменяет сценарий; 4h/2h лишь дополняют контекст и не блокируют сами по себе; 1m/2m не могут влиять на сценарий. Вероятность и горизонт прогноза не статистически откалиброваны.
