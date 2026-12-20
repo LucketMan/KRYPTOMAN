@@ -39,3 +39,11 @@ Repository compliance and automated checks passed on the same SHA, but this is n
 - Fresh Bybit public-data dry-run run `50607355765`: PASS_PIPELINE_INVARIANTS, 10 contracts/six active frames scanned. No candidate passed; Entry Zone NOT_CREATED, no Telegram message and no order. Therefore live signal/Entry Zone generation and real Telegram delivery remain unverified.
 - Four local untracked Codespaces policy/status MD/TXT files were preserved and are not in GitHub main; canonical tracked project source/docs are synchronized.
 - This confirms code/repository regression compliance, not profitability, forecast calibration, multi-cycle live behavior or production/24×7 readiness.
+
+
+## Prospective Entry Zone — latest source behavior
+- MAIN now explicitly records `entry_zone_forecast_status=PROSPECTIVE_MTF_STRUCTURAL_PULLBACK`, the selected structural basis, and the six active frames in the scenario result.
+- `entry_zone_waits_for_touch` and `entry_zone_waits_for_minute_confirmation` are explicitly false: the calculated zone is planned before price touch and does not create a minute confirmation lifecycle.
+- This is deterministic structural inference, not a statistically calibrated forecast. Probability and horizon remain unset; no win-rate or profitability guarantee is claimed.
+- Existing approved MTF support/resistance and confirmed swing candidates, quality/Data Validation/structure/risk checks and fail-closed TP/SL logic are preserved. No thresholds were loosened.
+- Repeated live signal delivery, statistical calibration and profitability remain separate production validation items; passing source tests does not establish them.
