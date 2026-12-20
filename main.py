@@ -3506,6 +3506,8 @@ def _advance_scenario_entry_confirmation(snapshot: dict, report: dict) -> bool:
 def _update_existing_scenarios(report: dict) -> None:
     """Advance pre-entry states and notify meaningful transitions durably."""
     symbol, timeframe = report.get("symbol"), report.get("timeframe")
+    if timeframe not in SCENARIO_MONITOR_TIMEFRAMES:
+        return
     price = safe_float(report.get("price"))
     if not isinstance(symbol, str) or not isinstance(timeframe, str) or price is None:
         return

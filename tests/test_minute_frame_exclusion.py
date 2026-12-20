@@ -19,3 +19,14 @@ def test_legacy_minute_forecast_module_is_disabled():
     state, events = impulse_forecast.advance_impulse_forecast({}, None, {}, None)
     assert state["status"] == "DISABLED_BY_MTF_POLICY"
     assert events == []
+
+def test_minute_report_cannot_mutate_existing_scenario_lifecycle():
+    from unittest.mock import patch
+    snapshot = {"symbol": "TESTUSDT", "timeframe": "MTF", "lifecycle_status": "WAITING_FOR_ENTRY",
+                "entry_confirmation_state": "WAITING_FOR_RETEST", "scenario": {"entry_zone_low": 99, "entry_zone_high": 101}}
+    state = {"scenarios": {"S": snapshot}, "positions": {}, "alerted": {}}
+    with patch.object(main, "_load_runtime_state", return_value=state), patch.object(main, "_save_runtime_state", return_value=None):
+        main._update_existing_scenarios({"symbol": "TESTUSDT", "timeframe": "1m", "price": 100,
+            "last_closed_candle": {"timestamp": 1, "open": 100, "high": 101, "low": 99, "close": 100}})
+    assert snapshot["lifecycle_status"] == "WAITING_FOR_ENTRY"
+    assert snapshot["entry_confirmation_state"] == "WAITING_FOR_RETEST"
