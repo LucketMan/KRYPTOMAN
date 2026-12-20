@@ -27,6 +27,7 @@ def test_long_passes_with_no_4h_or_2h_data():
     assert result["direction"] == "LONG"
     assert result["required_coverage"] is True
     assert result["missing_required_timeframes"] == []
+    assert result["context_confidence_label"] == "NEUTRAL_OR_UNAVAILABLE_4H_2H_CONTEXT"
 
 
 def test_opposing_4h_and_2h_are_context_not_veto():
@@ -36,6 +37,7 @@ def test_opposing_4h_and_2h_are_context_not_veto():
     result = main._evaluate_mtf_family_consensus(reports)
     assert result["direction"] == "LONG"
     assert result["hard_higher_conflict"] is False
+    assert result["context_confidence_label"] == "OPPOSING_4H_2H_CONTEXT"
 
 
 def test_neutral_4h_and_2h_do_not_block_main_scenario():
@@ -74,3 +76,13 @@ def test_prospective_zone_is_signal_ready_without_touch_or_retest_state():
     assert main._prospective_entry_zone_ready(scenario) is True
     scenario["entry_zone_waits_for_touch"] = True
     assert main._prospective_entry_zone_ready(scenario) is False
+
+
+def test_supportive_optional_4h_2h_adds_context_confidence_without_becoming_required():
+    reports = main_frames()
+    reports[120] = frame("LONG")
+    reports[240] = frame("LONG")
+    result = main._evaluate_mtf_family_consensus(reports)
+    assert result["direction"] == "LONG"
+    assert result["required_coverage"] is True
+    assert result["context_confidence_label"] == "SUPPORTIVE_4H_2H_CONTEXT"
