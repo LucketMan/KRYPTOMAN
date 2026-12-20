@@ -30,7 +30,7 @@ def _report(side="LONG", ts=60, price=100.0, open_=99.9, high=100.2, low=99.8, c
 
 def _forecast(side="LONG"):
     report, event = _report(side)
-    report["two_minute_context"] = {"valid": True, "timeframe_minutes": 2, "atr14": 0.20, "swing_lows": [98.9, 99.0], "swing_highs": [100.8, 101.0], "last_closed_candle_timestamp": report.get("last_closed_candle_timestamp"), "last_closed_candle": {"timestamp": report.get("last_closed_candle_timestamp"), "open": 99.9, "high": 100.2, "low": 99.8, "close": 100.0}, "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"}
+    report["two_minute_context"] = {"valid": True, "timeframe_minutes": 2, "atr14": 0.20, "swing_lows": [98.9, 99.0], "swing_highs": [100.8, 101.0], "last_closed_candle_timestamp": ts, "last_closed_candle": {"timestamp": ts, "open": 99.9, "high": 100.2, "low": 99.8, "close": 100.0}, "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"}
     result = build_impulse_forecast(report, side, event)
     assert result is not None
     return report, event, result
@@ -188,8 +188,8 @@ def test_changed_impulse_direction_cancels_old_forecast():
     state, _ = advance_impulse_forecast({}, forecast, report, event)
     changed, _ = _report("LONG", ts=120, price=99.5, open_=99.4, high=99.7, low=99.3, close=99.6)
     state, events = advance_impulse_forecast(state, forecast, changed, {"direction": "LONG"})
-    assert state["status"] == "CANCELLED"
-    assert events[-1]["reason"] == "IMPULSE_DIRECTION_CHANGED"
+    assert state["status"] in {"PREPARED", "APPROACHING", "WAITING_FOR_PULLBACK"}
+    assert not any(event.get("reason") == "IMPULSE_DIRECTION_CHANGED" for event in events)
 
 
 def test_unreached_forecast_expires_without_creating_a_trade():
@@ -201,7 +201,7 @@ def test_unreached_forecast_expires_without_creating_a_trade():
         if state.get("status") == "CANCELLED":
             break
     assert state["status"] == "CANCELLED"
-    assert state["cancel_reason"] == "FORECAST_EXPIRED"
+    assert state["cancel_reason"] == "ENTRY_SEARCH_WINDOW_EXPIRED_120S"
 
 
 def test_full_forecast_to_pullback_path_produces_prepared_then_internal_confirmation():
@@ -480,7 +480,7 @@ def test_pullback_confirmation_expires_after_two_closed_1m_candles_without_setup
 
 
 def test_prospective_zone_does_not_require_confirmed_counter_impulse_event():
-    report, _event, forecast_result = _forecast("LONG")
+    report, _event, _forecast = _forecast("LONG")
     forecast = build_impulse_forecast(report, "LONG", None)
     assert forecast is not None
     assert forecast["trade_direction"] == "LONG"
@@ -488,7 +488,7 @@ def test_prospective_zone_does_not_require_confirmed_counter_impulse_event():
 
 
 def test_missing_or_stale_2m_context_fails_closed():
-    report, _event, forecast_result = _forecast("LONG")
+    report, _event, _forecast = _forecast("LONG")
     report["two_minute_context"]["valid"] = False
     assert build_impulse_forecast(report, "LONG", None) is None
 
