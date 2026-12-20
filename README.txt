@@ -23,7 +23,7 @@ Run:
 python -m compileall -q .
 python -m pytest -q
 
-Only use test results from the exact latest commit. Passing tests do not prove profitability, calibrated prediction, reliable Telegram delivery, live readiness or 24/7 uptime. See docs/REPOSITORY_AUDIT_2026-12-20.md and SPEC_COMPLIANCE_MATRIX.md.
+Only use test results from the exact latest commit. Passing tests do not prove profitability, calibrated prediction, reliable Telegram delivery, live readiness or 24/7 uptime. See KRYPTOMAN_AUDIT.txt and SPEC_COMPLIANCE_MATRIX.md.
 
 
 ## Correction forecast and counter-impulse policy
