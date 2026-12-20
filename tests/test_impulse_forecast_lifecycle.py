@@ -63,10 +63,10 @@ def test_upward_1m_impulse_prepares_short_zone_then_confirms_fall():
     report, event, forecast = _forecast("SHORT")
     state, events = advance_impulse_forecast({}, forecast, report, event)
     assert events[0]["status"] == "PREPARED_ENTRY_ZONE"
-    touched, _ = _report("SHORT", ts=120, price=100.75, open_=100.9, high=101.0, low=100.65, close=100.75)
+    touched, _ = _report("SHORT", ts=120, price=100.7, open_=100.8, high=100.85, low=100.6, close=100.7)
     state, _ = advance_impulse_forecast(state, forecast, touched, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
-    breakout, _ = _report("SHORT", ts=180, price=100.55, open_=100.75, high=100.8, low=100.5, close=100.55)
+    breakout, _ = _report("SHORT", ts=180, price=100.55, open_=100.7, high=100.75, low=100.5, close=100.55)
     state, events = advance_impulse_forecast(state, forecast, breakout, event)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
@@ -324,11 +324,11 @@ def test_counter_impulse_progress_tracks_max_travel_before_recovery_for_both_sid
         assert state["impulse_start_price"] == report["price"]
         touched, _ = _report(
             side, ts=120,
-            price=(98.95 if side == "LONG" else 100.75),
-            open_=(99.0 if side == "LONG" else 100.9),
-            high=(99.1 if side == "LONG" else 101.0),
-            low=(98.9 if side == "LONG" else 100.65),
-            close=(98.95 if side == "LONG" else 100.75),
+            price=(98.95 if side == "LONG" else 100.7),
+            open_=(99.0 if side == "LONG" else 100.8),
+            high=(99.1 if side == "LONG" else 100.85),
+            low=(98.9 if side == "LONG" else 100.6),
+            close=(98.95 if side == "LONG" else 100.7),
         )
         state, _ = advance_impulse_forecast(state, forecast, touched, event)
         max_progress = state["max_forecast_move_progress_pct"]
@@ -336,11 +336,11 @@ def test_counter_impulse_progress_tracks_max_travel_before_recovery_for_both_sid
         assert max_progress > 90.0, state
         exhaustion, _ = _report(
             side, ts=180,
-            price=(99.05 if side == "LONG" else 100.95),
-            open_=(99.0 if side == "LONG" else 101.0),
-            high=(99.15 if side == "LONG" else 101.08),
-            low=(98.9 if side == "LONG" else 100.85),
-            close=(99.05 if side == "LONG" else 100.95),
+            price=(99.05 if side == "LONG" else 100.75),
+            open_=(99.0 if side == "LONG" else 100.7),
+            high=(99.15 if side == "LONG" else 100.85),
+            low=(98.9 if side == "LONG" else 100.65),
+            close=(99.05 if side == "LONG" else 100.75),
         )
         state, _ = advance_impulse_forecast(state, forecast, exhaustion, event)
         assert state["forecast_move_progress_pct"] < max_progress, state
