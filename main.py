@@ -6,7 +6,7 @@
 """
 KRYPTOMAN AI
 MAIN.PY — Market Analysis Core
-Version 3.2.36
+Version 3.2.37
 
 Deterministic Python-only analysis of Bybit USDT linear perpetuals.
 Public market data only. Uses the supplied modules in this project directory.
@@ -1083,13 +1083,13 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     """Determine main direction from the full 4h → 2h → 1h → 30m → 15m → 5m hierarchy.
 
-    All six decision frames must be present and valid. Directional weighting
-    follows the stated senior-to-execution priority. The 5m/15m pair retains
-    the existing four-of-five technical-family quality gate and must agree;
-    30m supplies intermediate structure; 1h/2h/4h provide mandatory senior
-    support and structural vetoes. 1m/2m are excluded completely; 1d is background only.
+    The four main frames (1h/30m/15m/5m) must be present and valid. 4h/2h are
+    optional context only: they may add confidence or context warnings, but
+    cannot gate direction, Entry Zone, approval or Telegram release. The 5m/15m
+    pair retains the existing four-of-five technical-family quality gate and
+    must agree; 30m/1h provide main-frame structure. 1m/2m are excluded entirely.
     """
-    weights = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00}
+    weights = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.00, 240: 1.00}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
     for raw_tf, item in (frame_reports or {}).items():
@@ -1116,7 +1116,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     family_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     primary_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     direction_tfs = {
-        tf: usable[tf] for tf in (240, 120, 60, 30, 15, 5)
+        tf: usable[tf] for tf in (60, 30, 15, 5)
         if tf in usable and usable[tf].get("direction") in ("LONG", "SHORT")
     }
     total_weight = sum(weights[tf] for tf in direction_tfs)
@@ -1173,13 +1173,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         tf for tf in (240, 120, 60)
         if candidate in ("LONG", "SHORT") and usable.get(tf, {}).get("direction") == candidate
     ]
-    # Require at least two senior frames, including 4h or 1h, to support
-    # the weighted main direction. A lower-timeframe pair cannot overturn it.
-    higher_support = (
-        candidate in ("LONG", "SHORT")
-        and len(senior_support_frames) >= 2
-        and (240 in senior_support_frames or 60 in senior_support_frames)
-    )
+    # Senior-frame agreement is diagnostic context only. Main-frame structure,
+    # quality and risk gates determine admission; 4h/2h cannot be mandatory.
+    higher_support = candidate in ("LONG", "SHORT") and 60 in senior_support_frames
     opposite_side = "SHORT" if candidate == "LONG" else "LONG"
     primary_directions = {tf: usable.get(tf, {}).get("direction") for tf in (5, 15, 30)}
     execution_conflict = not primary_aligned
@@ -1220,7 +1216,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # structure break is a hard veto. Minute frames are excluded entirely.
     higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
     strong_senior_conflict_frames = []
-    for tf in (240, 120, 60):
+    for tf in (60,):
         row = usable.get(tf)
         if not row or candidate == "NEUTRAL":
             continue
@@ -1252,19 +1248,17 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     )
     senior_reversal = any(
         tf in usable and (usable[tf]["item"].get("market_structure") or {}).get("event") == candidate_choch_event
-        for tf in (60, 120, 240)
+        for tf in (60,)
     )
     confirmed_senior_reversal = bool(primary_structure_aligned and reversal_30m and senior_reversal)
     hard_higher_conflict = bool(
-        (higher_majority_opposition or strong_senior_structure_conflict)
-        and not confirmed_senior_reversal
+        strong_senior_structure_conflict and not confirmed_senior_reversal
     )
     context_opposite_frames = [tf for tf, row in usable.items() if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
     context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
     if (not required_coverage or not primary_aligned or candidate == "NEUTRAL"
             or not family_gate_pass
-            or (not higher_support and not confirmed_senior_reversal)
             or (execution_conflict and not confirmed_senior_reversal)
             or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
         direction = "NEUTRAL"
@@ -2753,14 +2747,14 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
     alignment = report.get("multi_timeframe_alignment")
     if not isinstance(alignment, dict):
         return False, "FINAL_MTF_CONTEXT_MISSING"
-    required_mtf_frames = {5, 15, 30, 60, 120, 240}
+    required_mtf_frames = set(_MTF_REQUIRED_TIMEFRAMES)
     try:
         reported_required_frames = {int(value) for value in alignment.get("required_timeframes", [])}
         missing_required_frames = {int(value) for value in alignment.get("missing_required_timeframes", [])}
     except (TypeError, ValueError, OverflowError):
         return False, "FINAL_MTF_REQUIRED_COVERAGE_INVALID"
     frame_map = alignment.get("timeframes")
-    required_labels = {"5m", "15m", "30m", "1h", "2h", "4h"}
+    required_labels = {"5m", "15m", "30m", "1h"}
     if (alignment.get("required_coverage") is not True
             or reported_required_frames != required_mtf_frames
             or missing_required_frames
@@ -2783,8 +2777,6 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         return False, "FINAL_MTF_FAMILY_VOTES_INSUFFICIENT"
     if (alignment.get("hard_higher_conflict") is True
             or alignment.get("strong_senior_structure_conflict") is True
-            or (alignment.get("higher_majority_opposition") is True
-                and alignment.get("confirmed_senior_reversal") is not True)
             or alignment.get("opposite_choch_block") is True
             or alignment.get("strong_30m_conflict") is True):
         return False, "FINAL_MTF_STRUCTURAL_CONFLICT"
@@ -4424,11 +4416,9 @@ def apply_orderbook_gate(report: dict) -> None:
 def apply_mtf_gate(report: dict) -> None:
     """Expose the already-computed shared MTF decision without weakening it.
 
-    All 4h/2h/1h/30m/15m/5m frames are required and validated before admission.
-    A direction-only disagreement on one senior frame is contextual, but a
-    confirmed opposing BOS/MSS/CHoCH or strong opposing structure is a hard
-    block. An opposing senior majority also blocks unless the shared evaluator
-    confirms the documented structural-reversal exception.
+    Only 1h/30m/15m/5m are required and validated before admission.
+    4h/2h are optional context: missing, neutral or directionally opposing values
+    cannot block. Confirmed opposing structure on main frames remains a risk gate.
     """
     alignment = report.get("multi_timeframe_alignment")
     if not isinstance(alignment, dict):
@@ -4645,9 +4635,9 @@ def get_all_linear_usdt_perpetuals(force_refresh: bool = False) -> list[str]:
 def _select_symbols_with_daily_history(ranked_symbols: list[str], top_n: int) -> tuple[list[str], int, list[tuple[str, str]]]:
     """Select contracts only when every required decision frame is fresh.
 
-    Missing, short, stale or invalid 4h/2h/1h/30m/15m/5m data rejects a symbol
-    before analysis. No 1m/2m feed, lifecycle or confirmation is requested; 1d
-    remains optional background context.
+    Missing, short, stale or invalid 1h/30m/15m/5m data rejects a symbol
+    before analysis. 4h/2h are fetched only as optional context when available;
+    their absence does not reject the symbol. No 1m/2m feed is requested.
     Successful snapshots are cached to avoid duplicate REST requests.
     """
     if not isinstance(ranked_symbols, list) or not isinstance(top_n, int) or isinstance(top_n, bool) or top_n < 1:
@@ -5813,9 +5803,9 @@ def calculate_profitability_scenario(report: dict) -> dict:
     side_levels = supports if is_long else resistances
     side = "below" if is_long else "above"
     structural = _nearest_level(side_levels, price, side)
-    # Proactively forecast a limit-entry pullback from approved six-frame MTF
-    # structure and confirmed 5m+ swing levels. Do not wait for a zone touch,
-    # minute candle close, or separate retest lifecycle to calculate the plan.
+    # Proactively forecast a limit-entry pullback from validated main-frame MTF
+    # structure and confirmed 5m+ swing levels; 4h/2h may enrich context only.
+    # Do not wait for zone touch, candle close, reaction or retest to calculate or send the plan.
     candidates = _pullback_entry_candidates(report, is_long=is_long, price=price, atr=atr)
     if not candidates:
         result["reasons"].append(
@@ -5849,7 +5839,8 @@ def calculate_profitability_scenario(report: dict) -> dict:
     result.update({
         "entry_zone_forecast_status": "PROSPECTIVE_MTF_STRUCTURAL_PULLBACK",
         "entry_zone_forecast_basis": entry_basis,
-        "entry_zone_forecast_frames": ["4h", "2h", "1h", "30m", "15m", "5m"],
+        "entry_zone_forecast_frames": ["1h", "30m", "15m", "5m"],
+        "entry_zone_optional_context_frames": ["4h", "2h"],
         "entry_zone_waits_for_touch": False,
         "entry_zone_waits_for_minute_confirmation": False,
         "forecast_probability": None,
@@ -7133,10 +7124,10 @@ def _run_temporal_confirmation_self_tests() -> dict[str, Any]:
 
 
 _MTF_WEIGHTS = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.75, 240: 2.00}
-# Final admission and entry-zone lifecycle use only the six configured market frames.
-# 1m and 2m are absent from scanning, scoring, forecasting, confirmation and risk.
-# No separate minute-based entry timing or candle wait may gate a final signal.
-_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30, 60, 120, 240})
+# Final admission requires the four main working frames only.
+# 4h/2h are optional contextual inputs; missing/neutral/opposing context cannot
+# gate direction, Entry Zone, final approval or Telegram release. 1m/2m are absent.
+_MTF_REQUIRED_TIMEFRAMES = frozenset({5, 15, 30, 60})
 
 
 _PRELIMINARY_ONLY_WARNING_MARKERS = (
@@ -7191,11 +7182,11 @@ def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings
 
 
 def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
-    """Build the sole trade candidate from six validated frames: 4h→2h→1h→30m→15m→5m.
+    """Build candidates from 1h/30m/15m/5m; 4h/2h are optional context.
 
-    1m/2m are absent from this pipeline entirely. Direction, forecast, structural
-    Entry Zone, risk geometry and final release use only validated six-frame MTF
-    inputs and existing quality gates. 1d is background only.
+    1m/2m are absent entirely. Direction and mandatory admission use the four
+    main frames; optional 4h/2h can inform context and structural zone candidates
+    but never veto on missing/neutral/direction-only disagreement. 1d is background.
     """
     grouped: dict[str, dict[int, dict]] = {}
     for item in reports:
@@ -7252,8 +7243,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # Otherwise the unified report has no defensible execution anchor.
         if not any(row[0] == 5 for row in usable):
             continue
-        # The six active intraday frames vote; daily context is not a trade frame.
-        scalp_rows = [row for row in usable if row[0] != 1440]
+        # Only the four main working frames determine direction. 4h/2h remain
+        # available to the shared evaluator as optional context, never mandatory votes.
+        scalp_rows = [row for row in usable if row[0] in {5, 15, 30, 60}]
         total_weight = sum(row[4] for row in scalp_rows)
         coverage = len(usable)
         long_score = (sum(row[2] * row[4] for row in scalp_rows) / total_weight) if total_weight else 0.0
@@ -7262,9 +7254,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         total_directional_score = long_score + short_score
         mtf_dominance = (max(long_score, short_score) / total_directional_score
                          if total_directional_score > 0 else 0.0)
-        # All six decision frames are mandatory and fail closed when missing.
-        # Senior-to-execution weighted hierarchy defines the main direction.
-        # 5m/15m then confirm execution and supply the existing family votes.
+        # Only 1h/30m/15m/5m are mandatory and fail closed when missing.
+        # 4h/2h are optional context and cannot block if absent or opposing.
+        # 5m/15m confirm execution and supply the existing family votes.
         required_timeframes = set(_MTF_REQUIRED_TIMEFRAMES)
         available_timeframes = {row[0] for row in usable}
         enough_coverage = required_timeframes.issubset(available_timeframes)
