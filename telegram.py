@@ -1822,14 +1822,12 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     entry_low = _finite_number(scenario.get("entry_zone_low"))
     entry_high = _finite_number(scenario.get("entry_zone_high"))
     entry_zone = (f"{_price(entry_low)} – {_price(entry_high)}" if entry_low is not None and entry_high is not None else _price(entry))
-    timeframe_order = ("4h", "2h", "1h", "30m", "15m", "5m", "1m", "1d")
+    timeframe_order = ("4h", "2h", "1h", "30m", "15m", "5m", "1d")
     mtf_text = " | ".join(f"{tf}:{_short((mtf_frames.get(tf) or {}).get('direction'), 18)}" for tf in timeframe_order) if mtf_frames else "UNAVAILABLE"
-    # 1m is an entry-timing diagnostic and 1d is broader context. Neither
-    # is counted as a directional scalp confirmation/opposition on the card.
+    # Only the six active MTF frames are shown as trading evidence; 1d is context.
     directional_timeframes = ("4h", "2h", "1h", "30m", "15m", "5m")
     confirming_frames = [tf for tf in directional_timeframes if str((mtf_frames.get(tf) or {}).get("direction", "")).upper().replace(" BIAS", "") == direction]
     opposing_frames = [tf for tf in directional_timeframes if str((mtf_frames.get(tf) or {}).get("direction", "")).upper().replace(" BIAS", "") in ("LONG", "SHORT") and str((mtf_frames.get(tf) or {}).get("direction", "")).upper().replace(" BIAS", "") != direction]
-    timing_direction = _short((mtf_frames.get("1m") or {}).get("direction") or "UNAVAILABLE", 30)
     daily_context_direction = _short((mtf_frames.get("1d") or {}).get("direction") or "UNAVAILABLE", 30)
     net_profit_tp1 = _finite_number(scenario.get("net_profit_tp1_per_unit"))
     net_profit_tp2 = _finite_number(scenario.get("net_profit_tp2_per_unit"))
@@ -1862,7 +1860,7 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         return _brief(value, 12)
     mtf_compact = " ".join(
         f"{tf}:{_tf_direction(tf)}"
-        for tf in ("4h", "2h", "1h", "30m", "15m", "5m", "1m", "1d") if tf in mtf_frames
+        for tf in ("4h", "2h", "1h", "30m", "15m", "5m", "1d") if tf in mtf_frames
     ) or "—"
     mtf_main = " ".join(
         f"{tf}:{_tf_direction(tf)}"
@@ -1877,17 +1875,8 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
                          ("Deriv", derivatives.get("status"))):
         if value:
             context_bits.append(f"{label} {_brief(value,18)}")
-    timing = _brief((mtf_frames.get("1m") or {}).get("direction") or "—", 12)
     daily = _brief((mtf_frames.get("1d") or {}).get("direction") or "—", 12)
-    pullback_context = report.get("pullback_entry_context") if isinstance(report.get("pullback_entry_context"), dict) else {}
-    counter_impulse = str(pullback_context.get("countermove_1m") or "").upper()
-    counter_depth = pullback_context.get("counter_impulse_depth")
-    counter_depth_atr = _finite_number(counter_depth.get("depth_atr")) if isinstance(counter_depth, dict) else None
-    counter_line = (
-        f"Встречный импульс 1m: {counter_impulse} (коррекция для {direction})"
-        + (f", глубина ~{counter_depth_atr:.2f} ATR" if counter_depth_atr is not None else "")
-        if counter_impulse in ("LONG", "SHORT") else None
-    )
+    pullback_context = {}
     entry_basis = (
         scenario.get("entry_zone_basis")
         or scenario.get("entry_basis")
