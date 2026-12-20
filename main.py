@@ -5892,17 +5892,16 @@ def calculate_profitability_scenario(report: dict) -> dict:
         )
         return result
     if not candidates:
-        result["reasons"].append("Нет обоснованной зоны входа по подтверждённой Support/Resistance, 1m swing, liquidity или Fibonacci confluence")
+        result["reasons"].append("Нет обоснованной зоны входа по подтверждённой MTF Support/Resistance, swing или Fibonacci confluence")
         return result
     scored_candidates = []
     for distance, level, base in candidates:
         confluence = _entry_zone_confluence_sources(report, level, is_long=is_long, atr=atr)
         if base not in confluence:
             confluence.append(base)
-        # Fibonacci alone is not an entry. It must coincide with confirmed
-        # structure, a 1m swing or a direction-matched liquidity sweep.
+        # Fibonacci alone is not an entry; it must coincide with validated MTF structure.
         if base == "FIBONACCI" and not any(
-            item in confluence for item in ("SUPPORT_RESISTANCE", "1M_PULLBACK_SWING", "1M_LIQUIDITY_SWEEP")
+            item in confluence for item in ("SUPPORT_RESISTANCE", "MTF_SWING_STRUCTURE")
         ):
             continue
         basis = " + ".join(dict.fromkeys(confluence))
@@ -5911,7 +5910,8 @@ def calculate_profitability_scenario(report: dict) -> dict:
         result["reasons"].append("Fibonacci entry has no structural confluence; no valid entry zone")
         return result
     _, _, entry, entry_basis = min(scored_candidates, key=lambda item: (item[0], item[1]))
-    entry_zone_atr = max(safe_float(mtf_structural.get("atr14_1m")) or atr, 0.25 * atr)
+    # Entry-zone width uses validated main MTF ATR only; no minute ATR input.
+    entry_zone_atr = atr
     zone_half = entry_zone_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
     entry_low, entry_high = entry - zone_half, entry + zone_half
     if entry_low <= 0:
@@ -6253,17 +6253,8 @@ def _prioritize_ranked_symbols(ranked_symbols: list[str], top_n: int, decision_h
 
 
 def _is_validated_1m_counter_impulse_event(early_event: Optional[dict], continuation_side: Optional[str]) -> bool:
-    """Accept only an observed 1m counter-impulse; never accept an overextension forecast."""
-    side = str(continuation_side or "").upper().replace(" BIAS", "").strip()
-    if side not in ("LONG", "SHORT") or not isinstance(early_event, dict):
-        return False
-    expected_counter = "SHORT" if side == "LONG" else "LONG"
-    if str(early_event.get("direction") or "").upper() != expected_counter:
-        return False
-    if str(early_event.get("classification") or "").upper() != "COUNTER_IMPULSE_TIMING_ONLY":
-        return False
-    evidence = early_event.get("evidence")
-    return isinstance(evidence, list) and "COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT" in evidence
+    """Disabled compatibility helper: 1m/2m events never enter trade decisions."""
+    return False
 def _validated_countertrend_pullback(report: dict, continuation_side: Optional[str], early_event: Optional[dict]) -> bool:
     """Disabled: no minute-based pullback/counter-impulse lifecycle exists."""
     return False
@@ -8060,13 +8051,7 @@ def _run_market_scan_impl() -> None:
                     key: candles[-1].get(key)
                     for key in ("timestamp", "open", "high", "low", "close", "volume", "turnover")
                 }
-                if timeframe == "1":
-                    report["two_minute_context"] = _aggregate_closed_1m_to_2m(candles)
-                    print("ENTRY TIMING DATA | 2m aggregated from validated 1m bars | "
-                          f"valid={report['two_minute_context'].get('valid')} | "
-                          f"reason={report['two_minute_context'].get('reason')} | "
-                          f"bars={report['two_minute_context'].get('completed_bars', 0)}")
-                report["indicator_close"] = report.get("price")
+                                report["indicator_close"] = report.get("price")
                 quote_age = (
                     time.monotonic() - live_quote.get("_received_monotonic", 0.0)
                     if isinstance(live_quote, dict) else float("inf")
