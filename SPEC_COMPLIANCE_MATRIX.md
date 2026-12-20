@@ -1,34 +1,32 @@
 # KRYPTOMAN — CURRENT COMPLIANCE MATRIX
 Date: 20.12.2026
-Reference: MASTER_TRADING_SPEC.md
+Authoritative reference: MASTER_TRADING_SPEC.md
+Audited source SHA before this documentation refresh: 6ce6e8a78899c747ec9be6824204cccdf5c83215
 
-| Spec | Implementation / validation |
-|---|---|
-| 4h→2h→1h→30m→15m→5m only | MAIN active frame constants/weights require six frames; latest-SHA tests pending |
-| 1m/2m cannot influence direction | minute frame not in active weighted MTF set |
-| 1m/2m cannot influence Entry Zone/confluence | minute candidates and confluence removed |
-| 1m/2m cannot influence zone width, SL/TP or risk | minute ATR removed from zone width; scenario calculations use MTF data |
-| no minute confirmation, touch, retest or candle wait | active 1m-to-2m scan branch removed; entry text/gate updated; disabled helpers retained for compatibility |
-| proactive zone before price touch | scenario builder uses structural S/R and 5m+ swings before final touch; end-to-end live proof pending |
-| existing quality/data/MTF/structure filters preserved | no intentional threshold relaxation; regression audit required |
-| structural SL and real TP1/2/3 | existing geometry/target checks retained; exact latest-SHA tests required |
-| structure invalidation/recalculation | current MTF and fresh final market gate remain; repeated live lifecycle test pending |
-| Telegram final LONG/SHORT only | final sender/dedupe retained; real transport simulated only in tests |
-| manual execution | no exchange order/wallet/leverage/size execution |
-| code, tests, docs synchronized | rewritten README/master spec/audit/compliance; latest Codespaces SHA audit pending |
+| Requirement | Code / test evidence | Status |
+|---|---|---|
+| Active frames only 4h→2h→1h→30m→15m→5m | MAIN frame constants and MTF weights; minute-frame exclusion regression | PASS |
+| 1m/2m cannot influence direction, confluence, entry, zone width, SL/TP, risk or approval | MAIN no longer loads legacy forecast component; minute scan/confluence/ATR paths removed; regression tests | PASS (static + regression) |
+| No minute confirmation, retest, touch, wait or scenario lifecycle | entry text and gate policy; legacy helpers inert; tests assert no minute gate | PASS (static + regression) |
+| Proactive structural Entry Zone before price touch | existing MTF scenario builder uses validated S/R and confirmed 5m+ swings | Code path present; fresh market dry-run did not generate a trade candidate, so end-to-end emitted-zone behavior remains UNVERIFIED |
+| Senior MTF structure sets direction; preserve existing quality/data/structure filters | MAIN + decisions + data validator; no threshold relaxation in latest patch | Regression/audit PASS; no profitability guarantee |
+| Structural SL/TP1/2/3 and net risk/cost checks | existing scenario geometry and risk gate; regression workflow | PASS in code/regression; fresh candidate not produced in latest dry-run |
+| Structure-driven invalidation/recalculation | active MTF scenario update and fresh final market gate | Static/regression PASS; repeated multi-cycle live lifecycle not independently proven |
+| Telegram final actionable LONG/SHORT only | final sender/dedupe path; regression suite checks final-only behavior | Regression PASS; actual live Telegram delivery not performed |
+| Manual execution only; no exchange orders/wallet/auto leverage/size | MAIN and Telegram module contracts | PASS by code inspection |
+| Python, tests, docs and paired MD/TXT alignment | Full Codespaces repository audit workflow checks compile/import, docs/config formats and regression groups | PASS on SHA 6ce6e8a78899c747ec9be6824204cccdf5c83215 |
+| GitHub and Codespaces synchronized | Codespaces finalize workflow fast-forwarded main; subsequent full audit refreshed and verified live Codespaces | PASS on audited SHA |
 
-Status is not declared fully compliant until every test and live-path check completes on the same SHA.
+## Latest verification (20.12.2026)
 
+- GitHub main SHA: 6ce6e8a78899c747ec9be6824204cccdf5c83215
+- Position risk/reversal regression workflow: PASS
+- Full Codespaces repository audit workflow: PASS; every listed job step succeeded, including compile/import, spec/docs/config validation and four regression groups.
+- Codespaces finalize/sync workflow: PASS; repository fast-forwarded to main, legacy KRYPTONITE artifact/old backup copies removed, secret preflight read-only, post-sync compile and focused safety smoke tests PASS.
+- Fresh Bybit market validation dry-run: PASS; source revision verified and real analysis/final gates executed. It produced no actionable candidate/Entry Zone in that run and sent no Telegram message. This proves pipeline execution/invariants, not that a trade signal is guaranteed.
+- Telegram real delivery: NOT tested live.
+- Forecast probability/time-horizon statistical calibration, profitable performance, 24/7 reliability, and repeated live scenario lifecycle: NOT verified.
 
-## Latest validation snapshot (20.12.2026)
-Source SHA verified: 8ecf4d0346162a3394582d20f0b1b12393f2b9fc
-- Python compile / MAIN import: PASS
-- Offline regression: 303 passed, 10 skipped, 14 subtests
-- Full Codespaces repository audit: PASS
-- GitHub/Codespaces HEAD match; missing files=0; different files=0; tracked worktree clean
-- JSON/JSONL/MD/TXT format and paired docs: PASS (2 JSON, 1 JSONL, 26 docs, 5 pairs, no errors)
-- Fresh Bybit pipeline dry-run: PASS invariants, six frames fresh, but no candidate/Entry Zone created and no Telegram sent
-- Telegram final signal flow: regression PASS; actual live Telegram delivery not performed
-- Forecast probability/horizon calibration and repeated live scenario lifecycle: NOT VERIFIED
+## Readiness
 
-Do not mark production readiness from these tests. No filters were weakened.
+Repository compliance and automated checks passed on the same SHA, but this is not evidence of profitable forecasting or guaranteed live signals. A fresh dry-run did not create an actionable scenario; therefore end-to-end signal generation and actual Telegram delivery remain unverified. No quality filters were weakened.
