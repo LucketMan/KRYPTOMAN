@@ -6,11 +6,11 @@ Latest repository/documentation SHA: fdf83a2c8b879ed1ca09e67f97912356ede84e44
 
 | Requirement | Code / test evidence | Status |
 |---|---|---|
-| Active frames only 4h→2h→1h→30m→15m→5m | MAIN frame constants and MTF weights; minute-frame exclusion regression | PASS |
+| Main required frames 1h→30m→15m→5m; 4h/2h optional context | MAIN required-frame constant and contextual evaluator; tests pending current revision | SOURCE CHANGE; REGRESSION PENDING |
 | 1m/2m cannot influence direction, confluence, entry, zone width, SL/TP, risk or approval | MAIN no longer loads legacy forecast component; minute scan/confluence/ATR paths removed; regression tests | PASS (static + regression) |
 | No minute confirmation, retest, touch, wait or scenario lifecycle | entry text and gate policy; legacy helpers inert; tests assert no minute gate | PASS (static + regression) |
 | Proactive structural Entry Zone before price touch | existing MTF scenario builder uses validated S/R and confirmed 5m+ swings | Code path present; fresh market dry-run did not generate a trade candidate, so end-to-end emitted-zone behavior remains UNVERIFIED |
-| Senior MTF structure sets direction; preserve existing quality/data/structure filters | MAIN + decisions + data validator; no threshold relaxation in latest patch | Regression/audit PASS; no profitability guarantee |
+| Main-frame MTF structure sets direction; 4h/2h cannot gate; preserve quality/data/structure filters | MAIN updated on current revision; full test/audit still pending | SOURCE CHANGE; REGRESSION PENDING |
 | Structural SL/TP1/2/3 and net risk/cost checks | existing scenario geometry and risk gate; regression workflow | PASS in code/regression; fresh candidate not produced in latest dry-run |
 | Structure-driven invalidation/recalculation | active MTF scenario update and fresh final market gate | Static/regression PASS; repeated multi-cycle live lifecycle not independently proven |
 | Telegram final actionable LONG/SHORT only | final sender/dedupe path; regression suite checks final-only behavior | Regression PASS; actual live Telegram delivery not performed |
