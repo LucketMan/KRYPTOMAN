@@ -13,7 +13,7 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 ## Architecture
 - main.py: sole scanner, MTF aggregation, prospective structural scenario/Entry Zone, final gates, Telegram and position monitor.
 - decisions.py: deterministic technical-family scoring.
-- impulse_forecast.py: disabled compatibility stubs only; no active minute forecast.
+- impulse_forecast.py: inert legacy file retained for migration/reference only; MAIN does not import or load it.
 - data_validator.py, models.py, adapter.py: data/model contracts.
 - risk.py, emergency_risk.py: risk validation.
 - telegram.py: final signal and user-confirmed position interface.
