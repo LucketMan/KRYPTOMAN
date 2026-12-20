@@ -1210,9 +1210,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
     higher_opposing_frames = [tf for tf in (240, 120, 60) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
-    # Senior support is reported as context; a single opposing senior frame is
-    # context, while two opposing senior frames or a confirmed opposing
-    # structure break is a hard veto. Minute frames are excluded entirely.
+    # Direction-only 4h/2h disagreement is contextual only. Hard structure
+    # conflict checks are limited to required main frames (30m/1h and 5m/15m).
     higher_majority_opposition = candidate != "NEUTRAL" and len(higher_opposing_frames) >= 2
     strong_senior_conflict_frames = []
     for tf in (60,):
@@ -1255,6 +1254,22 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     )
     context_opposite_frames = [tf for tf, row in usable.items() if tf in (30, 60, 120, 240) and row["direction"] == opposite_side]
     context_disagrees = candidate != "NEUTRAL" and bool(context_opposite_frames or opposite_choch_frames)
+    optional_context_support_frames = [
+        tf for tf in (240, 120) if candidate in ("LONG", "SHORT") and usable.get(tf, {}).get("direction") == candidate
+    ]
+    optional_context_opposing_frames = [
+        tf for tf in (240, 120) if candidate in ("LONG", "SHORT") and usable.get(tf, {}).get("direction") == opposite_side
+    ]
+    if optional_context_support_frames and optional_context_opposing_frames:
+        context_confidence_label = "MIXED_4H_2H_CONTEXT"
+    elif optional_context_support_frames:
+        context_confidence_label = "SUPPORTIVE_4H_2H_CONTEXT"
+    elif optional_context_opposing_frames:
+        context_confidence_label = "OPPOSING_4H_2H_CONTEXT"
+    else:
+        context_confidence_label = "NEUTRAL_OR_UNAVAILABLE_4H_2H_CONTEXT"
+    # This is a qualitative, uncalibrated confidence label only; it never
+    # changes direction, approval, Entry Zone, risk or Telegram release.
     context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
     if (not required_coverage or not primary_aligned or candidate == "NEUTRAL"
             or not family_gate_pass
@@ -1287,6 +1302,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "higher_opposite_choch_frames": higher_opposite_choch_frames, "opposite_choch_block": opposite_choch_block,
         "strong_30m_conflict": strong_30m_conflict, "context_opposite_frames": context_opposite_frames,
         "context_disagrees": context_disagrees, "context_conflict": context_conflict,
+        "optional_context_support_frames": optional_context_support_frames,
+        "optional_context_opposing_frames": optional_context_opposing_frames,
+        "context_confidence_label": context_confidence_label,
         "family_directions": {name: data["direction"] for name, data in family_aggregate.items()},
         "frame_directions": frame_directions, "status": "ALIGNED" if direction != "NEUTRAL" else "CONFLICT"}
 
@@ -1295,7 +1313,8 @@ def _decision_frame_evidence(decision: dict) -> tuple[float, float, str]:
 
     The unified five-family approval threshold is intentionally NOT applied
     here: it is applied once after cross-timeframe family aggregation.
-    Only six configured MTF frames are trade inputs; 1m/2m are excluded and 1d is context-only.
+    Only 1h/30m/15m/5m are required trade inputs; 4h/2h are optional context,
+    and 1m/2m are excluded entirely. 1d remains background-only.
     """
     if not isinstance(decision, dict):
         return 0.0, 0.0, "NEUTRAL"
