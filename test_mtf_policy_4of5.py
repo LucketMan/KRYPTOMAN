@@ -21,26 +21,26 @@ def frames(votes=4):
             60: frame(votes=votes), 120: frame(votes=votes), 240: frame(votes=votes)}
 
 class MTFPolicyFourOfFiveTests(unittest.TestCase):
-    def test_four_of_five_families_and_primary_pair_fail_without_senior_support(self):
+    def test_four_of_five_families_and_primary_pair_pass_without_senior_support(self):
         data = frames()
         data[30] = neutral_frame()
         data[60] = neutral_frame()
         data[120] = neutral_frame()
         data[240] = neutral_frame()
         result = main._evaluate_mtf_family_consensus(data)
-        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(result["direction"], "LONG")
         self.assertEqual(result["family_long_votes"], 4)
         self.assertTrue(result["required_coverage"])
         self.assertFalse(result["higher_support"])
 
-    def test_four_of_five_families_with_two_senior_support_frames_pass(self):
+    def test_four_of_five_families_pass_with_neutral_1h_and_optional_senior_frames(self):
         data = frames()
         data[30] = neutral_frame()
         data[60] = neutral_frame()
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "LONG")
         self.assertEqual(result["family_long_votes"], 4)
-        self.assertTrue(result["higher_support"])
+        self.assertFalse(result["higher_support"])
 
     def test_three_of_five_families_fail_closed(self):
         result = main._evaluate_mtf_family_consensus(frames(votes=3))
@@ -116,13 +116,14 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         self.assertEqual(result["direction"], "NEUTRAL")
         self.assertTrue(result["opposite_choch_block"])
 
-    def test_missing_any_higher_priority_frame_blocks_admission(self):
+    def test_missing_optional_4h_does_not_block_admission(self):
         data = frames()
         data.pop(240)
+        data.pop(120)
         result = main._evaluate_mtf_family_consensus(data)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertFalse(result["required_coverage"])
-        self.assertEqual(result["missing_required_timeframes"], [240])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertTrue(result["required_coverage"])
+        self.assertEqual(result["missing_required_timeframes"], [])
 
 if __name__ == "__main__":
     unittest.main()
