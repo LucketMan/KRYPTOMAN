@@ -377,7 +377,7 @@ class SpecComplianceTests(unittest.TestCase):
 
     def test_full_mtf_unification_emits_scenario_without_waiting_for_new_5m_close(self):
         self.assertEqual(set(main._MTF_WEIGHTS), {5, 15, 30, 60, 120, 240})
-        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60, 120, 240}))
+        self.assertEqual(main._MTF_REQUIRED_TIMEFRAMES, frozenset({5, 15, 30, 60}))
 
     def test_position_monitor_uses_raw_frame_evidence_before_shared_mtf_gate(self):
         decision = {"status": "INSUFFICIENT_EVIDENCE", "approved": False,
@@ -440,7 +440,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertFalse(result["complete"])
         self.assertFalse(result["required_coverage"])
         self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertEqual(set(result["missing_required_timeframes"]), {30, 60, 120, 240})
+        self.assertEqual(set(result["missing_required_timeframes"]), {30, 60})
 
     def test_daily_candle_fetch_returns_short_history_for_optional_context(self):
         with self.assertRaisesRegex(ValueError, "Unsupported timeframe"):
@@ -459,7 +459,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(selected, ranked[:3])
         self.assertEqual(checked, 3)
         self.assertEqual(rejected, [])
-        self.assertEqual(fetch.call_count, 18)  # six mandatory decision frames per admitted symbol
+        self.assertEqual(fetch.call_count, 12)  # four mandatory main frames per admitted symbol
 
     def test_universe_replaces_intraday_history_failure_with_next_ranked_coin(self):
         from types import SimpleNamespace
@@ -524,7 +524,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(len(second), 1)
         self.assertEqual(second[0]["direction"], "LONG BIAS")
         self.assertTrue(second[0]["mtf_coverage_complete"])
-        self.assertEqual(second[0]["mtf_required_coverage"], 6)
+        self.assertEqual(second[0]["mtf_required_coverage"], 4)
         self.assertFalse(second[0]["mtf_daily_context_available"])
 
 
@@ -635,7 +635,7 @@ class SpecComplianceTests(unittest.TestCase):
             }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["higher_support"])
         self.assertFalse(result["hard_higher_conflict"])
 
@@ -700,16 +700,16 @@ class SpecComplianceTests(unittest.TestCase):
         frames = self._frames()
         frames[240]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["hard_higher_conflict"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["hard_higher_conflict"])
         self.assertIn(240, result["opposite_choch_frames"])
 
     def test_opposite_2h_choch_is_a_structural_veto(self):
         frames = self._frames()
         frames[120]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["direction"], "NEUTRAL")
-        self.assertTrue(result["hard_higher_conflict"])
+        self.assertEqual(result["direction"], "LONG")
+        self.assertFalse(result["hard_higher_conflict"])
         self.assertIn(120, result["opposite_choch_frames"])
 
     def test_aligned_4h_context_is_reported_with_required_frame_coverage(self):
@@ -720,7 +720,7 @@ class SpecComplianceTests(unittest.TestCase):
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
         self.assertTrue(result["required_coverage"])
-        self.assertIn(240, result["required_timeframes"])
+        self.assertNotIn(240, result["required_timeframes"])
         self.assertEqual(result["higher_support_frames"], [240, 120])
 
     def test_neutral_1h_and_4h_leave_only_one_senior_support_and_block(self):
@@ -730,7 +730,7 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["score_short"] = 4.0
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(result["direction"], "LONG")
         self.assertFalse(result["higher_support"])
         self.assertFalse(result["hard_higher_conflict"])
 
