@@ -1830,7 +1830,7 @@ class EntryTimingAndTargetPriceRegressionTests(unittest.TestCase):
         snap = {"entry_confirmation_state": "WAITING_FOR_RETEST", "lifecycle_status": "WAITING_FOR_ENTRY"}
         report = {"timeframe": "1m", "last_closed_candle": {"timestamp": 1000, "open": 100, "high": 101, "low": 99, "close": 100}}
         self.assertFalse(main._advance_scenario_entry_confirmation(snap, report))
-        self.assertEqual(snap["entry_confirmation_state"], "WAITING_FOR_RETEST)
+        self.assertEqual(snap["entry_confirmation_state"], "WAITING_FOR_RETEST")
 
     def test_same_five_minute_close_as_retest_cannot_confirm(self):
         snapshot = {"lifecycle_status": "WAITING_FOR_ENTRY", "direction": "LONG BIAS",
