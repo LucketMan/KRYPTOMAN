@@ -57,3 +57,17 @@ Latest audited main SHA: 6ce6e8a78899c747ec9be6824204cccdf5c83215.
 
 ## Remaining limitations — not production certification
 Live signal generation and Entry Zone output in a passing market cycle, repeated scenario lifecycle/invalidation, actual Telegram delivery, forecast probability/horizon calibration, profitability and long-term 24/7 reliability remain unverified. Keep all quality/risk filters intact; a no-candidate dry run is not a reason to weaken them. Automated repo checks passing does not prove a profitable or production-ready trading system.
+
+
+## Final repository/Codespaces verification — 20.12.2026
+
+Final documentation/repository SHA: fdf83a2c8b879ed1ca09e67f97912356ede84e44. The underlying audited trading-code SHA remains 6ce6e8a78899c747ec9be6824204cccdf5c83215; the commits after it were documentation and README alignment only.
+
+- Full Codespaces repository audit run 50607355813: SUCCESS on final repository SHA. Live Codespaces HEAD and GitHub main HEAD matched exactly (fdf83a2c8b879ed1ca09e67f97912356ede84e44); source hash comparison PASS; tracked worktree clean; missing tracked files=0; differing tracked files=0.
+- Audit passed Python compileall, MAIN import, MD/TXT spec alignment, JSON/JSONL/MD/TXT UTF-8/nonempty and paired-doc checks, regression groups 1–3, correction-entry/final-only Telegram regression group, cleanup and runner maintenance.
+- Test groups reported 83 passed/1 skipped/14 subtests; 87 passed; 134 passed/9 skipped; tests/ 58 passed. Groups overlap and are not additive unique totals.
+- Fresh public Bybit validation run 50607355765: SUCCESS / PASS_PIPELINE_INVARIANTS on the exact final SHA. 10 selected contracts were scanned across all six required frames (4h, 2h, 1h, 30m, 15m, 5m). No candidate passed MTF/final filters; Entry Zone remained NOT_CREATED and result was SCENARIO_NOT_CREATED. This is a conservative rejection on current market data, not a successful live signal or forecast demonstration. Telegram and exchange orders were disabled; nothing was sent or executed.
+- Current Codespaces has four local untracked policy/status MD/TXT files that the audit preserved rather than deleting; they are not part of GitHub main. Canonical tracked source and tracked documents match main. These local extra files should not be treated as repository source of truth.
+
+## Release status
+Static/code regressions and exact tracked GitHub↔Codespaces synchronization passed. However, a live approved LONG/SHORT with emitted Entry Zone, repeated multi-cycle scenario recalculation/invalidation, and real Telegram delivery have not been end-to-end demonstrated. Forecast probability/horizon calibration, profitability and 24/7 reliability remain unverified. Do not claim production certification or guaranteed profitable trading based on these checks.

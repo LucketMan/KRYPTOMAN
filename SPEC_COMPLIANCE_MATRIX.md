@@ -1,7 +1,8 @@
 # KRYPTOMAN — CURRENT COMPLIANCE MATRIX
 Date: 20.12.2026
 Authoritative reference: MASTER_TRADING_SPEC.md
-Audited source SHA before this documentation refresh: 6ce6e8a78899c747ec9be6824204cccdf5c83215
+Audited trading-code SHA: 6ce6e8a78899c747ec9be6824204cccdf5c83215
+Latest repository/documentation SHA: fdf83a2c8b879ed1ca09e67f97912356ede84e44
 
 | Requirement | Code / test evidence | Status |
 |---|---|---|
@@ -30,3 +31,11 @@ Audited source SHA before this documentation refresh: 6ce6e8a78899c747ec9be68242
 ## Readiness
 
 Repository compliance and automated checks passed on the same SHA, but this is not evidence of profitable forecasting or guaranteed live signals. A fresh dry-run did not create an actionable scenario; therefore end-to-end signal generation and actual Telegram delivery remain unverified. No quality filters were weakened.
+
+## Final repository/Codespaces audit (20.12.2026)
+
+- Latest repository SHA `fdf83a2c8b879ed1ca09e67f97912356ede84e44`; audited trading-code SHA `6ce6e8a78899c747ec9be6824204cccdf5c83215` (subsequent commits are documentation-only).
+- Full Codespaces audit run `50607355813`: PASS; live Codespaces HEAD matches main, tracked tree clean, zero missing/different tracked files, compile/import, spec/docs formats and regression groups all passed.
+- Fresh Bybit public-data dry-run run `50607355765`: PASS_PIPELINE_INVARIANTS, 10 contracts/six active frames scanned. No candidate passed; Entry Zone NOT_CREATED, no Telegram message and no order. Therefore live signal/Entry Zone generation and real Telegram delivery remain unverified.
+- Four local untracked Codespaces policy/status MD/TXT files were preserved and are not in GitHub main; canonical tracked project source/docs are synchronized.
+- This confirms code/repository regression compliance, not profitability, forecast calibration, multi-cycle live behavior or production/24×7 readiness.
