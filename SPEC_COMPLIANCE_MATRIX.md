@@ -1,3 +1,15 @@
+# CURRENT AUTHORITATIVE POLICY — 2026-12-20 (supersedes conflicting historical sections)
+
+KRYPTOMAN runtime trading decisions use exactly these timeframes: **4h → 2h → 1h → 30m → 15m → 5m**. The runtime excludes 1m and 2m entirely. They must not be fetched, aggregated, scored, used for direction or forecast, Entry Zone, SL/TP, risk, confirmation, invalidation, signal release, delay, block or cancel. No minute candle close, pullback/retest, recovery or separate minute lifecycle is a requirement.
+
+The existing MAIN pipeline is the sole engine. It must predict likely movement and structural pullback/retest and calculate a valid Entry Zone before price reaches it, based on validated MTF structure, confirmed swings, BOS/CHoCH/MSS, support/resistance, liquidity and volatility. Retain all existing data validation, MTF, structural, financial and risk filters; do not lower thresholds or invent levels. Recalculate/cancel only on relevant structure changes from the six active frames.
+
+Telegram user-facing scanner messages are final actionable LONG/SHORT only, with instrument, direction, Entry Zone/entry reference, SL, TP1/TP2/TP3, short rationale and key levels. No NO TRADE/WATCH/DEVELOPING/EARLY MOVEMENT/zone approach/intermediate minute alerts. No auto-execution, leverage or position sizing; user opens manually.
+
+This section is the current policy. The remainder of this file is retained as historical audit/spec material and must not be used to assert current runtime compliance without fresh tests on the current commit.
+
+---
+
 # CURRENT ENTRY-ZONE POLICY — 20 DECEMBER 2026 (AUTHORITATIVE)
 
 Direction is determined by the approved senior-first MTF analysis (4h → 2h → 1h → 30m → 15m → 5m) and existing technical-family, structure, data-quality and risk gates. A predictive limit-entry zone is calculated from validated MTF Support/Resistance and confirmed 5m+ swing structure. ATR is volatility-distance/zone-width context; Fibonacci is structural confluence only. A special counter-impulse, completed 1m/2m pattern, or local 1m pullback lifecycle is NOT a prerequisite to scenario creation or final LONG/SHORT approval.
