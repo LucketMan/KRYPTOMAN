@@ -64,10 +64,10 @@ def test_upward_1m_impulse_prepares_short_zone_then_confirms_fall():
     state, events = advance_impulse_forecast({}, forecast, report, event)
     assert events[0]["status"] == "PREPARED_ENTRY_ZONE"
     touched, _ = _report("SHORT", ts=120, price=100.65, open_=100.75, high=100.85, low=100.55, close=100.65)
-    state, _ = advance_impulse_forecast(state, forecast, touched, event)
+    state, _ = advance_impulse_forecast(state, None, touched, event)
     assert state["status"] == "WAITING_FOR_PULLBACK"
     breakout, _ = _report("SHORT", ts=180, price=100.45, open_=100.65, high=100.7, low=100.4, close=100.45)
-    state, events = advance_impulse_forecast(state, forecast, breakout, event)
+    state, events = advance_impulse_forecast(state, None, breakout, event)
     assert state["status"] == "CONFIRMED"
     assert events[-1]["status"] == "PULLBACK_CONFIRMED"
 
