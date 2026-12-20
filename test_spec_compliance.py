@@ -612,7 +612,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(len(unified), 1)
         self.assertEqual(unified[0]["direction"], "LONG BIAS")
         alignment = unified[0]["multi_timeframe_alignment"]
-        self.assertEqual(alignment["status"], "ALIGNED")
+        self.assertEqual(alignment["status"], "PARTIAL")
         self.assertTrue(alignment["context_disagrees"])
         self.assertEqual(alignment["main_direction_candidate"], "LONG")
         self.assertEqual(alignment["primary_execution_candidate"], "LONG")
