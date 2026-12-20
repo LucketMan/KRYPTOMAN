@@ -62,3 +62,15 @@ def test_per_frame_alignment_ignores_optional_4h_2h_direction_conflict():
     five_minute = next(item for item in reports if item["timeframe_minutes"] == 5)
     assert five_minute["multi_timeframe_alignment"]["status"] == "ALIGNED"
     assert five_minute["multi_timeframe_alignment"]["optional_context_timeframes"] == {"2h": "SHORT BIAS", "4h": "SHORT BIAS"}
+
+
+def test_prospective_zone_is_signal_ready_without_touch_or_retest_state():
+    scenario = {
+        "entry_zone_forecast_status": "PROSPECTIVE_MTF_STRUCTURAL_PULLBACK",
+        "entry_zone_waits_for_touch": False,
+        "entry_zone_waits_for_minute_confirmation": False,
+        "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
+    }
+    assert main._prospective_entry_zone_ready(scenario) is True
+    scenario["entry_zone_waits_for_touch"] = True
+    assert main._prospective_entry_zone_ready(scenario) is False
