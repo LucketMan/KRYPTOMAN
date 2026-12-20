@@ -4546,54 +4546,68 @@ def get_json(url: str, timeout: int = HTTP_TIMEOUT_SECONDS, retries: int = HTTP_
     if not isinstance(url, str):
         raise ValueError("URL must be a string")
     parsed = urllib.parse.urlsplit(url)
+    allowed_hosts = {"api.bybit.com", "api.bytick.com"}
     if (parsed.scheme.lower() != "https" or parsed.hostname is None
-            or parsed.hostname.lower() != "api.bybit.com"
+            or parsed.hostname.lower() not in allowed_hosts
             or parsed.username is not None or parsed.password is not None
             or parsed.port not in (None, 443)):
-        raise ValueError("Only HTTPS requests to api.bybit.com on the default port are allowed")
+        raise ValueError("Only HTTPS requests to official Bybit mainnet REST hosts are allowed")
     if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("timeout must be a finite positive number")
     if not isinstance(retries, int) or isinstance(retries, bool) or retries < 0 or retries > 10:
         raise ValueError("retries must be an integer between 0 and 10")
+    # Bybit documents api.bytick.com as an alternate mainnet REST endpoint.
+    # Retry it after a failure from the primary domain (not as a fixed-market
+    # fallback). This improves resilience to host-specific 403/network blocks.
+    request_urls = [url]
+    if parsed.hostname.lower() == "api.bybit.com":
+        request_urls.append(parsed._replace(netloc="api.bytick.com").geturl())
     last_error: Optional[BaseException] = None
-    for attempt in range(retries + 1):
-        try:
-            # Scanner and Position Monitor share this REST client. Serialize
-            # request starts so concurrent workers cannot bypass the throttle.
-            with _HTTP_RATE_LIMIT_LOCK:
-                wait = HTTP_MIN_INTERVAL_SECONDS - (time.monotonic() - _LAST_HTTP_REQUEST_TIME)
-                if wait > 0:
-                    time.sleep(wait)
-                request = urllib.request.Request(url, headers={"User-Agent": f"KRYPTOMAN-AI/{VERSION}", "Accept": "application/json"})
-                _LAST_HTTP_REQUEST_TIME = time.monotonic()
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                if getattr(response, "status", 200) != 200:
-                    raise RuntimeError(f"HTTP status error: {response.status}")
-                raw = response.read(MAX_RESPONSE_BYTES + 1)
-            if len(raw) > MAX_RESPONSE_BYTES:
-                raise RuntimeError("HTTP response exceeded maximum size")
-            payload = json.loads(raw.decode("utf-8"))
-            if not isinstance(payload, dict):
-                raise RuntimeError("JSON response is not an object")
-            # Bybit commonly reports rate limiting as an application-level
-            # retCode=10006 inside an otherwise successful HTTP 200 response.
-            # The old transport retry handler never saw this as an exception,
-            # because check_bybit_response() runs only after get_json returns.
-            # Retry this specific transient response here, through the same
-            # shared request-start limiter, before exposing the final payload.
-            if str(payload.get("retCode")) == "10006" and attempt < retries:
-                delay = min(12.0, HTTP_RETRY_DELAY_SECONDS * (2 ** attempt))
-                time.sleep(delay)
-                continue
-            return payload
-        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, RuntimeError) as exc:
-            last_error = exc
-            if attempt < retries:
-                # Exponential backoff prevents synchronized worker retries
-                # from recreating the same Bybit/API burst after a transient
-                # network or HTTP failure.
-                delay = min(12.0, HTTP_RETRY_DELAY_SECONDS * (2 ** attempt))
-                time.sleep(delay)
+    for endpoint_index, endpoint_url in enumerate(request_urls):
+        for attempt in range(retries + 1):
+            try:
+                # Scanner and Position Monitor share this REST client. Serialize
+                # request starts so concurrent workers cannot bypass the throttle.
+                with _HTTP_RATE_LIMIT_LOCK:
+                    wait = HTTP_MIN_INTERVAL_SECONDS - (time.monotonic() - _LAST_HTTP_REQUEST_TIME)
+                    if wait > 0:
+                        time.sleep(wait)
+                    request = urllib.request.Request(
+                        endpoint_url,
+                        headers={"User-Agent": f"KRYPTOMAN-AI/{VERSION}", "Accept": "application/json"},
+                    )
+                    _LAST_HTTP_REQUEST_TIME = time.monotonic()
+                with urllib.request.urlopen(request, timeout=timeout) as response:
+                    if getattr(response, "status", 200) != 200:
+                        raise RuntimeError(f"HTTP status error: {response.status}")
+                    raw = response.read(MAX_RESPONSE_BYTES + 1)
+                if len(raw) > MAX_RESPONSE_BYTES:
+                    raise RuntimeError("HTTP response exceeded maximum size")
+                payload = json.loads(raw.decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise RuntimeError("JSON response is not an object")
+                # Bybit can report rate limiting as retCode=10006 inside HTTP 200.
+                if str(payload.get("retCode")) == "10006" and attempt < retries:
+                    delay = min(12.0, HTTP_RETRY_DELAY_SECONDS * (2 ** attempt))
+                    time.sleep(delay)
+                    continue
+                return payload
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                if exc.code == 403 and endpoint_index == 0 and len(request_urls) > 1:
+                    print("BYBIT PRIMARY REST 403; retrying the official api.bytick.com endpoint.")
+                    break
+                if attempt < retries:
+                    delay = min(12.0, HTTP_RETRY_DELAY_SECONDS * (2 ** attempt))
+                    time.sleep(delay)
+            except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, RuntimeError) as exc:
+                last_error = exc
+                if attempt < retries:
+                    delay = min(12.0, HTTP_RETRY_DELAY_SECONDS * (2 ** attempt))
+                    time.sleep(delay)
+        if endpoint_index + 1 < len(request_urls):
+            continue
+        raise RuntimeError(f"HTTP request failed: {type(last_error).__name__}: {last_error}") from last_error
     raise RuntimeError(f"HTTP request failed: {type(last_error).__name__}: {last_error}") from last_error
 
 
