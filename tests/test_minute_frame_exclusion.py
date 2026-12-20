@@ -4,6 +4,9 @@ import main
 def test_runtime_scans_only_six_authoritative_timeframes():
     assert main.ANALYSIS_TIMEFRAMES == ("240", "120", "60", "30", "15", "5")
     assert set(main.TIMEFRAME_MINUTES) == {"5", "15", "30", "60", "120", "240"}
+    assert main.timeframe_label("1") == "1"
+    assert main.timeframe_label("2") == "2"
+    assert main.timeframe_label_from_minutes(1) == "1m"  # generic fallback only; not an active configured frame
 
 def test_mtf_weights_and_required_frames_exclude_minute_frames():
     assert set(main._MTF_WEIGHTS) == {5, 15, 30, 60, 120, 240}
