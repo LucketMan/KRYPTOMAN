@@ -770,7 +770,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertFalse(any("ПРОТИВОПОЛОЖНОЕ ДВИЖЕНИЕ НА 1m" in reason
                              for reason in result["signal_reasons"]))
 
-    def test_opposing_primary_market_structure_blocks_candidate(self):
+    def test_isolated_opposing_primary_structure_is_evidence_not_standalone_veto(self):
         report = self._quality_report_with_primary_participation("LONG", "LONG")
         report["multi_timeframe_alignment"]["timeframes"]["5m"]["family_directions"]["market_structure"] = "SHORT"
         approved_scenario = {"scenario_created": True, "approved": True,
@@ -778,9 +778,25 @@ class SignalSafetyRegressionTests(unittest.TestCase):
                              "reasons": [], "warnings": []}
         with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
             result = main.evaluate_signal_quality(report)
+        self.assertTrue(result["signal_approved"])
+        self.assertTrue(result["profitability_scenario"]["approved"])
+        self.assertTrue(any("Opposing primary structure-family evidence" in warning
+                            for warning in result["signal_warnings"]))
+
+    def test_confirmed_opposing_primary_structure_on_both_frames_blocks(self):
+        report = self._quality_report_with_primary_participation("LONG", "LONG")
+        for tf in ("5m", "15m"):
+            frame = report["multi_timeframe_alignment"]["timeframes"][tf]
+            frame["family_directions"]["market_structure"] = "SHORT"
+            frame["structure_event"] = "BOS_BEARISH"
+        approved_scenario = {"scenario_created": True, "approved": True,
+                             "signal_approved": True, "scenario_status": "APPROVED",
+                             "reasons": [], "warnings": []}
+        with patch.object(main, "calculate_profitability_scenario", return_value=approved_scenario):
+            result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
         self.assertFalse(result["profitability_scenario"]["approved"])
-        self.assertTrue(any("primary market structure opposes" in reason
+        self.assertTrue(any("confirmed opposing primary structure event on both 5m/15m" in reason
                             for reason in result["signal_reasons"]))
 
     def test_synchronized_bullish_primary_impulse_blocks_countertrend_short(self):
