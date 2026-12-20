@@ -1,3 +1,25 @@
+# STRICT CURRENT POLICY — 20 DECEMBER 2026 — FULL MINUTE-FRAME EXCLUSION
+
+The only active trading frames are **4h → 2h → 1h → 30m → 15m → 5m**. 1m and 2m are
+fully excluded, including optional refinement/context: they are not fetched or analyzed
+for trade decisions and cannot influence direction, forecast, Entry Zone, confluence,
+ATR/zone width, SL/TP, risk, confirmation, invalidation, signal release, delay, block,
+cancel, Telegram or scenario state. No 1m→2m aggregation, minute lifecycle, candle-close
+wait, minute retest or counter-impulse requirement exists. All later legacy sections in
+this document that mention minute-frame trading inputs or minute confirmation are
+historical only and superseded by this block.
+
+MAIN is the sole engine. It proactively forecasts a structurally plausible pullback/retest
+zone from validated six-frame MTF structure, confirmed 5m+ swings, support/resistance,
+BOS/CHoCH/MSS, liquidity levels and volatility context. Entry Zone, structural SL and
+real structural TP are calculated before price touches the zone; zone touch is not a
+publication prerequisite. Preserve existing quality/data/MTF/risk filters. Telegram emits
+only final actionable LONG/SHORT cards; user manually opens trades. No auto execution,
+wallet access, leverage or position sizing. Do not claim production readiness or
+profitability solely from unit tests.
+
+---
+
 # CURRENT AUTHORITATIVE POLICY — 2026-12-20 (supersedes conflicting historical sections)
 
 KRYPTOMAN runtime trading decisions use exactly these timeframes: **4h → 2h → 1h → 30m → 15m → 5m**. The runtime excludes 1m and 2m entirely. They must not be fetched, aggregated, scored, used for direction or forecast, Entry Zone, SL/TP, risk, confirmation, invalidation, signal release, delay, block or cancel. No minute candle close, pullback/retest, recovery or separate minute lifecycle is a requirement.
@@ -14,7 +36,7 @@ This section is the current policy. The remainder of this file is retained as hi
 
 Direction is determined by the approved senior-first MTF analysis (4h → 2h → 1h → 30m → 15m → 5m) and existing technical-family, structure, data-quality and risk gates. A predictive limit-entry zone is calculated from validated MTF Support/Resistance and confirmed 5m+ swing structure. ATR is volatility-distance/zone-width context; Fibonacci is structural confluence only. A special counter-impulse, completed 1m/2m pattern, or local 1m pullback lifecycle is NOT a prerequisite to scenario creation or final LONG/SHORT approval.
 
-1m/2m data, local liquidity and observed counter-moves may refine the zone or provide optional timing diagnostics; they cannot set direction, veto an otherwise approved MTF setup by themselves, or block a signal solely because a short local pattern did not form. The zone must be technically grounded, fresh, not already passed, and compatible with structural SL/TP, fees/slippage/funding estimate and minimum Net R/R. If no valid structural entry, invalidation, targets, or risk geometry exists, reject rather than invent levels.
+1m/2m data, local liquidity and minute-observed counter-moves are excluded entirely; they cannot refine, vote, gate, or otherwise influence any trade decision. The zone must be technically grounded, fresh, not already passed, and compatible with structural SL/TP, fees/slippage/funding estimate and minimum Net R/R. If no valid structural entry, invalidation, targets, or risk geometry exists, reject rather than invent levels.
 
 The existing MAIN pipeline remains the only decision engine. A scenario is persisted and monitored after approval; Telegram final LONG/SHORT is not queued until a closed candle has retested the entry zone and a distinct later closed candle confirms a directional reaction beyond the zone, followed by fresh final MTF, structural, data-quality, risk and market gates. Confirmation may use 1m (optional timing), 5m, 15m, 30m, 1h, 2h or 4h; 1m/2m cannot be a mandatory prerequisite. Zone approach, touch-only, intermediate confirmation, internal NO TRADE and diagnostics remain off Telegram. Manual exchange entry only; no auto-execution, leverage or position sizing. All historical sections below are subordinate to this policy wherever wording conflicts. This policy change does not claim profitability or production readiness.
 
