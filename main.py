@@ -239,68 +239,8 @@ for _component_name, (_component_module, _required_names) in _COMPONENT_REQUIRED
 
 
 def _aggregate_closed_1m_to_2m(candles: list[dict], now_ms: int | None = None) -> dict:
-    """Aggregate complete, consecutive 1m Bybit candles into 2m structure in MAIN."""
-    if not isinstance(candles, list) or len(candles) < 30:
-        return {"valid": False, "reason": "INSUFFICIENT_1M_HISTORY", "timeframe_minutes": 2}
-    now_ms = int(now_ms or time.time() * 1000)
-    buckets: dict[int, list[dict]] = {}
-    for row in candles:
-        if not isinstance(row, dict):
-            continue
-        try:
-            ts = int(row.get("timestamp"))
-        except (TypeError, ValueError, OverflowError):
-            continue
-        ts_ms = ts if ts > 10_000_000_000 else ts * 1000
-        bucket = (ts_ms // 120_000) * 120_000
-        offset = (ts_ms - bucket) // 60_000
-        if offset in (0, 1):
-            buckets.setdefault(bucket, []).append(row)
-    bars = []
-    for bucket, rows in sorted(buckets.items()):
-        if bucket + 120_000 > now_ms or len(rows) != 2:
-            continue
-        rows = sorted(rows, key=lambda x: int(x.get("timestamp") or 0))
-        try:
-            t0 = int(rows[0]["timestamp"]); t1 = int(rows[1]["timestamp"])
-            t0_ms = t0 if t0 > 10_000_000_000 else t0 * 1000
-            t1_ms = t1 if t1 > 10_000_000_000 else t1 * 1000
-            if t1_ms - t0_ms != 60_000:
-                continue
-            op = float(rows[0]["open"]); cl = float(rows[1]["close"])
-            hi = [float(x["high"]) for x in rows]; lo = [float(x["low"]) for x in rows]
-            vol = [float(x.get("volume") or 0) for x in rows]
-            turnover = [float(x.get("turnover") or 0) for x in rows]
-            if not all(math.isfinite(x) for x in [op, cl, *hi, *lo, *vol, *turnover]) or min(lo) <= 0:
-                continue
-        except (KeyError, TypeError, ValueError, OverflowError):
-            continue
-        bars.append({"timestamp": bucket // 1000, "open": op, "high": max(hi), "low": min(lo),
-                     "close": cl, "volume": sum(vol), "turnover": sum(turnover), "confirm": True})
-    if len(bars) < 20:
-        return {"valid": False, "reason": "2M_AGGREGATION_INCOMPLETE", "timeframe_minutes": 2,
-                "completed_bars": len(bars)}
-    highs = [x["high"] for x in bars]; lows = [x["low"] for x in bars]
-    sh, sl = [], []
-    for i in range(2, len(bars)-2):
-        if highs[i] >= max(highs[i-2:i]) and highs[i] > max(highs[i+1:i+3]):
-            sh.append(highs[i])
-        if lows[i] <= min(lows[i-2:i]) and lows[i] < min(lows[i+1:i+3]):
-            sl.append(lows[i])
-    tr = []
-    for i, bar in enumerate(bars[-15:]):
-        prev_close = bars[-16+i]["close"] if i else bar["close"]
-        tr.append(max(bar["high"]-bar["low"], abs(bar["high"]-prev_close), abs(bar["low"]-prev_close)))
-    atr14 = sum(tr[-14:]) / min(14, len(tr))
-    last = bars[-1]
-    age = max(0.0, now_ms/1000 - (last["timestamp"] + 120))
-    valid = age <= 180 and atr14 > 0 and bool(sh or sl)
-    return {"valid": valid, "reason": "VALID" if valid else "2M_CONTEXT_STALE_OR_STRUCTURE_MISSING",
-            "timeframe_minutes": 2, "completed_bars": len(bars), "atr14": atr14,
-            "swing_highs": sh[-12:], "swing_lows": sl[-12:], "last_closed_candle": last,
-            "last_closed_candle_timestamp": last["timestamp"], "age_seconds": round(age, 3),
-            "source": "AGGREGATED_FROM_VALIDATED_1M_BYBIT_CANDLES"}
-
+    """Legacy compatibility stub: 1m/2m aggregation is disabled by policy."""
+    return {"valid": False, "reason": "1M_2M_EXCLUDED_BY_TRADING_POLICY", "timeframe_minutes": 2}
 
 def _build_native_market_data(candle: dict, symbol: str, timeframe: str) -> dict:
     """Build the validator's documented OHLCV input directly from Bybit candles."""
@@ -7382,99 +7322,12 @@ def _candle_timestamp_seconds(value: Any) -> Optional[float]:
 
 
 def _build_early_market_warning(report: dict) -> Optional[dict]:
-    """Detect an observed 1m counter-impulse for entry-zone context only.
+    """Disabled: minute observations are not part of trading decisions."""
+    return None
 
-    The event is never a directional vote, reversal signal, or Telegram alert.
-    A mere overextension or same-direction 1m move is not a counter-impulse.
-    """
-    if not isinstance(report, dict) or report.get("timeframe_minutes") != 1:
-        return None
-    decision = report.get("decisions_report") if isinstance(report.get("decisions_report"), dict) else {}
-    family_map = decision.get("family_directions") if isinstance(decision.get("family_directions"), dict) else {}
-    long_families = sorted(name for name, value in family_map.items() if str(value).upper() == "LONG")
-    short_families = sorted(name for name, value in family_map.items() if str(value).upper() == "SHORT")
-    family_side = None
-    if len(long_families) >= 2 and len(long_families) > len(short_families):
-        family_side = "LONG"
-    elif len(short_families) >= 2 and len(short_families) > len(long_families):
-        family_side = "SHORT"
-    if family_side is None:
-        return None
-
-    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
-    trend = str(structure.get("trend") or "").upper()
-    trend_side = "LONG" if trend == "BULLISH" else "SHORT" if trend == "BEARISH" else "NEUTRAL"
-    event = str(structure.get("event") or "NONE").upper()
-    event_side = "LONG" if event.endswith("BULLISH") else "SHORT" if event.endswith("BEARISH") else "NEUTRAL"
-    price = safe_float(report.get("price"))
-    ema20 = safe_float(report.get("ema20"))
-    macd_hist = safe_float(report.get("macd_histogram"))
-    if None in (price, ema20, macd_hist) or price <= 0 or ema20 <= 0:
-        return None
-
-    counter_side = None
-    if (family_side == "LONG" and trend_side == "SHORT"
-            and event_side in ("SHORT", "NEUTRAL") and price < ema20 and macd_hist < 0):
-        counter_side = "SHORT"
-    elif (family_side == "SHORT" and trend_side == "LONG"
-            and event_side in ("LONG", "NEUTRAL") and price > ema20 and macd_hist > 0):
-        counter_side = "LONG"
-    if counter_side is None:
-        return None
-
-    evidence = ["COUNTER_IMPULSE_STRUCTURE_EMA20_MACD_ALIGNMENT"]
-    if event_side == counter_side and event not in ("NONE", ""):
-        evidence.append(event)
-    micro = report.get("microstructure") if isinstance(report.get("microstructure"), dict) else {}
-    liquidity = micro.get("liquidity") if isinstance(micro.get("liquidity"), dict) else {}
-    if (liquidity.get("status") == "READY"
-            and str(liquidity.get("direction") or "").upper() == counter_side
-            and liquidity.get("event") not in (None, "NONE")):
-        evidence.append(str(liquidity.get("event")))
-    return {
-        "symbol": str(report.get("symbol") or "").upper(),
-        "direction": counter_side,
-        "stage": "OBSERVED_COUNTER_IMPULSE",
-        "signature": "|".join((counter_side, *sorted(set(evidence)))),
-        "families": short_families if counter_side == "SHORT" else long_families,
-        "evidence": sorted(set(evidence)),
-        "classification": "COUNTER_IMPULSE_TIMING_ONLY",
-        "current_price": price,
-        "candle_timestamp": report.get("last_closed_candle_timestamp"),
-    }
 def _advance_early_market_warning_state(previous: dict, event: Optional[dict], candle_timestamp: Any) -> tuple[dict, Optional[dict]]:
-    """Emit once per 1m event episode/stage; re-arm only after two clear candles."""
-    state = dict(previous) if isinstance(previous, dict) else {}
-    current = _candle_timestamp_seconds(candle_timestamp)
-    prior_ts = _candle_timestamp_seconds(state.get("last_candle_timestamp"))
-    if current is None or (prior_ts is not None and current <= prior_ts):
-        return state, None
-    state["last_candle_timestamp"] = str(candle_timestamp)
-    if not isinstance(event, dict):
-        state["clear_count"] = int(state.get("clear_count", 0) or 0) + 1
-        if state["clear_count"] >= 2:
-            state.update({"stage": "IDLE", "direction": None, "signature": None,
-                          "clear_count": 0, "last_event": None})
-        return state, None
-    state["clear_count"] = 0
-    direction, signature, requested_stage = event.get("direction"), event.get("signature"), event.get("stage")
-    previous_stage = state.get("stage", "IDLE")
-    changed_episode = direction != state.get("direction") or signature != state.get("signature") or previous_stage in ("IDLE", "CANCELLED", None)
-    stage_upgrade = requested_stage == "DEVELOPING REVERSAL" and previous_stage != "DEVELOPING REVERSAL"
-    notification = dict(event) if changed_episode or stage_upgrade else None
-    state.update({"stage": requested_stage, "direction": direction, "signature": signature,
-                  "last_event_timestamp": str(candle_timestamp), "last_event": copy.deepcopy(event)})
-    return state, notification
-
-
-# Bounded local diagnostics. Runtime logs are intentionally git-ignored.
-_MARKET_AUDIT_LOCK = threading.Lock()
-_MARKET_AUDIT_PATH = Path(__file__).resolve().parent / "logs" / "market_scan_audit.jsonl"
-_MARKET_AUDIT_MAX_AGE_SECONDS = 48 * 60 * 60
-_MARKET_AUDIT_MAX_BYTES = 50 * 1024 * 1024
-_MARKET_AUDIT_PRUNE_INTERVAL_SECONDS = 300
-_MARKET_AUDIT_LAST_PRUNE_MONO = 0.0
-
+    """Disabled legacy 1m state machine; never creates a decision or alert."""
+    return {"stage": "DISABLED_BY_MTF_POLICY", "last_event": None}, None
 
 def _prune_market_audit_file(force: bool = False) -> dict:
     """Retain at most 48 hours and 50 MiB, removing oldest records first."""
@@ -7537,61 +7390,8 @@ def _append_market_audit_record(record: dict) -> bool:
 
 
 def _emit_early_market_warnings(market_reports: list[dict]) -> dict:
-    """Persist 1m observations locally; never send non-actionable early warnings to Telegram."""
-    one_minute_by_symbol = {str(item.get("symbol") or "").upper(): item for item in market_reports
-                            if isinstance(item, dict) and item.get("timeframe_minutes") == 1}
-    logged_count = 0
-    warnings_queued = 0
-    for symbol, report in one_minute_by_symbol.items():
-        event = _build_early_market_warning(report)
-        state = _load_runtime_state()
-        notify = None
-        with RUNTIME_STATE_LOCK:
-            history_map = state.setdefault("decision_history", {})
-            history = history_map.get(symbol)
-            if not isinstance(history, dict):
-                history = {}
-                history_map[symbol] = history
-            previous = history.get("early_market_warning_state", {})
-            updated, notify = _advance_early_market_warning_state(previous, event, report.get("last_closed_candle_timestamp"))
-            active_event = event if isinstance(event, dict) else (
-                updated.get("last_event") if updated.get("stage") not in (None, "IDLE", "CANCELLED")
-                and int(updated.get("clear_count", 0) or 0) < 2 else None
-            )
-            if not isinstance(active_event, dict) and updated.get("stage") not in (None, "IDLE", "CANCELLED"):
-                active_event = {"direction": updated.get("direction"), "stage": updated.get("stage")}
-            report["early_market_warning"] = copy.deepcopy(active_event) if isinstance(active_event, dict) else None
-            if updated != previous:
-                history["early_market_warning_state"] = updated
-                try:
-                    _save_runtime_state()
-                except Exception as exc:
-                    print(f"EARLY MARKET WARNING STATE PERSISTENCE FAILED | {symbol} | {type(exc).__name__}: {exc}")
-                    notify = None
-        record = {
-            "record_type": "EARLY_1M_OBSERVATION",
-            "observed_at": utc_now(),
-            "symbol": symbol,
-            "timeframe": "1m",
-            "last_closed_candle_timestamp": report.get("last_closed_candle_timestamp"),
-            "event_detected": isinstance(event, dict),
-            "event": event,
-            "new_event_episode": notify,
-            "price": report.get("price"),
-            "decisions_report": report.get("decisions_report"),
-            "market_structure": report.get("market_structure"),
-            "core_validation_passed": report.get("core_validation_passed"),
-            "core_technical_contract_passed": report.get("core_technical_contract_passed"),
-            "data_quality": report.get("data_quality"),
-        }
-        if _append_market_audit_record(record):
-            logged_count += 1
-        if notify:
-            print(f"EARLY MARKET OBSERVATION LOGGED ONLY | {symbol} | "
-                  f"{notify.get('direction')} | {notify.get('stage')} | telegram=DISABLED")
-    return {"symbols_checked": len(one_minute_by_symbol), "warnings_queued": 0,
-            "warnings_logged": logged_count, "telegram_suppressed": True}
-
+    """No minute warning tracking or alert state is active in this policy."""
+    return {"logged_count": 0, "warnings_queued": 0, "status": "DISABLED_BY_MTF_POLICY"}
 
 def _temporal_confirmation_step(prior: dict, candidate: Optional[str], candle_timestamp: Any,
                                 required: int = 2, interval_seconds: int = 300) -> tuple[dict, str, int]:

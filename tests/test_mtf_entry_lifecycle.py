@@ -1,118 +1,29 @@
-"""Regression coverage for unified MTF scenario entry-timing lifecycle."""
-
-from datetime import datetime, timezone
+"""Policy regression: minute frames are excluded from all trade decisions."""
 import main
 
+def test_runtime_scans_only_six_authoritative_timeframes():
+    assert main.ANALYSIS_TIMEFRAMES == ("240", "120", "60", "30", "15", "5")
+    assert set(main.TIMEFRAME_MINUTES) == {"5", "15", "30", "60", "120", "240"}
 
-def _mtf_snapshot():
-    return {
-        "scenario_id": "mtf-lifecycle-test",
-        "symbol": "TESTUSDT",
-        "timeframe": "MTF",
-        "direction": "LONG BIAS",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "lifecycle_status": "WAITING_FOR_ENTRY",
-        "entry_confirmation_state": "WAITING_FOR_RETEST",
-        "entry_confirmation_notified": False,
-        "signal_approved": True,
-        "final_approved": True,
-        "scenario": {
-            "entry_price": 98.5,
-            "entry_zone_low": 98.0,
-            "entry_zone_high": 99.0,
-            "stop_loss": 97.0,
-            "take_profit_1": 105.0,
-            "take_profit_2": 108.0,
-            "take_profit_3": 110.0,
-            "scenario_created": True,
-        },
-    }
+def test_mtf_weights_and_required_frames_exclude_minute_frames():
+    assert set(main._MTF_WEIGHTS) == {5, 15, 30, 60, 120, 240}
+    assert main._MTF_REQUIRED_TIMEFRAMES == frozenset({5, 15, 30, 60, 120, 240})
 
+def test_entry_confirmation_frame_set_has_no_minute_frames():
+    assert main.ENTRY_CONFIRMATION_TIMEFRAMES == {"5m", "15m", "30m", "1h", "2h", "4h"}
+    assert "1m" not in main.ENTRY_CONFIRMATION_CANDLE_SECONDS
+    assert "2m" not in main.ENTRY_CONFIRMATION_CANDLE_SECONDS
 
-def _closed_1m(ts, open_, high, low, close):
-    return {
-        "symbol": "TESTUSDT",
-        "timeframe": "1m",
-        "price": close,
-        "last_closed_candle": {
-            "timestamp": ts,
-            "open": open_,
-            "high": high,
-            "low": low,
-            "close": close,
-        },
-    }
+def test_minute_aggregation_and_warning_helpers_are_disabled():
+    assert main._aggregate_closed_1m_to_2m([], 0)["valid"] is False
+    assert main._build_early_market_warning({"timeframe_minutes": 1}) is None
+    state, event = main._advance_early_market_warning_state({}, {}, 123)
+    assert state["stage"] == "DISABLED_BY_MTF_POLICY" and event is None
+    assert main._emit_early_market_warnings([{"timeframe_minutes": 1}])["warnings_queued"] == 0
 
-
-def test_unified_mtf_scenario_is_not_superseded_by_1m_entry_timing():
-    state = {"scenarios": {"mtf-lifecycle-test": _mtf_snapshot()}, "positions": {}, "alerted": {}}
-    monkeypatch = __import__("pytest").MonkeyPatch()
-    monkeypatch.setattr(main, "_load_runtime_state", lambda: state)
-    monkeypatch.setattr(main, "_save_runtime_state", lambda: None)
-    monkeypatch.setattr(main, "_queue_telegram_operational_event", lambda *a, **k: None)
-    try:
-        main._update_existing_scenarios(_closed_1m(1797752160, 100.0, 100.1, 98.7, 98.8))
-        snap = state["scenarios"]["mtf-lifecycle-test"]
-        assert snap["lifecycle_status"] != "SUPERSEDED_BY_MTF"
-        assert snap["entry_confirmation_state"] == "RETEST_SEEN"
-        assert snap["entry_retest_timestamp"] == 1797752160
-    finally:
-        monkeypatch.undo()
-
-
-def test_unified_mtf_scenario_confirms_entry_on_later_closed_1m_reaction():
-    state = {"scenarios": {"mtf-lifecycle-test": _mtf_snapshot()}, "positions": {}, "alerted": {}}
-    monkeypatch = __import__("pytest").MonkeyPatch()
-    monkeypatch.setattr(main, "_load_runtime_state", lambda: state)
-    monkeypatch.setattr(main, "_save_runtime_state", lambda: None)
-    monkeypatch.setattr(main, "_queue_telegram_operational_event", lambda *a, **k: None)
-    try:
-        main._update_existing_scenarios(_closed_1m(1797752160, 100.0, 100.1, 98.7, 98.8))
-        main._update_existing_scenarios(_closed_1m(1797752220, 98.8, 99.2, 98.7, 99.1))
-        snap = state["scenarios"]["mtf-lifecycle-test"]
-        assert snap["lifecycle_status"] != "SUPERSEDED_BY_MTF"
-        assert snap["entry_confirmation_state"] == "CONFIRMED"
-        assert snap["entry_condition_confirmed_price"] == 99.1
-        assert snap["entry_condition_confirmed_timeframe"] == "1m"
-    finally:
-        monkeypatch.undo()
-
-
-def _closed_tf(ts, timeframe, open_, high, low, close):
-    return {
-        "symbol": "TESTUSDT",
-        "timeframe": timeframe,
-        "price": close,
-        "last_closed_candle": {
-            "timestamp": ts, "open": open_, "high": high, "low": low, "close": close,
-        },
-    }
-
-
-def test_mtf_entry_confirmation_can_use_closed_5m_candles_not_1m_only():
-    state = {"scenarios": {"mtf-lifecycle-test": _mtf_snapshot()}, "positions": {}, "alerted": {}}
-    monkeypatch = __import__("pytest").MonkeyPatch()
-    monkeypatch.setattr(main, "_load_runtime_state", lambda: state)
-    monkeypatch.setattr(main, "_save_runtime_state", lambda: None)
-    monkeypatch.setattr(main, "_queue_telegram_operational_event", lambda *a, **k: None)
-    try:
-        main._update_existing_scenarios(_closed_tf(1797752100, "5m", 100.0, 100.2, 98.7, 98.8))
-        snap = state["scenarios"]["mtf-lifecycle-test"]
-        assert snap["entry_confirmation_state"] == "RETEST_SEEN"
-        assert snap["entry_retest_timeframe"] == "5m"
-        main._update_existing_scenarios(_closed_tf(1797752400, "5m", 98.8, 99.3, 98.6, 99.1))
-        assert snap["entry_confirmation_state"] == "CONFIRMED"
-        assert snap["entry_condition_confirmed_timeframe"] == "5m"
-    finally:
-        monkeypatch.undo()
-
-
-def test_zone_touch_alone_and_duplicate_closed_candle_do_not_confirm():
-    snap = _mtf_snapshot()
-    first = _closed_tf(1797752100, "15m", 100.0, 100.2, 98.7, 98.8)
-    assert main._advance_scenario_entry_confirmation(snap, first) is False
-    assert snap["entry_confirmation_state"] == "RETEST_SEEN"
-    assert main._advance_scenario_entry_confirmation(snap, first) is False
-    assert snap["entry_confirmation_state"] == "RETEST_SEEN"
-    reaction = _closed_tf(1797753000, "15m", 98.8, 99.3, 98.6, 99.1)
-    assert main._advance_scenario_entry_confirmation(snap, reaction) is True
+def test_legacy_minute_forecast_module_is_disabled():
+    import impulse_forecast
+    assert impulse_forecast.build_impulse_forecast({}, "LONG", None) is None
+    state, events = impulse_forecast.advance_impulse_forecast({}, None, {}, None)
+    assert state["status"] == "DISABLED_BY_MTF_POLICY"
+    assert events == []
