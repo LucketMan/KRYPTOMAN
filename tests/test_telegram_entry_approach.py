@@ -90,3 +90,54 @@ def test_main_keeps_unknown_funding_explicitly_excluded():
     assert "funding_available = funding_rate is not None" in builder_source
     assert '"funding_included": funding_available' in builder_source
     assert "Funding rate unavailable; funding cost is unknown and excluded from the estimate." in builder_source
+
+
+def test_missing_or_unconfirmed_1m_forecast_never_revokes_final_mtf_approval():
+    from main import _apply_active_impulse_forecast_gate
+
+    report = {
+        "symbol": "BTCUSDT",
+        "direction": "LONG",
+        "signal_approved": True,
+        "final_approved": True,
+        "signal_status": "CANDIDATE",
+        "final_status": "APPROVED",
+        "profitability_scenario": {
+            "scenario_created": True,
+            "approved": True,
+            "signal_approved": True,
+            "scenario_status": "APPROVED",
+            "entry_price": 99.0,
+            "entry_zone_low": 98.8,
+            "entry_zone_high": 99.2,
+            "stop_loss": 97.0,
+            "take_profit_1": 101.0,
+            "take_profit_2": 102.0,
+            "take_profit_3": 103.0,
+        },
+    }
+    before = {
+        key: report[key]
+        for key in ("signal_approved", "final_approved", "signal_status", "final_status")
+    }
+    _apply_active_impulse_forecast_gate(report)
+    assert {key: report[key] for key in before} == before
+    assert report["profitability_scenario"]["approved"] is True
+    assert report["profitability_scenario"]["scenario_status"] == "APPROVED"
+    assert report["entry_timing_confirmation"]["status"] == "NOT_REQUIRED_FOR_SIGNAL"
+    assert report["impulse_forecast_gate"]["is_signal_veto"] is False
+
+
+def test_impulse_forecast_helper_has_no_signal_approval_mutations():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    helper = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "_apply_active_impulse_forecast_gate"
+    )
+    helper_source = ast.get_source_segment(source, helper)
+    assert 'report["signal_approved"] = False' not in helper_source
+    assert 'report["final_approved"] = False' not in helper_source
+    assert 'scenario["approved"] = False' not in helper_source
+    assert 'scenario["scenario_status"] = "REJECTED"' not in helper_source

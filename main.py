@@ -3170,21 +3170,14 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
         "search_window_seconds": 120,
         "telegram_preliminary_alerts": False,
     }
-    if not report["impulse_forecast_gate"]["confirmed"]:
-        report["signal_approved"] = False
-        report["signal_status"] = "REJECTED"
-        report["final_approved"] = False
-        report["final_status"] = "WAITING_FOR_1M_ENTRY_CONFIRMATION"
-        report.setdefault("signal_reasons", []).append("MTF direction remains internal while 1m/2m forecast a structural Entry Zone; wait for zone touch, local continuation confirmation and unchanged FINAL SIGNAL GATE.")
-        scenario = report.get("profitability_scenario")
-        if isinstance(scenario, dict):
-            scenario["approved"] = False
-            scenario["signal_approved"] = False
-            scenario["scenario_status"] = "REJECTED"
-            scenario.setdefault("reasons", []).append("WAITING_FOR_1M_ENTRY_CONFIRMATION")
-    else:
+    # This forecast is diagnostic/optional timing context only. The approved
+    # MTF scenario already carries its own structural limit-entry zone and has
+    # passed the independent freshness, structure, financial and risk gates.
+    # Never revoke a fully approved LONG/SHORT solely because 1m/2m has not
+    # completed a special counter-impulse or pullback sequence.
+    if report["impulse_forecast_gate"]["confirmed"]:
         report["entry_timing_confirmation"] = {
-            "status": "CONFIRMED", "direction": side,
+            "status": "OPTIONAL_CONTEXT_CONFIRMED", "direction": side,
             "confirmation_timestamp": updated.get("confirmed_candle_timestamp"),
             "zone_low": updated.get("entry_zone_low"), "zone_high": updated.get("entry_zone_high"),
             "zone_mid": updated.get("entry_zone_mid"),
@@ -3192,16 +3185,17 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
             "zone_invalidation_price": updated.get("invalidation_price"),
             "confirmation_basis": updated.get("pullback_confirmation_basis"),
         }
-        # Carry the forecasted Entry Zone into the FINAL signal card as context.
-        # Keep the already-final-gated entry price, SL and TP untouched.
-        scenario = report.get("profitability_scenario")
-        if isinstance(scenario, dict):
-            scenario["entry_zone_low"] = updated.get("entry_zone_low")
-            scenario["entry_zone_high"] = updated.get("entry_zone_high")
-            scenario["entry_zone_mid"] = updated.get("entry_zone_mid")
-            scenario["entry_zone_basis"] = updated.get("target_basis")
-            scenario["entry_zone_invalidation_price"] = updated.get("invalidation_price")
-            scenario["entry_timing_confirmation"] = copy.deepcopy(report["entry_timing_confirmation"])
+    else:
+        report["entry_timing_confirmation"] = {
+            "status": "NOT_REQUIRED_FOR_SIGNAL",
+            "reason": "APPROVED_MTF_STRUCTURAL_ENTRY_ZONE_IS_PRIMARY",
+            "forecast_status": updated.get("status", "NOT_PREPARED"),
+            "forecast_reason": forecast_reason,
+        }
+    # Preserve the final scenario's approved structural entry, SL and TP.
+    # The optional microstructure forecast must not replace or invalidate it.
+    report["impulse_forecast_gate"]["is_signal_veto"] = False
+    report["impulse_forecast_gate"]["policy"] = "OPTIONAL_ENTRY_TIMING_CONTEXT_ONLY"
     return report["impulse_forecast_gate"]
 
 def _record_scenario(report: dict) -> str:
