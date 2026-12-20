@@ -324,11 +324,11 @@ def test_counter_impulse_progress_tracks_max_travel_before_recovery_for_both_sid
         assert state["impulse_start_price"] == report["price"]
         touched, _ = _report(
             side, ts=120,
-            price=(98.95 if side == "LONG" else 101.05),
-            open_=(99.0 if side == "LONG" else 101.0),
-            high=(99.1 if side == "LONG" else 101.1),
-            low=(98.9 if side == "LONG" else 100.9),
-            close=(98.95 if side == "LONG" else 101.05),
+            price=(98.95 if side == "LONG" else 100.75),
+            open_=(99.0 if side == "LONG" else 100.9),
+            high=(99.1 if side == "LONG" else 101.0),
+            low=(98.9 if side == "LONG" else 100.65),
+            close=(98.95 if side == "LONG" else 100.75),
         )
         state, _ = advance_impulse_forecast(state, forecast, touched, event)
         max_progress = state["max_forecast_move_progress_pct"]
