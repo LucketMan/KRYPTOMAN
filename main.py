@@ -7484,11 +7484,10 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
                                "NEUTRAL_BACKGROUND" if daily_direction == "NEUTRAL" else "UNAVAILABLE")
         if daily_opposes_candidate:
             base.setdefault("warnings", []).append(
-                "1d-контекст направлен против краткосрочного сигнала: это только фоновое предупреждение и не самостоятельный запрет. "
-                "Одиночное расхождение лишь по направлению на одном 1h/2h/4h кадре остаётся контекстом; однако подтверждённый встречный BOS/MSS/CHoCH "
-                "или сильная встречная структура на 30m/1h/2h/4h блокирует сценарий. Два и более противоположных senior-кадра также блокируют, "
-                "кроме независимо подтверждённого структурного разворота на 30m и хотя бы одном старшем кадре при согласии STRUCTURE на 5m/15m. "
-                "Обязательны только 1h/30m/15m/5m; 4h/2h — дополнительный контекст без блокировки."
+                "1d-контекст направлен против краткосрочного сценария: это только фоновое предупреждение, не самостоятельный запрет. "
+                "4h/2h дают дополнительный контекст и могут повышать/снижать качественную оценку, но их направление или отдельное структурное событие "
+                "не является жёсткой блокировкой. Риск и структурные конфликты проверяются на обязательных рабочих кадрах 1h/30m/15m/5m. "
+                "Обязательны только 1h/30m/15m/5m; 4h/2h — дополнительный контекст без автоматического отказа."
             )
         base["daily_context"] = {
             "available": daily_direction != "UNAVAILABLE",
@@ -7530,6 +7529,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "independent_family_consensus": family_aggregate,
             "higher_context": mtf_consensus.get("higher_context", {}),
             "context_disagrees": mtf_consensus.get("context_disagrees", False),
+            "context_confidence_label": mtf_consensus.get("context_confidence_label"),
+            "optional_context_support_frames": mtf_consensus.get("optional_context_support_frames", []),
+            "optional_context_opposing_frames": mtf_consensus.get("optional_context_opposing_frames", []),
             "context_opposite_frames": mtf_consensus.get("context_opposite_frames", []),
             "higher_context_side": mtf_consensus.get("higher_context_side"),
             "higher_context_support_frames": mtf_consensus.get("context_support_frames", []),
