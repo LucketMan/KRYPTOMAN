@@ -76,3 +76,43 @@ def test_unified_mtf_scenario_confirms_entry_on_later_closed_1m_reaction():
         assert snap["entry_condition_confirmed_timeframe"] == "1m"
     finally:
         monkeypatch.undo()
+
+
+def _closed_tf(ts, timeframe, open_, high, low, close):
+    return {
+        "symbol": "TESTUSDT",
+        "timeframe": timeframe,
+        "price": close,
+        "last_closed_candle": {
+            "timestamp": ts, "open": open_, "high": high, "low": low, "close": close,
+        },
+    }
+
+
+def test_mtf_entry_confirmation_can_use_closed_5m_candles_not_1m_only():
+    state = {"scenarios": {"mtf-lifecycle-test": _mtf_snapshot()}, "positions": {}, "alerted": {}}
+    monkeypatch = __import__("pytest").MonkeyPatch()
+    monkeypatch.setattr(main, "_load_runtime_state", lambda: state)
+    monkeypatch.setattr(main, "_save_runtime_state", lambda: None)
+    monkeypatch.setattr(main, "_queue_telegram_operational_event", lambda *a, **k: None)
+    try:
+        main._update_existing_scenarios(_closed_tf(1797752100, "5m", 100.0, 100.2, 98.7, 98.8))
+        snap = state["scenarios"]["mtf-lifecycle-test"]
+        assert snap["entry_confirmation_state"] == "RETEST_SEEN"
+        assert snap["entry_retest_timeframe"] == "5m"
+        main._update_existing_scenarios(_closed_tf(1797752400, "5m", 98.8, 99.3, 98.6, 99.1))
+        assert snap["entry_confirmation_state"] == "CONFIRMED"
+        assert snap["entry_condition_confirmed_timeframe"] == "5m"
+    finally:
+        monkeypatch.undo()
+
+
+def test_zone_touch_alone_and_duplicate_closed_candle_do_not_confirm():
+    snap = _mtf_snapshot()
+    first = _closed_tf(1797752100, "15m", 100.0, 100.2, 98.7, 98.8)
+    assert main._advance_scenario_entry_confirmation(snap, first) is False
+    assert snap["entry_confirmation_state"] == "RETEST_SEEN"
+    assert main._advance_scenario_entry_confirmation(snap, first) is False
+    assert snap["entry_confirmation_state"] == "RETEST_SEEN"
+    reaction = _closed_tf(1797753000, "15m", 98.8, 99.3, 98.6, 99.1)
+    assert main._advance_scenario_entry_confirmation(snap, reaction) is True
