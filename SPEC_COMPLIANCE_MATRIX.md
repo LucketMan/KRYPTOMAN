@@ -1,7 +1,7 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
 Authoritative policy: MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt
-Verified GitHub/Codespaces HEAD: `fa51347ae02a309214fa1530381d4c7e712096c2`
+Verified GitHub source HEAD: `e335267eab7966dc67e232ae918a28cde0a13d1d`; Codespaces apply/audit for this docs-only revision are pending.
 
 ## Current verification
 
