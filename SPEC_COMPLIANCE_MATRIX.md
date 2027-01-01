@@ -1,20 +1,20 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
 Authoritative policy: MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt
-Verified GitHub/Codespaces HEAD: `451dd110ee925c0332cb77b902474d20f6fa7e0d` (latest audit; subsequent changes are documentation-only)
+Verified GitHub/Codespaces HEAD: `fa51347ae02a309214fa1530381d4c7e712096c2`
 
 ## Current verification
 
 | Requirement | Evidence on current revision | Status |
 |---|---|---|
-| 1h/15m directional scenario; 15m structural anchor | Source inspection and MTF regression coverage; full same-HEAD audit passed | PASS — automated/source checks |
+| 1h/15m directional scenario; 15m structural anchor | Source inspection and MTF regression coverage; exact-head Codespaces audit passed | PASS — automated/source checks |
 | 30m liquidity/levels and structural conflict checks; not a directional vote | Source inspection and MTF regressions | PASS — automated/source checks |
 | 5m execution/Entry Zone/SL/TP; not a directional vote | Source inspection and MTF regressions | PASS — automated/source checks |
 | 4h/2h optional context | MTF policy tests and live dry-run diagnostics | PASS |
 | 1m/2m excluded | Disabled legacy compatibility stub, source policy and regression checks | PASS |
-| Prospective structural Entry Zone | 4 structural zones observed in latest live-data dry-run | PASS — generation observed; lifecycle not historically validated |
-| Structural SL/TP and Net R/R | BTCUSDT SHORT passed the simulated final gate; BANANAUSDT LONG was rejected as late after TP1 path was consumed | PARTIAL — historical reachability and realized execution costs unverified |
-| Final actionable LONG/SHORT path | 4 pipeline final approvals; 2 unique scenarios entered the simulated queue | PARTIAL — no external Telegram message sent |
+| Prospective structural Entry Zone | 6 structural zones observed in latest live-data dry-run | PASS — generation observed; lifecycle not historically validated |
+| Structural SL/TP and Net R/R | One BTCUSDT SHORT passed the simulated final gate and queue; STRKUSDT SHORT was rejected as late after TP1 path was consumed | PARTIAL — historical reachability and realized execution costs unverified |
+| Final actionable LONG/SHORT path | 3 pipeline final approvals; 1 unique scenario entered simulated Telegram queue | PARTIAL — no external Telegram message sent |
 | Entry Zone proximity notices suppressed | Telegram regression coverage; ENTRY_APPROACH remains suppressed | PASS — automated tests |
 | Manual execution only | 0 exchange orders; no private trading API or auto-sizing used | PASS — dry-run safety invariant |
 | GitHub ↔ Codespaces synchronization | Exact same HEAD; MISSING=0; DIFFERENT=0; tracked worktree clean | PASS — current exact-head audit |
@@ -25,23 +25,22 @@ Verified GitHub/Codespaces HEAD: `451dd110ee925c0332cb77b902474d20f6fa7e0d` (lat
 
 ## Exact-head repository audit
 
-- Apply run: `53183563106` — SUCCESS.
-- Sync-finalize run: `53184611848` — SUCCESS.
-- Full Codespaces audit: `53184640259` — SUCCESS.
-- GitHub main and live Codespaces HEAD: `451dd110ee925c0332cb77b902474d20f6fa7e0d`.
+- Codespaces apply run: `53185088894` — SUCCESS.
+- Full Codespaces audit: `53185359588` — SUCCESS.
+- Position-risk/reversal regression: `53185088940` — SUCCESS.
+- Exact GitHub main and live Codespaces HEAD: `fa51347ae02a309214fa1530381d4c7e712096c2`.
 - 99 safe workspace files inventoried; MISSING=0; DIFFERENT=0; source hash comparison passed; tracked worktree clean.
 - Eleven local runtime/data/config extras were preserved, not deleted.
 - All 9 tracked MD/TXT pairs were byte-identical; 26 Markdown/TXT files were valid non-empty UTF-8; 2 JSON and 2 JSONL files validated; FORMAT_DOC_ERRORS=[].
 - Python compile and MAIN import passed.
-- Regression totals: 382 passed, 10 skipped, 14 subtests.
-- Position-risk/reversal regression run `53183563111`: SUCCESS.
+- Regression totals: 83 passed, 1 skipped, 14 subtests; 93 passed; 134 passed, 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
 
-## Fresh Bybit dry-run — run 53184708447
+## Fresh Bybit dry-run — run 53185411888
 
-- Completed successfully on the same HEAD: 3 cycles × 10 reports = 30 reports; 11 distinct symbols.
-- 4 directional/signal candidates; 4 pipeline final approvals; 2 unique simulated Telegram queue insertions.
-- BTCUSDT SHORT passed the simulated final gate. BANANAUSDT LONG was rejected by the later final gate because TP1's path had already been consumed. Neither result establishes profitability.
-- 4 prospective structural Entry Zones were observed.
+- Completed successfully on the same HEAD: 3 cycles × 10 reports = 30 reports; 10 symbols.
+- 6 directional candidates; 3 pipeline final approvals; 1 unique simulated Telegram queue insertion (BTCUSDT SHORT).
+- STRKUSDT SHORT was rejected on a later scan because TP1's path had already been consumed; this is a stale/late-entry protection result, not a successful trade.
+- 6 prospective structural Entry Zones were observed.
 - 0 safety violations and 0 exchange orders.
 - 0 external Telegram messages; transport was simulated.
 - All 3 scans observed the same closed 5m candle timestamp. Temporal observations=0, required observations=0, and `temporal_gate_verified=false`. This run does not demonstrate multi-snapshot lifecycle or reforecasting.
