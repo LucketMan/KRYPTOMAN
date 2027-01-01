@@ -27,27 +27,26 @@ Deterministic Python market-analysis assistant for Bybit USDT Perpetual scalping
 
 ## Latest exact-head verification — 01.01.2027
 
-GitHub `main` and live Codespaces were synchronized and audited on exact HEAD `7fece3708006c86ea4460b021b299f07fa4645c2`.
+GitHub `main` and live Codespaces were synchronized and audited on exact HEAD `fa51347ae02a309214fa1530381d4c7e712096c2`.
 
-- Codespaces apply: `53183563106` — SUCCESS.
-- Sync finalize: `53183914731` — SUCCESS.
-- Full Codespaces audit: `53183942285` — SUCCESS on the exact same HEAD.
+- Codespaces apply: `53185088894` — SUCCESS.
+- Full Codespaces audit: `53185359588` — SUCCESS on the exact same HEAD.
 - Inventory: 99 safe workspace files; MISSING=0; DIFFERENT=0; source hashes matched; tracked worktree clean. Eleven local runtime/data/config extras were preserved.
 - Documentation/format checks: 9 tracked MD/TXT pairs byte-identical; 26 Markdown/TXT files valid non-empty UTF-8; 2 JSON and 2 JSONL files valid; FORMAT_DOC_ERRORS=[].
 - Python compile and MAIN import passed. Regression groups: 83 passed/1 skipped/14 subtests; 93 passed; 134 passed/9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
-- Position-risk/reversal regression: `53183563111` — SUCCESS.
+- Position-risk/reversal regression: `53185088940` — SUCCESS.
 
-## Fresh Bybit dry-run — exact HEAD `451dd110ee925c0332cb77b902474d20f6fa7e0d`
+## Fresh Bybit dry-run — exact HEAD `fa51347ae02a309214fa1530381d4c7e712096c2`
 
-Run `53184708447` completed successfully on the same strategy-code and documentation revision:
+Run `53185411888` completed successfully on the same HEAD:
 
-- 3 scan cycles, 30 reports, 11 distinct symbols, 4 directional/signal candidates.
-- 4 passed the pipeline final-approval counter; 2 unique final scenarios were accepted by the simulated Telegram queue.
-- BTCUSDT SHORT was accepted; BANANAUSDT LONG was rejected by the later final gate when TP1's path had already been consumed. This demonstrates a stale/late-entry rejection, not a successful trade.
-- 4 structural Entry Zones were generated across the reports.
+- 3 scan cycles, 30 reports, 10 symbols and 6 directional candidates.
+- 3 candidates passed the pipeline final-approval counter; one unique BTCUSDT SHORT scenario entered the simulated Telegram queue.
+- A later STRKUSDT SHORT candidate was rejected because the TP1 path had already been consumed (late-entry protection).
+- 6 prospective structural Entry Zones were observed.
 - 0 safety violations; 0 exchange orders; 0 external Telegram messages.
-- All three scans used the same closed 5m candle timestamp. Temporal observations and required observations were both 0; `temporal_gate_verified=0`.
-- Telegram delivery was simulated only. This validates current market-data pipeline behaviour and final-gate rejection/acceptance paths, not external delivery, historical accuracy, multi-snapshot reliability or profitability.
+- All three scans used the same closed 5m candle timestamp. Temporal observations=0, required observations=0; multi-snapshot temporal confirmation was not tested.
+- Telegram delivery was simulated only. This validates pipeline invariants and one simulated queue path, not external delivery, historical accuracy, multi-snapshot reliability or profitability.
 
 ## Outstanding release blockers
 
