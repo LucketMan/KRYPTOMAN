@@ -6,7 +6,7 @@
 """
 KRYPTOMAN AI
 MAIN.PY — Market Analysis Core
-Version 3.2.37
+Version 3.2.36
 
 Deterministic Python-only analysis of Bybit USDT linear perpetuals.
 Public market data only. Uses the supplied modules in this project directory.
@@ -271,7 +271,7 @@ def _build_native_technical_snapshot(report: dict) -> SimpleNamespace:
 
 # ------------------------------ CONFIG ------------------------------
 APP_NAME = "KRYPTOMAN AI"
-VERSION = "3.2.37"
+VERSION = "3.2.36"
 CATEGORY = "linear"
 BYBIT_BASE_URL = "https://api.bybit.com"
 MAX_SYMBOLS_PER_SCAN = 10
