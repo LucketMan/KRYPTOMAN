@@ -278,9 +278,9 @@ MAX_SYMBOLS_PER_SCAN = 10
 SCAN_CANDLE_WORKERS = 7
 MIN_24H_TURNOVER_USDT = 10_000_000.0
 # A wide spread is a warning/filter, not a substitute for liquidity.
-MAX_TICKER_AGE_SECONDS = 15.0
+MAX_TICKER_AGE_SECONDS = 5.0
 MAX_TICKER_FUTURE_SKEW_SECONDS = 5.0
-MAX_SPREAD_PCT = 0.35
+MAX_SPREAD_PCT = 0.08
 ANALYSIS_TIMEFRAMES = ("240", "120", "60", "30", "15", "5")
 TIMEFRAME_MINUTES = {"5": 5, "15": 15, "30": 30, "60": 60, "120": 120, "240": 240}
 CANDLE_LIMIT = 1000
@@ -2779,6 +2779,21 @@ def _minimum_structural_target_separation(entry_price: Any, tick_size: Any = Non
     return max(entry * 0.0005, tick if tick is not None and tick > 0 else 0.0)
 
 
+def _scalp_execution_cost_rate(report: dict) -> Optional[float]:
+    """Conservative per-side cost: taker fee + slippage + half the live spread.
+
+    The same live spread is charged on each side as half-spread, so a round trip
+    pays one full quoted spread in addition to fees and slippage. Missing,
+    negative, non-finite or over-limit spread is not tradable for a scalp.
+    """
+    if not isinstance(report, dict):
+        return None
+    spread_pct = safe_float(report.get("live_spread_pct", report.get("spread_pct")))
+    if spread_pct is None or spread_pct < 0 or spread_pct > MAX_SPREAD_PCT:
+        return None
+    return TAKER_FEE_RATE + SLIPPAGE_RATE_PER_SIDE + (spread_pct / 200.0)
+
+
 def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
                                   forecast: Optional[dict] = None) -> tuple[bool, str]:
     """Revalidate fresh MTF, structure, entry location and live net R/R before Telegram."""
@@ -2786,6 +2801,9 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         return False, "MISSING_FINAL_MARKET_CONTEXT"
     if report.get("live_price_status") != "FRESH_TICKER":
         return False, "FINAL_TICKER_NOT_FRESH"
+    execution_cost_rate = _scalp_execution_cost_rate(report)
+    if execution_cost_rate is None:
+        return False, "FINAL_SCALP_SPREAD_MISSING_OR_TOO_WIDE"
     age = safe_float(report.get("live_price_age_seconds"))
     if age is None or age < 0 or age > MAX_TICKER_AGE_SECONDS:
         return False, "FINAL_TICKER_AGE_OUT_OF_RANGE"
@@ -2834,6 +2852,9 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         return False, "FINAL_MTF_FAMILY_VOTE_DATA_MISSING"
     if required_family_votes != DECISION_REQUIRED_VOTES or family_votes < required_family_votes:
         return False, "FINAL_MTF_FAMILY_VOTES_INSUFFICIENT"
+    if (alignment.get("scenario_structure_aligned") is not True
+            or alignment.get("scenario_structure_conflict") is not False):
+        return False, "FINAL_15M_SCENARIO_STRUCTURE_NOT_CONFIRMED"
     if (alignment.get("hard_higher_conflict") is True
             or alignment.get("strong_senior_structure_conflict") is True
             or alignment.get("opposite_choch_block") is True
@@ -2976,7 +2997,7 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
 
     # Economics are measured from the planned limit entry, not the current
     # market price, because the signal asks the user to place a manual limit.
-    cost_rate = TAKER_FEE_RATE + SLIPPAGE_RATE_PER_SIDE
+    cost_rate = execution_cost_rate
     funding_rate = safe_float(scenario.get("funding_rate"))
     if funding_rate is None:
         funding_rate = 0.0
@@ -3012,6 +3033,8 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         "remaining_trade_potential_tp2_pct": abs(tp2 - entry) / entry * 100.0,
         "remaining_trade_potential_tp3_pct": abs(tp3 - entry) / entry * 100.0,
         "live_net_rr_tp2": net_rr_tp2,
+        "live_spread_pct": safe_float(report.get("live_spread_pct", report.get("spread_pct"))),
+        "round_trip_execution_cost_pct": round(cost_rate * 2.0 * 100.0, 6),
         "nearest_opposing_level": crowding_gate.get("nearest_opposing_level"),
         "nearest_opposing_distance_atr": crowding_gate.get("distance_atr"),
         "atr": atr,
