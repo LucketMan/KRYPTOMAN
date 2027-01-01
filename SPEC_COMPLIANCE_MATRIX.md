@@ -11,7 +11,7 @@ Historical trading-code revision at that checkpoint: `b4222e6171f25471b2fb3250de
 | 4h/2h context only | MTF policy tests and dry-run diagnostics | PASS |
 | 1m/2m completely excluded | Minute-frame exclusion tests and static checks | PASS |
 | Prospective structural Entry Zone | Latest dry run produced 12 prospective structural zones | PARTIAL — no final-approved signal |
-| Entry Zone proximity notice | Separate ENTRY_APPROACH path and regression coverage | PARTIAL — external delivery untested |
+| Entry Zone proximity notice | Disabled; internal lifecycle only; Telegram gateway suppresses ENTRY_APPROACH | PASS |
 | Structural SL/TP and Net R/R | Regression coverage and geometry invariants | PARTIAL — no final-approved signal in dry-run |
 | Reforecast after stale/consumed path | Alternate validated structural candidates are retried through unchanged final gate; dedicated regression passes | PARTIAL — live successful reforecast not demonstrated |
 | Final gate/state consistency | Dry-run recorded 0 safety violations | PASS for tested invariants |

@@ -25,7 +25,7 @@ Authority: MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt
 ## Signal release and Telegram
 - Release final actionable LONG/SHORT only after the existing Data Validation, MTF, quality, structural, freshness, SL/TP, cost and Net R/R gates pass.
 - The card includes symbol, side, Entry Zone, entry reference, SL, TP1-TP3 and concise structural rationale.
-- A separate informational ENTRY_APPROACH notice is allowed only for an already approved scenario. It is not entry confirmation and cannot delay, block or modify LONG/SHORT.
+- No separate ENTRY_APPROACH/proximity/zone-arrival notice is sent. Entry Zone lifecycle tracking remains internal and cannot delay, block or modify LONG/SHORT.
 - No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, minute diagnostics or internal scanner lifecycle messages.
 - TP levels must be structural and not invented. TP2 Net R/R must be at least 1.5 after known costs/slippage/funding assumptions.
 

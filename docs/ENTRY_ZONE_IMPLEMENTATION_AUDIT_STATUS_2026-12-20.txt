@@ -9,7 +9,7 @@ Authority: MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt
 - Entry Zone is prospective and structural, derived from validated main-frame support/resistance and confirmed 5m+ swings. It is calculated before price touch.
 - Touch, retest, reaction, recovery or a later minute candle is not a signal-release requirement.
 - Preserve Data Validation, technical-family, MTF, structural-conflict, freshness, SL/TP, cost and Net R/R gates. Do not relax gates to increase signal count.
-- Telegram may send final actionable LONG/SHORT and a separate informational ENTRY_APPROACH notice for an already approved scenario. The notice cannot delay or block the trade signal.
+- Telegram sends only final actionable LONG/SHORT. Separate ENTRY_APPROACH/proximity/zone-arrival notices are disabled; internal Entry Zone tracking cannot delay or block the trade signal.
 - User executes manually. No exchange orders, wallet/private account access, leverage or automatic sizing.
 
 ## Historical verification snapshot before this documentation migration

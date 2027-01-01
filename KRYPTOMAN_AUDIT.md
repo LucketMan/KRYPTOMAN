@@ -18,7 +18,7 @@ Scope: runtime Python, minute-frame decision dependencies, Entry Zone, scenario 
 - MAIN is the single scanner/decision engine.
 - Main required trade frames are 1h, 30m, 15m, 5m; 4h/2h are optional context only and cannot gate a qualified scenario.
 - impulse_forecast.py is a disabled compatibility module; it does not forecast or gate trades.
-- Telegram sends actionable LONG/SHORT cards plus separate informational ENTRY_APPROACH notices for already approved scenarios; notices are not entry confirmations and cannot gate signals. No automatic execution or account access.
+- Telegram sends only actionable LONG/SHORT cards. Separate ENTRY_APPROACH/proximity/zone-arrival notices are disabled; Entry Zone lifecycle tracking remains internal. No automatic execution or account access.
 - Existing Data Validation, MTF, structure, cost, SL/TP, Net R/R, dedup and final gate remain in place. The final pre-Telegram gate now propagates rejection into report and persisted scenario status.
 
 ## Documentation
@@ -148,7 +148,7 @@ This section supersedes earlier conflicting active-policy wording and older pend
 Verified source HEAD: b17f618cb08f49a12ccebffc52c0cfd89f524d4d.
 
 ### Code corrections applied
-- Telegram now delivers a separately gated informational ENTRY_APPROACH notice for an already approved scenario. It does not confirm an entry, alter a trade decision, or delay a LONG/SHORT signal. Invalid/unapproved approach events are rejected; other internal lifecycle events remain suppressed.
+- The Telegram gateway suppresses ENTRY_APPROACH/proximity/zone-arrival notices even for approved scenarios. Entry Zone lifecycle tracking remains internal; only final actionable LONG/SHORT signals are deliverable.
 - Structural TP deduplication now enforces both exchange tick precision and a minimum 0.05% entry-price separation. The final pre-Telegram gate independently checks TP spacing.
 - Scenario construction removes structural targets already crossed by live price and promotes the next unconsumed structural targets only when three future levels remain; otherwise it fails closed.
 - Final pre-Telegram rejection now changes report final_approved to false, records REJECTED_FINAL_GATE and the exact reason, invalidates the persisted scenario, and prevents a misleading approved state.
