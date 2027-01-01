@@ -30,3 +30,9 @@ The historical 20.12.2026 SHA and NOT VERIFIED Codespaces status above are archi
 - Codespaces has not yet been verified against the later documentation-only HEAD 9c6518d7e9af19dd871d6cda1060d959d6c7014b. The post-refresh apply/finalize/full audit must complete successfully before claiming latest documentation sync.
 - The latest same-source dry run (run 53162569945 on c8f68bc) produced 12 directional candidates and 12 prospective zones, but 0 final-approved signals and 0 Telegram queue entries. Telegram was simulated; no external message was sent.
 - Historical no-lookahead replay, forecast calibration, real Telegram delivery, successful live reforecast and 24/7 reliability remain unverified. Do not launch for real-money trading.
+
+## Superseding current-status addendum — 01.01.2027
+
+This dated document remains as historical Entry Zone/repository policy evidence; its older snapshot does not certify the current implementation. Current role split: 1h/15m weighted directional scenario (15m anchor), 30m liquidity/levels and structural-conflict checks, 5m execution/Entry Zone/SL/TP and five-family quality evidence. 30m/5m are not directional votes. 4h/2h are optional context; 1m/2m are excluded. Existing risk and quality gates are not relaxed.
+
+The parent Codespaces apply run on `dd3098006f6c7676871191d5c3a7aa45a0c98903` passed compile, offline regression, correction-entry regressions and three-cycle public Bybit pipeline invariants. The current source was refined afterwards and requires a final same-SHA audit. The hosted Bybit runner was blocked by HTTP 403 on both official endpoints; it produced no reports and cannot be treated as market evidence. Telegram and exchange orders were disabled during dry-run. No external Telegram delivery, historical no-lookahead replay, profitability or long-duration reliability has been demonstrated. Do not launch based on this historical document.
