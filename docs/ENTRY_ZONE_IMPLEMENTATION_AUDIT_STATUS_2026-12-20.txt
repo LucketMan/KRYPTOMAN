@@ -56,3 +56,9 @@ The 9a3f32a verification figures above are historical and do not certify later H
 - Fresh public Bybit dry-run run 53162569945 on the same HEAD: 3 cycles, 30 reports, 11 symbols, 12 directional candidates, 12 prospective structural Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 safety violations and 0 exchange orders. Telegram simulated; no external message sent.
 - Alternate structural reforecast remains regression-tested, but successful live reforecast and actionable LONG/SHORT were not demonstrated.
 - Historical no-lookahead replay with fees/slippage/funding, forecast calibration, actual Telegram delivery and 24/7 reliability remain outstanding. This technical audit is not production certification. Do not launch for real-money trading.
+
+## Superseding current-status addendum — 01.01.2027
+
+This dated document remains as historical Entry Zone/repository policy evidence; its older snapshot does not certify the current implementation. Current role split: 1h/15m weighted directional scenario (15m anchor), 30m liquidity/levels and structural-conflict checks, 5m execution/Entry Zone/SL/TP and five-family quality evidence. 30m/5m are not directional votes. 4h/2h are optional context; 1m/2m are excluded. Existing risk and quality gates are not relaxed.
+
+The parent Codespaces apply run on `dd3098006f6c7676871191d5c3a7aa45a0c98903` passed compile, offline regression, correction-entry regressions and three-cycle public Bybit pipeline invariants. The current source was refined afterwards and requires a final same-SHA audit. The hosted Bybit runner was blocked by HTTP 403 on both official endpoints; it produced no reports and cannot be treated as market evidence. Telegram and exchange orders were disabled during dry-run. No external Telegram delivery, historical no-lookahead replay, profitability or long-duration reliability has been demonstrated. Do not launch based on this historical document.
