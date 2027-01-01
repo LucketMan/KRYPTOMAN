@@ -38,3 +38,7 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 Structural direction and Entry Zone are deterministic MTF inference, not statistically calibrated probability/horizon. Tests and dry-runs do not prove profitability, live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation or 24/7 reliability. Do not claim production certification or launch real-money trading on technical checks alone.
 
 Historical verification snapshots below are retained for audit history and are not certification of the current revision. Do not launch until the current SHA passes the final Codespaces audit and the live Telegram delivery path is verified.
+
+## Final synchronization checkpoint — 01.01.2027
+
+Trading-code revision: `5fe46fb27322dfd053b511cba5e6e6082458d65a`; MTF regression-fixture revision: `47711794b614b3e7aaf450021908fdb59b8d65d5`. Repository documentation was aligned after these changes. The final Codespaces apply/full audit must run against the resulting repository HEAD before launch. The most recent verified Codespaces apply on an earlier parent passed compilation and its then-current regressions; it is not a substitute for the final same-HEAD check.
