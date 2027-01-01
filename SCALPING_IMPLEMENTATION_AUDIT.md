@@ -74,3 +74,11 @@ Fresh Bybit dry-run `53170878566`: 3 cycles, 30 reports, 11 distinct symbols; 12
 - Final Net R/R now charges the live quoted spread (half-spread per side) in addition to taker fee and slippage allowance. Missing/invalid/excessive spread is a hard NO TRADE.
 - Added regression coverage for spread economics, excessive/missing spread and the final 15m structural anchor.
 - These are conservative execution-quality controls, not statistically calibrated profitability claims. Historical no-lookahead replay, spread/fill sensitivity and forward dry-run remain required before any real-money use.
+
+
+## Exact-head scalp hardening verification — 01.01.2027
+
+- Exact GitHub/Codespaces HEAD: `8c08e7d8a0192f41c7fbc24746f1cf8ea3738c3a`; Codespaces finalize run `53179466510` completed successfully, synced this exact SHA, and reported a clean tracked worktree.
+- GitHub position-risk regression run `53179322494`: 324 tests passed; the focused auxiliary group reported 72 passed. Codespaces post-sync compile and focused safety smoke: 106 passed. Telegram and Supabase read-only preflight both exited 0.
+- Final Telegram economics now overwrite the displayed TP1/TP2/TP3 net profit, net loss and Net R/R fields using the final live-spread-adjusted cost model; the card cannot keep displaying the earlier optimistic spread-free ratio.
+- Full exact-head repository audit and fresh Bybit multi-cycle dry-run were cancelled/skipped on this SHA and are still outstanding. No claim is made about forecast accuracy or profitability. Do not start real-money trading until those checks and no-lookahead replay are completed.
