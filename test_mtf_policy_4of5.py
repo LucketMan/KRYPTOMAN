@@ -47,11 +47,12 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         self.assertEqual(result["family_long_votes"], 3)
         self.assertEqual(result["direction"], "NEUTRAL")
 
-    def test_15m_must_confirm_5m_direction(self):
+    def test_15m_scenario_direction_must_align_with_weighted_main_direction(self):
         data = frames()
         data[15] = frame(direction="SHORT", votes=5)
         result = main._evaluate_mtf_family_consensus(data)
         self.assertEqual(result["direction"], "NEUTRAL")
+        self.assertEqual(result["primary_candidate"], "SHORT")
         self.assertTrue(result["execution_conflict"])
 
     def test_30m_neutral_or_opposite_direction_alone_does_not_veto(self):

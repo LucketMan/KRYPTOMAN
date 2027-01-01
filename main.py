@@ -1116,10 +1116,11 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # Senior/context frames cannot silently dilute the 5m+15m setup.
     family_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     primary_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
-    # 5m is the execution/entry frame, not a directional vote. A local
-    # countertrend pullback on 5m must not reverse the 1h/30m/15m scenario.
+    # 5m may contribute lower-weight directional evidence, but it is not
+    # an independent veto: 15m is the scenario-side anchor and 5m pullbacks
+    # are handled by structural/quality gates rather than pair equality.
     direction_tfs = {
-        tf: usable[tf] for tf in (60, 30, 15)
+        tf: usable[tf] for tf in (60, 30, 15, 5)
         if tf in usable and usable[tf].get("direction") in ("LONG", "SHORT")
     }
     total_weight = sum(weights[tf] for tf in direction_tfs)

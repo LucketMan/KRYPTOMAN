@@ -680,7 +680,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["strong_30m_conflict"])
         self.assertTrue(result["context_disagrees"])
 
-    def test_primary_5m_15m_disagreement_still_withholds_new_scenario(self):
+    def test_15m_scenario_direction_disagreement_withholds_new_scenario(self):
         frames = self._frames()
         frames[15]["decisions_report"]["score_long"] = 1.0
         frames[15]["decisions_report"]["score_short"] = 8.0
@@ -689,7 +689,8 @@ class SpecComplianceTests(unittest.TestCase):
         }
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["primary_candidate"], "NEUTRAL")
+        self.assertEqual(result["primary_candidate"], "SHORT")
+        self.assertFalse(result["scenario_frame_aligned"])
         self.assertTrue(result["execution_conflict"])
         self.assertEqual(result["direction"], "NEUTRAL")
 

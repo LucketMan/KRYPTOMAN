@@ -94,7 +94,7 @@ def test_five_minute_countertrend_pullback_does_not_veto_main_scenario():
     assert result["candidate"] == "LONG"
     assert result["direction"] == "LONG"
     assert result["scenario_frame_aligned"] is True
-    assert result["directional_score_frames"] == [15, 30, 60]
+    assert result["directional_score_frames"] == [5, 15, 30, 60]
 
 
 def test_five_minute_direction_alone_cannot_create_or_reverse_scenario():
