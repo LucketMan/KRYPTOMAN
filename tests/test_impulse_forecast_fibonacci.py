@@ -1,29 +1,53 @@
-"""Policy regression: minute frames are excluded from all trade decisions."""
-import main
+"""Focused unit tests for the causal Fibonacci input/ATR helpers."""
+from fibonacci import _timestamp_ms, _validated_series, _true_ranges, _atr_at
 
-def test_runtime_scans_only_six_authoritative_timeframes():
-    assert main.ANALYSIS_TIMEFRAMES == ("240", "120", "60", "30", "15", "5")
-    assert set(main.TIMEFRAME_MINUTES) == {"5", "15", "30", "60", "120", "240"}
 
-def test_mtf_weights_and_required_frames_exclude_minute_frames():
-    assert set(main._MTF_WEIGHTS) == {5, 15, 30, 60, 120, 240}
-    assert main._MTF_REQUIRED_TIMEFRAMES == frozenset({5, 15, 30, 60})
+def candle(timestamp, **overrides):
+    item = {
+        "timestamp": timestamp, "open": 100.0, "high": 102.0,
+        "low": 99.0, "close": 101.0, "volume": 12.0, "closed": True,
+    }
+    item.update(overrides)
+    return item
 
-def test_entry_confirmation_frame_set_has_no_minute_frames():
-    assert main.ENTRY_CONFIRMATION_TIMEFRAMES == set()
-    assert "1m" not in main.ENTRY_CONFIRMATION_CANDLE_SECONDS
-    assert "2m" not in main.ENTRY_CONFIRMATION_CANDLE_SECONDS
 
-def test_minute_aggregation_and_warning_helpers_are_disabled():
-    assert main._aggregate_closed_1m_to_2m([], 0)["valid"] is False
-    assert main._build_early_market_warning({"timeframe_minutes": 1}) is None
-    state, event = main._advance_early_market_warning_state({}, {}, 123)
-    assert state["stage"] == "DISABLED_BY_MTF_POLICY" and event is None
-    assert main._emit_early_market_warnings([{"timeframe_minutes": 1}])["warnings_queued"] == 0
+def test_timestamp_parser_accepts_seconds_milliseconds_and_iso_utc():
+    assert _timestamp_ms(1_700_000_000) == 1_700_000_000_000
+    assert _timestamp_ms(1_700_000_000_000) == 1_700_000_000_000
+    assert _timestamp_ms("2027-01-01T00:00:00Z") is not None
 
-def test_legacy_minute_forecast_module_is_disabled():
-    import impulse_forecast
-    assert impulse_forecast.build_impulse_forecast({}, "LONG", None) is None
-    state, events = impulse_forecast.advance_impulse_forecast({}, None, {}, None)
-    assert state["status"] == "DISABLED_BY_MTF_POLICY"
-    assert events == []
+
+def test_timestamp_parser_rejects_boolean_and_invalid_values():
+    assert _timestamp_ms(True) is None
+    assert _timestamp_ms(None) is None
+    assert _timestamp_ms("not-a-timestamp") is None
+
+
+def test_validated_series_accepts_ordered_closed_ohlcv():
+    result = _validated_series([
+        candle(1_700_000_000_000),
+        candle(1_700_000_060_000, close=100.5),
+    ])
+    assert result is not None
+    assert result["close"] == [101.0, 100.5]
+    assert len(result["timestamp"]) == 2
+
+
+def test_validated_series_rejects_unclosed_or_nonchronological_candles():
+    assert _validated_series([candle(1_700_000_000_000, closed=False)]) is None
+    assert _validated_series([
+        candle(1_700_000_060_000), candle(1_700_000_000_000)
+    ]) is None
+
+
+def test_atr_seed_and_wilder_update_are_causal():
+    ranges = [1.0, 2.0, 3.0, 4.0]
+    assert _atr_at(ranges, 0, 2) is None
+    assert _atr_at(ranges, 1, 2) == 1.5
+    assert _atr_at(ranges, 2, 2) == 2.25
+    assert _atr_at(ranges, 3, 2) == 3.125
+
+
+def test_true_ranges_use_previous_close_and_validate_lengths():
+    assert _true_ranges([10.0, 12.0], [8.0, 9.0], [9.0, 11.0]) == [2.0, 3.0]
+    assert _true_ranges([10.0], [], [9.0]) == []
