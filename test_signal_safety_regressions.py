@@ -80,10 +80,10 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         state = {"scenarios": {}, "positions": {}, "alerted": {},
                  "pending_reversal_scans": {}, "decision_history": {}}
         reason = "FINAL_SHORT_SUPPORT_BEFORE_TP1"
-        with patch.object(main, "_load_runtime_state", return_value=state), \\
-             patch.object(main, "_save_runtime_state"), \\
-             patch.object(main, "_final_pretelegram_market_gate", return_value=(False, reason)), \\
-             patch.object(main.memory_component, "save_knowledge", return_value={"status": "OK"}), \\
+        with patch.object(main, "_load_runtime_state", return_value=state), \
+             patch.object(main, "_save_runtime_state"), \
+             patch.object(main, "_final_pretelegram_market_gate", return_value=(False, reason)), \
+             patch.object(main.memory_component, "save_knowledge", return_value={"status": "OK"}), \
              patch.object(main.telegram_component, "send_signal_async") as send:
             main._record_scenario(report)
         self.assertFalse(report["final_approved"])
