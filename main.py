@@ -1314,12 +1314,13 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "frame_directions": frame_directions, "status": "ALIGNED" if direction != "NEUTRAL" else "CONFLICT"}
 
 def _decision_frame_evidence(decision: dict) -> tuple[float, float, str]:
-    """Return raw per-frame DECISIONS evidence for the shared MTF evaluator.
+    """Return per-frame evidence; direction is 1h/15m, structure 30m, execution 5m.
 
-    The unified five-family approval threshold is intentionally NOT applied
-    here: it is applied once after cross-timeframe family aggregation.
-    Only 1h/30m/15m/5m are required trade inputs; 4h/2h are optional context,
-    and 1m/2m are excluded entirely. 1d remains background-only.
+    The five-family threshold is applied once after cross-timeframe aggregation.
+    All 1h/30m/15m/5m frames are required inputs, but only 1h/15m vote on
+    directional scenario. 30m provides liquidity/levels and structural checks;
+    5m provides execution/Entry Zone/SL/TP. 4h/2h are optional context and
+    1m/2m are excluded entirely. 1d remains background-only.
     """
     if not isinstance(decision, dict):
         return 0.0, 0.0, "NEUTRAL"
@@ -4627,7 +4628,7 @@ def apply_mtf_gate(report: dict) -> None:
         )
     elif status == "CONFLICT":
         report.setdefault("warnings", []).append(
-            "MTF conflict: weighted 1h/30m/15m/5m main direction, 5m/15m execution confirmation, or main-frame structural admission checks failed. Optional 4h/2h context does not independently block."
+            "MTF conflict: 1h/15m directional consensus or 15m scenario anchor failed, or a genuine 30m/1h structural conflict was found. 5m is execution-only; optional 4h/2h context does not independently block."
         )
 
 
@@ -7466,10 +7467,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         base_decision = base_source.get("decisions_report")
         if not isinstance(base_decision, dict):
             continue
-        # 5m must be a valid execution/price reference, but it does not need
-        # to pass an isolated family vote before the other timeframes are combined.
-        # The mandatory 4/5 threshold is applied once to the unified five-family
-        # consensus below; a strong opposing 5m direction still triggers veto.
+        # 5m must be a valid execution/price reference, but it is not a
+        # directional vote. The five-family threshold is applied once to the
+        # unified consensus; 5m contributes quality and execution diagnostics.
         base = copy.deepcopy(base_source)
         usable: list[tuple[int, dict, float, float, float]] = []
         for tf, item in sorted(frames.items()):
@@ -7493,13 +7493,14 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             weight = _MTF_WEIGHTS[tf]
             usable.append((tf, item, long_value, short_value, weight))
 
-        # A 5m reference must also contribute a valid directional score.
-        # Otherwise the unified report has no defensible execution anchor.
+        # A 5m reference must contribute valid execution data and coverage.
+        # Its score fields are required by the common report contract, but 5m
+        # does not vote on the scenario direction.
         if not any(row[0] == 5 for row in usable):
             continue
-        # Only the four main working frames determine direction. 4h/2h remain
-        # available to the shared evaluator as optional context, never mandatory votes.
-        scalp_rows = [row for row in usable if row[0] in {5, 15, 30, 60}]
+        # Direction comes from 1h/15m only. 30m is structural/liquidity context;
+        # 5m is execution context. Both remain required and feed family quality.
+        scalp_rows = [row for row in usable if row[0] in {15, 60}]
         total_weight = sum(row[4] for row in scalp_rows)
         coverage = len(usable)
         long_score = (sum(row[2] * row[4] for row in scalp_rows) / total_weight) if total_weight else 0.0
@@ -7508,9 +7509,9 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         total_directional_score = long_score + short_score
         mtf_dominance = (max(long_score, short_score) / total_directional_score
                          if total_directional_score > 0 else 0.0)
-        # Only 1h/30m/15m/5m are mandatory and fail closed when missing.
-        # 4h/2h are optional context and cannot block if absent or opposing.
-        # 5m/15m confirm execution and supply the existing family votes.
+        # 1h/30m/15m/5m are mandatory inputs; only 1h/15m set direction.
+        # 30m supplies levels/structure; 5m supplies execution/Entry Zone/SL/TP.
+        # 4h/2h are optional context; 5m/15m supply existing family votes.
         required_timeframes = set(_MTF_REQUIRED_TIMEFRAMES)
         available_timeframes = {row[0] for row in usable}
         enough_coverage = required_timeframes.issubset(available_timeframes)
@@ -7523,7 +7524,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                "Shared MTF evaluator withheld candidate: weighted 1h/30m/15m/5m direction, 5m/15m execution confirmation, 4-of-5 family votes, or main-frame structural admission checks failed. Optional 4h/2h context is non-blocking."
+                "Shared MTF evaluator withheld candidate: weighted 1h/15m direction, 15m scenario-anchor alignment, 4-of-5 family votes, or 30m/1h structural admission checks failed. 5m is execution-only; optional 4h/2h context is non-blocking."
             )
         direction = raw_direction
         # Scalp signals are evaluated immediately from the current MTF evidence.
@@ -7755,7 +7756,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "family_long_votes": family_long_votes,
             "family_short_votes": family_short_votes,
             "family_required_votes": DECISION_REQUIRED_VOTES,
-            "reason": "Основное направление определяется MTF 1h/30m/15m/5m. Для входа 5m/15m обязаны подтвердить сценарий и пройти фильтр 4/5 технических семейств; 4h/2h учитываются только как дополнительный контекст и не блокируют при отсутствии, нейтральности или расхождении направления. Подтверждённое встречное структурное событие на основных рабочих кадрах и риск-фильтры продолжают блокировать опасный сценарий. 1m/2m полностью исключены; Entry Zone строится заранее по валидированной структуре основных кадров, при необходимости с дополнительными контекстными уровнями 4h/2h; 1d — фон.", 
+            "reason": "Направление сценария определяется взвешенным MTF-анализом 1h/15m, где 15m является опорным кадром сценария. 30m отвечает за ликвидность, уровни и подтверждённые структурные конфликты; 5m — за исполнение, Entry Zone и SL/TP. 30m и 5m не являются самостоятельными голосами направления, но участвуют в проверке качества пяти технических семейств. 4h/2h — дополнительный контекст без автоматического вето; 1m/2m полностью исключены; Entry Zone строится заранее по валидированной структуре; 1d — фон.", 
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,
@@ -7782,8 +7783,8 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         })
         base["decisions_report"] = decision
         base["mtf_frame_details"] = frame_details
-        # Shared MTF consensus derives direction from 1h/30m/15m/5m main frames.
-        # 5m/15m must confirm it; opposing structure on main frames remains a risk gate.
+        # Shared MTF consensus derives direction from 1h/15m; 15m is the scenario anchor.
+        # 30m is liquidity/structure context and 5m is execution/Entry Zone/SL/TP.
 
         all_structure_events = [frame_details[name].get("structure_event") for name in directional_frames]
         primary_structure_events = [frame_details[name].get("structure_event")
@@ -7801,15 +7802,15 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "bollinger_squeezes": sum(1 for data in frame_details.values() if data.get("bollinger_state") == "SQUEEZE"),
             "bollinger_confirmed_breakouts": sum(1 for data in frame_details.values() if data.get("bollinger_state") in ("CONFIRMED_BREAKOUT_UP", "CONFIRMED_BREAKOUT_DOWN")),
             "fibonacci_reactions": sum(1 for data in frame_details.values() if data.get("fibonacci_reaction") is True),
-            # Only primary 5m/15m CHoCH events count toward the primary CHoCH veto.
-            # Senior CHoCH remains context by itself; senior directional majority is a separate hard MTF veto.
+            # A confirmed opposing 15m CHoCH vetoes the scenario; a 5m-only CHoCH is execution context.
+            # 30m/1h structural breaks are handled by the dedicated main-frame conflict checks.
             "structure_events": primary_structure_events,
             "all_structure_events": all_structure_events,
             "opposite_choch_count": opposite_choch_count,
             "primary_opposite_choch_count": primary_opposite_choch_count,
             "senior_opposite_choch_frames": senior_opposite_choch_frames,
-            "structure_conflict": primary_opposite_choch_count >= 2,
-            "interpretation": "5M_15M_PRIMARY_PAIR_VETO; 30M_AND_1H_MAIN_STRUCTURE_RISK; 4H_2H_OPTIONAL_CONTEXT_ONLY; COUNTERTREND_REQUIRES_MAIN_FRAME_STRUCTURAL_SUPPORT",
+            "structure_conflict": bool(candidate_side and any(event == opposite_choch for event in primary_structure_events)),
+            "interpretation": "15M_SCENARIO_CHOCH_VETO; 5M_EXECUTION_CONTEXT; 30M_1H_MAIN_STRUCTURE_RISK; 4H_2H_OPTIONAL_CONTEXT_ONLY",
         }
         base["mtf_coverage_complete"] = enough_coverage
         base["mtf_required_coverage"] = len(available_timeframes & required_timeframes)
@@ -7831,7 +7832,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             direction = "NEUTRAL"
             base["direction"] = "NEUTRAL"
             base["warnings"] = unique_messages(base["warnings"] + [
-                "MTF: пара 5m/15m не подтверждает взвешенное направление старших таймфреймов; торговый сценарий заблокирован."
+                "MTF: направление 1h/15m или опорный сценарий 15m не согласованы, либо найден подтверждённый структурный конфликт 30m/1h; сценарий заблокирован."
             ])
         if direction == "NEUTRAL":
             base["warnings"] = unique_messages(base["warnings"] + [
