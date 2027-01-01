@@ -557,6 +557,9 @@ class SpecComplianceTests(unittest.TestCase):
             frames[tf]["decisions_report"]["family_directions"] = {
                 family: ("LONG" if tf == 5 else "NEUTRAL") for family in self.FAMILIES
             }
+        # The 5m frame may supply family-quality votes, but 15m must still
+        # establish the scenario structure through an aligned family or BOS.
+        frames[15]["market_structure"]["event"] = "BOS_BULLISH"
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["direction"], "LONG")
         self.assertEqual(result["family_long_votes"], 5)
