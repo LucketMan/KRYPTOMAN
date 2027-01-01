@@ -2,7 +2,7 @@
 Date: 01.01.2027
 Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d (subsequent commits update documentation/audit workflows).
 Active Python source code revision: 3605062ed54990a24275ab8c1dd41146e1befc3d (documentation-only commits since this source revision).
-Historical exact sync/audit at 40ed557: PASS; not current-HEAD certification. Latest finalize 53158479240 synced daffd825; later docs/workflow commits need final audit.
+Latest completed full Codespaces audit snapshot: run 53160452568 on bdcd0ff; 98 safe files, MISSING=0, DIFFERENT=0, tracked worktree clean; 11 preserved local extras; all 9 tracked MD/TXT pairs exact; both local Entry Zone pairs verified and synchronized.
 
 | Requirement | Current verification | Status |
 |---|---|---|
@@ -27,10 +27,10 @@ Historical exact sync/audit at 40ed557: PASS; not current-HEAD certification. La
 - All six candidate directions were withheld by final MTF/technical gates; no actionable LONG/SHORT was demonstrated. This is safe rejection, not a forecast success/failure outcome.
 
 ## Remaining blockers
-Latest dry-run: 4 directional candidates, 4 prospective Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. No live Telegram delivery was demonstrated. Reforecast after a stale/consumed Entry Zone needs explicit multi-cycle tests and historical replay. Forecast probability/horizon calibration, profitability after costs and 24/7 reliability remain unverified. This matrix is not production certification.
+Latest dry-run: 5 directional candidates, 5 prospective Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. No live Telegram delivery was demonstrated. Reforecast after a stale/consumed Entry Zone needs explicit multi-cycle tests and historical replay. Forecast probability/horizon calibration, profitability after costs and 24/7 reliability remain unverified. This matrix is not production certification.
 
 
 ## Latest dry-run update — 01.01.2027
-- Codespaces dry-run run 53158504444 on source snapshot daffd825: 3 cycles, 30 reports, 12 symbols, 4 directional candidates, 4 structural Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 violations, 0 orders.
+- Codespaces dry-run run 53158504444 on source snapshot daffd825: 3 cycles, 30 reports, 12 symbols, 5 directional candidates, 5 structural Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 violations, 0 orders.
 - All candidates were withheld at the final MTF/technical gates. This is safe rejection, not a forecast success/failure outcome.
 - Temporal gate was not evaluated; Telegram transport was simulated. Historical no-lookahead replay, calibrated forecast performance and real Telegram delivery remain unverified.
