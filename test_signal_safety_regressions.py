@@ -923,7 +923,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             result = main.evaluate_signal_quality(report)
         self.assertFalse(result["signal_approved"])
         self.assertFalse(result["profitability_scenario"]["approved"])
-        self.assertTrue(any("confirmed opposing primary structure event on both 5m/15m" in reason
+        self.assertTrue(any("confirmed opposing structure on both 5m execution and 15m scenario frames" in reason
                             for reason in result["signal_reasons"]))
 
     def test_synchronized_bullish_primary_impulse_blocks_countertrend_short(self):
@@ -1460,7 +1460,7 @@ class PreliminaryImpulseScopeRegressionTests(unittest.TestCase):
         }}
         main.apply_mtf_gate(report)
         warnings = report.get("warnings", [])
-        self.assertTrue(any("weighted 1h/30m/15m/5m main direction" in item for item in warnings))
+        self.assertTrue(any("1h/15m directional consensus" in item for item in warnings))
         self.assertFalse(any("CRITICAL MTF BLOCK" in item for item in warnings))
 
 
