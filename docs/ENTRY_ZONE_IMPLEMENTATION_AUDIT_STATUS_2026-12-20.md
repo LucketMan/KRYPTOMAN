@@ -12,8 +12,8 @@ Authority: MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt
 - Telegram may send final actionable LONG/SHORT and a separate informational ENTRY_APPROACH notice for an already approved scenario. The notice cannot delay or block the trade signal.
 - User executes manually. No exchange orders, wallet/private account access, leverage or automatic sizing.
 
-## Verification snapshot
-- Codespaces and GitHub exact-head audit: source HEAD and live HEAD 9a3f32a22f1d3fcefca14e4b16abe89bdbbf5e3a; 98 safe files; MISSING=0, DIFFERENT=0; tracked worktree clean. Fifteen local extras were preserved, including these four local Entry Zone documents and runtime/user data.
+## Historical verification snapshot before this documentation migration
+- Codespaces and GitHub exact-head audit: source HEAD and live HEAD 9a3f32a22f1d3fcefca14e4b16abe89bdbbf5e3a; 98 safe files; MISSING=0, DIFFERENT=0; tracked worktree clean. Fifteen local extras were preserved at that historical snapshot, including these four local Entry Zone documents and runtime/user data. These two MD/TXT pairs are now tracked in GitHub and synchronized by the current apply workflow.
 - GitHub MD/TXT paired-document audit: 7 tracked pairs, all exact-content matched; MASTER_TRADING_SPEC Markdown/TXT section and feature-anchor checks passed.
 - Regression groups: 83 passed, 1 skipped, 14 subtests; 90 passed; 136 passed, 9 skipped; correction-entry/Telegram suite 66 passed. Total 375 passed, 10 skipped, 14 subtests.
 - Fresh public Bybit dry run on the same HEAD: 3 cycles, 30 reports, 10 symbols, 6 directional candidates, 6 prospective structural Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram was simulated; no external message was sent. Temporal confirmation was not evaluated.
@@ -24,3 +24,6 @@ Authority: MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt
 - Forecast probability and time horizon are not statistically calibrated.
 - Actual Telegram delivery, longer multi-cycle scenario lifecycle/reforecasting and 24/7 reliability remain unverified.
 - No accuracy or profitability guarantee is justified. Do not launch for real-money trading based on technical tests alone.
+
+
+The 9a3f32a verification figures above are historical. The final audit must be repeated after the current documentation migration; do not treat this section as certification of a later HEAD.
