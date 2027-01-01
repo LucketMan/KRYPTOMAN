@@ -93,6 +93,16 @@ jobs:
                   print("PRESERVED_UNKNOWN_FILE_o", f"bytes={odd.stat().st_size}", f"first64_hex={data.hex()}")
               else:
                   print("PRESERVED_UNKNOWN_PATH_o", "directory_or_special")
+          duplicate_structure_test = root / "tests/test_scenario_structure_anchor.py"
+          if duplicate_structure_test.is_file():
+              duplicate_text = duplicate_structure_test.read_text(encoding="utf-8", errors="replace")
+              if (duplicate_text.startswith('"""The 15m scenario structure must support an actionable scalp direction."""')
+                  and "def test_opposing_15m_structure_blocks_four_of_five_indicator_majority" in duplicate_text
+                  and "_evaluate_mtf_family_consensus" in duplicate_text):
+                  duplicate_structure_test.unlink()
+                  print("REMOVED known duplicate local-only 15m structure test")
+              else:
+                  print("PRESERVED tests/test_scenario_structure_anchor.py; content did not match the known duplicate")
           empty_placeholder = root / "один.txt"
           if empty_placeholder.is_file() and empty_placeholder.stat().st_size == 0:
               empty_placeholder.unlink()
