@@ -64,3 +64,13 @@ Verified GitHub/Codespaces HEAD: `49b4bf2f20dc220c1d7e58a5d687e5cba1bdde49`. Syn
 Regression groups: 83 passed, 1 skipped, 14 subtests; 91 passed; 136 passed, 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
 
 Fresh Bybit dry-run `53170878566`: 3 cycles, 30 reports, 11 distinct symbols; 12 preliminary approvals, 0 final-approved scenarios, 0 Telegram queue entries. Telegram and exchange orders were disabled. `temporal_gate_verified=false`, with 0 temporal observations and 0 required observations. This validates pipeline invariants only; it does not prove a live signal, temporal confirmation, profitability, or long-duration reliability. Historical no-lookahead replay and forecast calibration remain unverified. This audit is not production/real-money launch approval.
+
+
+## Scalping hardening changes — 01.01.2027
+
+- The final Telegram gate now independently requires explicit 15m scenario structure alignment (scenario_structure_aligned=true, scenario_structure_conflict=false); a stale or incomplete alignment payload is rejected.
+- Live ticker freshness ceiling tightened from 15s to 5s.
+- Maximum live bid/ask spread tightened from 0.35% to 0.08% for the scan universe and live ticker admission.
+- Final Net R/R now charges the live quoted spread (half-spread per side) in addition to taker fee and slippage allowance. Missing/invalid/excessive spread is a hard NO TRADE.
+- Added regression coverage for spread economics, excessive/missing spread and the final 15m structural anchor.
+- These are conservative execution-quality controls, not statistically calibrated profitability claims. Historical no-lookahead replay, spread/fill sensitivity and forward dry-run remain required before any real-money use.
