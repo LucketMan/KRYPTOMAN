@@ -215,6 +215,8 @@ jobs:
               ("SCALPING_IMPLEMENTATION_AUDIT.md","SCALPING_IMPLEMENTATION_AUDIT.txt"),
               ("RUNNER_MAINTENANCE.md","RUNNER_MAINTENANCE.txt"),
               ("docs/REPOSITORY_AUDIT_2026-12-19.md","docs/REPOSITORY_AUDIT_2026-12-19.txt"),
+              ("docs/ENTRY_ZONE_POLICY_2026-12-20.md","docs/ENTRY_ZONE_POLICY_2026-12-20.txt"),
+              ("docs/ENTRY_ZONE_IMPLEMENTATION_AUDIT_STATUS_2026-12-20.md","docs/ENTRY_ZONE_IMPLEMENTATION_AUDIT_STATUS_2026-12-20.txt"),
           ]
           for a,b in pairs:
               pa,pb=Path(a),Path(b)
