@@ -194,3 +194,13 @@ No exchange execution or private account access was used. This verification is n
 - Hosted Bybit workflow `53190608101` returned HTTP 403 and produced no market evidence; no mock data was substituted. Codespaces public-data runs succeeded.
 - Remaining blockers: historical no-lookahead replay with fees/spread/slippage/funding; independent holdout metrics and forecast calibration; Entry Zone/SL/TP lifecycle and execution-delay validation; real Telegram delivery; long-duration 24/7 paper reliability; owner review of the preserved local Telegram log.
 - This audit is not profitability certification or real-money launch approval.
+
+
+## Follow-up validation — 2027-01-01 (stale Entry Zone reforecast)
+
+- Code baseline: `20266363dcefc0b78714c8e5b0fea8c5201fe538` (includes the stale Entry Zone reforecast fix from `9e923f7a890b5507fbe22235ed71a0bde82b39ae`). Reforecast now enumerates a bounded set of current validated structural candidate indexes instead of trusting potentially stale `scenario.entry_candidate_count`; every alternate still passes the existing final gate. No TP1-staleness, structural SL, fee/slippage/spread, or Net R/R filter was weakened.
+- Regression workflow `53192765978` on the exact code baseline: SUCCESS. Core compilation and undefined-name checks passed; 325 tests passed with 10 skipped, plus 72 additional tests passed.
+- Fresh hosted Bybit validation `53192759918`: FAILED to obtain market data. All 3 scan cycles were blocked by HTTP 403 from both official Bybit REST endpoints; 0 symbols/reports were processed. This is an environment/network access failure, not evidence about market conditions or signal quality.
+- The Codespaces apply/sync/final audit workflows for this exact baseline were cancelled before producing jobs/results. Therefore exact Codespaces synchronization and a full repository audit after this code change are NOT VERIFIED. Do not treat the earlier audit of `66b2b8e379c24094c7addb9d8320e3c6a5917d91` as proof for this newer baseline.
+- Telegram delivery and Supabase write-path were not tested on this exact baseline. No real Telegram message or exchange order was sent.
+- Status: NOT RELEASE-READY. Required next checks are exact-head Codespaces apply/sync/full audit, fresh Bybit data validation from a network that can reach the official endpoints, and controlled Telegram/Supabase connectivity checks. Historical no-lookahead/holdout performance and 24/7 paper reliability remain unproven.
