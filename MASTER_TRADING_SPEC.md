@@ -20,6 +20,7 @@ Optional contextual frames: **4h and 2h**. They may add regime/structure context
 - 5m: execution reference, local confirmed swings, Entry Zone geometry and structural SL/TP refinement; it is not a directional vote.
 - 4h/2h: optional background/context only. Their agreement raises confidence; neutral, unavailable or direction-only disagreement is not a veto. They cannot create a signal by themselves or replace main-frame quality, structure, risk or Data Validation.
 Preserve existing main-frame MTF, 4-of-5 technical-family, Data Validation, BOS/CHoCH/MSS and genuine structural-conflict checks. Do not require all main frames to have identical direction when a difference is a normal correction/pullback; assess structure and risk rather than blindly vetoing.
+- **15m scenario-structure anchor (hard gate):** the 15m market-structure family must agree with the proposed direction, or the 15m frame must contain an explicit same-direction BOS/MSS/CHoCH. A 4-of-5 indicator-family majority cannot override opposing or unavailable 15m structure. If neither condition is met, reject the scenario before Entry Zone approval and Telegram release. This is a structure-quality gate, not a candle-touch or minute-timeframe confirmation.
 
 ## 4. Proactive scenario and Entry Zone
 MAIN remains the only decision engine. Using validated main-frame (1h/30m/15m/5m) structure and optional 4h/2h context, confirmed 5m+ swings, support/resistance, BOS/CHoCH/MSS, liquidity levels, volatility and existing technical-family evidence:
