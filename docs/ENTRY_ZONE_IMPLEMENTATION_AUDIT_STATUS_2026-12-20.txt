@@ -37,3 +37,12 @@ The 9a3f32a verification figures above are historical and do not certify later H
 - Regression totals: 83 passed/1 skipped/14 subtests; 90 passed; 136 passed/9 skipped; correction-entry/Telegram 66 passed. Total 375 passed, 10 skipped, 14 subtests.
 - Fresh public Bybit dry run on the same HEAD (run 53160452666): 3 cycles, 30 reports, 12 symbols, 5 directional candidates, 5 prospective structural Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram simulated; temporal confirmation not evaluated.
 - No actionable LONG/SHORT was demonstrated. Historical no-lookahead replay, statistically calibrated forecast probability/horizon, actual Telegram delivery and 24/7 reliability remain unverified. Do not launch for real-money trading on technical checks alone.
+
+
+## Stale-zone reforecast correction — 01 January 2027
+
+- Source change 34954be38ed5b2fc4ca425eb18aca86deb2535c9 adds retry across alternate validated structural entry candidates when the initial scenario is rejected for a consumed TP1 path, opposing structural level before TP1, or stale/too-distant correction zone.
+- Each alternate is recalculated from existing validated MTF structure and must independently pass the unchanged final market gate. No minute data, synthetic levels or weakened quality/risk filters are introduced.
+- Regression test in e184aff753a893b3ea3dac240d59af379dcbf1bc passed. Full Codespaces audit 53162025021 passed on exact HEAD e184aff.
+- The same-snapshot public Bybit dry-run still produced 0 final-approved signals and 0 Telegram queue entries. The reforecast regression is verified, but a successful live reforecast was not demonstrated.
+- Do not interpret the technical audit as profitability certification. Historical no-lookahead replay, forecast calibration, actual Telegram delivery and 24/7 reliability remain outstanding.
