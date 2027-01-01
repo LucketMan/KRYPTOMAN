@@ -1,7 +1,7 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
 Authoritative policy: MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt
-Verified GitHub main and live Codespaces HEAD: `92466d7fcf8fbb619db415d6e3591062d32ce6d3`
+Verified GitHub main and live Codespaces HEAD: `f2cf3277a539140ae4778a58b77584ccac8aa8d1`
 
 ## Current verification
 
@@ -9,38 +9,39 @@ Verified GitHub main and live Codespaces HEAD: `92466d7fcf8fbb619db415d6e3591062
 |---|---|---|
 | 1h/15m directional scenario; 15m structural anchor | Source inspection, MTF regressions and full exact-head Codespaces audit | PASS — automated/source checks |
 | 30m liquidity/levels and structural-conflict checks; not a directional vote | Source inspection and MTF regressions | PASS — automated/source checks |
-| 5m execution/Entry Zone/SL/TP and five-family quality evidence; not a directional vote | Source inspection and MTF regressions | PASS — automated/source checks |
+| 5m execution/Entry Zone/SL/TP; five-family quality evidence aggregated from 5m/15m | Source inspection and MTF regressions | PASS — automated/source checks |
 | 4h/2h optional context | MTF policy tests and source inspection; direction-only disagreement is non-veto | PASS — automated/source checks |
 | 1m/2m excluded | Disabled compatibility stub, source policy and regression checks | PASS — automated/source checks |
-| Prospective structural Entry Zone | Entry Zone generation path covered by regression tests; latest live dry-run generated 0 zones | PARTIAL — implementation tested, no live zone in latest run; lifecycle not historically validated |
-| Structural SL/TP and Net R/R | Structural and cost gates covered by tests; latest dry-run had no final-approved scenario | PARTIAL — historical reachability and realized execution costs unverified |
-| Final actionable LONG/SHORT path | Final-gate and Telegram regression suites passed; latest dry-run had 0 final approvals / 0 queue entries | PARTIAL — no live approved signal or external message demonstrated on this run |
+| Prospective structural Entry Zone | 8 prospective zones observed in the latest live-data dry-run | PASS — generation observed; lifecycle not historically validated |
+| Structural SL/TP and Net R/R | One BANANAUSDT LONG passed the simulated final gate; 7 other candidate instances were rejected | PARTIAL — historical reachability and realized execution costs unverified |
+| Final actionable LONG/SHORT path | 1 final-approved BANANAUSDT LONG entered the simulated queue | PARTIAL — no external Telegram message sent |
 | Entry Zone proximity notices suppressed | Telegram regression coverage and current output policy | PASS — automated/source checks |
-| Manual execution only | 0 exchange orders in dry-run; source has no order-placement path in the inspected core | PASS — dry-run safety invariant; continue protecting API permissions |
+| Manual execution only | 0 exchange orders in dry-run; no private trading API or auto-sizing used | PASS — dry-run safety invariant |
 | GitHub ↔ Codespaces synchronization | Exact same HEAD; MISSING=0; DIFFERENT=0; tracked worktree clean | PASS — current exact-head audit |
 | Historical no-lookahead replay with fees/spread/slippage/funding | No completed replay/backtest run verified | NOT DONE |
 | Independent forecast calibration / holdout performance | No valid holdout metrics available | NOT DONE |
-| External Telegram delivery | Simulated/disabled in dry-run; read-only preflight only | NOT DONE |
+| External Telegram delivery | Simulated queue only; no external send | NOT DONE |
 | Long-duration 24/7 forward paper reliability | No qualifying duration test completed | NOT DONE |
 
 ## Exact-head repository audit
 
-- Codespaces apply: `53186229209` — SUCCESS.
-- Codespaces sync-finalize: `53186803599` — SUCCESS.
-- Full Codespaces audit: `53186831712` — SUCCESS.
-- Position-risk/reversal regression: `53186229302` — SUCCESS.
-- Exact GitHub main and live Codespaces HEAD: `92466d7fcf8fbb619db415d6e3591062d32ce6d3`.
+- Codespaces apply: `53187456905` — SUCCESS.
+- Codespaces sync-finalize: `53187669405` — SUCCESS.
+- Full Codespaces audit: `53187696808` — SUCCESS.
+- Position-risk/reversal regression: `53187456917` — SUCCESS.
+- Exact GitHub main and live Codespaces HEAD: `f2cf3277a539140ae4778a58b77584ccac8aa8d1`.
 - 99 safe workspace files inventoried; MISSING=0; DIFFERENT=0; source hash comparison passed; tracked worktree clean. Eleven local runtime/data/config/runner-template extras were preserved.
 - All 9 required MD/TXT pairs byte-identical; 26 Markdown/TXT files valid non-empty UTF-8; 2 JSON and 2 JSONL files validated; FORMAT_DOC_ERRORS=[].
 - Python compileall and MAIN import passed.
 - Regression totals: 83 passed, 1 skipped, 14 subtests; 93 passed; 134 passed, 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
 
-## Fresh Bybit dry-run — run 53186889877
+## Fresh Bybit dry-run — run 53187744756
 
 - SUCCESS on the same HEAD: 3 cycles × 10 reports = 30 reports; 11 distinct symbols across the cycles.
-- 6 directional candidates; 3 preliminary signal candidates; 0 final-approved signals; 0 Entry Zones; 0 Telegram queue entries.
-- 0 safety violations and 0 exchange orders; 0 external Telegram messages (delivery disabled).
-- Temporal confirmation was not evaluated: temporal observations=0 and required observations=0. No successful live signal was demonstrated.
+- 8 directional/signal candidates; 8 prospective structural Entry Zone instances; 1 final-approved BANANAUSDT LONG; 1 simulated Telegram queue insertion.
+- BANANAUSDT LONG was rejected as late in cycle 1 after the TP1 path was consumed, then passed the final gate in cycle 2. Seven other candidate instances were rejected by the final gate.
+- 0 safety violations, 0 exchange orders and 0 external Telegram messages (delivery disabled).
+- Temporal confirmation was not evaluated: temporal observations=0, required observations=0; the scans reused the same closed 5m candle timestamp. No multi-snapshot confirmation is claimed.
 
 ## Release blockers
 

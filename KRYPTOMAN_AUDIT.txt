@@ -267,25 +267,13 @@ No exchange execution or private account access was used. This verification is n
 
 ## Current exact-head verification — 01.01.2027 (supersedes earlier status snapshots)
 
-- Exact GitHub `main` and live Codespaces HEAD: `92466d7fcf8fbb619db415d6e3591062d32ce6d3`.
-- Codespaces apply run `53186229209`: SUCCESS. Sync-finalize run `53186803599`: SUCCESS. Full Codespaces audit run `53186831712`: SUCCESS on the exact same HEAD. Position-risk/reversal regression run `53186229302`: SUCCESS.
-- Workspace inventory: 99 safe files. GitHub reference and live Codespaces HEAD matched; MISSING=0; DIFFERENT=0; source-hash comparison PASS; tracked worktree CLEAN. Eleven local-only runtime/data/config/runner-template files were preserved intentionally, not deleted.
-- Documentation/format checks: 26 Markdown/TXT files valid, non-empty UTF-8; all 9 required tracked MD/TXT pairs byte-identical; 2 JSON and 2 JSONL files valid; FORMAT_DOC_ERRORS=[].
+- Exact GitHub `main` and live Codespaces HEAD: `f2cf3277a539140ae4778a58b77584ccac8aa8d1`.
+- Codespaces apply run `53187456905`: SUCCESS. Sync-finalize run `53187669405`: SUCCESS. Full Codespaces audit run `53187696808`: SUCCESS on the exact same HEAD. Position-risk/reversal regression run `53187456917`: SUCCESS.
+- Workspace inventory: 99 safe files. Reference/live HEAD matched; MISSING=0; DIFFERENT=0; source-hash comparison PASS; tracked worktree CLEAN. Eleven local-only runtime/data/config/runner-template files were preserved intentionally.
+- Documentation/format checks: all 9 required tracked MD/TXT pairs byte-identical; 26 Markdown/TXT files valid, non-empty UTF-8; 2 JSON and 2 JSONL files valid; FORMAT_DOC_ERRORS=[].
 - Python compileall and MAIN import passed. Regression groups: 83 passed / 1 skipped / 14 subtests; 93 passed; 134 passed / 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
-- Fresh public Bybit dry-run `53186889877`: SUCCESS; 3 cycles, 30 reports, 11 distinct symbols, 6 directional candidates and 3 preliminary signal candidates. Zero final-approved signals, zero Entry Zones, zero Telegram queue entries, zero safety violations and zero exchange orders. No external Telegram messages were sent. The run did not verify temporal confirmation (0 temporal observations; 0 required observations), a valid live signal, or profitability.
-- Read-only Telegram/Supabase configuration preflight passed during sync-finalize; this is not proof of external Telegram message delivery. No write operation or trade execution was performed.
-- Outstanding: historical no-lookahead replay with fees/spread/slippage/funding; independent holdout statistics and forecast calibration; Entry Zone/SL/TP lifecycle and execution-delay validation; controlled real Telegram delivery; long-duration 24/7 paper reliability.
-- This technical audit is not profitability certification and does not authorize real-money trading.
-
-
-## Current exact-head verification — 01.01.2027 (supersedes earlier status snapshots)
-
-- Exact GitHub `main` and live Codespaces HEAD: `92466d7fcf8fbb619db415d6e3591062d32ce6d3`.
-- Codespaces apply run `53186229209`: SUCCESS. Sync-finalize run `53186803599`: SUCCESS. Full Codespaces audit run `53186831712`: SUCCESS on the exact same HEAD. Position-risk/reversal regression run `53186229302`: SUCCESS.
-- Workspace inventory: 99 safe files. GitHub reference and live Codespaces HEAD matched; MISSING=0; DIFFERENT=0; source-hash comparison PASS; tracked worktree CLEAN. Eleven local-only runtime/data/config/runner-template files were preserved intentionally, not deleted.
-- Documentation/format checks: 26 Markdown/TXT files valid, non-empty UTF-8; all 9 required tracked MD/TXT pairs byte-identical; 2 JSON and 2 JSONL files valid; FORMAT_DOC_ERRORS=[].
-- Python compileall and MAIN import passed. Regression groups: 83 passed / 1 skipped / 14 subtests; 93 passed; 134 passed / 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
-- Fresh public Bybit dry-run `53186889877`: SUCCESS; 3 cycles, 30 reports, 11 distinct symbols, 6 directional candidates and 3 preliminary signal candidates. Zero final-approved signals, zero Entry Zones, zero Telegram queue entries, zero safety violations and zero exchange orders. No external Telegram messages were sent. The run did not verify temporal confirmation (0 temporal observations; 0 required observations), a valid live signal, or profitability.
-- Read-only Telegram/Supabase configuration preflight passed during sync-finalize; this is not proof of external Telegram message delivery. No write operation or trade execution was performed.
+- Read-only Telegram configuration preflight passed (bot token/chat configured; polling enabled). Supabase read-only check established the PostgreSQL connection. No secrets were printed and no database data was changed.
+- Fresh public Bybit dry-run `53187744756`: SUCCESS; 3 cycles, 30 reports, 11 distinct symbols, 8 directional/signal candidates and 8 prospective structural Entry Zone instances. One BANANAUSDT LONG passed the final gate and entered the simulated Telegram queue; the earlier same-symbol candidate was rejected as late after TP1 path consumption. Seven other candidate instances were rejected by the final gate. Zero external Telegram messages, zero exchange orders and zero safety violations.
+- The three scans reused the same closed 5m candle timestamp; temporal observations=0, required observations=0 and `temporal_gate_verified=false`. This run does not demonstrate multi-snapshot temporal confirmation or profitability.
 - Outstanding: historical no-lookahead replay with fees/spread/slippage/funding; independent holdout statistics and forecast calibration; Entry Zone/SL/TP lifecycle and execution-delay validation; controlled real Telegram delivery; long-duration 24/7 paper reliability.
 - This technical audit is not profitability certification and does not authorize real-money trading.

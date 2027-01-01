@@ -1087,8 +1087,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     is scored from 1h/15m, with 15m as the scenario-side anchor. 30m supplies
     liquidity/levels and a genuine structural-conflict check, not a directional
     vote. 5m supplies execution/entry geometry and SL/TP refinement; it is not
-    a directional vote. Both 30m and 5m still contribute to the existing
-    five-family quality gate. 4h/2h are optional context; 1m/2m are excluded.
+    a directional vote. The five-family quality gate aggregates family evidence
+    from the primary 5m/15m pair; 30m structural evidence is checked separately.
+    4h/2h are optional context; 1m/2m are excluded.
     """
     weights = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.00, 240: 1.00}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -1158,8 +1159,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         and primary_candidate == weighted_side
     )
 
-    # Weighted 1h/15m consensus defines direction. 30m is structural context;
-    # 5m is execution context. Both still contribute to family quality.
+    # Weighted 1h/15m consensus defines direction. 30m is structural/liquidity
+    # context; 5m is execution context. The five-family quality gate aggregates
+    # family evidence from the primary 5m/15m pair.
     candidate = weighted_side
     primary_aligned = scenario_frame_aligned
     primary_pair_aligned = scenario_frame_aligned
@@ -3084,7 +3086,7 @@ def _apply_active_impulse_forecast_gate(report: dict) -> dict:
     side = str(report.get("direction") or "").upper().replace(" BIAS", "").strip()
     diagnostics = {
         "main_direction": side,
-        "main_direction_source": "SIX_TIMEFRAME_MTF",
+        "main_direction_source": "FOUR_MAIN_FRAME_MTF_WITH_OPTIONAL_4H_2H_CONTEXT",
         "stage": "MTF_STRUCTURAL_ENTRY_ZONE",
         "forecast_created": False,
         "forecast_reason": "MINUTE_FORECAST_DISABLED; ENTRY_ZONE_FROM_APPROVED_MTF_STRUCTURE",
@@ -7831,7 +7833,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "scenario_structure_event": mtf_consensus.get("scenario_structure_event", "NONE"),
             "scenario_frame_aligned": mtf_consensus.get("scenario_frame_aligned") is True,
             "family_gate_pass": mtf_consensus.get("family_gate_pass") is True,
-            "reason": "Направление сценария определяется взвешенным MTF-анализом 1h/15m, где 15m является опорным кадром сценария. 30m отвечает за ликвидность, уровни и подтверждённые структурные конфликты; 5m — за исполнение, Entry Zone и SL/TP. 30m и 5m не являются самостоятельными голосами направления, но участвуют в проверке качества пяти технических семейств. 4h/2h — дополнительный контекст без автоматического вето; 1m/2m полностью исключены; Entry Zone строится заранее по валидированной структуре; 1d — фон.", 
+            "reason": "Направление сценария определяется взвешенным MTF-анализом 1h/15m, где 15m является опорным кадром сценария. 30m отвечает за ликвидность, уровни и подтверждённые структурные конфликты; 5m — за исполнение, Entry Zone и SL/TP. Пятисемейная оценка качества агрегирует данные 5m/15m; 30m не участвует в семейном голосовании и проверяется отдельно по структуре/ликвидности. 4h/2h — дополнительный контекст без автоматического вето; 1m/2m полностью исключены; Entry Zone строится заранее по валидированной структуре; 1d — фон.", 
             "temporal_confirmation": temporal_status,
             "temporal_observations": temporal_observations,
             "temporal_required": temporal_required,

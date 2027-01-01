@@ -6,7 +6,7 @@ Deterministic Python market-analysis assistant for Bybit USDT Perpetual scalping
 
 - Direction: weighted 1h/15m evidence, with 15m as the mandatory scenario-structure anchor.
 - 30m: liquidity, levels and genuine structural-conflict checks; not a directional vote.
-- 5m: execution geometry, prospective Entry Zone, structural SL/TP and five-family quality evidence; not a directional vote.
+- 5m: execution geometry, prospective Entry Zone and structural SL/TP; not a directional vote. The five-family quality gate aggregates evidence from the primary 5m/15m pair.
 - 4h/2h: optional context only; direction-only disagreement does not automatically veto a qualified main-frame scenario.
 - 1m/2m: completely excluded from active trading decisions.
 - Entry Zones are structural and prospective. Price touching the zone or waiting for a retest is not a signal-release prerequisite.
@@ -27,25 +27,25 @@ Deterministic Python market-analysis assistant for Bybit USDT Perpetual scalping
 
 ## Latest exact-head verification — 01.01.2027
 
-GitHub `main` and live Codespaces are synchronized and audited on exact HEAD `92466d7fcf8fbb619db415d6e3591062d32ce6d3`.
+GitHub `main` and live Codespaces are synchronized and audited on exact HEAD `f2cf3277a539140ae4778a58b77584ccac8aa8d1`.
 
-- Codespaces apply `53186229209`: SUCCESS.
-- Codespaces sync-finalize `53186803599`: SUCCESS.
-- Full Codespaces audit `53186831712`: SUCCESS on the same HEAD.
-- Position-risk/reversal regression `53186229302`: SUCCESS.
+- Codespaces apply `53187456905`: SUCCESS; sync-finalize `53187669405`: SUCCESS; full Codespaces audit `53187696808`: SUCCESS.
+- Position-risk/reversal regression `53187456917`: SUCCESS.
 - Inventory: 99 safe workspace files; MISSING=0; DIFFERENT=0; source hashes matched; tracked worktree clean. Eleven local runtime/data/config/runner-template extras were preserved intentionally.
 - Documentation/format checks: all 9 required MD/TXT pairs byte-identical; 26 Markdown/TXT files valid non-empty UTF-8; 2 JSON and 2 JSONL files valid; FORMAT_DOC_ERRORS=[].
 - Python compileall and MAIN import passed. Regression groups: 83 passed/1 skipped/14 subtests; 93 passed; 134 passed/9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
+- Read-only Telegram configuration preflight and Supabase PostgreSQL connection check passed; no external Telegram message or database write was performed.
 
-## Fresh Bybit dry-run — exact HEAD `92466d7fcf8fbb619db415d6e3591062d32ce6d3`
+## Fresh Bybit dry-run — exact HEAD `f2cf3277a539140ae4778a58b77584ccac8aa8d1`
 
-Run `53186889877` completed successfully:
+Run `53187744756` completed successfully:
 
 - 3 scan cycles, 30 reports, 11 distinct symbols.
-- 6 directional candidates and 3 preliminary signal candidates.
-- 0 final-approved signals; 0 Entry Zones; 0 simulated Telegram queue entries.
+- 8 directional/signal candidates and 8 prospective structural Entry Zone instances.
+- 1 BANANAUSDT LONG passed the final gate and entered the simulated Telegram queue. The earlier same-symbol candidate was rejected as late after TP1 path consumption; 7 other candidate instances were rejected by the final gate.
 - 0 safety violations; 0 exchange orders; 0 external Telegram messages.
-- Temporal confirmation was not tested: 0 temporal observations and 0 required observations. The dry run validates pipeline invariants and public market-data analysis, not a successful signal or forecast accuracy.
+- All scans reused the same closed 5m candle timestamp. Temporal observations=0, required observations=0; multi-snapshot temporal confirmation was not tested.
+- This demonstrates one simulated final-gate/queue path on live public data, not a delivered Telegram signal, a winning trade, forecast accuracy or profitability.
 
 ## Outstanding release blockers
 
