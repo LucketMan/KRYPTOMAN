@@ -34,3 +34,7 @@ Authority: MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt
 - No exchange order execution, wallet/private account access, automatic closing, leverage setting or position sizing.
 - No profitability, accuracy or zone-touch guarantee. Forecast probability and time horizon are not statistically calibrated.
 - Before real-money launch, require historical no-lookahead replay with fees/slippage/funding and controlled real Telegram delivery validation.
+
+## Current implementation addendum — 01.01.2027
+
+This historical policy is superseded where it conflicts with the current MTF role split: direction is derived from weighted 1h/15m evidence with 15m as the scenario anchor; 30m provides liquidity/levels and structural-conflict checks; 5m provides execution/Entry Zone/SL/TP and five-family quality evidence, but is not a directional vote. 4h/2h remain optional context; 1m/2m remain excluded. Prospective zones still require validated structure, valid SL/TP, freshness and the unchanged cost/Net R/R gate. Current source and final Codespaces audit status are tracked in README.md and SPEC_COMPLIANCE_MATRIX.md. This addendum is not launch approval.
