@@ -5,7 +5,7 @@ Authoritative policy: MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt
 ## Current timeframe policy
 - Directional scenario: weighted 1h/15m evidence, with 15m as the scenario anchor.
 - 30m: liquidity/levels and genuine structural-conflict checks, not a directional vote.
-- 5m: required execution/Entry Zone/SL/TP frame and five-family quality evidence, not a directional vote.
+- 5m: required execution/Entry Zone/SL/TP frame; it contributes to the five-family quality gate together with 15m, but is not a directional vote. The 30m frame is checked separately for liquidity/levels and structural conflict.
 - Context only: 4h and 2h. They can enrich qualitative confidence/structure context but cannot gate direction, Entry Zone, approval or Telegram release by absence, neutrality or direction-only disagreement.
 - 1m and 2m are fully excluded from active trading logic: direction, forecast, Entry Zone/candidate/confluence/width, entry reference, SL/TP, risk, quality/MTF, approval, final gate, invalidation, state, queue, dedupe, Telegram or position monitoring. Legacy helpers are inert compatibility only; no active path may consume minute data.
 

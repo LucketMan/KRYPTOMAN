@@ -40,7 +40,7 @@ def test_legacy_forecast_gate_cannot_block_final_mtf_approval_without_minute_sou
     result = main._apply_active_impulse_forecast_gate(report)
     assert result["status"] == "DISABLED_BY_MTF_POLICY"
     assert report["final_approved"] is True
-    assert report["entry_search_diagnostics"]["main_direction_source"] == "SIX_TIMEFRAME_MTF"
+    assert report["entry_search_diagnostics"]["main_direction_source"] == "FOUR_MAIN_FRAME_MTF_WITH_OPTIONAL_4H_2H_CONTEXT"
     assert report["entry_search_diagnostics"]["entry_zone_low"] == 99.0
 
 
