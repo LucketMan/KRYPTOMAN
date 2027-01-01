@@ -39,6 +39,6 @@ This verifies technical checks and repeated-scan pipeline invariants for the sou
 
 The exact-HEAD full repository audit for the subsequent documentation-only commit must complete after Codespaces apply and finalize-sync. Historical audit snapshots in older documents are archival and must not be read as verification of the latest HEAD. Historical no-lookahead replay with fees/slippage/funding, calibrated forecast probability/horizon, actual Telegram end-to-end delivery and long-duration 24/7 reliability remain unverified.
 
-Three files in `tests/` — `test_impulse_forecast_fibonacci.py`, `test_impulse_forecast_lifecycle.py` and `test_mtf_entry_lifecycle.py` — were found to contain byte-identical copies of the same minute-exclusion tests. They must not be counted as independent Fibonacci or scenario-lifecycle coverage. This duplication is recorded as a test-coverage issue for correction.
+Three files in `tests/` — `test_impulse_forecast_fibonacci.py`, `test_impulse_forecast_lifecycle.py` and `test_mtf_entry_lifecycle.py` — were found to contain byte-identical copies of minute-exclusion tests. They have been replaced in commit `f8b659276e309bb386123e4bd8da27a0a03df461` with focused tests for Fibonacci input/ATR validation, disabled legacy forecast lifecycle, and prospective MTF Entry Zone readiness. The replacement tests still require a successful same-HEAD Codespaces run before their coverage is certified.
 
 Do not claim production certification or launch real-money trading based on compile/tests/dry-run alone.
