@@ -1822,6 +1822,33 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
     entry_low = _finite_number(scenario.get("entry_zone_low"))
     entry_high = _finite_number(scenario.get("entry_zone_high"))
     entry_zone = (f"{_price(entry_low)} – {_price(entry_high)}" if entry_low is not None and entry_high is not None else _price(entry))
+
+    # Show the exact planned limit price as well as the wider Entry Zone.
+    # Structural levels are sourced only from the validated MAIN report; never infer or fabricate them.
+    def _nearest_structural_levels(values, *, below_entry):
+        if not isinstance(values, (list, tuple)):
+            return []
+        parsed = sorted(
+            {number for value in values if (number := _finite_number(value)) is not None},
+            reverse=below_entry,
+        )
+        return [value for value in parsed if value < entry] if below_entry else [value for value in parsed if value > entry]
+
+    nearest_supports = _nearest_structural_levels(report.get("support_levels"), below_entry=True)[:2]
+    nearest_resistances = _nearest_structural_levels(report.get("resistance_levels"), below_entry=False)[:2]
+    structural_parts = []
+    structure = report.get("market_structure") if isinstance(report.get("market_structure"), dict) else {}
+    structure_trend = str(structure.get("trend") or "").strip()
+    structure_event = str(structure.get("event") or "").strip()
+    if structure_trend and structure_trend.upper() not in {"UNKNOWN", "UNAVAILABLE", "NONE"}:
+        structural_parts.append(f"структура {structure_trend}")
+    if structure_event and structure_event.upper() not in {"UNKNOWN", "UNAVAILABLE", "NONE"}:
+        structural_parts.append(f"событие {structure_event}")
+    if nearest_supports:
+        structural_parts.append("поддержка " + ", ".join(_price(value) for value in nearest_supports))
+    if nearest_resistances:
+        structural_parts.append("сопротивление " + ", ".join(_price(value) for value in nearest_resistances))
+    structural_levels_line = "Структурные уровни: " + " | ".join(structural_parts) if structural_parts else None
     timeframe_order = ("4h", "2h", "1h", "30m", "15m", "5m", "1d")
     mtf_text = " | ".join(f"{tf}:{_short((mtf_frames.get(tf) or {}).get('direction'), 18)}" for tf in timeframe_order) if mtf_frames else "UNAVAILABLE"
     # Only the six active MTF frames are shown as trading evidence; 1d is context.
@@ -1888,8 +1915,10 @@ def _build_signal_message(report: dict, dedupe_key: Optional[str] = None) -> tup
         direction,
         f"Текущая цена: {_price(current_price)}",
         f"Основное направление: {direction}",
+        f"Плановая точка входа: {_price(entry)}",
         f"MTF: {mtf_main}",
         f"Зона лимитного входа: {entry_zone}",
+        *([structural_levels_line] if structural_levels_line else []),
         *([f"Основание зоны: {_brief(entry_basis, 140)}"] if entry_basis else []),
         continuation,
         f"SL: {_price(stop)} | TP1: {_price(tp1)} | TP2: {_price(tp2)} | TP3: {_price(tp3)}",

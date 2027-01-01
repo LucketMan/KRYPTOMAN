@@ -1085,6 +1085,8 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "financial_scenario_valid": True, "final_status": "APPROVED",
             "scenario_id": "RR-DISPLAY-REGRESSION", "symbol": "ETHUSDT",
             "direction": "LONG BIAS", "timeframe": "5m", "price": 100.0,
+            "support_levels": [99.0, 98.5], "resistance_levels": [102.0, 104.0],
+            "market_structure": {"trend": "BULLISH", "event": "BOS_BULLISH"},
             "decisions_report": {"family_directions": {"trend": "LONG", "momentum": "LONG",
                 "volatility_location": "LONG", "market_structure": "LONG", "participation": "NEUTRAL"},
                 "score_long": 3.9, "score_short": 0.0},
@@ -1104,6 +1106,10 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         }
         message, _key, error = telegram._build_signal_message(report)
         self.assertIsNone(error)
+        self.assertIn("LONG", message)
+        self.assertNotIn("LONG BIAS", message)
+        self.assertIn("Плановая точка входа: 100", message)
+        self.assertIn("Структурные уровни: структура BULLISH | событие BOS_BULLISH | поддержка 99 | сопротивление 102", message)
         self.assertIn("Net R/R (TP2): 1.572", message)
 
     def test_telegram_signal_prices_preserve_low_price_precision(self):
