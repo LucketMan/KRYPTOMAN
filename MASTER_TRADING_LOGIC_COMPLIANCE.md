@@ -15,19 +15,19 @@ Telegram releases final actionable LONG/SHORT cards with instrument, direction, 
 
 ## Verification status at 01.01.2027
 
-- Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d. Later commits update documentation and audit workflows without changing the active Python source.
-- Latest completed exact-head Codespaces audit snapshot: run 53160452568 on bdcd0ff. GitHub reference and live Codespaces HEAD matched; 98 safe files inventoried; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved.
-- Documentation validation: 9 tracked MD/TXT pairs matched byte-for-byte; 26 Markdown/TXT files were non-empty UTF-8; both local Entry Zone document pairs were checked and synchronized.
-- Regression groups: 83 passed/1 skipped/14 subtests, 90 passed, 136 passed/9 skipped, correction-entry/Telegram 66 passed (375 passed, 10 skipped, 14 subtests). MAIN/core compile and import passed.
+- Active Python source change: commit 34954be38ed5b2fc4ca425eb18aca86deb2535c9. The regression for alternate structural Entry Zone reforecast is in test commit e184aff753a893b3ea3dac240d59af379dcbf1bc.
+- Latest completed exact-head Codespaces audit before this documentation refresh: run 53162025021 on e184aff. GitHub reference and live Codespaces HEAD matched; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved.
+- Documentation validation: 9 tracked MD/TXT pairs matched byte-for-byte; 26 Markdown/TXT files were non-empty UTF-8; both local Entry Zone MD/TXT pairs were checked and synchronized.
+- Regression groups: 83 passed/1 skipped/14 subtests, 91 passed, 136 passed/9 skipped, correction-entry/Telegram 66 passed (376 passed, 10 skipped, 14 subtests). MAIN/core compile and import passed.
 - Read-only live preflight: Telegram identity/destination PASS; Supabase connection and required schema/read permissions PASS.
-- Fresh public Bybit dry-run on the same snapshot (run 53160452666): 3 cycles, 30 reports, 12 symbols, 5 directional candidates, 5 prospective structural Entry Zones, 0 final-approved scenarios, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram simulated; no external message sent. Temporal confirmation was not evaluated.
-- All five candidate directions were withheld by final MTF/technical gates; no actionable LONG/SHORT was demonstrated. This is safe rejection, not a forecast success/failure outcome.
-- The exact-head audit above predates the final documentation status refresh; the later documentation-only commits must still be synced and audited before launch.
+- Fresh public Bybit dry-run within Codespaces apply run 53161605822: 3 cycles, 30 reports, 11 symbols, 9 directional candidates, 9 prospective structural Entry Zones, 0 final-approved scenarios, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram simulated; no external message sent. Temporal confirmation was not evaluated.
+- Alternate structural Entry Zone reforecast after stale/consumed final-gate rejection is implemented and its dedicated regression passed. The live dry-run still produced no final-approved signal; some scenarios remained too late at the final gate.
+- Historical no-lookahead replay, statistically calibrated forecast probability/horizon, actual Telegram delivery and 24/7 reliability remain unverified. This audit snapshot predates this documentation refresh.
 
 ## Outstanding production blockers
 - Historical no-lookahead replay with fees, slippage and funding has not been completed.
 - Forecast probability and time horizon are not statistically calibrated.
-- Actual Telegram delivery, longer multi-cycle scenario lifecycle/reforecasting and 24/7 reliability remain unverified.
+- Actual Telegram delivery, longer multi-cycle scenario lifecycle/reforecasting, historical profitability and 24/7 reliability remain unverified. A single alternate-candidate reforecast regression is covered, but live successful reforecast was not demonstrated.
 - No profitability or accuracy guarantee is justified. Do not loosen filters to force more signals.
 
 ## Forecast limitation
