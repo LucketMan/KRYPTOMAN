@@ -65,7 +65,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         alignment["scenario_structure_conflict"] = True
         self.assertEqual(
             main._final_pretelegram_market_gate(
-                {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
                  "live_spread_pct": 0.02, "multi_timeframe_alignment": alignment},
                 {}, "LONG"
             )[1],
@@ -431,7 +431,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
             "signal_approved": True, "final_approved": True, "final_status": "APPROVED",
             "critic_available": True, "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02, "price": 100.0,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
         }
         report["multi_timeframe_alignment"]["missing_required_timeframes"] = [240]
@@ -451,7 +451,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "direction": "LONG BIAS", "signal_approved": True, "final_approved": True,
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
             "price": 100.0, "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
         }
         with patch.object(main, "_open_confirmed_position_symbols", return_value={"TESTUSDT"}):
@@ -470,7 +470,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "direction": "LONG BIAS", "signal_approved": True, "final_approved": True,
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
             "price": 100.0, "atr14": 0.5,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
@@ -490,7 +490,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "signal_approved": True, "final_approved": True,
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
             "price": 100.2, "atr14": 0.5,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
@@ -513,7 +513,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
             "signal_approved": True, "final_approved": True, "final_status": "APPROVED",
             "critic_available": True, "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
             "price": 100.0, "volume_ratio": 1.5,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "primary_participation_diagnostics": {
@@ -537,7 +537,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
             "signal_approved": True, "final_approved": True, "final_status": "APPROVED",
             "critic_available": True, "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02, "price": 100.0,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
         }
         self.assertEqual(main._final_pretelegram_market_gate(
@@ -554,7 +554,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "signal_approved": True, "final_approved": True,
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
             "price": 98.9, "atr14": 0.5,
             "multi_timeframe_alignment": _valid_mtf_alignment("SHORT BIAS"),
             "market_structure": {"event": "BOS_BEARISH"},
@@ -654,7 +654,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
             "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
             "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "price": 100.05,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02, "price": 100.05,
             "atr14": 0.5, "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
         }
@@ -684,7 +684,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "signal_approved": True, "final_approved": True,
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
             "price": 100.05, "atr14": 0.5,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
@@ -731,7 +731,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "direction": "LONG BIAS", "signal_approved": True, "final_approved": True,
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
             "price": 101.5, "atr14": 1.0,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
@@ -754,8 +754,8 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
             "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
             "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
-            "critic_errors": [], "live_price_status": "FRESH_TICKER",
-            "live_price_age_seconds": 1.0, "price": 100.05, "atr14": 0.5,
+            "critic_errors": [], "live_price_status": "FRESH_TICKER", "live_spread_pct": 0.02,
+            "live_price_age_seconds": 1.0, "live_spread_pct": 0.02, "price": 100.05, "atr14": 0.5,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
         }
@@ -1521,7 +1521,7 @@ class CoherentNoTradeStateRegressionTests(unittest.TestCase):
             "direction": "LONG BIAS", "signal_approved": True, "final_approved": True,
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
             "price": 101.3, "atr14": 4.0,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
