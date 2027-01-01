@@ -3006,8 +3006,28 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         funding_intervals = float(FUNDING_SETTLEMENTS_ASSUMED)
     funding_cost = entry * funding_rate * funding_intervals * (1.0 if side == "LONG" else -1.0)
     risk_unit = abs(entry - stop) + entry * cost_rate + stop * cost_rate + max(funding_cost, 0.0)
-    net_reward_tp2 = abs(tp2 - entry) - entry * cost_rate - tp2 * cost_rate - funding_cost
-    net_rr_tp2 = net_reward_tp2 / risk_unit if risk_unit > 0 else None
+    net_rewards = {
+        "tp1": abs(tp1 - entry) - entry * cost_rate - tp1 * cost_rate - funding_cost,
+        "tp2": abs(tp2 - entry) - entry * cost_rate - tp2 * cost_rate - funding_cost,
+        "tp3": abs(tp3 - entry) - entry * cost_rate - tp3 * cost_rate - funding_cost,
+    }
+    net_rr_values = {
+        key: (value / risk_unit if risk_unit > 0 else None)
+        for key, value in net_rewards.items()
+    }
+    net_reward_tp2 = net_rewards["tp2"]
+    net_rr_tp2 = net_rr_values["tp2"]
+    # Telegram must display the same live-spread-adjusted economics that passed
+    # the final gate, never the optimistic preflight estimate without spread.
+    scenario["net_profit_tp1_per_unit"] = round(net_rewards["tp1"], 12)
+    scenario["net_profit_tp2_per_unit"] = round(net_rewards["tp2"], 12)
+    scenario["net_profit_tp3_per_unit"] = round(net_rewards["tp3"], 12)
+    scenario["net_profit_per_unit"] = round(net_rewards["tp2"], 12)
+    scenario["net_loss_per_unit"] = round(risk_unit, 12)
+    scenario["net_reward_to_risk_tp1"] = round(net_rr_values["tp1"], 8) if net_rr_values["tp1"] is not None else None
+    scenario["net_reward_to_risk_tp2"] = round(net_rr_tp2, 8) if net_rr_tp2 is not None else None
+    scenario["net_reward_to_risk_tp3"] = round(net_rr_values["tp3"], 8) if net_rr_values["tp3"] is not None else None
+    scenario["reward_to_risk"] = round(net_rr_tp2, 8) if net_rr_tp2 is not None else None
     scenario["final_net_reward_to_risk_tp2"] = round(net_rr_tp2, 8) if net_rr_tp2 is not None else None
     if net_reward_tp2 <= 0 or net_rr_tp2 is None or net_rr_tp2 < MIN_REWARD_TO_RISK:
         return False, "FINAL_NET_RR_BELOW_MINIMUM"
