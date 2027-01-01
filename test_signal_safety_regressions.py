@@ -56,6 +56,61 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertGreater(minimum, 0.01)
         self.assertLess(0.03, minimum)
 
+    def test_record_scenario_reforecasts_alternate_structural_zone_after_stale_tp1_path(self):
+        from datetime import datetime, timezone
+        original = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "entry_state": "WAITING_FOR_ENTRY",
+            "entry_zone_forecast_status": "PROSPECTIVE_MTF_STRUCTURAL_PULLBACK",
+            "entry_zone_waits_for_touch": False,
+            "entry_zone_waits_for_minute_confirmation": False,
+            "entry_candidate_count": 2,
+            "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
+            "stop_loss": 98.0, "take_profit_1": 101.0,
+            "take_profit_2": 103.0, "take_profit_3": 104.0, "reasons": [],
+        }
+        alternate = {
+            **original,
+            "entry_candidate_index": 1,
+            "entry_price": 100.5, "entry_zone_low": 100.4, "entry_zone_high": 100.6,
+            "stop_loss": 99.2, "take_profit_1": 102.0,
+            "take_profit_2": 104.0, "take_profit_3": 106.0,
+        }
+        report = {
+            "symbol": "BTCUSDT", "timeframe": "5m", "direction": "LONG BIAS",
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "price": 100.7, "atr14": 0.5,
+            "signal_approved": True, "final_approved": True,
+            "signal_status": "CANDIDATE", "final_status": "APPROVED",
+            "critic_available": True, "financial_scenario_valid": True,
+            "profitability_scenario": original, "warnings": [],
+        }
+        state = {"scenarios": {}, "positions": {}, "alerted": {},
+                 "pending_reversal_scans": {}, "decision_history": {}}
+        with patch.object(main, "_load_runtime_state", return_value=state), \
+             patch.object(main, "_save_runtime_state"), \
+             patch.object(
+                 main, "_final_pretelegram_market_gate",
+                 side_effect=[
+                     (False, "FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE"),
+                     (True, "APPROVED"),
+                     (True, "APPROVED"),
+                 ],
+             ), \
+             patch.object(main, "calculate_profitability_scenario", return_value=alternate) as recalculate, \
+             patch.object(main.memory_component, "save_knowledge", return_value={"status": "OK"}), \
+             patch.object(main, "_track_telegram_delivery"), \
+             patch.object(main.telegram_component, "send_signal_async", return_value={"status": "QUEUED"}) as send:
+            result = main._record_scenario(report)
+        self.assertEqual(result, "QUEUED")
+        recalculate.assert_called_once_with(report, entry_candidate_index=1)
+        self.assertTrue(report["profitability_scenario"]["entry_zone_reforecasted"])
+        self.assertEqual(report["profitability_scenario"]["entry_price"], 100.5)
+        self.assertEqual(report["entry_zone_reforecast"]["status"], "REFORECASTED")
+        saved = next(iter(state["scenarios"].values()))
+        self.assertEqual(saved["scenario"]["entry_price"], 100.5)
+        send.assert_called_once()
+
     def test_final_pretelegram_rejection_clears_final_approval_and_persists_reason(self):
         from datetime import datetime, timezone
         scenario = {
