@@ -1,6 +1,6 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
-Current GitHub main HEAD: 9984d7c6d0e51ae5c7fe42dd5964d7d93a4355bd
+Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d (subsequent commits update documentation/audit workflows).
 Active Python source code revision: 3605062ed54990a24275ab8c1dd41146e1befc3d (documentation-only commits since this source revision).
 Historical exact sync/audit at 40ed557: PASS; not current-HEAD certification. Latest finalize 53158479240 synced daffd825; later docs/workflow commits need final audit.
 
@@ -19,10 +19,12 @@ Historical exact sync/audit at 40ed557: PASS; not current-HEAD certification. La
 | GitHub↔Codespaces sync | Exact HEAD match; MISSING=0, DIFFERENT=0; tracked worktree clean | PASS |
 
 ## Current test results
-- Codespaces full audit run 53157690313: PASS.
+- Codespaces full audit run 53157690313: PASS (historical snapshot only).
 - Codespaces regression: 83 passed, 1 skipped, 14 subtests; 90 passed; 136 passed, 9 skipped; correction-entry/Telegram: 66 passed. Total 375 passed, 10 skipped, 14 subtests.
 - Current HEAD public Bybit dry-run 53157690447: 30 reports across 3 cycles, 11 unique symbols, 6 directional candidates, 1 final-approved HYPEUSDT scenario, 1 simulated Telegram queue entry, 0 safety violations, 0 exchange orders.
 - Telegram was simulated; no external message was sent. Temporal confirmation was not evaluated.
+
+- All six candidate directions were withheld by final MTF/technical gates; no actionable LONG/SHORT was demonstrated. This is safe rejection, not a forecast success/failure outcome.
 
 ## Remaining blockers
 Latest dry-run: 4 directional candidates, 4 prospective Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. No live Telegram delivery was demonstrated. Reforecast after a stale/consumed Entry Zone needs explicit multi-cycle tests and historical replay. Forecast probability/horizon calibration, profitability after costs and 24/7 reliability remain unverified. This matrix is not production certification.
