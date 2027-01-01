@@ -7601,7 +7601,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         # Scalp signals are evaluated immediately from the current MTF evidence.
         # Do NOT impose a wait for one/two newly closed 5m candles or 5m hysteresis.
         # Entry zone is planned from validated main-frame structure with optional 4h/2h context; no touch/retest or minute lifecycle.
-        temporal_status = "CONFIRMED" if raw_direction in ("LONG BIAS", "SHORT BIAS") else "NO_CANDIDATE"
+        temporal_status = "NOT_REQUIRED_BY_POLICY" if raw_direction in ("LONG BIAS", "SHORT BIAS") else "NO_CANDIDATE"
         temporal_observations = 0
         temporal_required = 0
         base_candle_ts = base_source.get("last_closed_candle_timestamp") if isinstance(base_source, dict) else None
