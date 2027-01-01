@@ -54,3 +54,29 @@ Verified GitHub/Codespaces HEAD: `49b4bf2f20dc220c1d7e58a5d687e5cba1bdde49`. Syn
 Regression groups: 83 passed, 1 skipped, 14 subtests; 91 passed; 136 passed, 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
 
 Fresh Bybit dry-run `53170878566`: 3 cycles, 30 reports, 11 distinct symbols; 12 preliminary approvals, 0 final-approved scenarios, 0 Telegram queue entries. Telegram and exchange orders were disabled. `temporal_gate_verified=false`, with 0 temporal observations and 0 required observations. This validates pipeline invariants only; it does not prove a live signal, temporal confirmation, profitability, or long-duration reliability. Historical no-lookahead replay and forecast calibration remain unverified. This audit is not production/real-money launch approval.
+
+
+## Current verified repository / Codespaces checkpoint — 01.01.2027
+
+This checkpoint supersedes all earlier status snapshots in this document. Exact verified GitHub main and live Codespaces HEAD at audit time: `9c144cbfb54e312d7bcceebca2e5a6d20b20fb80`.
+
+- Codespaces sync-finalize workflow run `53180251272`: SUCCESS; live branch `main`, live HEAD exactly matches GitHub main.
+- Full Codespaces repository audit run `53180282349`: SUCCESS on the same HEAD. Reference/live HEAD matched; source hash comparison passed; MISSING=0; DIFFERENT=0; tracked worktree clean.
+- Audit inventory: 99 safe workspace files; 11 local-only runtime/data/config/runner-template extras were preserved rather than deleted. These include SQLite/runtime state, JSONL market/news logs and locks, local VS Code settings and runner templates. They are intentionally outside the tracked source tree.
+- Documentation/format audit: all 9 required MD/TXT pairs byte-identical; 26 Markdown/TXT files valid, non-empty UTF-8; 2 JSON files and 2 JSONL files valid; FORMAT_DOC_ERRORS=[].
+- Python compile and MAIN import passed. Regression groups: 83 passed / 1 skipped / 14 subtests; 93 passed; 134 passed / 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
+- Telegram and Supabase read-only configuration preflight both exited 0. Codespaces focused safety regression group: 106 passed.
+- Fresh public Bybit dry-run run `53180282401`: 3 scan cycles × 10 symbols = 30 reports; 14 directional candidates; 10 preliminary signal approvals; 14 structural Entry Zones observed; 0 final-approved signals; 0 Telegram queue entries; 0 exchange orders; 0 safety violations. Telegram delivery was simulated only; no external message was sent.
+- Temporal confirmation was NOT verified: the three cycles reused the same closed 5m candle timestamp, temporal observations were 0, and `temporal_gate_verified=false`. Do not describe this as multi-cycle temporal validation.
+- The dry-run proves pipeline invariants and successful market-data analysis only. It does not prove a correct live signal, forecast accuracy, win rate, profitability, real Telegram delivery or 24/7 reliability.
+
+## Remaining release blockers
+
+1. Complete historical no-lookahead replay with fees, spread, slippage and funding.
+2. Calibrate forecast probability and horizon on a separate validation set; do not treat indicator dominance as success probability.
+3. Verify true temporal confirmation across distinct closed-candle timestamps and normal scan intervals.
+4. Diagnose why all 30 reports were rejected before final approval, including the 4-of-5 technical-family gate and final opposing-structure gate. Improve signal quality only through measured evidence; do not weaken safety gates to force signals.
+5. Validate Entry Zone lifecycle, stale/consumed target handling, SL invalidation and TP reachability on historical and forward paper data.
+6. Perform controlled end-to-end Telegram delivery verification and longer-duration 24/7 reliability testing.
+
+No automated exchange execution, exchange orders or private account access were used. This checkpoint is not a profitability certification and does not authorize real-money trading.
