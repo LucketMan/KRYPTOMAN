@@ -18,8 +18,8 @@ Scope: runtime Python, minute-frame decision dependencies, Entry Zone, scenario 
 - MAIN is the single scanner/decision engine.
 - Main required trade frames are 1h, 30m, 15m, 5m; 4h/2h are optional context only and cannot gate a qualified scenario.
 - impulse_forecast.py is a disabled compatibility module; it does not forecast or gate trades.
-- Telegram is final-signal only; no automatic execution or account access.
-- Existing Data Validation, MTF, structure, cost, SL/TP, Net R/R, dedup and final gate remain in place.
+- Telegram sends actionable LONG/SHORT cards plus separate informational ENTRY_APPROACH notices for already approved scenarios; notices are not entry confirmations and cannot gate signals. No automatic execution or account access.
+- Existing Data Validation, MTF, structure, cost, SL/TP, Net R/R, dedup and final gate remain in place. The final pre-Telegram gate now propagates rejection into report and persisted scenario status.
 
 ## Documentation
 MASTER_TRADING_SPEC and README describe current behavior. Audit/compliance docs must distinguish current policy from historical notes. Any legacy text describing 1m/2m feed, 1m-to-2m aggregation, minute entry timing or 120-second minute lifecycle is archival and superseded, not a current requirement.
@@ -130,7 +130,7 @@ Static/code regressions and exact tracked GitHub↔Codespaces synchronization pa
 - GitHub regression run 50614978182: compile PASS, undefined-name check PASS, 316 tests PASS, 10 skipped.
 - Codespaces apply run 50614978160: applied 79 files from exact current main commit ed801d8583a3239cda10b085ad8d1bafa6e2b476; Codespaces branch main and SYNCED_HEAD exact match.
 - Codespaces offline regression: 306 passed, 10 skipped, 14 subtests passed. Correction-entry and auxiliary regressions: 68 passed. One-cycle public Bybit pipeline smoke: PASS; 10 contracts, 60 timeframe analyses, 10 unified reports, 0 failed analyses, coverage COMPLETE.
-- The live scan produced no actionable scenario in that cycle: market data was fresh, but the current 5m/15m structure/family gates rejected candidates. No Telegram signal was sent and no exchange order was placed. This is a safe NO-SIGNAL dry run, not proof of trading profitability or guaranteed future signal delivery.
+- Historical 20.12.2026 live scan notes above are archival. The 01.01.2027 three-cycle validation results are recorded below.
 
 
 ## Latest policy/documentation alignment — 20.12.2026
@@ -141,3 +141,29 @@ This section supersedes earlier conflicting active-policy wording and older pend
 - Current verified code/test snapshot: ed801d8583a3239cda10b085ad8d1bafa6e2b476. GitHub run 50614978182: compile/undefined-name PASS, 316 tests PASS, 10 skipped. Codespaces apply 50614978160 applied 79 files at exact ed801; Codespaces offline tests 306 passed/10 skipped/14 subtests; correction-entry/auxiliary regression 68 passed; public Bybit pipeline smoke passed (10 contracts, 60 timeframe analyses, 10 reports, 0 failed analyses).
 - The dry-run had no approved candidate/Entry Zone, no Telegram message and no exchange order. This does not prove a live signal can be delivered, forecast probability/horizon calibration, profitability or 24/7 reliability.
 - Current GitHub docs alignment commits are newer than the verified Codespaces SHA. Codespaces must be reapplied/audited against the latest documentation HEAD before claiming full exact sync.
+
+
+## Technical audit follow-up — 01.01.2027
+
+Verified source HEAD: b17f618cb08f49a12ccebffc52c0cfd89f524d4d.
+
+### Code corrections applied
+- Telegram now delivers a separately gated informational ENTRY_APPROACH notice for an already approved scenario. It does not confirm an entry, alter a trade decision, or delay a LONG/SHORT signal. Invalid/unapproved approach events are rejected; other internal lifecycle events remain suppressed.
+- Structural TP deduplication now enforces both exchange tick precision and a minimum 0.05% entry-price separation. The final pre-Telegram gate independently checks TP spacing.
+- Scenario construction removes structural targets already crossed by live price and promotes the next unconsumed structural targets only when three future levels remain; otherwise it fails closed.
+- Final pre-Telegram rejection now changes report final_approved to false, records REJECTED_FINAL_GATE and the exact reason, invalidates the persisted scenario, and prevents a misleading approved state.
+- Fresh-market validation now performs three repeated scans rather than one and records final-gate rejection reasons.
+
+### Verification on this HEAD
+- Full Codespaces repository audit run 53156381888: PASS.
+- 98 tracked safe project files checked; MISSING=0, DIFFERENT=0; GitHub reference HEAD and live Codespaces HEAD matched exactly.
+- MAIN import and core compilation: PASS.
+- MASTER_TRADING_SPEC Markdown/TXT alignment and JSON/JSONL/Markdown/TXT paired-document checks: PASS.
+- Codespaces regression groups: 83 passed, 1 skipped, 14 subtests passed; 90 passed; 136 passed, 9 skipped; correction-entry and auxiliary tests: 66 passed. Total: 375 passed, 10 skipped, 14 subtests passed.
+- Three-cycle public Bybit dry run in Codespaces: PASS_PIPELINE_INVARIANTS; 30 unified reports across 3 scans, 9 directional signal candidates, 0 final-approved scenarios, 0 Telegram messages, 0 exchange orders. All 9 candidates were rejected by the final market gate: 6 SHORT setups had structural support before TP1; 3 setups had already consumed at least 60% of the planned TP1 path. This is a safe no-signal result, not evidence of profitability.
+- Hosted GitHub runner validation was blocked by HTTP 403 from both official Bybit REST hosts. The self-hosted Codespaces validation succeeded.
+
+### Not yet proven / launch restriction
+- No historical, fee-and-slippage-aware, no-lookahead profitability backtest has been completed. Forecast probabilities and horizons are not statistically calibrated.
+- The three-cycle dry run intentionally isolates temporal confirmation and does not prove multi-candle confirmation, live Telegram delivery, future signal availability, or trading profitability.
+- Do not launch for real-money trading on the strength of these technical checks alone. A separate historical replay and subsequent controlled Telegram delivery check are still required.

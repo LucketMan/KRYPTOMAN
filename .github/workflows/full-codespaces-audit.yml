@@ -265,7 +265,7 @@ jobs:
           cd /workspaces/KRYPTOMAN
           python -m pytest -q test_spec_compliance.py test_telegram_event_regression.py
 
-      - name: Run correction-entry and final-only Telegram regression suite
+      - name: Run correction-entry and final-signal / Entry Zone proximity Telegram regression suite
         timeout-minutes: 3
         shell: bash
         run: |

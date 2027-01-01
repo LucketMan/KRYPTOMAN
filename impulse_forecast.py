@@ -1,5 +1,5 @@
 """Disabled legacy minute-frame entry-timing module.
-KRYPTOMAN decisions use only 4h, 2h, 1h, 30m, 15m and 5m. This compatibility
+KRYPTOMAN's main decision frames are 1h, 30m, 15m and 5m; 2h/4h are optional context only. This compatibility
 module never builds a 1m/2m forecast, confirms a minute pattern, or gates MTF signals.
 """
 from __future__ import annotations
