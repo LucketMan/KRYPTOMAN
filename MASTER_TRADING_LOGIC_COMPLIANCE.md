@@ -15,17 +15,16 @@ Telegram releases final actionable LONG/SHORT cards with instrument, direction, 
 
 ## Verification status at 01.01.2027
 
-- Current GitHub main and Codespaces source revision: b17f618cb08f49a12ccebffc52c0cfd89f524d4d.
-- Codespaces apply/finalize succeeded; exact branch main/HEAD b17f618 confirmed.
-- Codespaces offline regression: 309 passed, 10 skipped, 14 subtests passed. Correction-entry and auxiliary tests: 66 passed.
-- GitHub position-risk/reversal regression workflow 53156123356: SUCCESS.
-- Three-cycle public Bybit dry-run: 30 reports, 60 timeframe analyses per scan, complete coverage, 0 analysis failures, 0 safety violations. It produced 12 directional candidates and 9 preliminary approvals, but **0 final-approved scenarios**, **0 Telegram queue entries** and **0 exchange orders**. This verifies fail-closed pipeline invariants only, not a successful live signal or trading accuracy.
-- Telegram delivery was simulated/disabled; no external Telegram message was sent.
-- Historical verification entries apply only to their named older SHAs and are not current certification.
+- Current GitHub main source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d (documentation-only commits have since updated README status).
+- Current revision GitHub regression: compile and undefined-name checks PASS; 319 tests passed, 10 skipped; correction-entry/auxiliary regression: 66 passed.
+- Exact Codespaces sync at current source HEAD is NOT VERIFIED. Full Codespaces audit run 53156571224 ended with startup_failure before a job started; self-hosted runner startup was unavailable. Last exact Codespaces sync/audit succeeded only at older b17f618cb08f49a12ccebffc52c0cfd89f524d4d.
+- Three-cycle public Bybit dry-run remains verified only on b17f618: 30 reports, complete coverage, 0 analysis failures, 0 safety violations; 12 directional candidates, 9 preliminary approvals, 0 final-approved scenarios, 0 Telegram queue entries and 0 orders. No external Telegram message was sent.
+- Current GitHub regression confirms tested code invariants only, not a successful live signal or trading accuracy.
 
 ## Outstanding production blockers
-- No final-approved signal completed the pipeline during the three-cycle run.
-- Reforecasting after a prospective Entry Zone becomes too far behind current price or the TP1 path is substantially consumed still requires explicit multi-cycle regression and historical replay.
+- Current exact GitHub↔Codespaces synchronization and full Codespaces audit are pending because the self-hosted runner did not start.
+- No final-approved signal completed the full market pipeline in the three-cycle run.
+- Reforecasting after a prospective Entry Zone becomes stale/consumed still requires explicit multi-cycle regression and historical replay.
 - Forecast probability and time horizon are not statistically calibrated.
 - Profitability after fees/slippage/funding, real Telegram delivery and long-running 24/7 reliability remain unverified.
 - Do not claim guaranteed accuracy or profitability. Do not loosen filters to force signals.
