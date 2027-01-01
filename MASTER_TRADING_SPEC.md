@@ -155,3 +155,16 @@ Verified code baseline and synchronized documentation HEAD: `e1d3c3e8ba0d59fa921
 5. Controlled end-to-end Telegram delivery test and longer-duration 24/7 reliability test.
 
 No exchange execution or private account access was used. This verification is not a profitability certification and does not authorize real-money trading.
+
+
+## Latest implementation verification — 01.01.2027
+
+This is an implementation-status addendum only; Sections 1–12 above remain the authoritative trading policy. Verified trading-code baseline: `bbd07c6eff69bdef4e171477908ec4aaa1b32fa2`.
+
+- Full Codespaces repository audit `53190955277`: SUCCESS; GitHub/Codespaces HEAD matched, source hashes matched, MISSING=0, DIFFERENT=0, tracked worktree clean. All 9 required MD/TXT pairs were byte-identical; 26 Markdown/TXT files valid UTF-8; JSON/JSONL validation and MAIN compile/import passed.
+- Regression groups on the verified code baseline: 83 passed/1 skipped/14 subtests; 94 passed; 134 passed/9 skipped; 72 passed. Total 383 passed, 10 skipped, 14 subtests.
+- Codespaces apply smoke `53190608044`: 3 cycles × 10 symbols, 30 reports. The initial apply run recorded one BANANAUSDT LONG passing the final gate at Net R/R 1.52838 and one simulated Telegram queue insertion. No external Telegram message or exchange order was sent.
+- Follow-up fresh public Bybit validation `53191026039`: SUCCESS; 3 cycles, 30 reports, 11 symbols, 5 preliminary candidates, 0 final-approved signals and 0 Telegram queue insertions. The final gate rejected all five; stale TP1 paths were among the rejection reasons. Zero safety violations, exchange orders or external Telegram messages.
+- The repeated scans reused the same closed 5m candle timestamp. Temporal state is `NOT_REQUIRED_BY_POLICY`; no multi-snapshot stability test was performed and no two-candle waiting requirement is introduced.
+- Historical no-lookahead replay, independent out-of-sample metrics, forecast calibration, realized Entry Zone/SL/TP lifecycle, controlled external Telegram delivery and long-duration 24/7 paper reliability remain unverified. A separate hosted-runner Bybit request returned HTTP 403 and is not market evidence.
+- The technical checks do not prove profitability and do not authorize real-money trading.
