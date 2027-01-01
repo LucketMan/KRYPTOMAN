@@ -636,6 +636,9 @@ class SpecComplianceTests(unittest.TestCase):
             unified = main.build_unified_symbol_reports(reports)
         self.assertEqual(len(unified), 1)
         self.assertEqual(unified[0]["direction"], "LONG BIAS")
+        self.assertEqual(unified[0]["multi_timeframe_alignment"]["temporal_confirmation"], "NOT_REQUIRED_BY_POLICY")
+        self.assertEqual(unified[0]["multi_timeframe_alignment"]["temporal_observations"], 0)
+        self.assertEqual(unified[0]["multi_timeframe_alignment"]["temporal_required"], 0)
         alignment = unified[0]["multi_timeframe_alignment"]
         self.assertEqual(alignment["status"], "PARTIAL")
         self.assertTrue(alignment["context_disagrees"])
