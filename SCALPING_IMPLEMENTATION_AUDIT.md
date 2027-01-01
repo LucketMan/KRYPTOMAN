@@ -90,3 +90,29 @@ Fresh Bybit dry-run `53170878566`: 3 cycles, 30 reports, 11 distinct symbols; 12
 - Fixed in `main.py` commit `a65c3df05dffc6aaebd1334802394013b57548af`: propagate `scenario_structure_aligned`, `scenario_structure_conflict`, structure side/event, scenario-frame alignment and family-gate status into the unified report. Added a regression assertion in `test_spec_compliance.py` so the final report must preserve those flags.
 - GitHub regression on the corrected source passed 324 tests. The subsequent fresh Bybit dry run could not complete because the Bybit public API returned HTTP 403 during dynamic-universe selection; it yielded zero market reports and is not a valid trading-quality result.
 - This fixes a verified data-contract defect but does not demonstrate improved win rate. Exact-head full repository audit, successful fresh Bybit dry run, no-lookahead historical replay and forward paper validation remain mandatory. Do not enable real-money trading.
+
+
+## Current verified repository / Codespaces checkpoint — 01.01.2027
+
+This checkpoint supersedes all earlier status snapshots in this document. Exact verified GitHub main and live Codespaces HEAD at audit time: `9c144cbfb54e312d7bcceebca2e5a6d20b20fb80`.
+
+- Codespaces sync-finalize workflow run `53180251272`: SUCCESS; live branch `main`, live HEAD exactly matches GitHub main.
+- Full Codespaces repository audit run `53180282349`: SUCCESS on the same HEAD. Reference/live HEAD matched; source hash comparison passed; MISSING=0; DIFFERENT=0; tracked worktree clean.
+- Audit inventory: 99 safe workspace files; 11 local-only runtime/data/config/runner-template extras were preserved rather than deleted. These include SQLite/runtime state, JSONL market/news logs and locks, local VS Code settings and runner templates. They are intentionally outside the tracked source tree.
+- Documentation/format audit: all 9 required MD/TXT pairs byte-identical; 26 Markdown/TXT files valid, non-empty UTF-8; 2 JSON files and 2 JSONL files valid; FORMAT_DOC_ERRORS=[].
+- Python compile and MAIN import passed. Regression groups: 83 passed / 1 skipped / 14 subtests; 93 passed; 134 passed / 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
+- Telegram and Supabase read-only configuration preflight both exited 0. Codespaces focused safety regression group: 106 passed.
+- Fresh public Bybit dry-run run `53180282401`: 3 scan cycles × 10 symbols = 30 reports; 14 directional candidates; 10 preliminary signal approvals; 14 structural Entry Zones observed; 0 final-approved signals; 0 Telegram queue entries; 0 exchange orders; 0 safety violations. Telegram delivery was simulated only; no external message was sent.
+- Temporal confirmation was NOT verified: the three cycles reused the same closed 5m candle timestamp, temporal observations were 0, and `temporal_gate_verified=false`. Do not describe this as multi-cycle temporal validation.
+- The dry-run proves pipeline invariants and successful market-data analysis only. It does not prove a correct live signal, forecast accuracy, win rate, profitability, real Telegram delivery or 24/7 reliability.
+
+## Remaining release blockers
+
+1. Complete historical no-lookahead replay with fees, spread, slippage and funding.
+2. Calibrate forecast probability and horizon on a separate validation set; do not treat indicator dominance as success probability.
+3. Verify true temporal confirmation across distinct closed-candle timestamps and normal scan intervals.
+4. Diagnose why all 30 reports were rejected before final approval, including the 4-of-5 technical-family gate and final opposing-structure gate. Improve signal quality only through measured evidence; do not weaken safety gates to force signals.
+5. Validate Entry Zone lifecycle, stale/consumed target handling, SL invalidation and TP reachability on historical and forward paper data.
+6. Perform controlled end-to-end Telegram delivery verification and longer-duration 24/7 reliability testing.
+
+No automated exchange execution, exchange orders or private account access were used. This checkpoint is not a profitability certification and does not authorize real-money trading.
