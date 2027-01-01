@@ -213,12 +213,16 @@ jobs:
               ("MASTER_TRADING_SPEC.md","MASTER_TRADING_SPEC.txt"),
               ("MASTER_TRADING_LOGIC_COMPLIANCE.md","MASTER_TRADING_LOGIC_COMPLIANCE.txt"),
               ("SCALPING_IMPLEMENTATION_AUDIT.md","SCALPING_IMPLEMENTATION_AUDIT.txt"),
+              ("RUNNER_MAINTENANCE.md","RUNNER_MAINTENANCE.txt"),
+              ("docs/REPOSITORY_AUDIT_2026-12-19.md","docs/REPOSITORY_AUDIT_2026-12-19.txt"),
           ]
           for a,b in pairs:
               pa,pb=Path(a),Path(b)
               if not pa.is_file() or not pb.is_file():
                   errors.append(f"PAIR MISSING {a} / {b}"); continue
               ta,tb=pa.read_text(encoding="utf-8"),pb.read_text(encoding="utf-8")
+              if ta != tb:
+                  errors.append(f"PAIR CONTENT MISMATCH {a} / {b}")
               # Both editions must cover the active correction-entry policy, not the superseded proactive forecast lifecycle.
               required_groups=(
                   ("counter-impulse","correction","коррекц"),
