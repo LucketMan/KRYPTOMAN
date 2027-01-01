@@ -27,7 +27,7 @@ Deterministic Python market-analysis assistant for Bybit USDT Perpetual scalping
 
 ## Latest verified checkpoint — 01.01.2027
 
-Verified GitHub `main` and live Codespaces HEAD: `f2f86b96c2b7044bf7a9521a71664a3a991c28df`.
+Verified strategy-code baseline: `f2f86b96c2b7044bf7a9521a71664a3a991c28df`. The documentation-only revision `da9368aeba220d67d53f565127a8b65aa602f9eb` was separately synchronized to Codespaces and passed the full same-HEAD audit (runs `53183196027` and `53183217119`); no Python strategy source changed between these checkpoints.
 
 - Codespaces apply run `53182334567`: SUCCESS.
 - Codespaces sync-finalize run `53182545903`: SUCCESS.
