@@ -228,6 +228,26 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertIn("Volume participation is weak; keep this substantive warning.", final)
         self.assertIn("Higher timeframe context is partial.", final)
 
+    def test_unified_approved_report_filters_preliminary_warnings_when_temporal_not_required_by_policy(self):
+        preliminary = [
+            "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+            "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE.",
+            "Volume participation is weak; keep this substantive warning.",
+        ]
+        original, final = main._finalize_unified_warning_sets(
+            preliminary,
+            [
+                "Preliminary technical signal only; final decision belongs to MAIN.PY.",
+                "Final MTF consensus confirms LONG.",
+            ],
+            "LONG BIAS", "ALIGNED", "NOT_REQUIRED_BY_POLICY",
+        )
+        self.assertIn(preliminary[1], original)
+        self.assertNotIn(preliminary[1], final)
+        self.assertFalse(any("Preliminary technical signal only" in item for item in final))
+        self.assertIn("Volume participation is weak; keep this substantive warning.", final)
+        self.assertIn("Final MTF consensus confirms LONG.", final)
+
     def test_neutral_unified_report_preserves_preliminary_warning_context(self):
         warning = "Market structure does not independently confirm the winning direction; snapshot remains WATCH/NO TRADE."
         _, final = main._finalize_unified_warning_sets(

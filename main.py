@@ -7491,7 +7491,7 @@ def _finalize_unified_warning_sets(preliminary_warnings, final_decision_warnings
     if (
         direction in ("LONG BIAS", "SHORT BIAS")
         and mtf_status in ("ALIGNED", "PARTIAL")
-        and temporal_status == "CONFIRMED"
+        and temporal_status in {"CONFIRMED", "NOT_REQUIRED_BY_POLICY"}
     ):
         # DECISIONS warnings are generated from preliminary timeframe snapshots
         # too. Filter the preliminary-only markers from BOTH sources; otherwise
