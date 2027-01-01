@@ -1239,6 +1239,26 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
             strong_senior_conflict_frames.append(tf)
     strong_senior_structure_conflict = bool(strong_senior_conflict_frames)
     candidate_choch_event = "CHOCH_BULLISH" if candidate == "LONG" else "CHOCH_BEARISH"
+    # The 15m frame is the scenario anchor. A four-of-five indicator-family
+    # majority must not override an opposing/unknown 15m structure and turn a
+    # counter-structure setup into an actionable scalp. Accept either an
+    # aligned 15m structure family or an explicit directional BOS/MSS/CHoCH.
+    frame15 = usable.get(15, {})
+    frame15_item = frame15.get("item", {}) if isinstance(frame15, dict) else {}
+    frame15_decision = frame15.get("decision", {}) if isinstance(frame15, dict) else {}
+    frame15_families = frame15_decision.get("family_directions", {}) if isinstance(frame15_decision, dict) else {}
+    frame15_structure = frame15_item.get("market_structure", {}) if isinstance(frame15_item, dict) else {}
+    frame15_structure_side = str(frame15_families.get("market_structure") or "").upper()
+    frame15_event = str(frame15_structure.get("event") or "").upper() if isinstance(frame15_structure, dict) else ""
+    candidate_structure_events = (
+        {"BOS_BULLISH", "MSS_BULLISH", "CHOCH_BULLISH"}
+        if candidate == "LONG" else {"BOS_BEARISH", "MSS_BEARISH", "CHOCH_BEARISH"}
+    )
+    scenario_structure_aligned = (
+        candidate in ("LONG", "SHORT")
+        and (frame15_structure_side == candidate or frame15_event in candidate_structure_events)
+    )
+    scenario_structure_conflict = candidate in ("LONG", "SHORT") and not scenario_structure_aligned
     primary_structure_aligned = all(
         usable.get(tf, {}).get("item", {}).get("decisions_report", {}).get("family_directions", {}).get("market_structure") == candidate
         for tf in (5, 15)
@@ -1273,9 +1293,10 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         context_confidence_label = "NEUTRAL_OR_UNAVAILABLE_4H_2H_CONTEXT"
     # This is a qualitative, uncalibrated confidence label only; it never
     # changes direction, approval, Entry Zone, risk or Telegram release.
-    context_conflict = execution_conflict or strong_30m_conflict or opposite_choch_block or hard_higher_conflict
+    context_conflict = (execution_conflict or strong_30m_conflict or opposite_choch_block
+                        or hard_higher_conflict or scenario_structure_conflict)
     if (not required_coverage or not primary_aligned or candidate == "NEUTRAL"
-            or not family_gate_pass
+            or not family_gate_pass or scenario_structure_conflict
             or (execution_conflict and not confirmed_senior_reversal)
             or strong_30m_conflict or opposite_choch_block or hard_higher_conflict):
         direction = "NEUTRAL"
@@ -1301,6 +1322,10 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "higher_support": higher_support,
         "primary_candidate": primary_candidate, "primary_pair_aligned": primary_pair_aligned,
         "scenario_frame_aligned": scenario_frame_aligned,
+        "scenario_structure_aligned": scenario_structure_aligned,
+        "scenario_structure_conflict": scenario_structure_conflict,
+        "scenario_structure_side": frame15_structure_side or "UNAVAILABLE",
+        "scenario_structure_event": frame15_event or "NONE",
         "primary_aligned": primary_aligned, "family_gate_pass": family_gate_pass,
         "primary_directions": primary_directions, "execution_conflict": execution_conflict,
         "opposite_choch_frames": opposite_choch_frames, "primary_opposite_choch_frames": primary_opposite_choch_frames,
