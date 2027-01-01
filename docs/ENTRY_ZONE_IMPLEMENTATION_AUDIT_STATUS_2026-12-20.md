@@ -26,4 +26,14 @@ Authority: MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt
 - No accuracy or profitability guarantee is justified. Do not launch for real-money trading based on technical tests alone.
 
 
-The 9a3f32a verification figures above are historical. The final audit must be repeated after the current documentation migration; do not treat this section as certification of a later HEAD.
+The 9a3f32a verification figures above are historical and do not certify later HEADs.
+
+## Final Codespaces audit after Entry Zone document migration — 01 January 2027
+
+- Latest completed exact-head audit: run 53160452568, source/live HEAD bdcd0ffdda3247f528a4900d040141e06fcb2cfd.
+- 98 safe files inventoried; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved (runtime state, SQLite database, JSONL logs/locks, local settings and runner templates).
+- All 9 tracked MD/TXT pairs matched exactly; 26 Markdown/TXT files were non-empty UTF-8. Both local Entry Zone MD/TXT pairs were migrated into GitHub, synchronized to Codespaces and independently checked.
+- Python compile/import, MASTER_TRADING_SPEC Markdown/TXT section/anchor validation, JSON/JSONL/MD/TXT validation and all regression suites passed.
+- Regression totals: 83 passed/1 skipped/14 subtests; 90 passed; 136 passed/9 skipped; correction-entry/Telegram 66 passed. Total 375 passed, 10 skipped, 14 subtests.
+- Fresh public Bybit dry run on the same HEAD (run 53160452666): 3 cycles, 30 reports, 12 symbols, 5 directional candidates, 5 prospective structural Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram simulated; temporal confirmation not evaluated.
+- No actionable LONG/SHORT was demonstrated. Historical no-lookahead replay, statistically calibrated forecast probability/horizon, actual Telegram delivery and 24/7 reliability remain unverified. Do not launch for real-money trading on technical checks alone.
