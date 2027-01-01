@@ -3,7 +3,7 @@
 Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces manually actionable LONG/SHORT scenarios; it does not place exchange orders.
 
 ## Current trading policy
-- Main working frames: **1h → 30m → 15m → 5m**.
+- Direction: weighted **1h/15m**, with 15m as the scenario anchor. **30m** supplies liquidity/levels and structural-conflict checks. **5m** is required for execution, Entry Zone and SL/TP, but 30m/5m are not directional votes.
 - Optional context only: **4h and 2h**. They may enrich qualitative context but cannot gate direction, Entry Zone, approval or Telegram release because data is absent, neutral or direction-only opposed.
 - **1m and 2m are completely excluded** from active trading logic—not context/refinement. They cannot influence direction, forecast, Entry Zone, zone width, entry reference, SL/TP, risk, quality/MTF/structure filters, approval, final gate, invalidation, state, queue, Telegram or position monitoring. Legacy helpers are inert compatibility only.
 - MAIN is the single decision engine. It proactively calculates a structural Entry Zone from validated main-frame support/resistance and confirmed 5m+ swings before price touches the zone; no touch, retest, reaction or minute confirmation is required to send an approved signal.
@@ -21,6 +21,9 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 
 ## Latest verification — 01.01.2027
 
+- MTF role split in current source: 1h/15m directional scenario; 30m liquidity/levels and structural conflict; 5m execution/Entry Zone/SL/TP and five-family quality evidence. 4h/2h optional context; 1m/2m excluded.
+- Current source revision: `47711794b614b3e7aaf450021908fdb59b8d65d5`. Final same-SHA Codespaces audit is pending.
+
 - Latest completed exact-head Codespaces audit: run 53162569896 on HEAD c8f68bc1ea4e6b6987baddd5ff0345deef7cada0.
 - GitHub and live Codespaces HEAD matched exactly; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved.
 - Documentation validation: 9 tracked MD/TXT pairs byte-identical; 26 Markdown/TXT files non-empty UTF-8; both local Entry Zone MD/TXT pairs checked and synchronized.
@@ -33,3 +36,5 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 ## Known limitations
 
 Structural direction and Entry Zone are deterministic MTF inference, not statistically calibrated probability/horizon. Tests and dry-runs do not prove profitability, live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation or 24/7 reliability. Do not claim production certification or launch real-money trading on technical checks alone.
+
+Historical verification snapshots below are retained for audit history and are not certification of the current revision. Do not launch until the current SHA passes the final Codespaces audit and the live Telegram delivery path is verified.
