@@ -98,30 +98,31 @@ class InternalScannerLifecycleSuppressionTests(unittest.TestCase):
             self.assertFalse(result.get("sent", False), kind)
             self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
 
-    def test_approved_entry_approach_reminder_is_suppressed_as_internal_lifecycle(self):
+    def test_approved_entry_approach_reminder_is_delivered_as_information_only(self):
         payload = {
             "scenario_id": "scenario-approach-approved", "symbol": "BTCUSDT",
             "direction": "LONG", "event_id": "entry-approach-approved",
-            "occurred_at": "2026-12-19T12:00:00+00:00",
-            "scenario_approved": True, "final_approved": True,
+            "occurred_at": "2027-01-01T12:00:00+00:00",
+            "scenario_approved": True, "signal_approved": True, "final_approved": True,
             "approach_status": "APPROACHING", "current_price": 99.5,
             "entry_zone_low": 99.0, "entry_zone_high": 99.2,
         }
         with patch.object(telegram, "send_message_async") as sender:
-            result = telegram.send_scanner_event(
+            telegram.send_scanner_event(
                 "ENTRY_APPROACH", payload, dedupe_key="entry-approach-approved", asynchronous=True
             )
-        sender.assert_not_called()
-        self.assertFalse(result.get("sent", False))
-        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
-    def test_unapproved_entry_approach_reminder_is_suppressed_as_internal_lifecycle(self):
+        sender.assert_called_once()
+        self.assertIn("ЭТО НЕ ПОДТВЕРЖДЁННЫЙ ВХОД", sender.call_args.args[0])
+        self.assertEqual(sender.call_args.kwargs["dedupe_key"], "entry-approach-approved")
+
+    def test_unapproved_entry_approach_reminder_is_rejected(self):
         payload = {"scenario_approved": True, "approach_status": "APPROACHING",
-                   "symbol": "BTCUSDT", "direction": "LONG"}
+                   "symbol": "BTCUSDT", "direction": "LONG", "current_price": 99.5,
+                   "entry_zone_low": 99.0, "entry_zone_high": 99.2}
         with patch.object(telegram, "send_message_async") as sender:
             result = telegram.send_scanner_event("ENTRY_APPROACH", payload, asynchronous=True)
         sender.assert_not_called()
-        self.assertFalse(result.get("sent", False))
-        self.assertEqual(result.get("status"), "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
+        self.assertEqual(result.get("status"), "INVALID_ENTRY_APPROACH_EVENT")
     def test_prepared_entry_zone_without_validation_flags_is_suppressed(self):
         payload = {
             "scenario_id": "scenario-entry-zone-test", "symbol": "BTCUSDT",

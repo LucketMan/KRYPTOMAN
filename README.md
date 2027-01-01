@@ -8,7 +8,7 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 - **1m and 2m are completely excluded** from active trading logic—not context/refinement. They cannot influence direction, forecast, Entry Zone, zone width, entry reference, SL/TP, risk, quality/MTF/structure filters, approval, final gate, invalidation, state, queue, Telegram or position monitoring. Legacy helpers are inert compatibility only.
 - MAIN is the single decision engine. It proactively calculates a structural Entry Zone from validated main-frame support/resistance and confirmed 5m+ swings before price touches the zone; no touch, retest, reaction or minute confirmation is required to send an approved signal.
 - Preserve Data Validation, MTF, technical-family, structural-conflict, freshness, cost, SL/TP and Net R/R filters. Missing structural targets or invalid risk geometry means reject, never invent.
-- Telegram sends final actionable LONG/SHORT only with instrument, direction, Entry Zone/entry reference, SL, TP1/TP2/TP3 and structural rationale. No NO TRADE/WATCH/DEVELOPING/EARLY/zone approach or minute alerts.
+- Telegram sends final actionable LONG/SHORT cards with instrument, direction, Entry Zone/entry reference, SL, TP1/TP2/TP3 and structural rationale. It may also send a separate informational ENTRY_APPROACH notice for an already approved scenario; this is not an entry confirmation and never gates a signal. No NO TRADE/WATCH/DEVELOPING/EARLY or minute alerts.
 - User manually opens and manages trades. No order execution, wallet/private account access, leverage setting or position sizing.
 
 ## Architecture

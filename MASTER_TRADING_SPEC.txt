@@ -36,7 +36,7 @@ ATR is volatility/zone-width context only. Fibonacci is confluence only and cann
 ## 5. Signal release and Telegram
 After the approved MTF scenario and existing data, structure, financial and risk filters pass, send a final actionable LONG/SHORT without waiting for a later zone touch or minute candle.
 
-Signal card must contain symbol, side, Entry Zone, entry reference, SL, TP1/TP2/TP3, concise structural rationale, key levels and expected scenario path. Telegram user-facing scanner output is final LONG/SHORT only. No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, zone approach/touch, weak setup or internal diagnostics. Preserve deduplication, stale-scenario, conflicting-signal and fresh final-gate protections.
+Signal card must contain symbol, side, Entry Zone, entry reference, SL, TP1/TP2/TP3, concise structural rationale, key levels and expected scenario path. Telegram sends final actionable LONG/SHORT cards and a separate informational ENTRY_APPROACH notice for an already approved scenario. The notice reports proximity or zone arrival only; it is not an entry confirmation and cannot block, delay or modify a trading signal. No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, weak setup or internal diagnostics. Preserve deduplication, stale-scenario, conflicting-signal and fresh final-gate protections.
 
 ## 6. Invalidation
 If validated main-frame (1h/30m/15m/5m) structure changes, recalculate or cancel the plan. 4h/2h provide additional context but do not automatically cancel it. Never keep publishing an old zone as active. Do not send an opposite signal without a confirmed structural basis. Minute data cannot invalidate, cancel or reverse a scenario.
@@ -57,7 +57,7 @@ Integrate into existing MAIN and current modules. No second scanner, parallel tr
 7. Structural Entry Zone exists before price touches it and uses validated MTF S/R or 5m+ swings.
 8. Senior structure change causes recalculation/cancellation.
 9. SL and TP are structure-grounded; no artificial targets; Net R/R and cost gates remain.
-10. Telegram receives final actionable LONG/SHORT only.
+10. Telegram receives final actionable LONG/SHORT cards and separately gated informational ENTRY_APPROACH notices only for approved scenarios.
 11. Dedupe, stale-scenario and opposite-signal protections remain.
 12. Existing quality thresholds are not weakened.
 

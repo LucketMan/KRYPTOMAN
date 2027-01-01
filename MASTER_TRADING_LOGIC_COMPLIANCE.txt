@@ -11,7 +11,7 @@ This section replaces older status tables in this file. Older run snapshots are 
 ## Current signal/Entry Zone policy
 MAIN is the single decision engine. It builds a prospective structural Entry Zone from validated main-frame support/resistance and confirmed 5m+ swings before price reaches the zone. Touch, retest, reaction, recovery, minute candle close or separate entry-confirmation state is not a release condition. The scenario still must pass existing Data Validation, quality/technical-family, MTF, structural-conflict, freshness, SL/TP, cost and Net R/R gates. Do not loosen gates or invent targets to increase signal count.
 
-Telegram releases final actionable LONG/SHORT only with instrument, direction, Entry Zone/entry reference, SL, TP1/2/3 and structural rationale. No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, zone approach/touch or minute diagnostics. Manual trading only; no exchange order execution, wallet/private-account access, leverage or sizing.
+Telegram releases final actionable LONG/SHORT cards with instrument, direction, Entry Zone/entry reference, SL, TP1/2/3 and structural rationale. A separate informational ENTRY_APPROACH notice is allowed only for an already approved scenario; it is not an entry confirmation and cannot gate or modify a signal. No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT or minute diagnostics. Manual trading only; no exchange order execution, wallet/private-account access, leverage or sizing.
 
 ## Verification status at 20.12.2026
 - Trading source revision: 3d3a7e9e58756f02add20c9f80f26b829bcf66ef plus regression-tested source/test snapshot ed801d8583a3239cda10b085ad8d1bafa6e2b476.

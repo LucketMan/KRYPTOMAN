@@ -845,7 +845,21 @@ class SpecComplianceTests(unittest.TestCase):
         }
         result = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
         self.assertFalse(result["scenario_created"])
-        self.assertTrue(any("упущена" in reason for reason in result["reasons"]))
+        self.assertTrue(any("После исключения уже пройденных целей" in reason for reason in result["reasons"]))
+
+    def test_scenario_reforecasts_targets_after_nearest_target_was_crossed(self):
+        report = {
+            "price": 102.5, "atr14": 1.0, "direction": "LONG BIAS",
+            "support_levels": [101.5, 100.0],
+            "resistance_levels": [102.0, 104.0, 106.0, 108.0, 110.0],
+            "market_structure": {"swing_highs": [102.0, 104.0, 106.0, 108.0]},
+            "fibonacci": None, "symbol": "BTCUSDT", "funding_rate": 0.0,
+        }
+        result = main.calculate_profitability_scenario(_with_validated_pullback_entry_context(report))
+        self.assertTrue(result["scenario_created"], result["reasons"])
+        self.assertEqual((result["take_profit_1"], result["take_profit_2"], result["take_profit_3"]),
+                         (104.0, 106.0, 108.0))
+        self.assertTrue(any("уже пройденных структурных целей" in warning for warning in result["warnings"]))
 
     def test_open_position_button_preflight_does_not_reject_a_prior_manual_fill_due_to_later_price_move(self):
         from datetime import datetime, timezone
