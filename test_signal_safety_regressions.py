@@ -90,7 +90,9 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "entry_zone_forecast_status": "PROSPECTIVE_MTF_STRUCTURAL_PULLBACK",
             "entry_zone_waits_for_touch": False,
             "entry_zone_waits_for_minute_confirmation": False,
-            "entry_candidate_count": 2,
+            # Deliberately stale metadata: the live report still has an alternate
+            # structural candidate and reforecast must enumerate it independently.
+            "entry_candidate_count": 1,
             "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
             "stop_loss": 98.0, "take_profit_1": 101.0,
             "take_profit_2": 103.0, "take_profit_3": 104.0, "reasons": [],
