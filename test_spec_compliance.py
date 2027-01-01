@@ -1140,9 +1140,7 @@ class SpecComplianceTests(unittest.TestCase):
                          "entry_zone_high": 101.0, "entry_approach_buffer": 1.0,
                          "stop_loss": 98.0, "take_profit_1": 105.0},
         }}, "positions": {}}
-        with patch.object(main, "_load_runtime_state", return_value=state), \\
-             patch.object(main, "_save_runtime_state"), \\
-             patch.object(main, "_queue_telegram_operational_event") as queue_event:
+        with patch.object(main, "_load_runtime_state", return_value=state), patch.object(main, "_save_runtime_state"), patch.object(main, "_queue_telegram_operational_event") as queue_event:
             main._update_existing_scenarios({"symbol": "BTCUSDT", "timeframe": "5m", "price": 101.5})
         self.assertEqual(state["scenarios"]["SCENARIO123"]["lifecycle_status"], "WAITING_FOR_ENTRY")
         self.assertFalse(state["scenarios"]["SCENARIO123"].get("entry_approach_notified", False))
