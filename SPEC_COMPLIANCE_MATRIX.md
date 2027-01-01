@@ -1,13 +1,13 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
 Authoritative policy: MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt
-Latest audited GitHub/Codespaces HEAD: c8f68bc1ea4e6b6987baddd5ff0345deef7cada0.
+Current source policy: weighted 1h/15m direction; 30m liquidity/levels and structural conflict; 5m execution/Entry Zone/SL/TP. Current repository HEAD is updated after this matrix snapshot; final same-SHA audit pending.
 
 ## Compliance
 
 | Requirement | Verification | Status |
 |---|---|---|
-| 1h/30m/15m/5m main frames | MTF policy tests and source audit | PASS |
+| 1h/15m directional scenario; 30m structure; 5m execution | MTF policy tests and source audit | FINAL AUDIT PENDING |
 | 4h/2h context only | MTF policy tests and dry-run diagnostics | PASS |
 | 1m/2m completely excluded | Minute-frame exclusion tests and static checks | PASS |
 | Prospective structural Entry Zone | Latest dry run produced 12 prospective structural zones | PARTIAL — no final-approved signal |
@@ -44,3 +44,6 @@ Latest audited GitHub/Codespaces HEAD: c8f68bc1ea4e6b6987baddd5ff0345deef7cada0.
 - Actual Telegram delivery, longer multi-cycle scenario lifecycle/reforecasting and 24/7 reliability remain unverified.
 - No profitability or accuracy guarantee is justified. Do not weaken filters to force more signals.
 - This matrix is not production certification. Do not launch real-money trading based on technical checks alone.
+
+## Current revision note — 01.01.2027
+The active MTF implementation now derives direction from weighted 1h and 15m evidence, uses 15m as the scenario anchor, uses 30m for liquidity/levels and genuine structural-conflict checks, and uses 5m for execution/Entry Zone/SL/TP plus the five-family quality gate. Neither 30m nor 5m is a directional vote. The 4h/2h context remains optional; 1m/2m remain excluded. Current same-SHA full Codespaces audit is pending. The historical audit and dry-run details above are retained as historical evidence only.
