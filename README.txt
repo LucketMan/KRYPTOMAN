@@ -96,3 +96,6 @@ Verified code baseline and synchronized documentation HEAD: `e1d3c3e8ba0d59fa921
 5. Controlled end-to-end Telegram delivery test and longer-duration 24/7 reliability test.
 
 No exchange execution or private account access was used. This verification is not a profitability certification and does not authorize real-money trading.
+
+
+Documentation sync note: the current README.md and README.txt are byte-identical. Their next Codespaces sync and full audit must be run against the resulting latest main HEAD; no Python strategy source is changed by this note.
