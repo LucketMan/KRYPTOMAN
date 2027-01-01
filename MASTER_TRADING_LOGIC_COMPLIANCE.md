@@ -3,7 +3,9 @@ Date: 01.01.2027
 Authoritative policy: MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt
 
 ## Current timeframe policy
-- Main working/admission frames: 1h, 30m, 15m, 5m.
+- Directional scenario: weighted 1h/15m evidence, with 15m as the scenario anchor.
+- 30m: liquidity/levels and genuine structural-conflict checks, not a directional vote.
+- 5m: required execution/Entry Zone/SL/TP frame and five-family quality evidence, not a directional vote.
 - Context only: 4h and 2h. They can enrich qualitative confidence/structure context but cannot gate direction, Entry Zone, approval or Telegram release by absence, neutrality or direction-only disagreement.
 - 1m and 2m are fully excluded from active trading logic: direction, forecast, Entry Zone/candidate/confluence/width, entry reference, SL/TP, risk, quality/MTF, approval, final gate, invalidation, state, queue, dedupe, Telegram or position monitoring. Legacy helpers are inert compatibility only; no active path may consume minute data.
 
@@ -13,6 +15,8 @@ MAIN is the single decision engine. It builds a prospective structural Entry Zon
 Telegram releases final actionable LONG/SHORT cards with instrument, direction, Entry Zone/entry reference, SL, TP1/2/3 and structural rationale. A separate informational ENTRY_APPROACH notice is allowed only for an already approved scenario; it is not an entry confirmation and cannot gate or modify a signal. No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT or minute diagnostics. Manual trading only; no exchange order execution, wallet/private-account access, leverage or sizing.
 
 ## Latest verification — 01.01.2027
+
+- Current source revision: `47711794b614b3e7aaf450021908fdb59b8d65d5`. The MTF policy now separates 1h/15m directional scoring from 30m structure/liquidity and 5m execution. Final same-SHA Codespaces audit is pending; historical run IDs below refer to older commits.
 - Active Python source correction: 34954be38ed5b2fc4ca425eb18aca86deb2535c9. Alternate validated structural Entry Zone candidates are retried after stale/consumed TP1 path or opposing structural obstacle; each candidate must pass the unchanged final market gate.
 - Dedicated reforecast regression is present in test commit e184aff753a893b3ea3dac240d59af379dcbf1bc.
 - Latest exact-head Codespaces audit: run 53162569896 on c8f68bc1ea4e6b6987baddd5ff0345deef7cada0. GitHub and live Codespaces HEAD match; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved.
@@ -29,3 +33,6 @@ Telegram releases final actionable LONG/SHORT cards with instrument, direction, 
 
 ## Forecast limitation
 The forecast is deterministic structural inference, not a statistically calibrated probability model. Do not claim a proven hit rate, guaranteed zone touch or profitability.
+
+## Release gate
+A successful Codespaces apply or offline test is not a production certificate. The final current-SHA full repository audit, no-lookahead historical replay, and real Telegram end-to-end delivery remain required. Do not start real-money trading before those checks.
