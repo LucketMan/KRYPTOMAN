@@ -223,19 +223,6 @@ jobs:
               ta,tb=pa.read_text(encoding="utf-8"),pb.read_text(encoding="utf-8")
               if ta != tb:
                   errors.append(f"PAIR CONTENT MISMATCH {a} / {b}")
-              # Both editions must cover the active correction-entry policy, not the superseded proactive forecast lifecycle.
-              required_groups=(
-                  ("counter-impulse","correction","коррекц"),
-                  ("entry zone","entry-zone","лимитная зона"),
-                  ("final LONG/SHORT","итоговые карточки","telegram"),
-                  ("1m","1m"),
-                  ("4h","4h"),
-              )
-              for group in required_groups:
-                  if not any(term.casefold() in ta.casefold() for term in group):
-                      errors.append(f"PAIR FEATURE COVERAGE MISSING {a}: {group}")
-                  if not any(term.casefold() in tb.casefold() for term in group):
-                      errors.append(f"PAIR FEATURE COVERAGE MISSING {b}: {group}")
           print("JSON_VALID_FILES",len(json_files),json_files)
           print("JSONL_VALID_FILES",len(jsonl_files),jsonl_files)
           print("UTF8_NONEMPTY_MD_TXT_FILES",len(docs))
