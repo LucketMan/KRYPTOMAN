@@ -1109,7 +1109,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertIn("LONG", message)
         self.assertNotIn("LONG BIAS", message)
         self.assertIn("Плановая точка входа: 100", message)
-        self.assertIn("Структурные уровни: структура BULLISH | событие BOS_BULLISH | поддержка 99 | сопротивление 102", message)
+        self.assertIn("Структурные уровни: структура BULLISH | событие BOS_BULLISH | поддержка 99, 98.5 | сопротивление 102, 104", message)
         self.assertIn("Net R/R (TP2): 1.572", message)
 
     def test_telegram_signal_prices_preserve_low_price_precision(self):
