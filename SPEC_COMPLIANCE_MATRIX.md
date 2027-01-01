@@ -78,3 +78,15 @@ Do not weaken the existing quality, structural, Data Validation, freshness, cost
 - Hosted Bybit workflow `53190608101` returned HTTP 403 and produced no market evidence; no mock data was substituted. Codespaces public-data runs succeeded.
 - Remaining blockers: historical no-lookahead replay with fees/spread/slippage/funding; independent holdout metrics and forecast calibration; Entry Zone/SL/TP lifecycle and execution-delay validation; real Telegram delivery; long-duration 24/7 paper reliability; owner review of the preserved local Telegram log.
 - This audit is not profitability certification or real-money launch approval.
+
+
+## Repository re-audit addendum — 01.01.2027
+
+- Current repository HEAD at this addendum: `ec432475a8116fe929f780679e132ec3bc2fdc08`.
+- Current `main.py` blob SHA: `591816f96a564b83e0e681ea84c361aba528a158`; `test_signal_safety_regressions.py` blob SHA: `a79fe50149268c48fdfc4ca0d0fa5683b465e151`. The current main.py includes the bounded stale Entry Zone reforecast change; this must not be confused with the older `bbd07c6` baseline referenced in historical sections above.
+- Repository tree enumeration: 84 tracked files; recursive tree was not truncated. All 9 tracked Markdown/TXT pairs have identical Git blob SHAs. README.md/.txt and SCALPING_IMPLEMENTATION_AUDIT.md/.txt also have identical SHAs after their latest updates.
+- Latest regression workflow `53192964130`: SUCCESS (position-risk/reversal regression workflow). The dedicated regression run `53192765978` on code HEAD `20266363dcefc0b78714c8e5b0fea8c5201fe538` reported compile and undefined-name checks successful, 325 tests passed / 10 skipped, plus 72 tests passed.
+- Exact-head Codespaces apply run `53192964068`: CANCELLED before a job was created. Therefore this audit cannot certify that live `/workspaces/KRYPTOMAN` matches the current GitHub HEAD. Prior exact-head Codespaces results apply only to their recorded older commits.
+- Hosted fresh Bybit validation `53192759918`: FAILED because both official public REST endpoints returned HTTP 403 in all 3 cycles; 0 reports were processed. No market conclusions can be drawn from that run.
+- Telegram delivery and Supabase live write-path remain unverified on this latest revision. No external Telegram message or exchange order was sent.
+- Release decision remains NOT READY. The current repository's tracked documentation mirrors are SHA-identical, but the live Codespace exact-head sync, real Bybit reachability from the target runner, Telegram/Supabase connectivity, historical no-lookahead replay, independent holdout metrics, and long-duration paper reliability still require evidence.
