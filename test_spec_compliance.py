@@ -682,6 +682,12 @@ class SpecComplianceTests(unittest.TestCase):
 
     def test_15m_scenario_direction_disagreement_withholds_new_scenario(self):
         frames = self._frames()
+        # Keep weighted 1h evidence LONG while the 15m scenario anchor is SHORT.
+        frames[60]["decisions_report"]["score_long"] = 24.0
+        frames[60]["decisions_report"]["score_short"] = 0.25
+        frames[60]["decisions_report"]["family_directions"] = {
+            family: "LONG" for family in self.FAMILIES
+        }
         frames[15]["decisions_report"]["score_long"] = 1.0
         frames[15]["decisions_report"]["score_short"] = 8.0
         frames[15]["decisions_report"]["family_directions"] = {
