@@ -46,3 +46,13 @@ The 9a3f32a verification figures above are historical and do not certify later H
 - Regression test in e184aff753a893b3ea3dac240d59af379dcbf1bc passed. Full Codespaces audit 53162025021 passed on exact HEAD e184aff.
 - The same-snapshot public Bybit dry-run still produced 0 final-approved signals and 0 Telegram queue entries. The reforecast regression is verified, but a successful live reforecast was not demonstrated.
 - Do not interpret the technical audit as profitability certification. Historical no-lookahead replay, forecast calibration, actual Telegram delivery and 24/7 reliability remain outstanding.
+
+
+## Latest exact-head audit and live validation — 01 January 2027
+
+- Full Codespaces audit run 53162569896 passed on exact GitHub/Codespaces HEAD c8f68bc1ea4e6b6987baddd5ff0345deef7cada0.
+- 98 safe files inventoried; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved. All 9 tracked MD/TXT pairs byte-identical; 26 Markdown/TXT files valid, non-empty UTF-8. Both local Entry Zone MD/TXT pairs checked and synchronized.
+- MAIN/core compile/import and JSON/JSONL/MD/TXT validation passed. Regression totals: 376 passed, 10 skipped, 14 subtests.
+- Fresh public Bybit dry-run run 53162569945 on the same HEAD: 3 cycles, 30 reports, 11 symbols, 12 directional candidates, 12 prospective structural Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 safety violations and 0 exchange orders. Telegram simulated; no external message sent.
+- Alternate structural reforecast remains regression-tested, but successful live reforecast and actionable LONG/SHORT were not demonstrated.
+- Historical no-lookahead replay with fees/slippage/funding, forecast calibration, actual Telegram delivery and 24/7 reliability remain outstanding. This technical audit is not production certification. Do not launch for real-money trading.
