@@ -177,3 +177,14 @@ Verified source HEAD: b17f618cb08f49a12ccebffc52c0cfd89f524d4d.
 - The three-cycle public Bybit dry-run with 0 final-approved signals remains an older b17f618 result, not a current-HEAD dry-run.
 - No .cmd or .bat files exist in the current GitHub tree. The project currently documents Python invocation in README; there is no separate CMD launcher to validate.
 - Launch restriction remains: do not treat these tests as proof of profitability or live signal delivery. Current Codespaces sync/audit, a fresh market dry-run on the same SHA, historical no-lookahead replay with fees/slippage/funding, and controlled Telegram delivery verification remain outstanding.
+
+
+## Latest source correction and full audit — 01.01.2027
+
+- Active Python source change: 34954be38ed5b2fc4ca425eb18aca86deb2535c9. It adds alternate validated structural Entry Zone candidates after final-gate rejection for stale/consumed TP1 path, opposing support/resistance before TP1, or a stale/too-distant correction zone. Each alternate must pass the same final market gate; quality, MTF, structural, cost and Net R/R filters are not weakened.
+- Dedicated regression test for reforecasting an alternate structural Entry Zone passed in test commit e184aff753a893b3ea3dac240d59af379dcbf1bc.
+- Exact Codespaces audit run 53162025021 on e184aff: 98 safe files; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved; 9 MD/TXT pairs byte-identical; 26 Markdown/TXT files non-empty UTF-8; both local Entry Zone MD/TXT pairs synchronized.
+- Regression totals: 83 passed/1 skipped/14 subtests; 91 passed; 136 passed/9 skipped; correction-entry/Telegram 66 passed. Total 376 passed, 10 skipped, 14 subtests.
+- Fresh public Bybit dry-run within Codespaces apply run 53161605822: 3 cycles, 30 reports, 11 symbols, 9 directional candidates, 9 prospective structural Entry Zones, 0 final-approved scenarios, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram simulated; no external message sent. Temporal confirmation was not evaluated.
+- The reforecast regression passed, but the live dry-run still produced no final-approved signal; some candidates remained too late at the final gate. No successful live reforecast or actionable signal was demonstrated.
+- Historical no-lookahead replay with fees/slippage/funding, calibrated forecast probability/horizon, actual Telegram delivery and 24/7 reliability remain outstanding. Do not launch for real-money trading on technical checks alone.
