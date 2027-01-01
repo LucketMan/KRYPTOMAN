@@ -15,16 +15,14 @@ Telegram releases final actionable LONG/SHORT cards with instrument, direction, 
 
 ## Verification status at 01.01.2027
 
-- Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d. Later commits update audit workflows and documentation without changing the active Python source.
-- Earlier Codespaces exact sync/audit at 40ed557 is historical. Latest successful finalize run 53158479240 synchronized daffd825; subsequent audit-workflow and documentation commits require a fresh exact-HEAD audit.
-- Earlier full Codespaces test snapshot at 40ed557: 375 passed, 10 skipped, 14 subtests; historical only, not current-HEAD certification.
+- Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d. Later commits update documentation and audit workflows without changing the active Python source.
+- Latest completed exact-head Codespaces audit snapshot: run 53160452568 on bdcd0ff. GitHub reference and live Codespaces HEAD matched; 98 safe files inventoried; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved.
+- Documentation validation: 9 tracked MD/TXT pairs matched byte-for-byte; 26 Markdown/TXT files were non-empty UTF-8; both local Entry Zone document pairs were checked and synchronized.
+- Regression groups: 83 passed/1 skipped/14 subtests, 90 passed, 136 passed/9 skipped, correction-entry/Telegram 66 passed (375 passed, 10 skipped, 14 subtests). MAIN/core compile and import passed.
 - Read-only live preflight: Telegram identity/destination PASS; Supabase connection and required schema/read permissions PASS.
-- Fresh public Bybit dry-run on Codespaces HEAD daffd825 (run 53158504444): 3 cycles, 30 reports, 12 symbols, 4 directional candidates, 4 prospective structural Entry Zones, 0 final-approved scenarios, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram simulated; no external message sent. Temporal gate not evaluated.
-- This dry-run confirms that one candidate reached the final gate under the tested snapshot. It does not validate a real delivered signal or forecast outcome.
-
-- All 4 candidate directions were withheld by final MTF/technical gates; no actionable LONG/SHORT was demonstrated in this dry-run. This is a safe no-signal result, not evidence of profitability.
-
-- Five prospective Entry Zones were created, but none of the candidates passed the final MTF/technical gates; no actionable LONG/SHORT was demonstrated in this run.
+- Fresh public Bybit dry-run on the same snapshot (run 53160452666): 3 cycles, 30 reports, 12 symbols, 5 directional candidates, 5 prospective structural Entry Zones, 0 final-approved scenarios, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram simulated; no external message sent. Temporal confirmation was not evaluated.
+- All five candidate directions were withheld by final MTF/technical gates; no actionable LONG/SHORT was demonstrated. This is safe rejection, not a forecast success/failure outcome.
+- The exact-head audit above predates the final documentation status refresh; the later documentation-only commits must still be synced and audited before launch.
 
 ## Outstanding production blockers
 - Historical no-lookahead replay with fees, slippage and funding has not been completed.
