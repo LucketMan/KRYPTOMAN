@@ -1,15 +1,15 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
-Current GitHub main HEAD: 2331e3c1c974b2430efd5d66d943e994f72c7ef9
+Current GitHub main HEAD: 9984d7c6d0e51ae5c7fe42dd5964d7d93a4355bd
 Active Python source code revision: 3605062ed54990a24275ab8c1dd41146e1befc3d (documentation-only commits since this source revision).
-Codespaces exact sync at HEAD 40ed557: CONFIRMED (finalize 53157665565; full audit 53157690313 PASS).
+Historical exact sync/audit at 40ed557: PASS; not current-HEAD certification. Latest finalize 53158479240 synced daffd825; later docs/workflow commits need final audit.
 
 | Requirement | Current verification | Status |
 |---|---|---|
 | 1h/30m/15m/5m main frames | Codespaces compile/regression; MTF required frames [5,15,30,60] | PASS |
 | 4h/2h context only | MTF policy tests and dry-run output | PASS |
 | 1m/2m excluded | Minute-frame exclusion tests and static checks | PASS |
-| Prospective structural Entry Zone | 12 zones in three-cycle dry-run | PARTIAL — no final-approved signal |
+| Prospective structural Entry Zone | 4 zones in latest three-cycle dry-run | PARTIAL — no final-approved signal |
 | Entry Zone proximity notice | Separate ENTRY_APPROACH code path and regressions | PARTIAL — external delivery untested |
 | Structural SL/TP and Net R/R | Regression coverage and dry-run geometry invariants | PARTIAL — no final-approved signal |
 | Reforecast after stale/consumed path | Target-crossing regression exists; consumed-path multi-cycle replay outstanding | OPEN |
@@ -25,4 +25,10 @@ Codespaces exact sync at HEAD 40ed557: CONFIRMED (finalize 53157665565; full aud
 - Telegram was simulated; no external message was sent. Temporal confirmation was not evaluated.
 
 ## Remaining blockers
-No successful final-approved signal or live Telegram delivery was demonstrated. Reforecast after a stale/consumed Entry Zone needs explicit multi-cycle tests and historical replay. Forecast probability/horizon calibration, profitability after costs and 24/7 reliability remain unverified. This matrix is not production certification.
+Latest dry-run: 4 directional candidates, 4 prospective Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. No live Telegram delivery was demonstrated. Reforecast after a stale/consumed Entry Zone needs explicit multi-cycle tests and historical replay. Forecast probability/horizon calibration, profitability after costs and 24/7 reliability remain unverified. This matrix is not production certification.
+
+
+## Latest dry-run update — 01.01.2027
+- Codespaces dry-run run 53158504444 on source snapshot daffd825: 3 cycles, 30 reports, 12 symbols, 4 directional candidates, 4 structural Entry Zones, 0 final-approved signals, 0 Telegram queue entries, 0 violations, 0 orders.
+- All candidates were withheld at the final MTF/technical gates. This is safe rejection, not a forecast success/failure outcome.
+- Temporal gate was not evaluated; Telegram transport was simulated. Historical no-lookahead replay, calibrated forecast performance and real Telegram delivery remain unverified.
