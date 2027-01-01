@@ -11,4 +11,4 @@ Main working frames are 1h → 30m → 15m → 5m. Optional contextual frames ar
 - Known funding may enter cost/risk estimates; unknown funding remains explicitly unavailable.
 
 ## Signal flow
-MAIN remains the only decision engine. It calculates a prospective Entry Zone before price touch using validated main-frame S/R and confirmed 5m+ swings, then applies existing structure, data, quality, risk and Net R/R gates. Telegram receives final actionable LONG/SHORT. A separate informational ENTRY_APPROACH notice may be sent only for an already approved scenario; it cannot delay or gate the trade signal. No news/developing or internal diagnostic notifications.
+MAIN remains the only decision engine. It calculates a prospective Entry Zone before price touch using validated main-frame S/R and confirmed 5m+ swings, then applies existing structure, data, quality, risk and Net R/R gates. Telegram receives final actionable LONG/SHORT only. No ENTRY_APPROACH, proximity, zone-arrival, news/developing or internal diagnostic notifications are sent.

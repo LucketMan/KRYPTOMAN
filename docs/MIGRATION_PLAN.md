@@ -8,7 +8,7 @@ Status: Core minute-lifecycle migration is implemented; this file is retained as
 - Direction, forecast, Entry Zone, SL/TP, risk, invalidation and final Telegram gate use validated main-frame 1h/30m/15m/5m structure; 4h/2h only add context.
 - Entry Zone is prospective, based on MTF S/R and confirmed 5m+ swings; calculate before price touches it.
 - Preserve Data Validation, 4-of-5 technical family, MTF, structural veto, cost, SL/TP, Net R/R and final fresh-market gates.
-- Telegram sends final actionable LONG/SHORT; a separate informational ENTRY_APPROACH is allowed only for an already approved scenario and cannot gate the signal.
+- Telegram sends final actionable LONG/SHORT only. ENTRY_APPROACH, proximity, zone-arrival and other Entry Zone lifecycle notifications are disabled.
 - User manually opens and manages trades; no automatic exchange execution.
 
 ## Implemented source corrections
