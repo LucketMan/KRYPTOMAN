@@ -669,6 +669,14 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         scenario["take_profit_3"] = 104.0
         ok, reason = main._final_pretelegram_market_gate(report, scenario, "LONG", _confirmed_forecast("LONG", 100.0, 100.1, 0.5))
         self.assertTrue(ok, reason)
+        self.assertEqual(
+            scenario["reward_to_risk"],
+            scenario["net_reward_to_risk_tp2"],
+        )
+        self.assertEqual(
+            scenario["final_net_reward_to_risk_tp2"],
+            scenario["net_reward_to_risk_tp2"],
+        )
         report["multi_timeframe_alignment"]["hard_higher_conflict"] = True
         self.assertEqual(
             main._final_pretelegram_market_gate(report, scenario, "LONG", _confirmed_forecast("LONG", 100.0, 100.1, 0.5))[1],
