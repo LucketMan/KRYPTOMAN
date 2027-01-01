@@ -12,7 +12,7 @@ Deterministic Python market-analysis assistant for Bybit USDT Perpetual scalping
 - Entry Zones are structural and prospective. Price touching the zone or waiting for a retest is not a signal-release prerequisite.
 - Preserve Data Validation, MTF, technical-family, structure, freshness, cost, SL/TP and Net R/R gates. Never invent levels or weaken filters to force signals.
 - Execution gates: ticker age <= 5 seconds; spread <= 0.08%; TP2 Net R/R >= 1.5 after modeled costs.
-- Telegram sends final actionable LONG/SHORT cards only. No BIAS, WATCH, DEVELOPING, ENTRY_APPROACH, proximity or zone-arrival notices. The card displays planned entry price, Entry Zone, structural levels, SL, TP1-TP3 and Net R/R.
+- Telegram sends final actionable LONG/SHORT cards only. Cards include planned entry price, Entry Zone, structural trend/event and nearest support/resistance levels, SL, TP1-TP3, Net R/R and scenario rationale. No BIAS, WATCH, DEVELOPING, ENTRY_APPROACH, proximity or zone-arrival notices.
 - Manual execution only. No exchange order execution, wallet/private-account access, leverage setting or automatic position sizing.
 
 ## Architecture
@@ -25,27 +25,24 @@ Deterministic Python market-analysis assistant for Bybit USDT Perpetual scalping
 - `risk.py`, `emergency_risk.py`: read-only market and scenario risk validation.
 - `telegram.py`: final signal and user-confirmed monitoring interface.
 
-## Latest exact-head verification — 01.01.2027
+## Latest verified trading-code baseline — 01.01.2027
 
-GitHub `main` and live Codespaces are synchronized and audited on exact HEAD `52c8635c42b2221f7176a12fdaff1285b5afc8d9`.
+Trading-code HEAD `bbd07c6eff69bdef4e171477908ec4aaa1b32fa2`; this follow-on documentation snapshot does not change trading-decision logic.
 
-- Codespaces apply `53188850570`: SUCCESS; sync-finalize `53189061534`: SUCCESS; full Codespaces audit `53189090650`: SUCCESS.
-- Position-risk/reversal regression `53188850544`: SUCCESS.
-- Inventory: 99 safe workspace files; MISSING=0; DIFFERENT=0; source hashes matched; tracked worktree clean. Eleven local-only runtime/data/config/runner files were preserved. One unnamed 2.47 MB file named `-` remains to be classified before claiming the workspace has no unnecessary extras.
-- Documentation/format checks: all 9 required MD/TXT pairs byte-identical; 26 Markdown/TXT files valid non-empty UTF-8; 2 JSON and 2 JSONL files valid; FORMAT_DOC_ERRORS=[].
-- Python compileall and MAIN import passed. Regression groups: 83 passed/1 skipped/14 subtests; 93 passed; 134 passed/9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
+- Codespaces apply `53190608044` (attempt 3): SUCCESS; sync-finalize `53190928297`: SUCCESS; full Codespaces audit `53190955277`: SUCCESS.
+- Position-risk/reversal regression `53190608058`: SUCCESS.
+- Inventory: 99 safe workspace files; MISSING=0; DIFFERENT=0; source hashes matched; tracked worktree clean. Eleven local runtime/data/config/runner-template extras were preserved intentionally.
+- The unnamed local file `-` is a 2.47 MB UTF-8 text artifact (24,614 lines) with a Telegram identity-verification marker; contents were not exposed and the file was preserved for owner review. The local `run-helper.sh.template` is byte-identical to the active helper and remains as a runner template.
+- Documentation/format checks: 26 Markdown/TXT files valid non-empty UTF-8; all 9 required MD/TXT pairs byte-identical; 2 JSON and 2 JSONL files valid; FORMAT_DOC_ERRORS=[]. All 9 tracked workflow YAML files were synchronized.
+- Python compileall and MAIN import passed. Regression groups: 83 passed/1 skipped/14 subtests; 94 passed; 134 passed/9 skipped; 72 passed. Total: 383 passed, 10 skipped, 14 subtests.
 - Read-only Telegram configuration preflight and Supabase PostgreSQL connection check passed; no external Telegram message or database write was performed.
 
-## Fresh Bybit dry-run — exact HEAD `52c8635c42b2221f7176a12fdaff1285b5afc8d9`
+## Fresh Bybit smoke
 
-The Codespaces apply workflow `53188850570` completed its public Bybit dry-run with:
-
-- 3 scan cycles, 30 reports, 11 distinct symbols.
-- 3 directional candidates; 0 signal candidates; 0 final-approved scenarios.
-- 3 prospective structural Entry Zones; 0 simulated Telegram queue entries.
+- Codespaces apply smoke `53190608044`: 3 cycles, 30 reports, 11 symbols, 4 preliminary signal candidates. One BANANAUSDT LONG passed the final gate at Net R/R 1.52838 and entered the simulated Telegram queue. No external message was sent.
 - 0 safety violations; 0 exchange orders; 0 external Telegram messages.
-- All cycles reused the same closed 5m candle timestamp. Temporal observations=0 and required observations=0; independent multi-snapshot confirmation was not tested.
-- The run confirms live public-data ingestion and pipeline safety invariants, not a delivered signal, forecast accuracy or profitability.
+- The active temporal state is `NOT_REQUIRED_BY_POLICY`: the strategy does not wait for one/two new 5m candle closes. All three scans reused the same closed 5m timestamp, so multi-snapshot stability was not measured.
+- A separate GitHub-hosted Bybit attempt returned HTTP 403 and produced zero reports; it was excluded from evidence. Codespaces smoke used live public Bybit data, not synthetic substitutes.
 
 ## Outstanding release blockers
 
@@ -54,6 +51,5 @@ The Codespaces apply workflow `53188850570` completed its public Bybit dry-run w
 3. Entry Zone lifecycle, stale/consumed target handling, structural SL invalidation, TP reachability and execution-cost sensitivity on historical and forward paper data.
 4. Controlled end-to-end Telegram delivery verification.
 5. Longer-duration 24/7 paper monitoring and reliability testing.
-6. Classification of the unnamed 2.47 MB local file `-` before removing or retaining it as a confirmed project artifact.
 
 Passing tests and a live-data dry-run do not certify profitability or guarantee future signals. This checkpoint is not production/real-money launch approval.
