@@ -20,3 +20,13 @@ Telegram sends only final actionable LONG/SHORT with instrument, side, Entry Zon
 
 ## Current sync and limitations
 The full Codespaces audit for current GitHub source HEAD 3605062 ended with startup_failure before any audit job started because the self-hosted runner did not start. Exact GitHub↔Codespaces sync at current HEAD is therefore NOT VERIFIED; last confirmed Codespaces snapshot is b17f618. Current revision regression tests do not establish live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation, forecast probability/horizon calibration, profitability or 24/7 reliability. Historical audit snapshots are not current certification.
+
+
+## Superseding verification — 01.01.2027
+
+The historical 20.12.2026 SHA and NOT VERIFIED Codespaces status above are archival only. They are superseded by the following completed checks:
+- Latest completed exact-head Codespaces audit run 53162569896 verified GitHub and live Codespaces HEAD c8f68bc1ea4e6b6987baddd5ff0345deef7cada0 with MISSING=0, DIFFERENT=0 and tracked worktree clean; 11 local extras preserved.
+- The documentation-only refresh now on main HEAD 9c6518d7e9af19dd871d6cda1060d959d6c7014b updates the current audit status and paired policy documents. All 9 tracked MD/TXT pairs currently have matching Git blob SHAs.
+- Codespaces has not yet been verified against the later documentation-only HEAD 9c6518d7e9af19dd871d6cda1060d959d6c7014b. The post-refresh apply/finalize/full audit must complete successfully before claiming latest documentation sync.
+- The latest same-source dry run (run 53162569945 on c8f68bc) produced 12 directional candidates and 12 prospective zones, but 0 final-approved signals and 0 Telegram queue entries. Telegram was simulated; no external message was sent.
+- Historical no-lookahead replay, forecast calibration, real Telegram delivery, successful live reforecast and 24/7 reliability remain unverified. Do not launch for real-money trading.
