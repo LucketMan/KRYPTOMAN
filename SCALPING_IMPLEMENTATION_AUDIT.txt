@@ -155,3 +155,17 @@ No exchange execution or private account access was used. This verification is n
 - The three scans reused the same closed 5m candle timestamp; temporal observations=0, required observations=0 and `temporal_gate_verified=false`. This run does not demonstrate multi-snapshot temporal confirmation or profitability.
 - Outstanding: historical no-lookahead replay with fees/spread/slippage/funding; independent holdout statistics and forecast calibration; Entry Zone/SL/TP lifecycle and execution-delay validation; controlled real Telegram delivery; long-duration 24/7 paper reliability.
 - This technical audit is not profitability certification and does not authorize real-money trading.
+
+
+## Exact-head verification — 01.01.2027 (52c8635c)
+
+- GitHub `main` and live Codespaces HEAD: `52c8635c42b2221f7176a12fdaff1285b5afc8d9`.
+- Codespaces apply/sync/audit: apply run `53188850570` SUCCESS; sync-finalize `53189061534` SUCCESS; full Codespaces audit `53189090650` SUCCESS. Position-risk/reversal regression `53188850544` SUCCESS.
+- Exact source comparison: 99 safe workspace files inventoried; reference HEAD = live HEAD; MISSING=0; DIFFERENT=0; tracked worktree CLEAN; source hash comparison PASS. Eleven local-only files were preserved rather than deleted: runner helper templates, runtime SQLite/JSON state, news/market JSONL logs and locks, safe-sleep script, VS Code settings, and an unnamed file `-` (2,474,745 bytes) whose type/content still requires classification. No secret values were printed.
+- Documentation/format validation: 9 required tracked MD/TXT pairs byte-identical; 26 Markdown/TXT files valid, non-empty UTF-8; 2 JSON and 2 JSONL files parse; MASTER_TRADING_SPEC Markdown/TXT required sections and feature anchors passed; FORMAT_DOC_ERRORS=[]. Two local Entry Zone MD/TXT pairs also passed exact-content checks.
+- Python `compileall` and MAIN import passed. Regression groups: 83 passed / 1 skipped / 14 subtests; 93 passed; 134 passed / 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
+- Position-risk/reversal workflow: 72 passed. Read-only Telegram configuration preflight passed. Supabase PostgreSQL connection established. No Telegram message was sent and no database data was changed.
+- Public Bybit dry-run in Codespaces apply run `53188850570`: PASS_PIPELINE_INVARIANTS; 3 cycles × 10 reports = 30 reports; 11 symbols; 3 directional candidates; 0 signal candidates; 0 final-approved scenarios; 3 prospective structural Entry Zones; 0 Telegram queue entries; 0 safety violations; 0 exchange orders. All cycles used the same closed 5m candle timestamp; temporal observations=0 and required observations=0, so independent multi-snapshot confirmation was not tested. No external Telegram messages were sent.
+- Telegram card correction: `telegram.py` now displays both the planned entry price and Entry Zone, plus available nearest support/resistance and structure/event labels. A regression test verifies the exact entry, structural levels, and that BIAS is rendered as LONG/SHORT in the user-facing card.
+- Remaining release blockers: historical no-lookahead replay with fees/spread/slippage/funding; independent holdout metrics and forecast calibration; Entry Zone/SL/TP lifecycle and execution-delay validation; controlled real Telegram delivery; long-duration 24/7 paper reliability; classification of the unnamed local file `-`.
+- This technical audit is not profitability certification and does not authorize real-money trading.

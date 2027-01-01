@@ -129,6 +129,44 @@ jobs:
           find "$TARGET" -type f -name '*.pyc' -delete
           echo "Only generated Python/test caches removed."
 
+
+      - name: Classify preserved unnamed local file without exposing its contents
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, sqlite3, zipfile
+          from pathlib import Path
+          p = Path("/workspaces/KRYPTOMAN/-")
+          if not p.exists():
+              print("UNNAMED_LOCAL_FILE=ABSENT")
+          elif not p.is_file():
+              print("UNNAMED_LOCAL_FILE=NOT_REGULAR_FILE")
+          else:
+              data = p.read_bytes()
+              print("UNNAMED_LOCAL_FILE=FOUND")
+              print("SIZE_BYTES", len(data))
+              print("SHA256", hashlib.sha256(data).hexdigest())
+              print("MAGIC_PREFIX_HEX", data[:32].hex())
+              print("UTF8_TEXT", end=" ")
+              try:
+                  text = data.decode("utf-8")
+                  print("YES", "LINES", len(text.splitlines()), "JSON_PARSE", end=" ")
+                  try:
+                      json.loads(text)
+                      print("VALID")
+                  except Exception:
+                      print("NO")
+              except UnicodeDecodeError:
+                  print("NO")
+              print("SQLITE_HEADER", data.startswith(b"SQLite format 3\\x00"))
+              print("ZIP_CONTAINER", zipfile.is_zipfile(p))
+              print("GZIP_HEADER", data.startswith(b"\\x1f\\x8b"))
+              print("PNG_HEADER", data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+              print("PDF_HEADER", data.startswith(b"%PDF-"))
+          PY
+
       - name: Compile core Python modules and import MAIN
         timeout-minutes: 3
         shell: bash
