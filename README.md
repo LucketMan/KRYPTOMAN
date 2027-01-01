@@ -20,16 +20,15 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 - telegram.py: final signal and user-confirmed position interface.
 
 ## Verification snapshot
-- Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d. Later commits in Git history update audit workflows and documentation without changing the active Python source.
-- Earlier Codespaces exact sync/audit at 40ed557 is historical and does not certify the current HEAD. Latest successful finalize run 53158479240 synchronized daffd825; later documentation/audit-workflow commits still require a fresh exact-HEAD audit.
-- Earlier full Codespaces test snapshot (40ed557) reported 375 passed, 10 skipped, 14 subtests; it is historical, not a result for the current HEAD.
+
+- Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d. Later commits update documentation and audit workflows without changing the active Python source.
+- Latest completed exact-head Codespaces audit snapshot: run 53160452568 on bdcd0ff. GitHub reference and live Codespaces HEAD matched; 98 safe files inventoried; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved.
+- Documentation validation: 9 tracked MD/TXT pairs matched byte-for-byte; 26 Markdown/TXT files were non-empty UTF-8; both local Entry Zone document pairs were checked and synchronized.
+- Regression groups: 83 passed/1 skipped/14 subtests, 90 passed, 136 passed/9 skipped, correction-entry/Telegram 66 passed (375 passed, 10 skipped, 14 subtests). MAIN/core compile and import passed.
 - Read-only live preflight: Telegram identity/destination PASS; Supabase connection and required schema/read permissions PASS.
-- Fresh public Bybit dry-run on Codespaces HEAD daffd825 (run 53158504444): 3 cycles, 30 reports, 12 symbols, 4 directional candidates, 4 prospective structural Entry Zones, 0 final-approved scenarios, 0 queued Telegram signals, 0 safety violations, 0 exchange orders. Telegram was simulated; no external message was sent. Temporal gate was not evaluated.
-- These checks validate implementation/pipeline invariants only. They do not prove forecast accuracy, profitability, real Telegram delivery or 24/7 reliability.
-
-- The dry-run correctly withheld all 4 candidate directions at the final MTF/technical gates; no actionable LONG/SHORT was demonstrated in this run. This is a safe no-signal result, not evidence of forecast profitability.
-
-- The dry-run created five structural Entry Zones but none of the candidates passed the final MTF/technical gates. No actionable LONG/SHORT was demonstrated in this run.
+- Fresh public Bybit dry-run on the same snapshot (run 53160452666): 3 cycles, 30 reports, 12 symbols, 5 directional candidates, 5 prospective structural Entry Zones, 0 final-approved scenarios, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram was simulated; no external message was sent. Temporal confirmation was not evaluated.
+- All five candidate directions were withheld by final MTF/technical gates. No actionable LONG/SHORT was demonstrated in this dry-run. It is a safe no-signal result, not evidence of forecast profitability.
+- The exact-head audit above predates the final documentation status refresh; the later documentation-only commits must still be synced and audited before launch.
 
 ## Known limitations
 Structural direction and Entry Zone are deterministic MTF inference, not statistically calibrated probability/horizon. Tests and dry-runs do not prove profitability, live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation or 24/7 reliability. Do not claim production certification.
