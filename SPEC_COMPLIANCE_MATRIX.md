@@ -82,7 +82,7 @@ Do not weaken the existing quality, structural, Data Validation, freshness, cost
 
 ## Repository re-audit addendum — 01.01.2027
 
-- Current repository HEAD at this addendum: `ec432475a8116fe929f780679e132ec3bc2fdc08`.
+- Repository HEAD when this addendum was first written: `ec432475a8116fe929f780679e132ec3bc2fdc08`. The matrix-only follow-up commit is `fc704869cc22b402ec7230679b4abb2eb32b616a`; it does not change Python code.
 - Current `main.py` blob SHA: `591816f96a564b83e0e681ea84c361aba528a158`; `test_signal_safety_regressions.py` blob SHA: `a79fe50149268c48fdfc4ca0d0fa5683b465e151`. The current main.py includes the bounded stale Entry Zone reforecast change; this must not be confused with the older `bbd07c6` baseline referenced in historical sections above.
 - Repository tree enumeration: 84 tracked files; recursive tree was not truncated. All 9 tracked Markdown/TXT pairs have identical Git blob SHAs. README.md/.txt and SCALPING_IMPLEMENTATION_AUDIT.md/.txt also have identical SHAs after their latest updates.
 - Latest regression workflow `53192964130`: SUCCESS (position-risk/reversal regression workflow). The dedicated regression run `53192765978` on code HEAD `20266363dcefc0b78714c8e5b0fea8c5201fe538` reported compile and undefined-name checks successful, 325 tests passed / 10 skipped, plus 72 tests passed.
