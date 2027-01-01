@@ -43,6 +43,7 @@ def _valid_mtf_alignment(direction="LONG BIAS"):
         "family_long_votes": 4 if direction.startswith("LONG") else 0,
         "family_short_votes": 4 if direction.startswith("SHORT") else 0,
         "family_required_votes": 4,
+        "scenario_structure_aligned": True, "scenario_structure_conflict": False,
         "hard_higher_conflict": False, "higher_majority_opposition": False,
         "confirmed_senior_reversal": False, "opposite_choch_block": False,
         "strong_30m_conflict": False, "strong_senior_structure_conflict": False,
@@ -50,6 +51,27 @@ def _valid_mtf_alignment(direction="LONG BIAS"):
 
 
 class SignalSafetyRegressionTests(unittest.TestCase):
+    def test_scalp_execution_cost_includes_live_spread_and_rejects_bad_quotes(self):
+        report = {"live_spread_pct": 0.08}
+        expected = main.TAKER_FEE_RATE + main.SLIPPAGE_RATE_PER_SIDE + 0.08 / 200.0
+        self.assertAlmostEqual(main._scalp_execution_cost_rate(report), expected)
+        self.assertIsNone(main._scalp_execution_cost_rate({"live_spread_pct": 0.081}))
+        self.assertIsNone(main._scalp_execution_cost_rate({"live_spread_pct": None}))
+        self.assertIsNone(main._scalp_execution_cost_rate({"live_spread_pct": -0.01}))
+
+    def test_final_pretelegram_gate_rejects_unconfirmed_15m_structure_anchor(self):
+        alignment = _valid_mtf_alignment("LONG BIAS")
+        alignment["scenario_structure_aligned"] = False
+        alignment["scenario_structure_conflict"] = True
+        self.assertEqual(
+            main._final_pretelegram_market_gate(
+                {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                 "live_spread_pct": 0.02, "multi_timeframe_alignment": alignment},
+                {}, "LONG"
+            )[1],
+            "FINAL_15M_SCENARIO_STRUCTURE_NOT_CONFIRMED",
+        )
+
     def test_structural_tp_separation_uses_both_tick_and_percentage_floor(self):
         minimum = main._minimum_structural_target_separation(84.67, 0.01)
         self.assertAlmostEqual(minimum, 84.67 * 0.0005)
@@ -391,7 +413,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "direction": "LONG BIAS", "signal_approved": True, "final_approved": True,
             "final_status": "APPROVED", "critic_available": True,
             "financial_scenario_valid": True, "critic_errors": [],
-            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+            "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
             "price": 100.0, "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
         }
         report["multi_timeframe_alignment"]["family_long_votes"] = 3
