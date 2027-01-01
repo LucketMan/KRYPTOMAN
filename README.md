@@ -20,10 +20,11 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 - telegram.py: final signal and user-confirmed position interface.
 
 ## Verification snapshot
-- Current source/Codespaces revision: b17f618cb08f49a12ccebffc52c0cfd89f524d4d; apply/finalize workflows succeeded at exact main HEAD.
-- Codespaces offline regression: 309 passed, 10 skipped, 14 subtests; correction-entry/auxiliary tests: 66 passed. GitHub risk/reversal regression: PASS.
-- Three-cycle public Bybit dry-run: 30 reports, complete coverage, 0 analysis failures, 0 safety violations; 12 directional candidates, 9 preliminary approvals, 0 final-approved scenarios and 0 Telegram queue entries. No external Telegram messages or exchange orders were sent.
-- This confirms tested pipeline invariants only. It does not demonstrate a successful live signal, calibrated accuracy or profitability.
+- Current GitHub main source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d.
+- Codespaces exact sync to this revision: NOT VERIFIED. The full Codespaces audit workflow ended with startup_failure because the self-hosted runner did not start. The last confirmed exact Codespaces revision is the older b17f618cb08f49a12ccebffc52c0cfd89f524d4d.
+- GitHub regression on current revision 3605062: compile and undefined-name checks PASS; 319 tests passed, 10 skipped; separate correction-entry/auxiliary regression: 66 passed.
+- Three-cycle public Bybit dry-run was successful only on the older b17f618 revision: 30 reports, complete coverage, 0 analysis failures, 0 safety violations; 12 directional candidates, 9 preliminary approvals, 0 final-approved scenarios, 0 Telegram queue entries and 0 orders. No external Telegram messages or exchange orders were sent.
+- Current-revision regression tests verify code invariants only. They do not prove a successful live signal, calibrated accuracy, profitability, live Telegram delivery or 24/7 reliability.
 
 ## Known limitations
 Structural direction and Entry Zone are deterministic MTF inference, not statistically calibrated probability/horizon. Tests and dry-runs do not prove profitability, live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation or 24/7 reliability. Do not claim production certification.
