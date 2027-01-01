@@ -72,7 +72,7 @@ Integrate into existing MAIN and current modules. No second scanner, parallel tr
 A successful compile/test or Codespaces sync does not prove profitability, live Telegram delivery, forecast calibration, or 24/7 reliability. Report exact commit, changed files, test results and outstanding end-to-end/live-validation issues. Do not claim production readiness until actual signal creation, final gate, Telegram delivery simulation and repeated live-data dry runs are verified on the same SHA.
 
 
-## 11. Краткое русское уточнение текущего правила
+## 12. Краткое русское уточнение текущего правила
 
 Направление сценария определяется взвешенным анализом 1h/15m, где 15m — опорный таймфрейм. 30m отвечает за ликвидность и уровни, 5m — за исполнение, Entry Zone и SL/TP; 30m и 5m сами по себе не задают направление. 4h и 2h — только дополнительный контекст. 1m и 2m полностью исключены: они не могут участвовать в прогнозе, направлении, Entry Zone, ширине зоны, SL/TP, риске, подтверждении, инвалидации, задержке или Telegram. Никаких минутных свечей, ожидания касания, ретеста или встречного импульса как обязательного условия нет.
 
