@@ -86,3 +86,33 @@ def test_supportive_optional_4h_2h_adds_context_confidence_without_becoming_requ
     assert result["direction"] == "LONG"
     assert result["required_coverage"] is True
     assert result["context_confidence_label"] == "SUPPORTIVE_4H_2H_CONTEXT"
+
+def test_five_minute_countertrend_pullback_does_not_veto_main_scenario():
+    reports = main_frames()
+    reports[5] = frame("SHORT")
+    result = main._evaluate_mtf_family_consensus(reports)
+    assert result["candidate"] == "LONG"
+    assert result["direction"] == "LONG"
+    assert result["scenario_frame_aligned"] is True
+    assert result["directional_score_frames"] == [15, 30, 60]
+
+
+def test_five_minute_direction_alone_cannot_create_or_reverse_scenario():
+    reports = main_frames()
+    reports[15] = frame("NEUTRAL")
+    reports[30] = frame("LONG")
+    reports[60] = frame("LONG")
+    reports[5] = frame("SHORT")
+    result = main._evaluate_mtf_family_consensus(reports)
+    assert result["candidate"] == "LONG"
+    assert result["direction"] == "NEUTRAL"
+    assert result["scenario_frame_aligned"] is False
+
+
+def test_five_minute_frame_remains_required_for_entry_coverage():
+    reports = main_frames()
+    reports.pop(5)
+    result = main._evaluate_mtf_family_consensus(reports)
+    assert result["required_coverage"] is False
+    assert result["direction"] == "NEUTRAL"
+    assert 5 in result["missing_required_timeframes"]

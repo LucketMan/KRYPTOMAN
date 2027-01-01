@@ -1,5 +1,5 @@
 # KRYPTOMAN AI — 20.12.2026 minute-frame exclusion policy
-# Main trade decisions require 1h → 30m → 15m → 5m; 4h/2h are optional context only.
+# Main direction is derived from 1h/30m/15m; 5m is execution/entry structure only. 4h/2h are optional context.
 # 1m/2m are not fetched or analyzed and cannot influence direction, entry, SL/TP,
 # risk, confirmation, invalidation, signal queues, or Telegram release.
 # Existing validated MTF structure, data-quality and risk gates remain unchanged.
@@ -1081,13 +1081,14 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Determine main direction from required 1h → 30m → 15m → 5m frames; 4h/2h are optional context.
+    """Derive scenario direction from 1h/30m/15m; use 5m for execution structure.
 
-    The four main frames (1h/30m/15m/5m) must be present and valid. 4h/2h are
-    optional context only: they may add confidence or context warnings, but
-    cannot gate direction, Entry Zone, approval or Telegram release. The 5m/15m
-    pair retains the existing four-of-five technical-family quality gate and
-    must agree; 30m/1h provide main-frame structure. 1m/2m are excluded entirely.
+    All four main frames (1h/30m/15m/5m) must be present and valid. Direction
+    is scored from 1h/30m/15m, with 15m as the scenario-side anchor. The 5m
+    frame remains mandatory for entry/SL/TP refinement and contributes to the
+    existing 4-of-5 technical-family quality gate, but a normal 5m pullback
+    cannot reverse or veto the higher-frame scenario direction by itself.
+    4h/2h are optional context and cannot gate admission. 1m/2m are excluded.
     """
     weights = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.00, 240: 1.00}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
@@ -1115,8 +1116,10 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # Senior/context frames cannot silently dilute the 5m+15m setup.
     family_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     primary_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
+    # 5m is the execution/entry frame, not a directional vote. A local
+    # countertrend pullback on 5m must not reverse the 1h/30m/15m scenario.
     direction_tfs = {
-        tf: usable[tf] for tf in (60, 30, 15, 5)
+        tf: usable[tf] for tf in (60, 30, 15)
         if tf in usable and usable[tf].get("direction") in ("LONG", "SHORT")
     }
     total_weight = sum(weights[tf] for tf in direction_tfs)
@@ -1146,22 +1149,20 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     weighted_side = ("LONG" if long_score-short_score >= MIN_DIRECTIONAL_SCORE_MARGIN and dominance >= DECISION_MIN_CONFIDENCE
                      else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN and dominance >= DECISION_MIN_CONFIDENCE
                      else "NEUTRAL")
-    primary = {tf: usable[tf]["direction"] for tf in (5, 15) if tf in usable}
-    primary_pair_aligned = (
-        len(primary) == 2
-        and primary[5] in ("LONG", "SHORT")
-        and primary[5] == primary[15]
+    scenario_frame_direction = usable.get(15, {}).get("direction", "NEUTRAL")
+    # 15m defines the scenario-side anchor. 5m is deliberately not required
+    # to agree because it is used to locate the executable entry and risk levels.
+    primary_candidate = scenario_frame_direction
+    scenario_frame_aligned = (
+        primary_candidate in ("LONG", "SHORT")
+        and primary_candidate == weighted_side
     )
-    primary_candidate = primary[5] if primary_pair_aligned else "NEUTRAL"
 
-    # Weighted 1h → 30m → 15m → 5m main-frame consensus defines direction.
-    # 4h/2h are optional context and cannot veto. 5m/15m must confirm direction.
+    # Weighted 1h → 30m → 15m consensus defines direction. 5m/15m still
+    # contribute to family quality, but 5m pullback direction is not a veto.
     candidate = weighted_side
-    primary_aligned = (
-        primary_pair_aligned
-        and candidate in ("LONG", "SHORT")
-        and primary_candidate == candidate
-    )
+    primary_aligned = scenario_frame_aligned
+    primary_pair_aligned = scenario_frame_aligned
     family_gate_pass = (
         candidate == "LONG" and family_long_votes >= DECISION_REQUIRED_VOTES
     ) or (
@@ -1287,6 +1288,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "complete": required_coverage, "family_aggregate": family_aggregate,
         "family_long_votes": family_long_votes, "family_short_votes": family_short_votes,
         "weighted_score_long": round(long_score, 6), "weighted_score_short": round(short_score, 6),
+        "directional_score_frames": sorted(direction_tfs),
         "dominance": round(dominance, 8), "higher_context": higher, "higher_context_side": higher_side,
         "higher_context_counts": higher_counts, "senior_coverage": bool(higher), "senior_support_frames": senior_support_frames,
         "higher_support_frames": senior_support_frames, "context_support_frames": senior_support_frames,
@@ -1296,6 +1298,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         "hard_higher_conflict": hard_higher_conflict, "confirmed_senior_reversal": confirmed_senior_reversal,
         "higher_support": higher_support,
         "primary_candidate": primary_candidate, "primary_pair_aligned": primary_pair_aligned,
+        "scenario_frame_aligned": scenario_frame_aligned,
         "primary_aligned": primary_aligned, "family_gate_pass": family_gate_pass,
         "primary_directions": primary_directions, "execution_conflict": execution_conflict,
         "opposite_choch_frames": opposite_choch_frames, "primary_opposite_choch_frames": primary_opposite_choch_frames,
