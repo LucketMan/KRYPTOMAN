@@ -65,7 +65,12 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         alignment["scenario_structure_conflict"] = True
         self.assertEqual(
             main._final_pretelegram_market_gate(
-                {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02, "multi_timeframe_alignment": alignment},
+                {"analysis_role": "MAIN_AGGREGATED", "direction": "LONG BIAS",
+                 "signal_approved": True, "final_approved": True,
+                 "final_status": "APPROVED", "critic_available": True,
+                 "financial_scenario_valid": True, "critic_errors": [],
+                 "live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0,
+                 "live_spread_pct": 0.02, "multi_timeframe_alignment": alignment},
                 {}, "LONG"
             )[1],
             "FINAL_15M_SCENARIO_STRUCTURE_NOT_CONFIRMED",
