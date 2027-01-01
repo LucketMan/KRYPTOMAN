@@ -36,9 +36,9 @@ Structural forecast/Entry Zone is deterministic inference, not statistically cal
 
 ## Latest implementation verification — 01.01.2027
 
-- Active Python source change: 34954be38ed5b2fc4ca425eb18aca86deb2535c9. Final-gate stale-zone handling now tries alternate validated structural entry candidates and reruns the same final market gate; it does not relax filters or use 1m/2m data.
+- Active Python source correction: 34954be38ed5b2fc4ca425eb18aca86deb2535c9. Final-gate stale-zone handling retries alternate validated structural entry candidates and reruns the unchanged final market gate; no filters are relaxed and no 1m/2m data is used.
 - Dedicated alternate-entry reforecast regression passed in test commit e184aff753a893b3ea3dac240d59af379dcbf1bc.
-- Codespaces full audit run 53162025021 on exact HEAD e184aff: MISSING=0, DIFFERENT=0, tracked worktree clean; 9 tracked MD/TXT pairs byte-identical; 26 Markdown/TXT files valid/non-empty; both local Entry Zone pairs synchronized.
+- Latest exact-head Codespaces full audit: run 53162569896 on HEAD c8f68bc1ea4e6b6987baddd5ff0345deef7cada0. GitHub/live Codespaces HEAD matched; MISSING=0, DIFFERENT=0, tracked worktree clean; 11 local extras preserved; 9 MD/TXT pairs byte-identical; 26 Markdown/TXT files valid/non-empty UTF-8.
 - Regression totals: 376 passed, 10 skipped, 14 subtests. Core compile/import and JSON/JSONL/MD/TXT validation passed.
-- Three-cycle public Bybit dry-run within apply run 53161605822: 30 reports, 11 symbols, 9 directional candidates, 9 structural zones, 0 final-approved signals, 0 Telegram queue entries, 0 violations, 0 orders. Telegram simulated; no external delivery. Temporal gate not evaluated.
-- The reforecast regression is covered, but no successful live reforecast or actionable signal was demonstrated. Historical no-lookahead replay, calibrated forecast performance, actual Telegram delivery and 24/7 reliability remain unverified. Not production-certified.
+- Latest three-cycle public Bybit dry-run: run 53162569945 on the same HEAD; 30 reports, 11 symbols, 12 directional candidates, 12 structural zones, 0 final-approved signals, 0 Telegram queue entries, 0 violations, 0 orders. Telegram simulated; no external delivery.
+- No successful live reforecast or actionable signal was demonstrated. Historical no-lookahead replay, calibrated forecast performance, actual Telegram delivery and 24/7 reliability remain unverified. Not production-certified; do not launch real-money trading.
