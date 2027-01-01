@@ -1,10 +1,10 @@
 # KRYPTOMAN — TELEGRAM / SUPABASE INTEGRATION
-Date: 20.12.2026
+Date: 01.01.2027
 
 ## Telegram output policy
 User-facing scanner Telegram is final actionable LONG or SHORT only. Required card: symbol, direction, Entry Zone, entry reference, structural SL, TP1/TP2/TP3, short MTF/structure rationale, key levels and expected scenario path.
 
-Do not send NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, weak/conflicting setups, zone approach/touch, minute warnings, forecast progress or internal diagnostics. Keep deduplication, stale scenario, direction conflict and fresh final-gate protections.
+A separate informational ENTRY_APPROACH notice is permitted only for an already approved scenario. It reports proximity to or arrival at the planned Entry Zone; it is not an entry confirmation and must never delay, block, modify or replace the LONG/SHORT signal. Do not send NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, weak/conflicting setups, minute warnings or internal diagnostics. Keep deduplication, stale-scenario, direction-conflict and fresh final-gate protections.
 
 ## Manual trading boundary
 KRYPTOMAN does not place exchange orders, access wallet/private account data, set leverage or position size, or open/close trades automatically. User manually decides and opens trades. Position tracking starts only after user confirmation.
