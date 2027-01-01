@@ -1081,15 +1081,15 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 
 
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
-    """Derive scenario direction from 1h/30m/15m; use 5m for execution structure.
+    """Derive scenario direction from 1h and 15m; 30m/5m serve structure and execution.
 
     All four main frames (1h/30m/15m/5m) must be present and valid. Direction
-    is scored from 1h/30m/15m, with 15m as the scenario-side anchor. The 5m
-    frame remains mandatory for entry/SL/TP refinement and contributes to the
-    existing 4-of-5 technical-family quality gate, but a normal 5m pullback
-    cannot reverse or veto the higher-frame scenario direction by itself.
-    4h/2h are optional context and cannot gate admission. 1m/2m are excluded.
-    """
+    is scored from 1h/15m, with 15m as the scenario-side anchor. 30m supplies
+    liquidity/levels and a genuine structural-conflict check, not a directional
+    vote. 5m supplies execution/entry geometry and SL/TP refinement; it is not
+    a directional vote. Both 30m and 5m still contribute to the existing
+    five-family quality gate. 4h/2h are optional context; 1m/2m are excluded.
+    ""
     weights = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.00, 240: 1.00}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
@@ -1119,7 +1119,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # 5m is not a directional vote: it is reserved for execution geometry,
     # entry, SL/TP refinement and quality diagnostics. 15m anchors the scenario.
     direction_tfs = {
-        tf: usable[tf] for tf in (60, 30, 15)
+        tf: usable[tf] for tf in (60, 15)
         if tf in usable and usable[tf].get("direction") in ("LONG", "SHORT")
     }
     total_weight = sum(weights[tf] for tf in direction_tfs)
@@ -1158,8 +1158,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         and primary_candidate == weighted_side
     )
 
-    # Weighted 1h → 30m → 15m consensus defines direction. 5m contributes
-    # only to the 4-of-5 family quality gate and execution diagnostics.
+    # Weighted 1h/15m consensus defines direction. 30m is structural context;
+    # 5m is execution context. Both still contribute to family quality.
     candidate = weighted_side
     primary_aligned = scenario_frame_aligned
     primary_pair_aligned = scenario_frame_aligned

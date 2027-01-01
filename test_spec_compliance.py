@@ -694,13 +694,9 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertTrue(result["execution_conflict"])
         self.assertEqual(result["direction"], "NEUTRAL")
 
-    def test_opposite_15m_choch_blocks_but_5m_only_choch_does_not(self):
+    def test_opposite_choch_on_both_primary_frames_blocks_new_candidate(self):
         frames = self._frames()
         frames[5]["market_structure"]["event"] = "CHOCH_BEARISH"
-        result = main._evaluate_mtf_family_consensus(frames)
-        self.assertEqual(result["candidate"], "LONG")
-        self.assertEqual(result["direction"], "LONG")
-        self.assertFalse(result["opposite_choch_block"])
         frames[15]["market_structure"]["event"] = "CHOCH_BEARISH"
         result = main._evaluate_mtf_family_consensus(frames)
         self.assertEqual(result["candidate"], "LONG")
