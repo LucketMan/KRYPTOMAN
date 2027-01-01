@@ -1,5 +1,5 @@
 # KRYPTOMAN AI — 20.12.2026 minute-frame exclusion policy
-# Main direction is derived from 1h/30m/15m; 5m is execution/entry structure only. 4h/2h are optional context.
+# Main direction is derived from 1h/15m; 30m is structure/liquidity and 5m is execution. 4h/2h are optional context.
 # 1m/2m are not fetched or analyzed and cannot influence direction, entry, SL/TP,
 # risk, confirmation, invalidation, signal queues, or Telegram release.
 # Existing validated MTF structure, data-quality and risk gates remain unchanged.
@@ -1137,8 +1137,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         winning_rows = long_rows if winner == "LONG" else short_rows if winner == "SHORT" else []
         # A family contributes one vote when it has directional evidence on
         # either primary frame; do not require every family to duplicate a
-        # same-side vote on both 5m and 15m. Overall frame direction still
-        # requires 5m and 15m agreement.
+        # same-side vote on both 5m and 15m. Direction itself is decided
+        # by weighted 1h/15m evidence with 15m as the scenario anchor.
         qualifying = len(winning_rows) >= 1
         family_aggregate[family] = {"direction": winner if qualifying else "NEUTRAL", "raw_direction": winner,
             "long_weight": round(long_weight, 4), "short_weight": round(short_weight, 4),
@@ -4607,11 +4607,11 @@ def apply_orderbook_gate(report: dict) -> None:
 
 
 def apply_mtf_gate(report: dict) -> None:
-    """Expose the already-computed shared MTF decision without weakening it.
+    """Expose the shared MTF decision without weakening it.
 
-    Only 1h/30m/15m/5m are required and validated before admission.
-    4h/2h are optional context: missing, neutral or directionally opposing values
-    cannot block. Confirmed opposing structure on main frames remains a risk gate.
+    All 1h/30m/15m/5m inputs are required. Direction is 1h/15m; 30m supplies
+    liquidity/levels and structural checks; 5m supplies execution/Entry Zone/SL/TP.
+    4h/2h are optional context and cannot veto by absence or direction alone.
     """
     alignment = report.get("multi_timeframe_alignment")
     if not isinstance(alignment, dict):
@@ -7072,7 +7072,7 @@ def apply_component_consensus_gate(report: dict) -> None:
 
 # ------------------------------ MULTI-TIMEFRAME ------------------------------
 def apply_multi_timeframe_alignment(reports: list[dict]) -> None:
-    """Compare only required main frames for admission; 4h/2h are context."""
+    """Annotate per-frame roles without turning 30m/5m into direction vetoes."""
     grouped: dict[str, dict[int, dict]] = {}
     main_frames = {5, 15, 30, 60}
     optional_context_frames = {120, 240}
@@ -7084,25 +7084,42 @@ def apply_multi_timeframe_alignment(reports: list[dict]) -> None:
     for frames in grouped.values():
         for minutes, report in frames.items():
             current = report.get("direction", "NEUTRAL")
-            higher_main = {
-                tf: item.get("direction", "NEUTRAL")
-                for tf, item in frames.items() if tf in main_frames and tf > minutes
-            }
+            if minutes == 15:
+                directional_reference = {60}
+                higher_main = {
+                    tf: frames[tf].get("direction", "NEUTRAL")
+                    for tf in directional_reference if tf in frames
+                }
+                directional = [d for d in higher_main.values() if d in ("LONG BIAS", "SHORT BIAS")]
+                if not higher_main or not directional:
+                    status, aligned = "INSUFFICIENT", None
+                elif current not in ("LONG BIAS", "SHORT BIAS"):
+                    status, aligned = "NO_CANDIDATE", False
+                elif any(d != current for d in directional):
+                    status, aligned = "CONFLICT", False
+                else:
+                    status, aligned = "ALIGNED", True
+            elif minutes == 5:
+                higher_main = {
+                    tf: frames[tf].get("direction", "NEUTRAL")
+                    for tf in (15, 60) if tf in frames
+                }
+                status, aligned = "EXECUTION_CONTEXT", None
+            elif minutes == 30:
+                higher_main = {
+                    60: frames[60].get("direction", "NEUTRAL")
+                } if 60 in frames else {}
+                status, aligned = "STRUCTURAL_CONTEXT", None
+            elif minutes == 60:
+                higher_main = {}
+                status, aligned = "DIRECTIONAL_ANCHOR", None
+            else:
+                higher_main = {}
+                status, aligned = "OPTIONAL_CONTEXT", None
             optional_context = {
                 tf: item.get("direction", "NEUTRAL")
                 for tf, item in frames.items() if tf in optional_context_frames
             }
-            directional = [d for d in higher_main.values() if d in ("LONG BIAS", "SHORT BIAS")]
-            if not higher_main or not directional:
-                status, aligned = "INSUFFICIENT", None
-            elif current not in ("LONG BIAS", "SHORT BIAS"):
-                status, aligned = "NO_CANDIDATE", False
-            elif any(d != current for d in directional):
-                status, aligned = "CONFLICT", False
-            elif len(directional) == len(higher_main):
-                status, aligned = "ALIGNED", True
-            else:
-                status, aligned = "PARTIAL", None
             report["analysis_role"] = "MAIN_AGGREGATED"
             report["independent_eligible"] = False
             report["multi_timeframe_alignment"] = {
@@ -7112,10 +7129,15 @@ def apply_multi_timeframe_alignment(reports: list[dict]) -> None:
                 "optional_context_timeframes": {
                     timeframe_label_from_minutes(tf): d for tf, d in optional_context.items()
                 },
-                "reason": "Admission alignment compares only required 1h/30m/15m/5m main frames. 4h/2h are optional context and cannot create a hard direction conflict or veto by direction alone."
+                "directional_reference_timeframes": (
+                    ["1h"] if minutes == 15 else ["1h", "15m"] if minutes == 5 else []
+                ),
+                "reason": "Directional scenario is 1h/15m; 30m is liquidity/structure context; 5m is execution/Entry Zone/SL/TP. 4h/2h are optional context."
             }
             if status == "CONFLICT":
-                report.setdefault("warnings", []).append("Направление конфликтует с одним или несколькими основными рабочими таймфреймами.")
+                report.setdefault("warnings", []).append(
+                    "15m scenario direction conflicts with the 1h trend reference."
+                )
 
 
 def _candle_timestamp_seconds(value: Any) -> Optional[float]:

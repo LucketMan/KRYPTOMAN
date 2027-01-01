@@ -62,7 +62,7 @@ def test_per_frame_alignment_ignores_optional_4h_2h_direction_conflict():
         reports.append({"symbol": "TESTUSDT", "timeframe_minutes": minutes, "direction": "SHORT BIAS"})
     main.apply_multi_timeframe_alignment(reports)
     five_minute = next(item for item in reports if item["timeframe_minutes"] == 5)
-    assert five_minute["multi_timeframe_alignment"]["status"] == "ALIGNED"
+    assert five_minute["multi_timeframe_alignment"]["status"] == "EXECUTION_CONTEXT"
     assert five_minute["multi_timeframe_alignment"]["optional_context_timeframes"] == {"2h": "SHORT BIAS", "4h": "SHORT BIAS"}
 
 
@@ -116,3 +116,30 @@ def test_five_minute_frame_remains_required_for_entry_coverage():
     assert result["required_coverage"] is False
     assert result["direction"] == "NEUTRAL"
     assert 5 in result["missing_required_timeframes"]
+
+def test_5m_countertrend_does_not_create_per_frame_mtf_conflict():
+    reports = []
+    for minutes, direction in ((5, "SHORT BIAS"), (15, "LONG BIAS"),
+                               (30, "SHORT BIAS"), (60, "LONG BIAS"),
+                               (120, "SHORT BIAS"), (240, "SHORT BIAS")):
+        reports.append({"symbol": "TESTUSDT", "timeframe_minutes": minutes,
+                        "direction": direction})
+    main.apply_multi_timeframe_alignment(reports)
+    five = next(x for x in reports if x["timeframe_minutes"] == 5)
+    fifteen = next(x for x in reports if x["timeframe_minutes"] == 15)
+    thirty = next(x for x in reports if x["timeframe_minutes"] == 30)
+    assert five["multi_timeframe_alignment"]["status"] == "EXECUTION_CONTEXT"
+    assert thirty["multi_timeframe_alignment"]["status"] == "STRUCTURAL_CONTEXT"
+    assert fifteen["multi_timeframe_alignment"]["status"] == "ALIGNED"
+
+
+def test_15m_direction_must_align_with_1h_trend_reference():
+    reports = []
+    for minutes, direction in ((5, "SHORT BIAS"), (15, "SHORT BIAS"),
+                               (30, "LONG BIAS"), (60, "LONG BIAS")):
+        reports.append({"symbol": "TESTUSDT", "timeframe_minutes": minutes,
+                        "direction": direction})
+    main.apply_multi_timeframe_alignment(reports)
+    fifteen = next(x for x in reports if x["timeframe_minutes"] == 15)
+    assert fifteen["multi_timeframe_alignment"]["status"] == "CONFLICT"
+
