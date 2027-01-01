@@ -1,7 +1,8 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
-Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d.
-The audit snapshot below is the last completed full verification before this documentation status refresh.
+Active Python source change: 34954be38ed5b2fc4ca425eb18aca86deb2535c9.
+Dedicated reforecast regression test: e184aff753a893b3ea3dac240d59af379dcbf1bc.
+The verification snapshot below predates this documentation status refresh.
 
 ## Compliance
 
@@ -10,32 +11,32 @@ The audit snapshot below is the last completed full verification before this doc
 | 1h/30m/15m/5m main frames | MTF policy tests and source audit | PASS |
 | 4h/2h context only | MTF policy tests and dry-run diagnostics | PASS |
 | 1m/2m completely excluded | Minute-frame exclusion tests and static checks | PASS |
-| Prospective structural Entry Zone | 5 structural zones in latest dry-run | PARTIAL — no final-approved signal |
+| Prospective structural Entry Zone | 9 structural zones in latest three-cycle dry-run | PARTIAL — no final-approved signal |
 | Entry Zone proximity notice | Separate ENTRY_APPROACH path and regression coverage | PARTIAL — external delivery untested |
 | Structural SL/TP and Net R/R | Regression coverage and geometry invariants | PARTIAL — no final-approved signal in dry-run |
-| Reforecast after stale/consumed path | Target-crossing regression exists; longer lifecycle replay outstanding | OPEN |
+| Reforecast after stale/consumed path | Alternate validated structural candidates are retried through the final gate; dedicated regression passes | PARTIAL — live successful reforecast not demonstrated |
 | Final gate/state consistency | 0 safety violations in three-cycle dry-run | PASS for tested invariants |
 | Telegram final LONG/SHORT | Simulated queue had 0 accepted final signals | NOT DEMONSTRATED |
-| Manual execution only | No orders, wallet/private API, sizing or leverage access | PASS |
+| Manual execution only | No orders, wallet, private API, sizing or leverage access | PASS |
 | GitHub ↔ Codespaces sync | Exact HEAD match in latest completed audit; MISSING=0, DIFFERENT=0; tracked worktree clean | PASS for audited snapshot |
 
 ## Latest completed full Codespaces audit snapshot
 
-- Run: 53160452568
-- Audited source/live HEAD: bdcd0ffdda3247f528a4900d040141e06fcb2cfd
+- Run: 53162025021
+- Audited source/live HEAD: e184aff753a893b3ea3dac240d59af379dcbf1bc
 - 98 safe files inventoried; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local extras preserved.
 - All 9 tracked MD/TXT pairs matched byte-for-byte; 26 Markdown/TXT files were non-empty UTF-8.
 - Both local Entry Zone MD/TXT pairs were checked and synchronized.
 - MAIN/core compile and import passed; JSON/JSONL/Markdown/TXT validation passed.
-- Regression groups: 83 passed/1 skipped/14 subtests; 90 passed; 136 passed/9 skipped; correction-entry/Telegram 66 passed. Total 375 passed, 10 skipped, 14 subtests.
+- Regression groups: 83 passed/1 skipped/14 subtests; 91 passed; 136 passed/9 skipped; correction-entry/Telegram 66 passed. Total 376 passed, 10 skipped, 14 subtests.
 
 ## Latest public Bybit dry-run
 
-- Run: 53160452666, source snapshot bdcd0ff.
-- 3 cycles, 30 reports, 12 symbols, 5 directional candidates, 5 prospective structural Entry Zones.
+- Codespaces apply run: 53161605822, source snapshot e184aff.
+- 3 cycles, 30 reports, 11 symbols, 9 directional candidates, 9 prospective structural Entry Zones.
 - 0 final-approved signals, 0 Telegram queue entries, 0 safety violations, 0 exchange orders.
 - Telegram was simulated; no external message was sent. Temporal confirmation was not evaluated.
-- All five candidate directions were withheld by final MTF/technical gates. This is safe rejection, not a forecast success/failure outcome.
+- The alternate structural reforecast path is implemented and regression-tested, but the live dry-run still did not produce a final-approved signal. Some plans remained too late at the final gate.
 
 ## Remaining production blockers
 
