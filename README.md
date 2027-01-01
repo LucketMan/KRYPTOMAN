@@ -29,5 +29,7 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 
 - The dry-run correctly withheld all 4 candidate directions at the final MTF/technical gates; no actionable LONG/SHORT was demonstrated in this run. This is a safe no-signal result, not evidence of forecast profitability.
 
+- The dry-run created five structural Entry Zones but none of the candidates passed the final MTF/technical gates. No actionable LONG/SHORT was demonstrated in this run.
+
 ## Known limitations
 Structural direction and Entry Zone are deterministic MTF inference, not statistically calibrated probability/horizon. Tests and dry-runs do not prove profitability, live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation or 24/7 reliability. Do not claim production certification.
