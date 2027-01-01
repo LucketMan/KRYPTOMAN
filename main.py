@@ -1116,11 +1116,10 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     # Senior/context frames cannot silently dilute the 5m+15m setup.
     family_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     primary_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
-    # 5m may contribute lower-weight directional evidence, but it is not
-    # an independent veto: 15m is the scenario-side anchor and 5m pullbacks
-    # are handled by structural/quality gates rather than pair equality.
+    # 5m is not a directional vote: it is reserved for execution geometry,
+    # entry, SL/TP refinement and quality diagnostics. 15m anchors the scenario.
     direction_tfs = {
-        tf: usable[tf] for tf in (60, 30, 15, 5)
+        tf: usable[tf] for tf in (60, 30, 15)
         if tf in usable and usable[tf].get("direction") in ("LONG", "SHORT")
     }
     total_weight = sum(weights[tf] for tf in direction_tfs)
@@ -1159,8 +1158,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         and primary_candidate == weighted_side
     )
 
-    # Weighted 1h → 30m → 15m consensus defines direction. 5m/15m still
-    # contribute to family quality, but 5m pullback direction is not a veto.
+    # Weighted 1h → 30m → 15m consensus defines direction. 5m contributes
+    # only to the 4-of-5 family quality gate and execution diagnostics.
     candidate = weighted_side
     primary_aligned = scenario_frame_aligned
     primary_pair_aligned = scenario_frame_aligned
@@ -1208,7 +1207,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         (usable[tf]["item"].get("market_structure") or {}).get("event") == opposite_choch_event]
     opposite_choch_frames = sorted(primary_opposite_choch_frames + higher_opposite_choch_frames)
     # A 30m CHoCH alone is context; only the full strong-structure test above vetoes.
-    opposite_choch_block = candidate != "NEUTRAL" and len(primary_opposite_choch_frames) == 2
+    # 15m is the scenario timeframe; a confirmed opposing 15m CHoCH blocks.
+    # A 5m-only CHoCH is a local execution/pullback event, not a direction veto.
+    opposite_choch_block = candidate != "NEUTRAL" and 15 in primary_opposite_choch_frames
     higher_counts = {side: sum(value == side for value in higher.values()) for side in ("LONG", "SHORT")}
     higher_side = "LONG" if higher_counts["LONG"] >= 2 else "SHORT" if higher_counts["SHORT"] >= 2 else "NEUTRAL"
     higher_opposing_frames = [tf for tf in (240, 120, 60) if tf in usable and candidate != "NEUTRAL" and usable[tf]["direction"] == opposite_side]
