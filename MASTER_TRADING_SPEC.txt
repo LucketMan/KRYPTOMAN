@@ -85,3 +85,14 @@ The active MTF evaluator follows the role split above: weighted direction uses 1
 - Fresh public Bybit dry-run: run `53169287269` — success; 3 cycles, 10 symbols, 30 reports. 4 directional candidates and 3 preliminary signal approvals were observed, but 0 passed the final pipeline gate. No Telegram messages or exchange orders were sent; both were disabled in dry-run.
 - Active MTF roles: weighted direction from 1h/15m with 15m scenario anchor; 30m liquidity/levels and structural-conflict checks; 5m execution/Entry Zone/SL/TP and five-family quality evidence. 30m/5m are not directional votes; 4h/2h are optional context; 1m/2m are excluded.
 - Historical no-lookahead replay, forecast calibration, actual Telegram end-to-end delivery and long-duration 24/7 reliability remain unverified. This audit is not proof of profitability and is not production/real-money launch approval.
+
+
+## Current repository and Codespaces checkpoint — 01.01.2027
+
+The active source snapshot checked in this checkpoint is `88da5a371c789e078dade77b258503ada06f3181`. Codespaces apply workflow run `53169654331` completed successfully against that exact SHA. Its steps passed: source synchronization, Python core compilation, offline regression suites, correction-entry/auxiliary regression suite, three-cycle public Bybit dry-run and conservative runner maintenance.
+
+Exact test output from the apply run: core/offline suite `310 passed, 10 skipped, 14 subtests passed`; auxiliary `tests/` suite `71 passed`. These results establish passing automated checks for this snapshot, not absence of all possible defects.
+
+The public Bybit dry-run covered 3 scan cycles, 30 reports and 11 symbols. It observed 14 directional candidates and 9 preliminary signal candidates, but **0 final-approved scenarios**, **0 Telegram queue entries**, **0 external Telegram messages** and **0 exchange orders**. Telegram and orders were disabled in dry-run. `temporal_gate_verified=false`; temporal observations and required observations were both zero, so temporal confirmation was not tested. The run validates repeated-scan pipeline invariants only, not profitability, live signal delivery or multi-scan temporal confirmation.
+
+The repository documentation and code must be considered aligned only after the subsequent documentation-only commit has also passed the automatic Codespaces apply, finalize-sync and exact-HEAD full-audit workflows. Older SHA/run snapshots elsewhere in this document are historical evidence, not current verification. Do not describe the system as production-certified or authorize real-money launch from compile/tests/dry-run alone.
