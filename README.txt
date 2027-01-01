@@ -37,16 +37,17 @@ GitHub `main` and live Codespaces were synchronized and audited on exact HEAD `7
 - Python compile and MAIN import passed. Regression groups: 83 passed/1 skipped/14 subtests; 93 passed; 134 passed/9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
 - Position-risk/reversal regression: `53183563111` — SUCCESS.
 
-## Fresh Bybit dry-run — exact HEAD above
+## Fresh Bybit dry-run — exact HEAD `451dd110ee925c0332cb77b902474d20f6fa7e0d`
 
-Run `53184006294` completed successfully:
+Run `53184708447` completed successfully on the same strategy-code and documentation revision:
 
-- 3 scan cycles, 30 reports, 12 distinct symbols, 3 directional candidates.
-- 1 final-approved scenario and 1 simulated Telegram queue insertion; the scenario was BANANAUSDT LONG.
-- 3 prospective structural Entry Zones were observed.
+- 3 scan cycles, 30 reports, 11 distinct symbols, 4 directional/signal candidates.
+- 4 passed the pipeline final-approval counter; 2 unique final scenarios were accepted by the simulated Telegram queue.
+- BTCUSDT SHORT was accepted; BANANAUSDT LONG was rejected by the later final gate when TP1's path had already been consumed. This demonstrates a stale/late-entry rejection, not a successful trade.
+- 4 structural Entry Zones were generated across the reports.
 - 0 safety violations; 0 exchange orders; 0 external Telegram messages.
 - All three scans used the same closed 5m candle timestamp. Temporal observations and required observations were both 0; `temporal_gate_verified=0`.
-- Telegram delivery was simulated only. The run validates pipeline invariants and one final-gate pass; it does not verify external message delivery, multi-snapshot lifecycle/reforecasting, forecast accuracy or profitability.
+- Telegram delivery was simulated only. This validates current market-data pipeline behaviour and final-gate rejection/acceptance paths, not external delivery, historical accuracy, multi-snapshot reliability or profitability.
 
 ## Outstanding release blockers
 
