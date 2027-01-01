@@ -15,7 +15,7 @@ Telegram releases final actionable LONG/SHORT cards with instrument, direction, 
 
 ## Verification status at 01.01.2027
 
-- Current GitHub main HEAD: 9984d7c6d0e51ae5c7fe42dd5964d7d93a4355bd. Active Python source code revision remains 3605062ed54990a24275ab8c1dd41146e1befc3d; this commit corrects documentation consistency only.
+- Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d. Later commits update audit workflows and documentation without changing the active Python source.
 - Earlier Codespaces exact sync/audit at 40ed557 is historical. Latest successful finalize run 53158479240 synchronized daffd825; subsequent audit-workflow and documentation commits require a fresh exact-HEAD audit.
 - Earlier full Codespaces test snapshot at 40ed557: 375 passed, 10 skipped, 14 subtests; historical only, not current-HEAD certification.
 - Read-only live preflight: Telegram identity/destination PASS; Supabase connection and required schema/read permissions PASS.
