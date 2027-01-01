@@ -6576,7 +6576,8 @@ def evaluate_signal_quality(report: dict) -> dict:
     report.pop("early_market_warning", None)
     # Final safety gate checks the required primary frame data exist and are valid.
     # No duplicated per-frame Trend/Momentum/Participation checklist is imposed:
-    # direction is established by 5m, confirmed by 15m and family consensus above.
+    # direction is established by weighted 1h/15m evidence; 30m is structural
+    # context and 5m is execution/entry/risk geometry plus family evidence.
     alignment = report.get("multi_timeframe_alignment")
     alignment_frames = alignment.get("timeframes") if isinstance(alignment, dict) else None
     unified_final_scope = report.get("analysis_role") == "MAIN_AGGREGATED"
@@ -6608,7 +6609,7 @@ def evaluate_signal_quality(report: dict) -> dict:
                 elif event in ("BOS_BULLISH", "CHoCH_BULLISH", "MSS_BULLISH") and final_side == "SHORT":
                     opposite_structure_events.append(tf)
             if len(opposite_structure) == 2 and len(opposite_structure_events) == 2:
-                reasons.append("NO TRADE: confirmed opposing primary structure event on both 5m/15m frames.")
+                reasons.append("NO TRADE: confirmed opposing structure on both 5m execution and 15m scenario frames.")
             elif opposite_structure:
                 warnings.append("Opposing primary structure-family evidence on " + ", ".join(opposite_structure) + "; weighted 4/5-family MTF consensus and confirmed BOS/MSS/CHoCH gates decide, not this isolated family vote.")
             opposite_impulse_frames = []
@@ -6639,7 +6640,7 @@ def evaluate_signal_quality(report: dict) -> dict:
     mtf_indicator_context["opposite_choch_count"] = opposing_choch_count
     mtf_indicator_context["structure_conflict"] = opposing_choch_count >= 2
     if mtf_indicator_context.get("structure_conflict") is True:
-        reasons.append("Market structure CHoCH opposes the final candidate direction on both primary frames")
+        reasons.append("Market structure CHoCH opposes the final candidate direction on both 5m execution and 15m scenario frames")
     elif mtf_indicator_context.get("senior_opposite_choch_frames"):
         warnings.append("A single higher-timeframe CHoCH is contextual risk; the separate 1h/2h/4h majority-direction gate can still hard-block the scalp")
     alignment = report.get("multi_timeframe_alignment") if isinstance(report.get("multi_timeframe_alignment"), dict) else {}
@@ -7809,7 +7810,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
             "opposite_choch_count": opposite_choch_count,
             "primary_opposite_choch_count": primary_opposite_choch_count,
             "senior_opposite_choch_frames": senior_opposite_choch_frames,
-            "structure_conflict": bool(candidate_side and any(event == opposite_choch for event in primary_structure_events)),
+            "structure_conflict": bool(candidate_side and frame_details.get("15m", {}).get("structure_event") == opposite_choch),
             "interpretation": "15M_SCENARIO_CHOCH_VETO; 5M_EXECUTION_CONTEXT; 30M_1H_MAIN_STRUCTURE_RISK; 4H_2H_OPTIONAL_CONTEXT_ONLY",
         }
         base["mtf_coverage_complete"] = enough_coverage
