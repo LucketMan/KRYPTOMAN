@@ -2,7 +2,7 @@
 Date: 20.12.2026
 Branch: main
 Authoritative policy: MASTER_TRADING_SPEC.md / .txt
-Verified code/test snapshot: ed801d8583a3239cda10b085ad8d1bafa6e2b476
+Current GitHub code/test snapshot: 3605062ed54990a24275ab8c1dd41146e1befc3d
 
 ## Active timeframe policy
 - Main working frames: 1h, 30m, 15m, 5m.
@@ -25,10 +25,10 @@ Verified code/test snapshot: ed801d8583a3239cda10b085ad8d1bafa6e2b476
 MAIN remains the sole scanner and decision engine. Prospective entry candidates use validated main-frame support/resistance and confirmed 5m+ swing structure. Existing Data Validation, MTF, technical-family, genuine main-frame structural conflict, SL/TP, cost, Net R/R, freshness, dedup and final gates remain. Telegram is final actionable LONG/SHORT only. User executes manually; no exchange orders or private account access.
 
 ## Tests and verification
-- GitHub run 50614978182: compile PASS, undefined-name check PASS, 316 tests PASS, 10 skipped.
-- Codespaces apply run 50614978160: exact ed801 source/test snapshot applied to main; offline regression 306 passed/10 skipped/14 subtests; correction-entry and auxiliary regressions 68 passed.
-- One-cycle public Bybit smoke passed pipeline invariants with 10 contracts/60 timeframe analyses/10 reports/0 failed analyses. No candidate passed final filters that cycle; no signal, Telegram message or order was emitted.
-- Latest docs-only GitHub HEAD b7f2ab3 is after the Codespaces-verified ed801 snapshot; this docs HEAD sync is still pending a new Codespaces apply/audit.
+- Current GitHub HEAD 3605062: core compile PASS, undefined-name check PASS, 319 tests PASS, 10 skipped.
+- Current GitHub correction-entry/auxiliary regression: 66 passed.
+- Exact Codespaces sync/full audit at current HEAD: NOT VERIFIED. Workflow 53156571224 ended with startup_failure before any audit job started; last confirmed Codespaces revision remains b17f618.
+- Three-cycle public Bybit dry-run passed only on b17f618: 30 reports, 0 analysis failures, 0 safety violations, 0 final-approved signals and 0 Telegram queue entries. It is not evidence of profitability or successful signal delivery.
 
 ## Limits
 Structural forecast/Entry Zone is deterministic inference, not statistically calibrated probability or horizon. Actual Telegram delivery, repeated multi-cycle invalidation, profitability and 24/7 reliability are unverified. A no-signal dry run is not permission to loosen filters.
