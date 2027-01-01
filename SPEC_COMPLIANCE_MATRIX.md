@@ -1,6 +1,7 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
-Current GitHub source HEAD: 3605062ed54990a24275ab8c1dd41146e1befc3d
+Current GitHub main HEAD: 2331e3c1c974b2430efd5d66d943e994f72c7ef9
+Active Python source code revision: 3605062ed54990a24275ab8c1dd41146e1befc3d (documentation-only commits since this source revision).
 Codespaces exact sync at HEAD 40ed557: CONFIRMED (finalize 53157665565; full audit 53157690313 PASS).
 
 | Requirement | Current verification | Status |
