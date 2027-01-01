@@ -6137,7 +6137,7 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # Only underlying-price return is calculated. No leverage or margin ROI
     # is assumed, estimated, or recommended.
     net_margin_pct = None
-    reasons, warnings = [], []
+    reasons, warnings = [], list(result.get("warnings") or [])
     if rr < MIN_REWARD_TO_RISK:
         reasons.append(f"Net Reward/Risk ниже минимума {MIN_REWARD_TO_RISK:.2f}")
     if funding_available:
