@@ -1,7 +1,8 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
 Authoritative policy: MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt
-Verified trading-code baseline: `bbd07c6eff69bdef4e171477908ec4aaa1b32fa2`
+Historical verified trading-code baseline (before stale Entry Zone reforecast fix): `bbd07c6eff69bdef4e171477908ec4aaa1b32fa2`
+Latest Python source commit containing the reforecast fix: `9e923f7a890b5507fbe22235ed71a0bde82b39ae` (regression test commit: `20266363dcefc0b78714c8e5b0fea8c5201fe538`)
 
 ## Current verification
 
