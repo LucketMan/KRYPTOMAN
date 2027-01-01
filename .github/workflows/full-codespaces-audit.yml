@@ -245,6 +245,34 @@ jobs:
           print("JSON_JSONL_MD_TXT_FORMAT_AND_PAIR_CHECK=PASS")
           PY
 
+      - name: Inspect preserved local Entry Zone MD TXT documents
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python - <<'PY'
+          from pathlib import Path
+          pairs = [
+              ("docs/ENTRY_ZONE_IMPLEMENTATION_AUDIT_STATUS_2026-12-20.md", "docs/ENTRY_ZONE_IMPLEMENTATION_AUDIT_STATUS_2026-12-20.txt"),
+              ("docs/ENTRY_ZONE_POLICY_2026-12-20.md", "docs/ENTRY_ZONE_POLICY_2026-12-20.txt"),
+          ]
+          for md_name, txt_name in pairs:
+              md, txt = Path(md_name), Path(txt_name)
+              if not md.is_file() or not txt.is_file():
+                  raise SystemExit(f"MISSING_LOCAL_ENTRY_ZONE_DOCUMENT: {md_name} / {txt_name}")
+              a, b = md.read_text(encoding="utf-8"), txt.read_text(encoding="utf-8")
+              if not a.strip() or not b.strip():
+                  raise SystemExit(f"EMPTY_LOCAL_ENTRY_ZONE_DOCUMENT: {md_name} / {txt_name}")
+              if a != b:
+                  raise SystemExit(f"LOCAL_MD_TXT_CONTENT_MISMATCH: {md_name} / {txt_name}")
+              print(f"LOCAL_MD_TXT_PAIR_PASS {md_name} bytes={md.stat().st_size}")
+              print(f"===== BEGIN {md_name} =====")
+              print(a)
+              print(f"===== END {md_name} =====")
+          print("PRESERVED_LOCAL_ENTRY_ZONE_DOCS=PASS")
+          PY
+
       - name: Run Codespaces regression suite group 1
         timeout-minutes: 3
         shell: bash
