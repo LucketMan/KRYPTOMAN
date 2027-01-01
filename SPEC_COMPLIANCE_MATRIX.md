@@ -1,7 +1,7 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
 Current GitHub source HEAD: 3605062ed54990a24275ab8c1dd41146e1befc3d
-Codespaces exact sync at current HEAD: NOT VERIFIED (full audit workflow startup_failure; last confirmed Codespaces SHA is b17f618cb08f49a12ccebffc52c0cfd89f524d4d).
+Codespaces exact sync at HEAD 40ed557: CONFIRMED (finalize 53157665565; full audit 53157690313 PASS).
 
 | Requirement | Current verification | Status |
 |---|---|---|
@@ -15,14 +15,13 @@ Codespaces exact sync at current HEAD: NOT VERIFIED (full audit workflow startup
 | Final gate/state consistency | 0 safety violations in three-cycle dry-run | PASS for tested invariants |
 | Telegram final LONG/SHORT | Simulated queue had 0 accepted final signals | NOT DEMONSTRATED |
 | Manual execution only | No orders, wallet, private API, sizing or leverage access | PASS |
-| GitHub↔Codespaces sync | Latest full audit could not start: self-hosted runner startup_failure | OPEN |
+| GitHub↔Codespaces sync | Exact HEAD match; MISSING=0, DIFFERENT=0; tracked worktree clean | PASS |
 
 ## Current test results
-- Current GitHub HEAD regression: 319 passed, 10 skipped; compile and undefined-name checks PASS.
-- Current GitHub correction-entry/auxiliary regression: 66 passed.
-- Codespaces root regression at current HEAD: NOT RUN (runner startup_failure).
-- Three-cycle public Bybit dry-run: 30 reports, complete coverage, 0 analysis failures, 0 safety violations.
-- Outcome: 12 directional candidates, 9 preliminary approvals, 0 final approvals, 0 Telegram queue entries, 0 exchange orders.
+- Codespaces full audit run 53157690313: PASS.
+- Codespaces regression: 83 passed, 1 skipped, 14 subtests; 90 passed; 136 passed, 9 skipped; correction-entry/Telegram: 66 passed. Total 375 passed, 10 skipped, 14 subtests.
+- Current HEAD public Bybit dry-run 53157690447: 30 reports across 3 cycles, 11 unique symbols, 6 directional candidates, 1 final-approved HYPEUSDT scenario, 1 simulated Telegram queue entry, 0 safety violations, 0 exchange orders.
+- Telegram was simulated; no external message was sent. Temporal confirmation was not evaluated.
 
 ## Remaining blockers
 No successful final-approved signal or live Telegram delivery was demonstrated. Reforecast after a stale/consumed Entry Zone needs explicit multi-cycle tests and historical replay. Forecast probability/horizon calibration, profitability after costs and 24/7 reliability remain unverified. This matrix is not production certification.

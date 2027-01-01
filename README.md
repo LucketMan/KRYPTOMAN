@@ -20,11 +20,12 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 - telegram.py: final signal and user-confirmed position interface.
 
 ## Verification snapshot
-- Current GitHub main source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d.
-- Codespaces exact sync to this revision: NOT VERIFIED. The full Codespaces audit workflow ended with startup_failure because the self-hosted runner did not start. The last confirmed exact Codespaces revision is the older b17f618cb08f49a12ccebffc52c0cfd89f524d4d.
-- GitHub regression on current revision 3605062: compile and undefined-name checks PASS; 319 tests passed, 10 skipped; separate correction-entry/auxiliary regression: 66 passed.
-- Three-cycle public Bybit dry-run was successful only on the older b17f618 revision: 30 reports, complete coverage, 0 analysis failures, 0 safety violations; 12 directional candidates, 9 preliminary approvals, 0 final-approved scenarios, 0 Telegram queue entries and 0 orders. No external Telegram messages or exchange orders were sent.
-- Current-revision regression tests verify code invariants only. They do not prove a successful live signal, calibrated accuracy, profitability, live Telegram delivery or 24/7 reliability.
+- Current GitHub main HEAD: 40ed55766c6213686884a06740503eb3e48b3ebf. Active Python source code revision remains 3605062ed54990a24275ab8c1dd41146e1befc3d; later commits corrected documentation/audit status only.
+- Codespaces exact sync to HEAD 40ed557: CONFIRMED by finalize run 53157665565. Full Codespaces audit run 53157690313: PASS; reference/live HEAD matched exactly, MISSING=0, DIFFERENT=0, tracked worktree clean. 98 safe files inventoried; 15 local extras were preserved (runtime/database/logs, local settings and four untracked Entry Zone documents).
+- Full Codespaces checks: MAIN/core compile and import PASS; JSON/JSONL/Markdown/TXT validation PASS; 5 paired MD/TXT files checked. Regression groups: 83 passed/1 skipped/14 subtests, 90 passed, 136 passed/9 skipped, and correction-entry/Telegram suite 66 passed (375 passed, 10 skipped, 14 subtests).
+- Read-only live preflight: Telegram identity/destination PASS; Supabase connection and required schema/read permissions PASS.
+- Fresh public Bybit dry-run on Codespaces HEAD 40ed557 (run 53157690447): 3 cycles, 30 reports, 11 unique symbols, complete 6/6 timeframe coverage, 6 directional candidates, 1 final-approved HYPEUSDT scenario, 1 simulated Telegram queue entry, 0 safety violations, 0 exchange orders. Telegram transport was simulated; no external message was sent. Temporal confirmation was not evaluated by this dry-run.
+- These checks validate implementation/pipeline invariants only. They do not prove forecast accuracy, profitability, real Telegram delivery or 24/7 reliability.
 
 ## Known limitations
 Structural direction and Entry Zone are deterministic MTF inference, not statistically calibrated probability/horizon. Tests and dry-runs do not prove profitability, live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation or 24/7 reliability. Do not claim production certification.

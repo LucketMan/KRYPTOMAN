@@ -15,19 +15,18 @@ Telegram releases final actionable LONG/SHORT cards with instrument, direction, 
 
 ## Verification status at 01.01.2027
 
-- Current GitHub main source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d (documentation-only commits have since updated README status).
-- Current revision GitHub regression: compile and undefined-name checks PASS; 319 tests passed, 10 skipped; correction-entry/auxiliary regression: 66 passed.
-- Exact Codespaces sync at current source HEAD is NOT VERIFIED. Full Codespaces audit run 53156571224 ended with startup_failure before a job started; self-hosted runner startup was unavailable. Last exact Codespaces sync/audit succeeded only at older b17f618cb08f49a12ccebffc52c0cfd89f524d4d.
-- Three-cycle public Bybit dry-run remains verified only on b17f618: 30 reports, complete coverage, 0 analysis failures, 0 safety violations; 12 directional candidates, 9 preliminary approvals, 0 final-approved scenarios, 0 Telegram queue entries and 0 orders. No external Telegram message was sent.
-- Current GitHub regression confirms tested code invariants only, not a successful live signal or trading accuracy.
+- Current GitHub main HEAD: 40ed55766c6213686884a06740503eb3e48b3ebf. Active Python source code revision remains 3605062ed54990a24275ab8c1dd41146e1befc3d; later commits corrected documentation/audit status only.
+- Codespaces exact sync to HEAD 40ed557: CONFIRMED by finalize run 53157665565. Full Codespaces audit run 53157690313: PASS; reference/live HEAD matched exactly, MISSING=0, DIFFERENT=0, tracked worktree clean. 98 safe files inventoried; 15 local extras were preserved.
+- Full Codespaces checks: MAIN/core compile and import PASS; JSON/JSONL/Markdown/TXT validation PASS; 5 paired MD/TXT files checked. Regression groups: 83 passed/1 skipped/14 subtests, 90 passed, 136 passed/9 skipped, and correction-entry/Telegram suite 66 passed (375 passed, 10 skipped, 14 subtests).
+- Read-only live preflight: Telegram identity/destination PASS; Supabase connection and required schema/read permissions PASS.
+- Fresh public Bybit dry-run on Codespaces HEAD 40ed557 (run 53157690447): 3 cycles, 30 reports, 11 unique symbols, 6 directional candidates, 1 final-approved HYPEUSDT scenario, 1 simulated Telegram queue entry, 0 safety violations, 0 exchange orders. Telegram transport was simulated; no external message was sent. Temporal confirmation was not evaluated.
+- This dry-run confirms that one candidate reached the final gate under the tested snapshot. It does not validate a real delivered signal or forecast outcome.
 
 ## Outstanding production blockers
-- Current exact GitHub↔Codespaces synchronization and full Codespaces audit are pending because the self-hosted runner did not start.
-- No final-approved signal completed the full market pipeline in the three-cycle run.
-- Reforecasting after a prospective Entry Zone becomes stale/consumed still requires explicit multi-cycle regression and historical replay.
+- Historical no-lookahead replay with fees, slippage and funding has not been completed.
 - Forecast probability and time horizon are not statistically calibrated.
-- Profitability after fees/slippage/funding, real Telegram delivery and long-running 24/7 reliability remain unverified.
-- Do not claim guaranteed accuracy or profitability. Do not loosen filters to force signals.
+- Actual Telegram delivery, longer multi-cycle scenario lifecycle/reforecasting and 24/7 reliability remain unverified.
+- No profitability or accuracy guarantee is justified. Do not loosen filters to force more signals.
 
 ## Forecast limitation
 The forecast is deterministic structural inference, not a statistically calibrated probability model. Do not claim a proven hit rate, guaranteed zone touch or profitability.
