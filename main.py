@@ -271,7 +271,7 @@ def _build_native_technical_snapshot(report: dict) -> SimpleNamespace:
 
 # ------------------------------ CONFIG ------------------------------
 APP_NAME = "KRYPTOMAN AI"
-VERSION = "3.2.36"
+VERSION = "3.2.37"
 CATEGORY = "linear"
 BYBIT_BASE_URL = "https://api.bybit.com"
 MAX_SYMBOLS_PER_SCAN = 10
@@ -3627,28 +3627,6 @@ def _update_existing_scenarios(report: dict) -> None:
             performance["preentry_lifecycle_status"] = next_state
             performance["last_observed_price"] = price
             performance["last_observed_at"] = utc_now()
-            approach_status = None
-            if next_state == "ENTRY_ZONE_ACTIVE":
-                approach_status = "IN_ZONE"
-            elif next_state == "WAITING_FOR_ENTRY":
-                low = safe_float(scenario.get("entry_zone_low"))
-                high = safe_float(scenario.get("entry_zone_high"))
-                buffer = safe_float(scenario.get("entry_approach_buffer"))
-                if buffer is None or buffer <= 0:
-                    buffer = max((high - low) if low is not None and high is not None else 0.0, price * 0.0002)
-                direction = snapshot.get("direction")
-                if direction == "LONG BIAS" and high is not None and high < price <= high + buffer:
-                    approach_status = "APPROACHING"
-                elif direction == "SHORT BIAS" and low is not None and low - buffer <= price < low:
-                    approach_status = "APPROACHING"
-            if (approach_status is not None and snapshot.get("entry_approach_notified") is not True
-                    and snapshot.get("signal_approved") is True and snapshot.get("final_approved") is True):
-                snapshot["entry_approach_notified"] = True
-                snapshot["entry_approach_status"] = approach_status
-                snapshot["entry_approach_price"] = price
-                snapshot["entry_approach_notified_at"] = utc_now()
-                transitions.append((str(snapshot.get("scenario_id")), "ENTRY_APPROACH", copy.deepcopy(snapshot)))
-                changed = True
             if previous_state != next_state or snapshot.get("last_price") != price:
                 snapshot["lifecycle_status"] = next_state
                 if next_state == "EXPIRED":

@@ -1128,7 +1128,7 @@ class SpecComplianceTests(unittest.TestCase):
         self.assertEqual(captured["position"]["volume_ratio_5m"], 3.4)
         self.assertEqual(captured["quote"]["top_depth_usdt"], 501.0)
 
-    def test_scenario_notifies_once_before_price_enters_entry_zone(self):
+    def test_scenario_tracks_entry_zone_without_telegram_approach_notice(self):
         from datetime import datetime, timezone
         now = datetime.now(timezone.utc).isoformat()
         state = {"scenarios": {"SCENARIO123": {
@@ -1140,45 +1140,14 @@ class SpecComplianceTests(unittest.TestCase):
                          "entry_zone_high": 101.0, "entry_approach_buffer": 1.0,
                          "stop_loss": 98.0, "take_profit_1": 105.0},
         }}, "positions": {}}
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state"), \
+        with patch.object(main, "_load_runtime_state", return_value=state), \\
+             patch.object(main, "_save_runtime_state"), \\
              patch.object(main, "_queue_telegram_operational_event") as queue_event:
             main._update_existing_scenarios({"symbol": "BTCUSDT", "timeframe": "5m", "price": 101.5})
-            self.assertTrue(state["scenarios"]["SCENARIO123"]["entry_approach_notified"])
-            self.assertEqual(state["scenarios"]["SCENARIO123"]["lifecycle_status"], "WAITING_FOR_ENTRY")
-            queue_event.assert_called_once()
-            self.assertEqual(queue_event.call_args.args[1], "ENTRY_APPROACH")
-            self.assertEqual(queue_event.call_args.args[2]["approach_status"], "APPROACHING")
-            main._update_existing_scenarios({"symbol": "BTCUSDT", "timeframe": "5m", "price": 101.6})
-            self.assertEqual(queue_event.call_count, 1)
+        self.assertEqual(state["scenarios"]["SCENARIO123"]["lifecycle_status"], "WAITING_FOR_ENTRY")
+        self.assertFalse(state["scenarios"]["SCENARIO123"].get("entry_approach_notified", False))
+        queue_event.assert_not_called()
 
-    def test_main_persists_and_enqueues_entry_approach_event(self):
-        state = {"alerted": {}}
-        payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
-                   "direction": "LONG BIAS", "current_price": 100.5}
-        with patch.object(main, "_load_runtime_state", return_value=state), \
-             patch.object(main, "_save_runtime_state"), \
-             patch.object(main.telegram_component, "send_scanner_event", return_value={"sent": True}) as sender, \
-             patch.object(main, "_track_telegram_delivery"):
-            queued = main._queue_telegram_operational_event(
-                "SCANNER", "ENTRY_APPROACH", payload, "scenario:SCENARIO123:ENTRY_APPROACH")
-        self.assertTrue(queued)
-        sender.assert_called_once()
-        self.assertEqual(state["alerted"]["scenario:SCENARIO123:ENTRY_APPROACH"]["status"], "PENDING")
-
-    def test_approved_entry_approach_event_is_delivered_as_information_only(self):
-        payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
-                   "direction": "LONG BIAS", "scenario_approved": True,
-                   "signal_approved": True, "final_approved": True,
-                   "current_price": 100.5, "approach_status": "APPROACHING",
-                   "entry_zone_low": 100.0, "entry_zone_high": 101.0,
-                   "event_id": "entry-approach-test", "occurred_at": "2027-01-01T12:00:00Z"}
-        with patch.object(telegram, "send_message_async") as sender:
-            telegram.send_scanner_event("ENTRY_APPROACH", payload,
-                                        dedupe_key="entry-approach-test", asynchronous=True)
-        sender.assert_called_once()
-        self.assertIn("ЭТО НЕ ПОДТВЕРЖДЁННЫЙ ВХОД", sender.call_args.args[0])
-        self.assertEqual(sender.call_args.kwargs["dedupe_key"], "entry-approach-test")
     def test_entry_lifecycle_notices_are_short_and_actionable(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
                    "direction": "SHORT BIAS", "current_price": 99.5}
