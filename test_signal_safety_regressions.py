@@ -65,8 +65,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         alignment["scenario_structure_conflict"] = True
         self.assertEqual(
             main._final_pretelegram_market_gate(
-                {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02,
-                 "live_spread_pct": 0.02, "multi_timeframe_alignment": alignment},
+                {"live_price_status": "FRESH_TICKER", "live_price_age_seconds": 1.0, "live_spread_pct": 0.02, "multi_timeframe_alignment": alignment},
                 {}, "LONG"
             )[1],
             "FINAL_15M_SCENARIO_STRUCTURE_NOT_CONFIRMED",
@@ -755,7 +754,7 @@ class SignalSafetyRegressionTests(unittest.TestCase):
             "signal_approved": True, "final_approved": True, "signal_status": "CANDIDATE",
             "final_status": "APPROVED", "critic_available": True, "financial_scenario_valid": True,
             "critic_errors": [], "live_price_status": "FRESH_TICKER", "live_spread_pct": 0.02,
-            "live_price_age_seconds": 1.0, "live_spread_pct": 0.02, "price": 100.05, "atr14": 0.5,
+            "live_price_age_seconds": 1.0, "price": 100.05, "atr14": 0.5,
             "multi_timeframe_alignment": _valid_mtf_alignment("LONG BIAS"),
             "market_structure": {"event": "BOS_BULLISH"},
         }
