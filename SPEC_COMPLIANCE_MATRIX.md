@@ -14,9 +14,9 @@ Verified trading-code baseline: `bbd07c6eff69bdef4e171477908ec4aaa1b32fa2`
 | 1m/2m excluded | Disabled compatibility stubs, source policy and regression checks | PASS — automated/source checks |
 | Temporal wait | Explicit `NOT_REQUIRED_BY_POLICY`; no one/two newly closed 5m candles required; preliminary-warning filtering regression passed | PASS — policy and regression |
 | Prospective structural Entry Zone | Entry Zone states generated in 3-cycle live-data smoke; final gate only queues approved scenarios | PASS — generation observed; lifecycle not historically validated |
-| Structural SL/TP and Net R/R | BANANAUSDT LONG passed simulated final gate at Net R/R 1.52838 | PARTIAL — historical reachability and realized execution costs unverified |
+| Structural SL/TP and Net R/R | Current-code dry-runs produced no final-approved scenario; structural/cost gates covered by tests | PARTIAL — historical reachability and realized execution costs unverified |
 | Telegram signal-card content | Regression verifies planned entry, Entry Zone, structural trend/event, nearest support/resistance, TP2 Net R/R and LONG/SHORT display | PASS — formatting/regression only; no external delivery |
-| Final actionable LONG/SHORT path | One BANANAUSDT LONG entered simulated queue in apply smoke | PARTIAL — no external Telegram message sent |
+| Final actionable LONG/SHORT path | Latest dedicated dry-run produced 0 final approvals and 0 queue entries | PARTIAL — no external Telegram message sent |
 | Entry Zone proximity notices suppressed | Telegram regression coverage and current output policy | PASS — automated/source checks |
 | Manual execution only | 0 exchange orders in dry-run; source safety tests passed | PASS — dry-run safety invariant |
 | GitHub ↔ Codespaces synchronization | Exact same HEAD; MISSING=0; DIFFERENT=0; tracked worktree clean | PASS — current exact-head audit |
@@ -41,7 +41,7 @@ Verified trading-code baseline: `bbd07c6eff69bdef4e171477908ec4aaa1b32fa2`
 
 ## Live Bybit checks
 
-- Apply smoke: 3 cycles × 10 reports = 30 reports; 11 symbols; 4 candidates; 1 final-approved BANANAUSDT LONG at Net R/R 1.52838; 1 simulated queue insertion.
+- Apply smoke `53191562963` on docs-only HEAD `66b2b8e`: 3 cycles, 30 reports, 10 symbols, 9 directional candidates, 3 preliminary candidates, 0 final approvals, 9 prospective zones, 0 queue entries, 0 violations and 0 exchange orders.
 - 0 safety violations, 0 exchange orders and 0 external Telegram messages.
 - Temporal state `NOT_REQUIRED_BY_POLICY`; no two-candle wait. The completed cycles reused the same closed 5m timestamp; multi-snapshot stability was not measured.
 - GitHub-hosted Bybit attempt returned HTTP 403 and produced zero reports; excluded from evidence. Codespaces run used real public Bybit data.
@@ -63,3 +63,18 @@ Do not weaken the existing quality, structural, Data Validation, freshness, cost
 - The final gate rejected all five candidates. Examples include SOXLUSDT/STRKUSDT scenarios whose TP1 path was already consumed; no stale scenario was queued.
 - Zero safety violations, zero exchange orders and zero external Telegram messages.
 - Temporal state for directional candidates was `NOT_REQUIRED_BY_POLICY`; the same closed 5m candle timestamp was reused across cycles. This is not a multi-snapshot stability test and does not imply a mandatory temporal wait.
+
+
+## Latest exact-head validation — 01.01.2027
+
+- Documentation/workflow HEAD: `66b2b8e379c24094c7addb9d8320e3c6a5917d91`; trading-Python source baseline: `bbd07c6eff69bdef4e171477908ec4aaa1b32fa2` (no Python logic changes after this baseline).
+- Codespaces apply `53191562963`, sync-finalize `53192035481`, full Codespaces audit `53192061881`, and position-risk regression `53191563076`: SUCCESS.
+- Full audit: 99 safe workspace files; exact GitHub/Codespaces HEAD match; MISSING=0; DIFFERENT=0; tracked worktree clean; 11 local-only runtime/data/config extras preserved. The unnamed 2.47 MB UTF-8 file `-` (24,614 lines) begins with a Telegram identity-verification marker and remains preserved for owner review.
+- All 9 required MD/TXT pairs byte-identical; 26 Markdown/TXT files valid non-empty UTF-8; 2 JSON and 2 JSONL files valid; FORMAT_DOC_ERRORS=[]. Python compileall and MAIN import passed.
+- Regression groups: 83 passed / 1 skipped / 14 subtests; 94 passed; 134 passed / 9 skipped; 72 passed. Total: 383 passed, 10 skipped, 14 subtests.
+- Latest dedicated public Bybit validation `53192148789`: SUCCESS; 3 cycles, 28 reports, 10 symbols, 8 directional candidates, 3 preliminary candidates, 0 final approvals, 8 prospective Entry Zones, 0 Telegram queue entries, 0 safety violations and 0 exchange orders. Two distinct closed 5m timestamps were observed across the cycles; temporal state was `NOT_REQUIRED_BY_POLICY`, so this did not test a temporal confirmation requirement.
+- The apply smoke `53191562963` separately produced 30 reports and 0 final approvals; Telegram transport and exchange execution were disabled. No external message or order was sent.
+- Earlier pre-fix snapshot `53189465443` on prior code/document revision `544ca624` did queue one simulated BANANAUSDT LONG at Net R/R 1.52838. This is historical evidence only and must not be attributed to the current `bbd07c6` source baseline.
+- Hosted Bybit workflow `53190608101` returned HTTP 403 and produced no market evidence; no mock data was substituted. Codespaces public-data runs succeeded.
+- Remaining blockers: historical no-lookahead replay with fees/spread/slippage/funding; independent holdout metrics and forecast calibration; Entry Zone/SL/TP lifecycle and execution-delay validation; real Telegram delivery; long-duration 24/7 paper reliability; owner review of the preserved local Telegram log.
+- This audit is not profitability certification or real-money launch approval.
