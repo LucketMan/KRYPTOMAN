@@ -539,6 +539,11 @@ class SpecComplianceTests(unittest.TestCase):
             second = main.build_unified_symbol_reports(second_reports)
         self.assertEqual(len(second), 1)
         self.assertEqual(second[0]["direction"], "LONG BIAS")
+        alignment = second[0]["multi_timeframe_alignment"]
+        self.assertTrue(alignment["scenario_structure_aligned"])
+        self.assertFalse(alignment["scenario_structure_conflict"])
+        self.assertTrue(alignment["scenario_frame_aligned"])
+        self.assertTrue(alignment["family_gate_pass"])
         self.assertTrue(second[0]["mtf_coverage_complete"])
         self.assertEqual(second[0]["mtf_required_coverage"], 4)
         self.assertFalse(second[0]["mtf_daily_context_available"])
