@@ -20,11 +20,10 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 - telegram.py: final signal and user-confirmed position interface.
 
 ## Verification snapshot
-- Code/test SHA verified in GitHub regression and Codespaces apply: ed801d8583a3239cda10b085ad8d1bafa6e2b476.
-- GitHub regression run 50614978182: compile PASS, undefined-name check PASS, 316 tests PASS, 10 skipped.
-- Codespaces apply 50614978160: 79 files applied from exact ed801 to main; offline regression 306 passed, 10 skipped, 14 subtests; correction-entry and auxiliary regressions 68 passed.
-- One-cycle public Bybit pipeline smoke PASS: 10 contracts, 60 timeframe analyses, 10 reports, 0 failed analyses, complete coverage. That cycle did not produce an approved signal/Entry Zone; no Telegram message or exchange order was sent.
-- Latest GitHub docs/status HEAD after documentation corrections is separate from the verified ed801 code/test snapshot; Codespaces sync of the newest docs commit must be verified.
+- Current source/Codespaces revision: b17f618cb08f49a12ccebffc52c0cfd89f524d4d; apply/finalize workflows succeeded at exact main HEAD.
+- Codespaces offline regression: 309 passed, 10 skipped, 14 subtests; correction-entry/auxiliary tests: 66 passed. GitHub risk/reversal regression: PASS.
+- Three-cycle public Bybit dry-run: 30 reports, complete coverage, 0 analysis failures, 0 safety violations; 12 directional candidates, 9 preliminary approvals, 0 final-approved scenarios and 0 Telegram queue entries. No external Telegram messages or exchange orders were sent.
+- This confirms tested pipeline invariants only. It does not demonstrate a successful live signal, calibrated accuracy or profitability.
 
 ## Known limitations
 Structural direction and Entry Zone are deterministic MTF inference, not statistically calibrated probability/horizon. Tests and dry-runs do not prove profitability, live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation or 24/7 reliability. Do not claim production certification.

@@ -13,13 +13,22 @@ MAIN is the single decision engine. It builds a prospective structural Entry Zon
 
 Telegram releases final actionable LONG/SHORT cards with instrument, direction, Entry Zone/entry reference, SL, TP1/2/3 and structural rationale. A separate informational ENTRY_APPROACH notice is allowed only for an already approved scenario; it is not an entry confirmation and cannot gate or modify a signal. No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT or minute diagnostics. Manual trading only; no exchange order execution, wallet/private-account access, leverage or sizing.
 
-## Verification status at 20.12.2026
-- Trading source revision: 3d3a7e9e58756f02add20c9f80f26b829bcf66ef plus regression-tested source/test snapshot ed801d8583a3239cda10b085ad8d1bafa6e2b476.
-- GitHub regression run 50614978182: compile PASS, undefined-name check PASS, 316 tests PASS, 10 skipped.
-- Codespaces apply run 50614978160 applied 79 files from exact ed801 SHA to Codespaces main. Offline regression 306 passed, 10 skipped, 14 subtests; correction-entry/auxiliary regression 68 passed; public Bybit one-cycle smoke PASS (10 contracts, 60 timeframe analyses, 10 reports, 0 failed analyses, coverage complete).
-- Live dry-run did not generate a final approved candidate/Entry Zone in that cycle; no Telegram message or exchange order was sent. Pipeline smoke is not proof of end-to-end live signal delivery, forecast calibration, profitability or 24/7 reliability.
-- Latest GitHub documentation HEAD b7f2ab3f4c99cccd2a1a5ab5373d506577836d96 is a docs/status-only commit after the verified ed801 code/test snapshot. Codespaces was verified at ed801, not b7f2ab3.
-- Outstanding validation: repeated multi-cycle scenario lifecycle/recalculation, actual Telegram delivery, statistically calibrated forecast probability/horizon, profitability and long-run reliability.
+## Verification status at 01.01.2027
+
+- Current GitHub main and Codespaces source revision: b17f618cb08f49a12ccebffc52c0cfd89f524d4d.
+- Codespaces apply/finalize succeeded; exact branch main/HEAD b17f618 confirmed.
+- Codespaces offline regression: 309 passed, 10 skipped, 14 subtests passed. Correction-entry and auxiliary tests: 66 passed.
+- GitHub position-risk/reversal regression workflow 53156123356: SUCCESS.
+- Three-cycle public Bybit dry-run: 30 reports, 60 timeframe analyses per scan, complete coverage, 0 analysis failures, 0 safety violations. It produced 12 directional candidates and 9 preliminary approvals, but **0 final-approved scenarios**, **0 Telegram queue entries** and **0 exchange orders**. This verifies fail-closed pipeline invariants only, not a successful live signal or trading accuracy.
+- Telegram delivery was simulated/disabled; no external Telegram message was sent.
+- Historical verification entries apply only to their named older SHAs and are not current certification.
+
+## Outstanding production blockers
+- No final-approved signal completed the pipeline during the three-cycle run.
+- Reforecasting after a prospective Entry Zone becomes too far behind current price or the TP1 path is substantially consumed still requires explicit multi-cycle regression and historical replay.
+- Forecast probability and time horizon are not statistically calibrated.
+- Profitability after fees/slippage/funding, real Telegram delivery and long-running 24/7 reliability remain unverified.
+- Do not claim guaranteed accuracy or profitability. Do not loosen filters to force signals.
 
 ## Forecast limitation
 The forecast is deterministic structural inference, not a statistically calibrated probability model. Do not claim a proven hit rate, guaranteed zone touch or profitability.

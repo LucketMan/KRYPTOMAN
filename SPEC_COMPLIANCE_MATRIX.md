@@ -1,31 +1,27 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
-Date: 20.12.2026
-Authoritative specification: MASTER_TRADING_SPEC.md / .txt
-Current verified code + tests snapshot: ed801d8583a3239cda10b085ad8d1bafa6e2b476
-Latest GitHub docs/status HEAD: b7f2ab3f4c99cccd2a1a5ab5373d506577836d96 (docs-only after the verified code/test snapshot)
+Date: 01.01.2027
+Current source/Codespaces SHA: b17f618cb08f49a12ccebffc52c0cfd89f524d4d
 
-| Requirement | Evidence/status |
-|---|---|
-| Required main frames 1h/30m/15m/5m | MAIN required-frame and direction/final coverage logic; regression suite PASS |
-| 4h/2h optional context, never hard gate | Context-only scoring/diagnostics and optional-frame tests; regression PASS |
-| 1m/2m fully inert in trading decisions | Active minute scan/aggregation and entry candidates/confluence/ATR/veto paths removed or disabled; minute-exclusion tests PASS |
-| No minute confirmation, retest or touch wait | Disabled legacy confirmation hook; final signal path uses prospective-zone readiness; regression PASS |
-| Prospective Entry Zone before touch | MAIN creates structural zone from validated MTF S/R and confirmed 5m+ swings; approved dry-run scenario demonstrated before zone touch |
-| Existing Data Validation, quality, MTF, structure and risk gates retained | Source changes did not intentionally loosen thresholds; compile/regression PASS |
-| Structural SL/TP and Net R/R/cost checks | Existing fail-closed risk geometry retained; tests PASS; no candidate in latest dry-run to demonstrate live targets |
-| Invalidation/recalculation and no stale zone | Static/regression protections remain; repeated multi-cycle live behavior not independently proven |
-| Telegram final LONG/SHORT only | Final-gate/queue/dedupe regressions PASS; actual live Telegram delivery not performed |
-| Manual execution only | No exchange order, wallet, auto leverage or sizing path; source contract and tests |
-| Docs, MD/TXT pairs and repository formats | Codespaces audit workflow previously passed on earlier SHA; latest docs have been reviewed and updated here; final audit run on this docs HEAD remains pending |
-| GitHub↔Codespaces exact synchronization | Codespaces verified at ed801; later docs-only commit b7f2ab3 not yet confirmed in Codespaces |
+| Requirement | Current verification | Status |
+|---|---|---|
+| 1h/30m/15m/5m main frames | Codespaces compile/regression; MTF required frames [5,15,30,60] | PASS |
+| 4h/2h context only | MTF policy tests and dry-run output | PASS |
+| 1m/2m excluded | Minute-frame exclusion tests and static checks | PASS |
+| Prospective structural Entry Zone | 12 zones in three-cycle dry-run | PARTIAL — no final-approved signal |
+| Entry Zone proximity notice | Separate ENTRY_APPROACH code path and regressions | PARTIAL — external delivery untested |
+| Structural SL/TP and Net R/R | Regression coverage and dry-run geometry invariants | PARTIAL — no final-approved signal |
+| Reforecast after stale/consumed path | Target-crossing regression exists; consumed-path multi-cycle replay outstanding | OPEN |
+| Final gate/state consistency | 0 safety violations in three-cycle dry-run | PASS for tested invariants |
+| Telegram final LONG/SHORT | Simulated queue had 0 accepted final signals | NOT DEMONSTRATED |
+| Manual execution only | No orders, wallet, private API, sizing or leverage access | PASS |
+| GitHub↔Codespaces sync | Apply/finalize succeeded at b17f618 | PASS |
 
-## Verified tests (snapshot ed801)
-- GitHub regression workflow 50614978182: compile PASS; undefined-name check PASS; 316 tests PASS; 10 skipped.
-- Codespaces apply workflow 50614978160: 79 files applied from ed801 to main.
-- Codespaces offline regression: 306 passed, 10 skipped, 14 subtests.
-- Correction-entry and auxiliary regressions: 68 passed.
-- One-cycle public Bybit pipeline smoke: PASS; 10 contracts, 60 timeframe analyses, 10 unified reports, 0 failed analyses, complete coverage.
-- Dry-run produced no approved signal/Entry Zone and sent no Telegram message or exchange order.
+## Current test results
+- Codespaces root regression: 309 passed, 10 skipped, 14 subtests passed.
+- Correction-entry/auxiliary tests: 66 passed.
+- GitHub position-risk/reversal regression workflow 53156123356: SUCCESS.
+- Three-cycle public Bybit dry-run: 30 reports, complete coverage, 0 analysis failures, 0 safety violations.
+- Outcome: 12 directional candidates, 9 preliminary approvals, 0 final approvals, 0 Telegram queue entries, 0 exchange orders.
 
-## Remaining limits
-No proof yet of actual live Telegram delivery, repeated multi-cycle signal lifecycle/invalidation, calibrated forecast probability/horizon, profitability or 24/7 reliability. Automated tests and pipeline smoke are not production certification. Do not weaken existing filters because a scan returns no candidate.
+## Remaining blockers
+No successful final-approved signal or live Telegram delivery was demonstrated. Reforecast after a stale/consumed Entry Zone needs explicit multi-cycle tests and historical replay. Forecast probability/horizon calibration, profitability after costs and 24/7 reliability remain unverified. This matrix is not production certification.
