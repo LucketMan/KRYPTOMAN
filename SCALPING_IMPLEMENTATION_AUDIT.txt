@@ -42,3 +42,9 @@ Structural forecast/Entry Zone is deterministic inference, not statistically cal
 - Regression totals: 376 passed, 10 skipped, 14 subtests. Core compile/import and JSON/JSONL/MD/TXT validation passed.
 - Latest three-cycle public Bybit dry-run: run 53162569945 on the same HEAD; 30 reports, 11 symbols, 12 directional candidates, 12 structural zones, 0 final-approved signals, 0 Telegram queue entries, 0 violations, 0 orders. Telegram simulated; no external delivery.
 - No successful live reforecast or actionable signal was demonstrated. Historical no-lookahead replay, calibrated forecast performance, actual Telegram delivery and 24/7 reliability remain unverified. Not production-certified; do not launch real-money trading.
+
+## Superseding current-status addendum — 01.01.2027
+
+This historical audit snapshot is superseded by the current MTF policy and verification state. The active role split is: 1h/15m provide weighted directional evidence (15m scenario anchor); 30m provides liquidity/levels and genuine structural-conflict checks; 5m provides execution/Entry Zone/SL/TP and five-family quality evidence, but is not a directional vote. 4h/2h are optional context; 1m/2m are excluded. Existing risk, Data Validation, structural, cost and Net R/R gates are retained.
+
+The Codespaces apply workflow on parent revision `dd3098006f6c7676871191d5c3a7aa45a0c98903` passed compile, offline tests, correction-entry regressions and three-cycle public Bybit pipeline invariants. A subsequent MTF source refinement exposed and corrected a docstring syntax error and one regression fixture; current same-SHA validation is being rerun. The earlier hosted Bybit dry-run returned HTTP 403 from both official REST endpoints and is not valid market evidence. No external Telegram message or exchange order was sent in the dry-run. Historical replay, actual Telegram end-to-end delivery and long-duration reliability remain unverified. This document does not authorize launch.
