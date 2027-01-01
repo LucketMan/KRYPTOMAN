@@ -82,3 +82,11 @@ Fresh Bybit dry-run `53170878566`: 3 cycles, 30 reports, 11 distinct symbols; 12
 - GitHub position-risk regression run `53179322494`: 324 tests passed; the focused auxiliary group reported 72 passed. Codespaces post-sync compile and focused safety smoke: 106 passed. Telegram and Supabase read-only preflight both exited 0.
 - Final Telegram economics now overwrite the displayed TP1/TP2/TP3 net profit, net loss and Net R/R fields using the final live-spread-adjusted cost model; the card cannot keep displaying the earlier optimistic spread-free ratio.
 - Full exact-head repository audit and fresh Bybit multi-cycle dry-run were cancelled/skipped on this SHA and are still outstanding. No claim is made about forecast accuracy or profitability. Do not start real-money trading until those checks and no-lookahead replay are completed.
+
+
+## Final-gate propagation correction — 01.01.2027
+
+- The three-cycle Bybit dry run on HEAD `8c08e7d8a0192f41c7fbc24746f1cf8ea3738c3a` produced 30 reports and 13 directional candidates, but zero final approvals. Inspection showed that the unified MTF report did not serialize the 15m structure-anchor flags into `multi_timeframe_alignment`; the final gate therefore correctly failed closed on missing evidence, even where the underlying 15m frame was aligned.
+- Fixed in `main.py` commit `a65c3df05dffc6aaebd1334802394013b57548af`: propagate `scenario_structure_aligned`, `scenario_structure_conflict`, structure side/event, scenario-frame alignment and family-gate status into the unified report. Added a regression assertion in `test_spec_compliance.py` so the final report must preserve those flags.
+- GitHub regression on the corrected source passed 324 tests. The subsequent fresh Bybit dry run could not complete because the Bybit public API returned HTTP 403 during dynamic-universe selection; it yielded zero market reports and is not a valid trading-quality result.
+- This fixes a verified data-contract defect but does not demonstrate improved win rate. Exact-head full repository audit, successful fresh Bybit dry run, no-lookahead historical replay and forward paper validation remain mandatory. Do not enable real-money trading.
