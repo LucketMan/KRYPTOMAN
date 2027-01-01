@@ -3217,6 +3217,7 @@ def _record_scenario(report: dict) -> str:
             except Exception as retry_exc:
                 failed_retry_ready = False
                 print(f"TELEGRAM FAILED-DELIVERY RETRY ERROR | {report.get('symbol')} | {report.get('timeframe')} | {type(retry_exc).__name__}: {retry_exc}")
+        final_gate_reason = None
         should_notify = (
             telegram_eligible
             and prior_status not in ("SENT", "CONSOLE_ONLY", "UNKNOWN")
@@ -3230,10 +3231,40 @@ def _record_scenario(report: dict) -> str:
             )
             if not market_ok:
                 should_notify = False
+                final_gate_reason = str(market_reason)
                 state.setdefault("alerted", {})[alert_key] = {
                     "status": "FORECAST_CANCELLED", "updated_at": now, "reason": market_reason,
                 }
-                print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason={market_reason}")
+                # Keep the report and persisted scenario consistent with the
+                # last pre-Telegram safety gate. A rejected final gate must not
+                # leave a misleading final_approved=True scenario in logs/state.
+                report["final_approved"] = False
+                report["final_status"] = "REJECTED_FINAL_GATE"
+                report["final_gate_reason"] = final_gate_reason
+                report.setdefault("warnings", []).append(
+                    f"Final pre-Telegram gate rejected scenario: {final_gate_reason}"
+                )
+                scenario["approved"] = False
+                scenario["signal_approved"] = False
+                scenario["scenario_status"] = "REJECTED"
+                scenario_reasons = scenario.get("reasons")
+                if not isinstance(scenario_reasons, list):
+                    scenario_reasons = []
+                scenario_reasons.append(f"FINAL_PRETELEGRAM_GATE: {final_gate_reason}")
+                scenario["reasons"] = scenario_reasons
+                rejected_snapshot = state.get("scenarios", {}).get(str(scenario_id))
+                if isinstance(rejected_snapshot, dict):
+                    rejected_snapshot["status"] = "REJECTED"
+                    rejected_snapshot["final_approved"] = False
+                    rejected_snapshot["lifecycle_status"] = "INVALIDATED"
+                    rejected_snapshot["entry_state"] = "INVALIDATED"
+                    rejected_snapshot["cancel_reason"] = final_gate_reason
+                    rejected_snapshot["scenario"] = copy.deepcopy(scenario)
+                    rejected_snapshot["updated_at"] = now
+                    performance = rejected_snapshot.get("signal_performance")
+                    if isinstance(performance, dict):
+                        performance["final_gate_rejection_reason"] = final_gate_reason
+                print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason={final_gate_reason}")
             elif not reversal_position_id and _find_open_confirmed_position(symbol, state):
                 should_notify = False
                 print(f"TELEGRAM SIGNAL SUPPRESSED | {symbol} | reason=OPEN_POSITION_APPEARED_BEFORE_DELIVERY")
@@ -3246,7 +3277,10 @@ def _record_scenario(report: dict) -> str:
         if not telegram_eligible:
             print(f"TELEGRAM SIGNAL NOT QUEUED | {report.get('symbol')} | {report.get('timeframe')} | failed_gates={','.join(failed_gates)}")
         elif not should_notify:
-            print(f"TELEGRAM SIGNAL NOT QUEUED | {report.get('symbol')} | {report.get('timeframe')} | reason=DEDUPLICATED_OR_RETRY_WAIT | prior_status={prior_status}")
+            if final_gate_reason:
+                print(f"TELEGRAM SIGNAL NOT QUEUED | {report.get('symbol')} | {report.get('timeframe')} | reason=FINAL_GATE_REJECTED | final_gate_reason={final_gate_reason}")
+            else:
+                print(f"TELEGRAM SIGNAL NOT QUEUED | {report.get('symbol')} | {report.get('timeframe')} | reason=DEDUPLICATED_OR_RETRY_WAIT | prior_status={prior_status}")
         if should_notify:
             # Persist intent before network delivery to reduce duplicate alerts after a crash.
             state["alerted"][alert_key] = {"status": "PENDING", "updated_at": now}

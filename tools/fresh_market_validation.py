@@ -141,10 +141,10 @@ def main() -> int:
     print("TELEGRAM_DELIVERY=DISABLED")
     print("ORDER_EXECUTION=DISABLED")
     print("RUNTIME_STATE=PERSISTENCE_ISOLATED_TO_TEMP_DIRECTORY")
-    print("SCAN_CYCLES=1 | TEMPORAL_STATE=ISOLATED | TEMPORAL_CONFIRMATION_NOT_EVALUATED")
+    print("SCAN_CYCLES=3 | TEMPORAL_STATE=ISOLATED | TEMPORAL_CONFIRMATION_NOT_EVALUATED")
 
     cycle_counts = []
-    for cycle in range(1, 2):
+    for cycle in range(1, 4):
         before = len(captured)
         print(f"SCAN_CYCLE_START={cycle} UTC={datetime.now(timezone.utc).isoformat()}", flush=True)
         try:
@@ -252,6 +252,7 @@ def main() -> int:
                 if isinstance(alignment_frames.get("5m"), dict) else None
             ),
             "signal_reasons": report.get("signal_reasons", []),
+            "final_gate_reason": report.get("final_gate_reason"),
             "warnings": report.get("warnings", []),
             "preliminary_warnings": report.get("preliminary_warnings", []),
             "critic_errors": report.get("critic_errors", []),
@@ -323,8 +324,8 @@ def main() -> int:
                 violations.append(f"{row['symbol']}: approved scenario has no LONG/SHORT direction")
 
     symbols = sorted({r["symbol"] for r in rows if r.get("symbol")})
-    if len(cycle_counts) != 1:
-        violations.append(f"Expected 1 immediate dry-run scan, got {len(cycle_counts)}")
+    if len(cycle_counts) != 3:
+        violations.append(f"Expected 3 repeated dry-run scans, got {len(cycle_counts)}")
     for cycle in cycle_counts:
         cycle_symbols = [r.get("symbol") for r in rows if r.get("cycle") == cycle["cycle"] and r.get("symbol")]
         if len(cycle_symbols) != len(set(cycle_symbols)):
@@ -375,7 +376,7 @@ def main() -> int:
             print("SAFETY_VIOLATION=" + item)
         return 4
     print("RESULT=PASS_PIPELINE_INVARIANTS")
-    print("NOTE=This one-cycle dry run validates pipeline invariants only; it does not evaluate multi-scan temporal confirmation or profitability.")
+    print("NOTE=This three-cycle dry run validates repeated-scan pipeline invariants only; it does not evaluate multi-scan temporal confirmation or profitability.")
     print("NOTE=Telegram and exchange orders were disabled; no external messages or orders were sent.")
     return 0
 

@@ -56,6 +56,48 @@ class SignalSafetyRegressionTests(unittest.TestCase):
         self.assertGreater(minimum, 0.01)
         self.assertLess(0.03, minimum)
 
+    def test_final_pretelegram_rejection_clears_final_approval_and_persists_reason(self):
+        from datetime import datetime, timezone
+        scenario = {
+            "scenario_created": True, "approved": True, "signal_approved": True,
+            "scenario_status": "APPROVED", "entry_state": "WAITING_FOR_ENTRY",
+            "entry_zone_forecast_status": "PROSPECTIVE_MTF_STRUCTURAL_PULLBACK",
+            "entry_zone_waits_for_touch": False,
+            "entry_zone_waits_for_minute_confirmation": False,
+            "entry_price": 100.0, "entry_zone_low": 99.9, "entry_zone_high": 100.1,
+            "stop_loss": 98.0, "take_profit_1": 102.0,
+            "take_profit_2": 104.0, "take_profit_3": 106.0, "reasons": [],
+        }
+        report = {
+            "symbol": "BTCUSDT", "timeframe": "5m", "direction": "LONG BIAS",
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "price": 100.5, "atr14": 1.0,
+            "signal_approved": True, "final_approved": True,
+            "signal_status": "CANDIDATE", "final_status": "APPROVED",
+            "critic_available": True, "financial_scenario_valid": True,
+            "profitability_scenario": scenario,
+        }
+        state = {"scenarios": {}, "positions": {}, "alerted": {},
+                 "pending_reversal_scans": {}, "decision_history": {}}
+        reason = "FINAL_SHORT_SUPPORT_BEFORE_TP1"
+        with patch.object(main, "_load_runtime_state", return_value=state), \\
+             patch.object(main, "_save_runtime_state"), \\
+             patch.object(main, "_final_pretelegram_market_gate", return_value=(False, reason)), \\
+             patch.object(main.memory_component, "save_knowledge", return_value={"status": "OK"}), \\
+             patch.object(main.telegram_component, "send_signal_async") as send:
+            main._record_scenario(report)
+        self.assertFalse(report["final_approved"])
+        self.assertEqual(report["final_status"], "REJECTED_FINAL_GATE")
+        self.assertEqual(report["final_gate_reason"], reason)
+        self.assertFalse(scenario["approved"])
+        self.assertEqual(scenario["scenario_status"], "REJECTED")
+        self.assertEqual(len(state["scenarios"]), 1)
+        saved = next(iter(state["scenarios"].values()))
+        self.assertFalse(saved["final_approved"])
+        self.assertEqual(saved["lifecycle_status"], "INVALIDATED")
+        self.assertEqual(saved["cancel_reason"], reason)
+        send.assert_not_called()
+
     def test_fresh_validation_normalizes_numeric_timeframes_to_mtf_labels(self):
         configured = ("1", "5", "15", "30", "60", "120", "240", "D")
         self.assertEqual(
