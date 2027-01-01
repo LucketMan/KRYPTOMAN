@@ -20,7 +20,7 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 - telegram.py: final signal and user-confirmed position interface.
 
 ## Verification snapshot
-- Current GitHub main HEAD: 9984d7c6d0e51ae5c7fe42dd5964d7d93a4355bd. Active Python source code revision remains 3605062ed54990a24275ab8c1dd41146e1befc3d; this commit corrects documentation consistency only.
+- Active Python source revision: 3605062ed54990a24275ab8c1dd41146e1befc3d. Later commits in Git history update audit workflows and documentation without changing the active Python source.
 - Earlier Codespaces exact sync/audit at 40ed557 is historical and does not certify the current HEAD. Latest successful finalize run 53158479240 synchronized daffd825; later documentation/audit-workflow commits still require a fresh exact-HEAD audit.
 - Earlier full Codespaces test snapshot (40ed557) reported 375 passed, 10 skipped, 14 subtests; it is historical, not a result for the current HEAD.
 - Read-only live preflight: Telegram identity/destination PASS; Supabase connection and required schema/read permissions PASS.
