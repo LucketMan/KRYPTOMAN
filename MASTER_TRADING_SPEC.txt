@@ -21,6 +21,7 @@ Optional contextual frames: **4h and 2h**. They may add regime/structure context
 - 4h/2h: optional background/context only. Their agreement raises confidence; neutral, unavailable or direction-only disagreement is not a veto. They cannot create a signal by themselves or replace main-frame quality, structure, risk or Data Validation.
 Preserve existing main-frame MTF, 4-of-5 technical-family, Data Validation, BOS/CHoCH/MSS and genuine structural-conflict checks. Do not require all main frames to have identical direction when a difference is a normal correction/pullback; assess structure and risk rather than blindly vetoing.
 - **15m scenario-structure anchor (hard gate):** the 15m market-structure family must agree with the proposed direction, or the 15m frame must contain an explicit same-direction BOS/MSS/CHoCH. A 4-of-5 indicator-family majority cannot override opposing or unavailable 15m structure. If neither condition is met, reject the scenario before Entry Zone approval and Telegram release. This is a structure-quality gate, not a candle-touch or minute-timeframe confirmation.
+- **5m scalp execution gate:** require a fresh live Bybit ticker no older than 5 seconds and a valid live bid/ask spread no wider than 0.08%. Missing, invalid or wider quotes are NO TRADE. The final Telegram gate independently rechecks the 15m structure-anchor flags; upstream approval alone is insufficient.
 
 ## 4. Proactive scenario and Entry Zone
 MAIN remains the only decision engine. Using validated main-frame (1h/30m/15m/5m) structure and optional 4h/2h context, confirmed 5m+ swings, support/resistance, BOS/CHoCH/MSS, liquidity levels, volatility and existing technical-family evidence:
@@ -42,13 +43,18 @@ Signal card must contain symbol, side, Entry Zone, entry reference, SL, TP1/TP2/
 ## 6. Invalidation
 If validated main-frame (1h/30m/15m/5m) structure changes, recalculate or cancel the plan. 4h/2h provide additional context but do not automatically cancel it. Never keep publishing an old zone as active. Do not send an opposite signal without a confirmed structural basis. Minute data cannot invalidate, cancel or reverse a scenario.
 
-## 7. Manual execution and safety
+## 7. Scalp execution economics and safety
+- Use conservative per-side execution cost: taker fee + slippage allowance + half the live quoted spread. The round-trip model therefore includes one full spread in addition to fees/slippage; the final gate recomputes Net R/R from the live quote.
+- The 0.08% maximum spread and 5-second ticker freshness are strict execution-quality ceilings, not promises of fill quality or profitability. No signal is forced when the market cannot meet them.
+- The final gate requires explicit `scenario_structure_aligned=true` and `scenario_structure_conflict=false` from the 15m scenario anchor, in addition to all existing structural, freshness, target and Net R/R checks.
+
+## 8. Manual execution and safety
 No exchange order execution, wallet/private account access, automatic position opening/closing, leverage setting or position sizing. User opens and manages the trade manually. Position protection uses validated post-entry primary MTF structure and user-confirmed position context, never minute warnings.
 
-## 8. Architecture
+## 9. Architecture
 Integrate into existing MAIN and current modules. No second scanner, parallel trading engine, or LLM-based trade decisions. Update Python, tests, README, MD/TXT and any JSON/JSONL config/spec files together. Historical documents must be clearly marked archival and must not contradict this current policy.
 
-## 9. Required regression tests
+## 10. Required regression tests
 1. LONG and SHORT approval work without 1m/2m fields.
 2. Missing minute data cannot block, delay or cancel a valid MTF signal.
 3. Minute fields cannot change direction, Entry Zone, zone width, SL/TP, risk, invalidation or Telegram status.
@@ -62,7 +68,7 @@ Integrate into existing MAIN and current modules. No second scanner, parallel tr
 11. Dedupe, stale-scenario and opposite-signal protections remain.
 12. Existing quality thresholds are not weakened.
 
-## 10. Audit and launch status
+## 11. Audit and launch status
 A successful compile/test or Codespaces sync does not prove profitability, live Telegram delivery, forecast calibration, or 24/7 reliability. Report exact commit, changed files, test results and outstanding end-to-end/live-validation issues. Do not claim production readiness until actual signal creation, final gate, Telegram delivery simulation and repeated live-data dry runs are verified on the same SHA.
 
 
