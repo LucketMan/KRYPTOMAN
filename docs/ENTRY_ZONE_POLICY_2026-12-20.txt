@@ -1,0 +1,36 @@
+# KRYPTOMAN AI — CURRENT ENTRY ZONE POLICY
+Date: 01 January 2027
+Authority: MASTER_TRADING_SPEC.md and MASTER_TRADING_SPEC.txt
+
+## Active timeframe policy
+- Required main working frames: 1h, 30m, 15m and 5m.
+- 4h and 2h are optional context only. They may add background information but cannot independently gate direction, Entry Zone, approval or Telegram release.
+- 1m and 2m are completely excluded from active trading logic. They are not context, confluence, refinement, timing, confirmation or lifecycle inputs. They cannot affect direction, forecast, Entry Zone, entry reference, SL/TP, risk, filters, invalidation, signal queue, Telegram or position monitoring.
+
+## Direction and scenario
+- 1h: main trend, impulse and market structure.
+- 30m: liquidity and key support/resistance.
+- 15m: scenario structure and pullback context.
+- 5m: entry reference, confirmed local swings and structural SL/TP refinement.
+- Use validated data, BOS/CHoCH/MSS, structural support/resistance and confirmed 5m+ swings. Preserve all existing quality, technical-family, MTF, structural-conflict, freshness and risk gates.
+- Do not require all main frames to have identical direction when a difference is a normal correction/pullback; assess structure and risk. Do not weaken filters to force more signals.
+
+## Prospective Entry Zone
+- Calculate a structurally justified future Entry Zone before price touches it.
+- LONG zones use validated support and confirmed swing-low structure; SHORT zones use validated resistance and confirmed swing-high structure.
+- Fibonacci is confluence only. ATR is volatility/width/noise context only; neither may create a standalone entry, stop or target.
+- The zone is a planned entry reference, not a touch/retest/confirmation prerequisite. A valid approved scenario can be published while price is outside its zone.
+- Recalculate or cancel stale scenarios from validated main-frame structure. Never publish a consumed or structurally invalid old zone as active.
+
+## Signal release and Telegram
+- Release final actionable LONG/SHORT only after the existing Data Validation, MTF, quality, structural, freshness, SL/TP, cost and Net R/R gates pass.
+- The card includes symbol, side, Entry Zone, entry reference, SL, TP1-TP3 and concise structural rationale.
+- A separate informational ENTRY_APPROACH notice is allowed only for an already approved scenario. It is not entry confirmation and cannot delay, block or modify LONG/SHORT.
+- No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, minute diagnostics or internal scanner lifecycle messages.
+- TP levels must be structural and not invented. TP2 Net R/R must be at least 1.5 after known costs/slippage/funding assumptions.
+
+## Execution and safety
+- User manually opens and manages positions.
+- No exchange order execution, wallet/private account access, automatic closing, leverage setting or position sizing.
+- No profitability, accuracy or zone-touch guarantee. Forecast probability and time horizon are not statistically calibrated.
+- Before real-money launch, require historical no-lookahead replay with fees/slippage/funding and controlled real Telegram delivery validation.
