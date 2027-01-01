@@ -36,7 +36,7 @@ ATR is volatility/zone-width context only. Fibonacci is confluence only and cann
 ## 5. Signal release and Telegram
 After the approved MTF scenario and existing data, structure, financial and risk filters pass, send a final actionable LONG/SHORT without waiting for a later zone touch or minute candle.
 
-Signal card must contain symbol, side, Entry Zone, entry reference, SL, TP1/TP2/TP3, concise structural rationale, key levels and expected scenario path. Telegram sends final actionable LONG/SHORT cards and a separate informational ENTRY_APPROACH notice for an already approved scenario. The notice reports proximity or zone arrival only; it is not an entry confirmation and cannot block, delay or modify a trading signal. No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, weak setup or internal diagnostics. Preserve deduplication, stale-scenario, conflicting-signal and fresh final-gate protections.
+Signal card must contain symbol, side, Entry Zone, entry reference, SL, TP1/TP2/TP3, concise structural rationale, key levels and expected scenario path. Telegram sends only final actionable LONG/SHORT cards. No separate ENTRY_APPROACH, proximity or zone-arrival notices are sent; Entry Zone lifecycle tracking remains internal and cannot gate or delay signal release. No NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT, weak setup or internal diagnostics. Preserve deduplication, stale-scenario, conflicting-signal and fresh final-gate protections.
 
 ## 6. Invalidation
 If validated main-frame (1h/30m/15m/5m) structure changes, recalculate or cancel the plan. 4h/2h provide additional context but do not automatically cancel it. Never keep publishing an old zone as active. Do not send an opposite signal without a confirmed structural basis. Minute data cannot invalidate, cancel or reverse a scenario.
@@ -57,7 +57,7 @@ Integrate into existing MAIN and current modules. No second scanner, parallel tr
 7. Structural Entry Zone exists before price touches it and uses validated MTF S/R or 5m+ swings.
 8. Senior structure change causes recalculation/cancellation.
 9. SL and TP are structure-grounded; no artificial targets; Net R/R and cost gates remain.
-10. Telegram receives final actionable LONG/SHORT cards and separately gated informational ENTRY_APPROACH notices only for approved scenarios.
+10. Telegram receives only final actionable LONG/SHORT cards; ENTRY_APPROACH and other Entry Zone lifecycle notices remain internal and are never delivered.
 11. Dedupe, stale-scenario and opposite-signal protections remain.
 12. Existing quality thresholds are not weakened.
 
@@ -71,7 +71,7 @@ A successful compile/test or Codespaces sync does not prove profitability, live 
 
 Бот заранее оценивает вероятное основное движение и структурную коррекцию/откат, строит перспективную **лимитную Entry Zone** по подтверждённым уровням MTF S/R и swing-структуре 5m+, затем рассчитывает структурный Stop Loss, TP1, TP2 и TP3. Зона формируется до её касания; касание не требуется для публикации одобренного сценария. Не выдумывать цели и не ослаблять фильтры качества, Data Validation, MTF, структуры, риска и Net R/R.
 
-Пользователь вручную открывает сделку. Telegram отправляет только финальный actionable LONG или SHORT с инструментом, направлением, Entry Zone, точкой входа, SL, TP1/TP2/TP3, кратким обоснованием и сценарием движения. Допускается отдельное информационное уведомление ENTRY_APPROACH только для уже одобренного сценария: цена приближается к зоне или вошла в неё. Оно не подтверждает вход, не является торговым сигналом и не может задерживать, блокировать или изменять LONG/SHORT. NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT и внутренние диагностические сообщения не отправлять. Основная структура 1h/30m/15m/5m изменяет, пересчитывает или отменяет сценарий; 4h/2h лишь дополняют контекст и не блокируют сами по себе; 1m/2m не могут влиять на сценарий. Вероятность и горизонт прогноза не статистически откалиброваны.
+Пользователь вручную открывает сделку. Telegram отправляет только финальный actionable LONG или SHORT с инструментом, направлением, Entry Zone, точкой входа, SL, TP1/TP2/TP3, кратким обоснованием и сценарием движения. Отдельные уведомления ENTRY_APPROACH о приближении цены к зоне или входе в неё не отправлять. Отслеживание Entry Zone остаётся внутренним и не задерживает, не блокирует и не изменяет LONG/SHORT. NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT и внутренние диагностические сообщения не отправлять. Основная структура 1h/30m/15m/5m изменяет, пересчитывает или отменяет сценарий; 4h/2h лишь дополняют контекст и не блокируют сами по себе; 1m/2m не могут влиять на сценарий. Вероятность и горизонт прогноза не статистически откалиброваны.
 
 ## Implementation alignment — 01.01.2027
 The active MTF evaluator follows the role split above: weighted direction uses 1h and 15m; 30m contributes liquidity/structure conflict evidence; 5m contributes execution geometry and the five-family quality gate. 4h/2h remain optional context and 1m/2m remain excluded. Historical trading-code revision at that checkpoint: `b4222e6171f25471b2fb3250de1cd43907c6d328`; exact repository/Codespaces HEAD audited: `622369228d7c20cf941e763e713125ffcaf53cff`.
