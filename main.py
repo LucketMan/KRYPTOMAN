@@ -3180,7 +3180,7 @@ def _record_scenario(report: dict) -> str:
         print(f"REVERSAL SCAN: {symbol} direction {report_direction} does not match pending reversal direction; no opposite signal issued")
         return reversal_match_status
     reversal_position_id = str(pending_reversal.get("position_id")) if pending_reversal else None
-    # A local 1m counter-impulse is context for the correction-entry zone, not a veto on the confirmed MTF direction.
+    # Minute-based counter-impulse context is excluded entirely; reversal matching uses validated MTF structure only.
     # A matched reversal scenario is explicitly tied to the still-open source
     # position. Ordinary entry scenarios remain blocked for every open symbol.
     if reversal_position_id:

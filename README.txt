@@ -6,7 +6,7 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 - Direction: weighted 1h/15m evidence, with 15m as the scenario anchor.
 - 30m supplies liquidity/levels and genuine structural-conflict checks; it is not a directional vote.
 - 5m supplies execution, Entry Zone and SL/TP geometry; it is not a directional vote.
-- 4h/2h are optional context only and cannot independently veto a qualified main-frame scenario.
+- 4h/2h are context only, not mandatory vetoes.
 - 1m/2m are completely excluded from active trading logic, including direction, forecast, Entry Zone, SL/TP, risk, approval, invalidation, Telegram and position monitoring.
 - MAIN is the single decision engine. It prospectively calculates structural Entry Zones from validated MTF support/resistance and confirmed 5m+ swings. Price touching the zone or a later retest is not required for signal release.
 - Preserve Data Validation, MTF, technical-family, structural-conflict, freshness, cost, SL/TP and Net R/R gates. Reject invalid geometry; never invent levels or weaken filters to force signals.
@@ -22,23 +22,25 @@ Deterministic Python market-analysis agent for Bybit USDT Perpetual. It produces
 - risk.py, emergency_risk.py: risk validation.
 - telegram.py: final signal and user-confirmed position interface.
 
-## Latest verified source snapshot — 01.01.2027
+## Latest exact-head repository and Codespaces audit — 01.01.2027
 
-Source SHA: `88da5a371c789e078dade77b258503ada06f3181`.
-Codespaces apply run `53169654331` completed successfully on that exact source SHA.
+Verified source / Codespaces HEAD: `49b4bf2f20dc220c1d7e58a5d687e5cba1bdde49`.
+Codespaces sync-finalize run `53170849554` and full repository audit run `53170878672` both completed successfully against this HEAD.
 
-- Python compile and offline regression suite: **310 passed, 10 skipped, 14 subtests passed**.
-- Correction-entry and auxiliary tests: **71 passed**.
-- Public Bybit dry-run: 3 cycles, 30 reports, 11 symbols; 14 directional candidates and 9 preliminary signal candidates; **0 final-approved scenarios** and **0 Telegram queue entries**.
-- Telegram was simulated; no external Telegram message or exchange order was sent.
-- Temporal gate was not tested: `temporal_gate_verified=false`, with 0 observations and 0 required observations.
+- 98 safe files inventoried; **MISSING=0**, **DIFFERENT=0**, reference and live HEAD identical; tracked worktree clean.
+- 11 local runtime/data/config extras preserved, including SQLite, runtime state, JSONL logs, locks and local settings. No user data or secrets were removed.
+- 9 required MD/TXT pairs byte-identical; 26 Markdown/TXT files valid, non-empty UTF-8. JSON: 2 valid files; JSONL: 2 valid files; no format/pair errors.
+- MAIN import and compile passed; MASTER_TRADING_SPEC language-aware MD/TXT check passed.
+- Regression groups: 83 passed / 1 skipped / 14 subtests; 91 passed; 136 passed / 9 skipped; 72 passed. Total: **382 passed, 10 skipped, 14 subtests**.
 
-This verifies technical checks and repeated-scan pipeline invariants for the source snapshot. It does not prove that the bot will produce a valid actionable signal, that Telegram delivery works end-to-end, or that the strategy is profitable.
+## Fresh Bybit dry-run — same source HEAD
 
-## Current audit limitations
+Run `53170878566`: 3 scan cycles, 30 reports, 11 distinct symbols. There were 12 preliminary approvals but **0 final-approved scenarios**, **0 Telegram queue entries**, and no external Telegram messages or exchange orders (both disabled in dry-run). The final gate rejected candidates for stale/consumed TP1 paths, structural obstacles, and insufficient Net R/R.
 
-The exact-HEAD full repository audit for the subsequent documentation-only commit must complete after Codespaces apply and finalize-sync. Historical audit snapshots in older documents are archival and must not be read as verification of the latest HEAD. Historical no-lookahead replay with fees/slippage/funding, calibrated forecast probability/horizon, actual Telegram end-to-end delivery and long-duration 24/7 reliability remain unverified.
+`temporal_gate_verified=false`; temporal observations and required observations were both zero. This dry-run validates repeated-scan pipeline invariants only. It does not evaluate multi-scan temporal confirmation, prove an actionable live signal, or establish profitability.
 
-Three files in `tests/` — `test_impulse_forecast_fibonacci.py`, `test_impulse_forecast_lifecycle.py` and `test_mtf_entry_lifecycle.py` — were found to contain byte-identical copies of minute-exclusion tests. They have been replaced in commit `f8b659276e309bb386123e4bd8da27a0a03df461` with focused tests for Fibonacci input/ATR validation, disabled legacy forecast lifecycle, and prospective MTF Entry Zone readiness. The replacement tests still require a successful same-HEAD Codespaces run before their coverage is certified.
+## Remaining release limitations
 
-Do not claim production certification or launch real-money trading based on compile/tests/dry-run alone.
+Historical no-lookahead replay with fees/slippage/funding, forecast calibration, actual Telegram end-to-end delivery, temporal confirmation across real scan intervals and long-duration 24/7 reliability remain unverified. Automated tests and dry-run do not certify that every future signal is correct. Do not treat this audit as profitability proof or production/real-money launch approval.
+
+The three previously duplicated tests were replaced with focused Fibonacci input/ATR, disabled legacy forecast lifecycle, and prospective MTF Entry Zone tests; all 72 tests in `tests/` passed in the exact-HEAD audit.

@@ -74,7 +74,7 @@ A successful compile/test or Codespaces sync does not prove profitability, live 
 Пользователь вручную открывает сделку. Telegram отправляет только финальный actionable LONG или SHORT с инструментом, направлением, Entry Zone, точкой входа, SL, TP1/TP2/TP3, кратким обоснованием и сценарием движения. Допускается отдельное информационное уведомление ENTRY_APPROACH только для уже одобренного сценария: цена приближается к зоне или вошла в неё. Оно не подтверждает вход, не является торговым сигналом и не может задерживать, блокировать или изменять LONG/SHORT. NO TRADE, WATCH, DEVELOPING, EARLY MOVEMENT и внутренние диагностические сообщения не отправлять. Основная структура 1h/30m/15m/5m изменяет, пересчитывает или отменяет сценарий; 4h/2h лишь дополняют контекст и не блокируют сами по себе; 1m/2m не могут влиять на сценарий. Вероятность и горизонт прогноза не статистически откалиброваны.
 
 ## Implementation alignment — 01.01.2027
-The active MTF evaluator follows the role split above: weighted direction uses 1h and 15m; 30m contributes liquidity/structure conflict evidence; 5m contributes execution geometry and the five-family quality gate. 4h/2h remain optional context and 1m/2m remain excluded. Current trading-code revision: `b4222e6171f25471b2fb3250de1cd43907c6d328`; exact repository/Codespaces HEAD audited: `622369228d7c20cf941e763e713125ffcaf53cff`.
+The active MTF evaluator follows the role split above: weighted direction uses 1h and 15m; 30m contributes liquidity/structure conflict evidence; 5m contributes execution geometry and the five-family quality gate. 4h/2h remain optional context and 1m/2m remain excluded. Historical trading-code revision at that checkpoint: `b4222e6171f25471b2fb3250de1cd43907c6d328`; exact repository/Codespaces HEAD audited: `622369228d7c20cf941e763e713125ffcaf53cff`.
 
 ## Final verification snapshot — 01.01.2027
 
@@ -89,10 +89,11 @@ The active MTF evaluator follows the role split above: weighted direction uses 1
 
 ## Current repository and Codespaces checkpoint — 01.01.2027
 
-The active source snapshot checked in this checkpoint is `88da5a371c789e078dade77b258503ada06f3181`. Codespaces apply workflow run `53169654331` completed successfully against that exact SHA. Its steps passed: source synchronization, Python core compilation, offline regression suites, correction-entry/auxiliary regression suite, three-cycle public Bybit dry-run and conservative runner maintenance.
+Verified source / Codespaces HEAD: `49b4bf2f20dc220c1d7e58a5d687e5cba1bdde49`. Codespaces sync-finalize run `53170849554` and full repository audit run `53170878672` both completed successfully against this HEAD.
 
-Exact test output from the apply run: core/offline suite `310 passed, 10 skipped, 14 subtests passed`; auxiliary `tests/` suite `71 passed`. These results establish passing automated checks for this snapshot, not absence of all possible defects.
+- 98 safe files inventoried; MISSING=0; DIFFERENT=0; reference and live HEAD identical; tracked worktree clean.
+- 11 local runtime/data/config extras preserved. All 9 required MD/TXT pairs byte-identical; 26 Markdown/TXT files valid, non-empty UTF-8. JSON: 2 valid; JSONL: 2 valid; no format/pair errors.
+- MAIN import and compile passed. Regression groups: 83 passed / 1 skipped / 14 subtests; 91 passed; 136 passed / 9 skipped; 72 passed. Total: 382 passed, 10 skipped, 14 subtests.
+- Fresh Bybit dry-run `53170878566`: 3 cycles, 30 reports, 11 distinct symbols; 12 preliminary approvals, 0 final approvals, 0 Telegram queue entries. Telegram and orders were disabled. `temporal_gate_verified=false`; no temporal observations were performed.
 
-The public Bybit dry-run covered 3 scan cycles, 30 reports and 11 symbols. It observed 14 directional candidates and 9 preliminary signal candidates, but **0 final-approved scenarios**, **0 Telegram queue entries**, **0 external Telegram messages** and **0 exchange orders**. Telegram and orders were disabled in dry-run. `temporal_gate_verified=false`; temporal observations and required observations were both zero, so temporal confirmation was not tested. The run validates repeated-scan pipeline invariants only, not profitability, live signal delivery or multi-scan temporal confirmation.
-
-The repository documentation and code must be considered aligned only after the subsequent documentation-only commit has also passed the automatic Codespaces apply, finalize-sync and exact-HEAD full-audit workflows. Older SHA/run snapshots elsewhere in this document are historical evidence, not current verification. Do not describe the system as production-certified or authorize real-money launch from compile/tests/dry-run alone.
+This confirms repository integrity, code import/compile and automated regressions. It does not prove live signal delivery, multi-scan temporal confirmation, profitability or long-duration reliability. Historical no-lookahead replay with fees/slippage/funding and forecast calibration remain unverified. Do not treat this checkpoint as production/real-money launch approval.
