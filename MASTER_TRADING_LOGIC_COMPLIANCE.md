@@ -15,12 +15,14 @@ Telegram releases final actionable LONG/SHORT cards with instrument, direction, 
 
 ## Verification status at 01.01.2027
 
-- Current GitHub main HEAD: 2331e3c1c974b2430efd5d66d943e994f72c7ef9. Active Python source code revision remains 3605062ed54990a24275ab8c1dd41146e1befc3d; this commit corrects documentation consistency only.
-- Codespaces exact sync to HEAD 40ed557: CONFIRMED by finalize run 53157665565. Full Codespaces audit run 53157690313: PASS; reference/live HEAD matched exactly, MISSING=0, DIFFERENT=0, tracked worktree clean. 98 safe files inventoried; 15 local extras were preserved.
-- Full Codespaces checks: MAIN/core compile and import PASS; JSON/JSONL/Markdown/TXT validation PASS; 5 paired MD/TXT files checked. Regression groups: 83 passed/1 skipped/14 subtests, 90 passed, 136 passed/9 skipped, and correction-entry/Telegram suite 66 passed (375 passed, 10 skipped, 14 subtests).
+- Current GitHub main HEAD: 9984d7c6d0e51ae5c7fe42dd5964d7d93a4355bd. Active Python source code revision remains 3605062ed54990a24275ab8c1dd41146e1befc3d; this commit corrects documentation consistency only.
+- Earlier Codespaces exact sync/audit at 40ed557 is historical. Latest successful finalize run 53158479240 synchronized daffd825; subsequent audit-workflow and documentation commits require a fresh exact-HEAD audit.
+- Earlier full Codespaces test snapshot at 40ed557: 375 passed, 10 skipped, 14 subtests; historical only, not current-HEAD certification.
 - Read-only live preflight: Telegram identity/destination PASS; Supabase connection and required schema/read permissions PASS.
-- Fresh public Bybit dry-run on Codespaces HEAD 40ed557 (run 53157690447): 3 cycles, 30 reports, 11 unique symbols, 6 directional candidates, 1 final-approved HYPEUSDT scenario, 1 simulated Telegram queue entry, 0 safety violations, 0 exchange orders. Telegram transport was simulated; no external message was sent. Temporal confirmation was not evaluated.
+- Fresh public Bybit dry-run on Codespaces HEAD daffd825 (run 53158504444): 3 cycles, 30 reports, 12 symbols, 4 directional candidates, 4 prospective structural Entry Zones, 0 final-approved scenarios, 0 Telegram queue entries, 0 safety violations, 0 exchange orders. Telegram simulated; no external message sent. Temporal gate not evaluated.
 - This dry-run confirms that one candidate reached the final gate under the tested snapshot. It does not validate a real delivered signal or forecast outcome.
+
+- All 4 candidate directions were withheld by final MTF/technical gates; no actionable LONG/SHORT was demonstrated in this dry-run. This is a safe no-signal result, not evidence of profitability.
 
 ## Outstanding production blockers
 - Historical no-lookahead replay with fees, slippage and funding has not been completed.
