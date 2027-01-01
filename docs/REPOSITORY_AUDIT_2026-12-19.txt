@@ -14,11 +14,9 @@ MAIN remains the only decision engine. It proactively calculates a structural En
 Telegram sends only final actionable LONG/SHORT with instrument, side, Entry Zone/entry reference, SL, TP1/2/3 and concise structural rationale. No NO TRADE/WATCH/DEVELOPING/EARLY/zone or minute warnings. User manually executes; no exchange order or private-account access.
 
 ## Verified code/test snapshot
-- SHA: ed801d8583a3239cda10b085ad8d1bafa6e2b476.
-- GitHub regression run 50614978182: compile PASS, undefined-name check PASS, 316 tests PASS, 10 skipped.
-- Codespaces apply run 50614978160 applied 79 files from exact ed801 to main.
-- Codespaces offline regression: 306 passed, 10 skipped, 14 subtests; correction-entry/auxiliary regression: 68 passed.
-- One-cycle public Bybit pipeline smoke PASS: 10 contracts, 60 timeframe analyses, 10 reports, 0 failed analyses, complete coverage. That cycle did not produce an approved signal/Entry Zone; no Telegram message or exchange order was sent.
+- Current GitHub main source HEAD at the time of this audit: 3605062ed54990a24275ab8c1dd41146e1befc3d.
+- GitHub regression on this SHA: compile PASS, undefined-name check PASS, 319 tests PASS, 10 skipped; correction-entry/auxiliary regression: 66 passed.
+- The earlier Codespaces apply/full audit and three-cycle public Bybit dry-run were completed on older SHA b17f618, not current HEAD.
 
 ## Current sync and limitations
-The latest GitHub policy-document commits are newer than the verified Codespaces snapshot ed801. Do not claim exact current-head GitHub↔Codespaces sync until a new apply/full audit is completed at the latest main SHA. Actual live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation, forecast probability/horizon calibration, profitability and 24/7 reliability remain unverified. Historical audit snapshots are not current certification.
+The full Codespaces audit for current GitHub source HEAD 3605062 ended with startup_failure before any audit job started because the self-hosted runner did not start. Exact GitHub↔Codespaces sync at current HEAD is therefore NOT VERIFIED; last confirmed Codespaces snapshot is b17f618. Current revision regression tests do not establish live Telegram delivery, repeated multi-cycle scenario recalculation/invalidation, forecast probability/horizon calibration, profitability or 24/7 reliability. Historical audit snapshots are not current certification.
