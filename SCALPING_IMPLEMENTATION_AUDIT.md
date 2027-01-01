@@ -171,3 +171,11 @@ No exchange execution or private account access was used. This verification is n
 - A separate GitHub-hosted Bybit attempt returned HTTP 403 from primary and official fallback endpoints and produced zero reports. It is excluded from market evidence; the successful Codespaces smoke used live public Bybit data, not synthetic substitutes.
 - Outstanding: historical no-lookahead replay with fees/spread/slippage/funding; independent holdout statistics and forecast calibration; Entry Zone/SL/TP lifecycle and execution-delay validation; controlled real Telegram delivery; long-duration 24/7 paper reliability.
 - This technical audit is not profitability certification and does not authorize real-money trading.
+
+
+## Follow-up live Bybit validation — 01.01.2027
+
+- Fresh Codespaces dry-run `53191026039` completed successfully: 3 cycles, 30 reports, 11 distinct symbols, 5 preliminary signal candidates, 0 final-approved signals and 0 Telegram queue entries.
+- The final gate rejected all five candidates. Examples include SOXLUSDT/STRKUSDT scenarios whose TP1 path was already consumed; no stale scenario was queued.
+- Zero safety violations, zero exchange orders and zero external Telegram messages.
+- Temporal state for directional candidates was `NOT_REQUIRED_BY_POLICY`; the same closed 5m candle timestamp was reused across cycles. This is not a multi-snapshot stability test and does not imply a mandatory temporal wait.

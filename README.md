@@ -53,3 +53,11 @@ Trading-code HEAD `bbd07c6eff69bdef4e171477908ec4aaa1b32fa2`; this follow-on doc
 5. Longer-duration 24/7 paper monitoring and reliability testing.
 
 Passing tests and a live-data dry-run do not certify profitability or guarantee future signals. This checkpoint is not production/real-money launch approval.
+
+
+## Follow-up live Bybit validation — 01.01.2027
+
+- Fresh Codespaces dry-run `53191026039` completed successfully: 3 cycles, 30 reports, 11 distinct symbols, 5 preliminary signal candidates, 0 final-approved signals and 0 Telegram queue entries.
+- The final gate rejected all five candidates. Examples include SOXLUSDT/STRKUSDT scenarios whose TP1 path was already consumed; no stale scenario was queued.
+- Zero safety violations, zero exchange orders and zero external Telegram messages.
+- Temporal state for directional candidates was `NOT_REQUIRED_BY_POLICY`; the same closed 5m candle timestamp was reused across cycles. This is not a multi-snapshot stability test and does not imply a mandatory temporal wait.
