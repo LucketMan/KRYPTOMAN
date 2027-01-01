@@ -24,6 +24,8 @@ Telegram releases final actionable LONG/SHORT cards with instrument, direction, 
 
 - All 4 candidate directions were withheld by final MTF/technical gates; no actionable LONG/SHORT was demonstrated in this dry-run. This is a safe no-signal result, not evidence of profitability.
 
+- Five prospective Entry Zones were created, but none of the candidates passed the final MTF/technical gates; no actionable LONG/SHORT was demonstrated in this run.
+
 ## Outstanding production blockers
 - Historical no-lookahead replay with fees, slippage and funding has not been completed.
 - Forecast probability and time horizon are not statistically calibrated.
