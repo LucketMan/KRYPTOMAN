@@ -1089,7 +1089,7 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     vote. 5m supplies execution/entry geometry and SL/TP refinement; it is not
     a directional vote. Both 30m and 5m still contribute to the existing
     five-family quality gate. 4h/2h are optional context; 1m/2m are excluded.
-    ""
+    """
     weights = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.00, 240: 1.00}
     family_keys = ("trend", "momentum", "volatility_location", "market_structure", "participation")
     usable = {}
