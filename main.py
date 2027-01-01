@@ -3041,6 +3041,90 @@ def _prospective_entry_zone_ready(scenario: Any) -> bool:
                 and low > 0 and low <= entry <= high)
 
 
+def _reforecast_scenario_after_final_gate_rejection(
+    report: dict, scenario: dict, direction: str
+) -> tuple[dict, dict]:
+    """Try alternate validated MTF entry candidates when the selected zone is stale.
+
+    This is a structural reforecast only: it never reads 1m/2m data, relaxes
+    quality gates, or invents an entry/target. The ordinary final gate is
+    re-run for every alternate candidate before it can replace the original.
+    """
+    if not isinstance(report, dict) or not isinstance(scenario, dict):
+        return scenario, {"status": "NOT_APPLICABLE"}
+    if (report.get("signal_approved") is not True
+            or report.get("final_approved") is not True
+            or scenario.get("scenario_created") is not True
+            or scenario.get("approved") is not True):
+        return scenario, {"status": "NOT_APPLICABLE"}
+    initial_ok, initial_reason = _final_pretelegram_market_gate(
+        report, scenario, direction, None
+    )
+    if initial_ok:
+        return scenario, {"status": "CURRENT_ZONE_VALID"}
+    reforecast_reasons = {
+        "FINAL_TP1_PATH_ALREADY_CONSUMED_ENTRY_TOO_LATE",
+        "FINAL_LONG_RESISTANCE_BEFORE_TP1",
+        "FINAL_SHORT_SUPPORT_BEFORE_TP1",
+        "FINAL_LONG_LIMIT_ZONE_TOO_FAR_FROM_MARKET",
+        "FINAL_SHORT_LIMIT_ZONE_TOO_FAR_FROM_MARKET",
+        "FINAL_LONG_CORRECTION_ZONE_ALREADY_PASSED",
+        "FINAL_SHORT_CORRECTION_ZONE_ALREADY_PASSED",
+        "FINAL_LONG_TP1_ALREADY_REACHED",
+        "FINAL_SHORT_TP1_ALREADY_REACHED",
+    }
+    if initial_reason not in reforecast_reasons:
+        return scenario, {
+            "status": "NOT_APPLICABLE",
+            "initial_reason": initial_reason,
+        }
+    try:
+        candidate_count = int(scenario.get("entry_candidate_count") or 1)
+    except (TypeError, ValueError, OverflowError):
+        candidate_count = 1
+    max_candidates = min(max(candidate_count, 1), 8)
+    original_entry = safe_float(scenario.get("entry_price"))
+    attempted = 0
+    last_reason = None
+    for candidate_index in range(1, max_candidates):
+        alternate = calculate_profitability_scenario(
+            report, entry_candidate_index=candidate_index
+        )
+        if (not isinstance(alternate, dict)
+                or alternate.get("scenario_created") is not True
+                or alternate.get("approved") is not True
+                or alternate.get("signal_approved") is not True):
+            continue
+        alternate_entry = safe_float(alternate.get("entry_price"))
+        if alternate_entry is None:
+            continue
+        if (original_entry is not None
+                and abs(alternate_entry - original_entry)
+                <= max(1e-12, abs(original_entry) * 1e-10)):
+            continue
+        attempted += 1
+        alternate_ok, alternate_reason = _final_pretelegram_market_gate(
+            report, alternate, direction, None
+        )
+        if alternate_ok:
+            alternate["entry_zone_reforecasted"] = True
+            alternate["entry_zone_reforecast_reason"] = initial_reason
+            alternate["entry_zone_reforecast_candidate_index"] = candidate_index
+            return alternate, {
+                "status": "REFORECASTED",
+                "initial_reason": initial_reason,
+                "candidate_index": candidate_index,
+                "attempted": attempted,
+            }
+        last_reason = alternate_reason
+    return scenario, {
+        "status": "NO_VALID_ALTERNATE_STRUCTURAL_ZONE",
+        "initial_reason": initial_reason,
+        "attempted": attempted,
+        "last_reason": last_reason,
+    }
+
+
 def _record_scenario(report: dict) -> str:
     scenario = report.get("profitability_scenario")
     if not isinstance(scenario, dict) or scenario.get("scenario_created") is not True:
@@ -3051,9 +3135,23 @@ def _record_scenario(report: dict) -> str:
             f"final_approved={report.get('final_approved')} | final_status={report.get('final_status')}"
         )
         return "SCENARIO_NOT_CREATED"
+    report_direction = str(report.get("direction") or "").strip().upper().replace(" BIAS", "")
+    scenario, reforecast_info = _reforecast_scenario_after_final_gate_rejection(
+        report, scenario, report_direction
+    )
+    if isinstance(reforecast_info, dict) and reforecast_info.get("status") == "REFORECASTED":
+        report["profitability_scenario"] = scenario
+        report["entry_zone_reforecast"] = reforecast_info
+        report.setdefault("warnings", []).append(
+            "Fresh structural Entry Zone selected after the original plan failed the final market gate."
+        )
+    elif isinstance(reforecast_info, dict) and reforecast_info.get("status") == "NO_VALID_ALTERNATE_STRUCTURAL_ZONE":
+        report["entry_zone_reforecast"] = reforecast_info
+        report.setdefault("warnings", []).append(
+            "Fresh structural Entry Zone reforecast was attempted, but no alternate candidate passed the final market gate."
+        )
     state = _load_runtime_state()
     symbol = str(report.get("symbol") or "").upper()
-    report_direction = str(report.get("direction") or "").strip().upper().replace(" BIAS", "")
     open_position = _find_open_confirmed_position(symbol, state)
     with RUNTIME_STATE_LOCK:
         pending_map_snapshot = copy.deepcopy(state.get("pending_reversal_scans", {}))
@@ -5869,7 +5967,7 @@ def _entry_zone_confluence_sources(report: dict, level: float, *, is_long: bool,
     if any((value := safe_float(item)) is not None and abs(value - level) <= tolerance for item in mtf_swing_values):
         sources.append("MTF_SWING_STRUCTURE")
     return list(dict.fromkeys(sources))
-def calculate_profitability_scenario(report: dict) -> dict:
+def calculate_profitability_scenario(report: dict, *, entry_candidate_index: int = 0) -> dict:
     result = {"approved": False, "signal_approved": False, "scenario_created": False,
               "scenario_status": "NOT_CREATED", "entry_state": "NOT_CREATED", "entry_price": None, "entry_zone_low": None,
               "entry_zone_high": None, "entry_confirmation": None, "invalidation_condition": None,
@@ -5931,7 +6029,30 @@ def calculate_profitability_scenario(report: dict) -> dict:
     if not scored_candidates:
         result["reasons"].append("Fibonacci entry has no structural confluence; no valid entry zone")
         return result
-    _, _, entry, entry_basis = min(scored_candidates, key=lambda item: (item[0], item[1]))
+    # Keep one candidate per distinct structural price. A level may be present
+    # in both S/R and swing inputs; that must not consume a reforecast slot.
+    scored_candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+    unique_candidates = []
+    seen_candidate_levels = set()
+    for candidate in scored_candidates:
+        level_key = round(float(candidate[2]), 12)
+        if level_key in seen_candidate_levels:
+            continue
+        seen_candidate_levels.add(level_key)
+        unique_candidates.append(candidate)
+    result["entry_candidate_count"] = len(unique_candidates)
+    try:
+        selected_candidate_index = int(entry_candidate_index)
+    except (TypeError, ValueError, OverflowError):
+        selected_candidate_index = 0
+    selected_candidate_index = max(0, selected_candidate_index)
+    if selected_candidate_index >= len(unique_candidates):
+        result["reasons"].append(
+            f"No alternate validated structural entry candidate at index {selected_candidate_index}"
+        )
+        return result
+    _, _, entry, entry_basis = unique_candidates[selected_candidate_index]
+    result["entry_candidate_index"] = selected_candidate_index
     # Entry-zone width uses validated main MTF ATR only; no minute ATR input.
     entry_zone_atr = atr
     zone_half = entry_zone_atr * ENTRY_ZONE_ATR_WIDTH / 2.0
