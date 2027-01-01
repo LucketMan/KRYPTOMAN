@@ -1141,18 +1141,19 @@ class SpecComplianceTests(unittest.TestCase):
         sender.assert_called_once()
         self.assertEqual(state["alerted"]["scenario:SCENARIO123:ENTRY_APPROACH"]["status"], "PENDING")
 
-    def test_entry_approach_event_is_always_suppressed_from_scanner_telegram(self):
+    def test_approved_entry_approach_event_is_delivered_as_information_only(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
-                   "direction": "LONG BIAS", "current_price": 100.5,
-                   "approach_status": "APPROACHING",
+                   "direction": "LONG BIAS", "scenario_approved": True,
+                   "signal_approved": True, "final_approved": True,
+                   "current_price": 100.5, "approach_status": "APPROACHING",
                    "entry_zone_low": 100.0, "entry_zone_high": 101.0,
-                   "event_id": "entry-approach-test", "occurred_at": "2026-12-11T12:00:00Z"}
+                   "event_id": "entry-approach-test", "occurred_at": "2027-01-01T12:00:00Z"}
         with patch.object(telegram, "send_message_async") as sender:
-            result = telegram.send_scanner_event("ENTRY_APPROACH", payload,
-                                                 dedupe_key="entry-approach-test", asynchronous=True)
-        sender.assert_not_called()
-        self.assertFalse(result["sent"])
-        self.assertEqual(result["status"], "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE")
+            telegram.send_scanner_event("ENTRY_APPROACH", payload,
+                                        dedupe_key="entry-approach-test", asynchronous=True)
+        sender.assert_called_once()
+        self.assertIn("ЭТО НЕ ПОДТВЕРЖДЁННЫЙ ВХОД", sender.call_args.args[0])
+        self.assertEqual(sender.call_args.kwargs["dedupe_key"], "entry-approach-test")
     def test_entry_lifecycle_notices_are_short_and_actionable(self):
         payload = {"scenario_id": "SCENARIO123", "symbol": "BTCUSDT",
                    "direction": "SHORT BIAS", "current_price": 99.5}

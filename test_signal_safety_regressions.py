@@ -50,6 +50,12 @@ def _valid_mtf_alignment(direction="LONG BIAS"):
 
 
 class SignalSafetyRegressionTests(unittest.TestCase):
+    def test_structural_tp_separation_uses_both_tick_and_percentage_floor(self):
+        minimum = main._minimum_structural_target_separation(84.67, 0.01)
+        self.assertAlmostEqual(minimum, 84.67 * 0.0005)
+        self.assertGreater(minimum, 0.01)
+        self.assertLess(0.03, minimum)
+
     def test_fresh_validation_normalizes_numeric_timeframes_to_mtf_labels(self):
         configured = ("1", "5", "15", "30", "60", "120", "240", "D")
         self.assertEqual(

@@ -2261,9 +2261,29 @@ def send_scanner_event(event_type: str, payload: dict, *, dedupe_key: Optional[s
         return {"sent": False, "status": "UNSUPPORTED_EVENT", "event_type": kind}
     if not isinstance(payload, dict):
         return {"sent": False, "status": "INVALID_EVENT", "reason": "payload must be a dict"}
-    # Scanner Telegram is reserved for final approved LONG/SHORT cards.
-    # Prepared zones, approaches, confirmations, misses, cancellations and
-    # generic warnings remain internal diagnostics and are never delivered.
+    # ENTRY_APPROACH is the sole separate informational scanner notice.
+    # It is never an entry confirmation and cannot gate or modify a signal.
+    if kind == "ENTRY_APPROACH":
+        direction = str(payload.get("direction") or "").upper().replace(" BIAS", "")
+        symbol = str(payload.get("symbol") or "").upper().strip()
+        status = str(payload.get("approach_status") or "").upper()
+        current = _finite_number(payload.get("current_price"))
+        low = _finite_number(payload.get("entry_zone_low"))
+        high = _finite_number(payload.get("entry_zone_high"))
+        if (payload.get("scenario_approved") is not True
+                or payload.get("final_approved") is not True
+                or direction not in ("LONG", "SHORT")
+                or not re.fullmatch(r"[A-Z0-9]{2,25}USDT", symbol)
+                or status not in ("APPROACHING", "IN_ZONE")
+                or current is None or low is None or high is None
+                or min(current, low, high) <= 0 or low > high):
+            return {"sent": False, "status": "INVALID_ENTRY_APPROACH_EVENT",
+                    "event_type": kind}
+        message = _format_operational_event("SCANNER", kind, payload)
+        key = _event_identity(kind, payload, str(payload.get("scenario_id") or symbol), dedupe_key)
+        return send_message_async(message, dedupe_key=key,
+                                  priority=_SCANNER_EVENT_PRIORITY[kind]) if asynchronous else send_message(
+                                      message, dedupe_key=key)
     if kind != "SIGNAL_NEW":
         return {"sent": False, "status": "SUPPRESSED_INTERNAL_SCANNER_LIFECYCLE", "event_type": kind}
     report = payload.get("report", payload)

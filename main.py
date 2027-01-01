@@ -2738,6 +2738,16 @@ def _valid_final_entry_forecast(report: dict, scenario: dict) -> tuple[bool, str
     """Compatibility shim: a separate 1m forecast lifecycle is not required by the active policy."""
     return True, "LEGACY_1M_FORECAST_NOT_REQUIRED"
 
+def _minimum_structural_target_separation(entry_price: Any, tick_size: Any = None) -> Optional[float]:
+    """Return a minimum meaningful gap between structural TP levels."""
+    entry = safe_float(entry_price)
+    tick = safe_float(tick_size)
+    if entry is None or entry <= 0:
+        return None
+    # Tick size is a precision floor, not a substitute for market distance.
+    return max(entry * 0.0005, tick if tick is not None and tick > 0 else 0.0)
+
+
 def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
                                   forecast: Optional[dict] = None) -> tuple[bool, str]:
     """Revalidate fresh MTF, structure, entry location and live net R/R before Telegram."""
@@ -2857,6 +2867,16 @@ def _final_pretelegram_market_gate(report: dict, scenario: dict, direction: str,
         return False, "FINAL_PRICE_OR_STRUCTURAL_LEVELS_MISSING"
     if not low <= entry <= high:
         return False, "FINAL_ENTRY_NOT_INSIDE_STRUCTURAL_ZONE"
+    instrument = _INSTRUMENT_DETAILS.get(str(report.get("symbol") or ""), {})
+    tick_hint = safe_float(scenario.get("tick_size"))
+    if tick_hint is None:
+        tick_hint = safe_float(instrument.get("tick_size"))
+    minimum_tp_gap = _minimum_structural_target_separation(entry, tick_hint)
+    if minimum_tp_gap is None or any(
+        abs(right - left) < minimum_tp_gap
+        for left, right in ((tp1, tp2), (tp2, tp3))
+    ):
+        return False, "FINAL_STRUCTURAL_TP_TARGETS_TOO_CLOSE"
 
     # The approved signal carries a limit-entry zone before the correction
     # reaches it. Do not require a completed 1m exhaustion/reclaim sequence.
@@ -5976,7 +5996,10 @@ def calculate_profitability_scenario(report: dict) -> dict:
     # Deduplicate near-identical pivots (within one exchange tick or 0.05% if
     # tick metadata is unavailable) so the three targets represent distinct zones.
     tick_hint = safe_float(_INSTRUMENT_DETAILS.get(str(report.get("symbol")), {}).get("tick_size"))
-    separation = tick_hint if tick_hint is not None and tick_hint > 0 else entry * 0.0005
+    separation = _minimum_structural_target_separation(entry, tick_hint)
+    if separation is None:
+        result["reasons"].append("Не удалось определить минимальное расстояние между структурными TP")
+        return result
     distinct_targets = []
     for level in valid_targets:
         if not distinct_targets or abs(level - distinct_targets[-1]) >= separation:
@@ -5993,14 +6016,22 @@ def calculate_profitability_scenario(report: dict) -> dict:
         # binary float; normalize before inclusive percentage-floor checks.
         return round(abs(level - entry) / entry * 100.0, 8)
 
-    # Detect a missed setup against the nearest real opposing structural level
-    # before applying the stricter minimum-distance floors.
-    nearest_structural_target = distinct_targets[0]
-    if is_long and price >= nearest_structural_target:
-        result["reasons"].append("Возможность LONG упущена: текущая цена уже достигла ближайшей структурной цели")
-        return result
-    if not is_long and price <= nearest_structural_target:
-        result["reasons"].append("Возможность SHORT упущена: текущая цена уже достигла ближайшей структурной цели")
+    # Exclude targets already crossed by live price and promote the next
+    # unconsumed structural levels. Never manufacture replacement targets.
+    crossed_targets = [level for level in distinct_targets
+                       if (price >= level if is_long else price <= level)]
+    distinct_targets = [level for level in distinct_targets
+                        if (level > price if is_long else level < price)]
+    if crossed_targets:
+        result["warnings"].append(
+            f"Пропущено уже пройденных структурных целей: {len(crossed_targets)}; "
+            "TP пересчитаны по следующим непересечённым уровням."
+        )
+    if len(distinct_targets) < 3:
+        result["reasons"].append(
+            f"После исключения уже пройденных целей осталось {len(distinct_targets)}/3 "
+            "будущих структурных целей; новая сделка не подтверждена"
+        )
         return result
 
     tp1_candidates = [level for level in distinct_targets if move_pct(level) >= MIN_TP1_PRICE_MOVE_PCT]
