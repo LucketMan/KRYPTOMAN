@@ -1,7 +1,7 @@
 # KRYPTOMAN — CURRENT SPEC COMPLIANCE MATRIX
 Date: 01.01.2027
 Authoritative policy: MASTER_TRADING_SPEC.md / MASTER_TRADING_SPEC.txt
-Current source policy: weighted 1h/15m direction; 30m liquidity/levels and structural conflict; 5m execution/Entry Zone/SL/TP. Current repository HEAD is updated after this matrix snapshot; final same-SHA audit pending.
+Current trading-code revision: `b4222e6171f25471b2fb3250de1cd43907c6d328`; exact repository/Codespaces HEAD audited: `622369228d7c20cf941e763e713125ffcaf53cff`. Full audit run `53169287346` passed.
 
 ## Compliance
 
@@ -47,3 +47,11 @@ Current source policy: weighted 1h/15m direction; 30m liquidity/levels and struc
 
 ## Current revision note — 01.01.2027
 The active MTF implementation now derives direction from weighted 1h and 15m evidence, uses 15m as the scenario anchor, uses 30m for liquidity/levels and genuine structural-conflict checks, and uses 5m for execution/Entry Zone/SL/TP plus the five-family quality gate. Neither 30m nor 5m is a directional vote. The 4h/2h context remains optional; 1m/2m remain excluded. Current same-SHA full Codespaces audit is pending. The historical audit and dry-run details above are retained as historical evidence only.
+
+## Final same-HEAD verification — 01.01.2027
+
+The current source and repository were audited on exact GitHub/Codespaces HEAD `622369228d7c20cf941e763e713125ffcaf53cff`. Full audit run `53169287346` passed: 98 safe files, MISSING=0, DIFFERENT=0, tracked worktree clean; 11 local runtime/data/config extras preserved; 9 tracked MD/TXT pairs byte-identical; 26 Markdown/TXT files valid, non-empty UTF-8. Python compile/import and JSON/JSONL/MD/TXT validation passed. Regression summary: 375 passed, 10 skipped, 14 subtests across the full audit groups. Codespaces apply `53169048562`, sync finalize `53169261600`, position-risk regression `53169048501` (71 passed), and fresh public Bybit dry-run `53169287269` all succeeded.
+
+The Bybit dry-run covered 3 cycles × 10 symbols (30 reports); 4 directional candidates and 3 preliminary signal approvals appeared, but zero candidates passed the final pipeline gate. No Telegram message or exchange order was sent because the dry-run disabled both. This is correct fail-closed behavior, not a verified live signal. Historical no-lookahead replay, forecast calibration, real Telegram end-to-end delivery and long-duration reliability remain outstanding. This audit does not establish profitability or authorize real-money launch.
+
+Current timeframe policy: weighted direction from 1h/15m with 15m scenario anchor; 30m liquidity/levels and structural-conflict checks; 5m execution/Entry Zone/SL/TP and five-family quality evidence. 30m/5m are not directional votes; 4h/2h are optional context; 1m/2m are excluded.
