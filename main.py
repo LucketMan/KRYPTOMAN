@@ -3154,11 +3154,13 @@ def _reforecast_scenario_after_final_gate_rejection(
             "status": "NOT_APPLICABLE",
             "initial_reason": initial_reason,
         }
-    try:
-        candidate_count = int(scenario.get("entry_candidate_count") or 1)
-    except (TypeError, ValueError, OverflowError):
-        candidate_count = 1
-    max_candidates = min(max(candidate_count, 1), 8)
+    # Do not trust entry_candidate_count stored on the selected scenario:
+    # older/preflight scenario metadata can be absent or stale even though the
+    # current report still contains several valid structural entry candidates.
+    # Re-enumerate a bounded set from the current validated report. The
+    # calculator itself rejects indices that do not exist; no synthetic level
+    # is introduced and every alternate must pass the complete final gate.
+    max_candidates = 8
     original_entry = safe_float(scenario.get("entry_price"))
     attempted = 0
     last_reason = None
