@@ -4682,7 +4682,7 @@ def apply_mtf_gate(report: dict) -> None:
         )
     elif status == "CONFLICT":
         report.setdefault("warnings", []).append(
-            "MTF conflict: weighted direction comes from 1h/15m with the 15m scenario anchor; a genuine 30m/1h structural conflict can veto. 5m supplies execution/Entry Zone/SL/TP and 4-of-5 quality evidence, but is not a weighted directional vote; optional 4h/2h context does not independently block."
+            "MTF conflict: 1h/15m directional consensus or 15m scenario anchor failed; a genuine 30m/1h structural conflict can veto. 5m supplies execution/Entry Zone/SL/TP and 4-of-5 quality evidence, but is not a weighted directional vote; optional 4h/2h context does not independently block."
         )
 
 
