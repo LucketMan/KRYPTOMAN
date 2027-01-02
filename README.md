@@ -6,7 +6,7 @@ Deterministic Python market-analysis assistant for Bybit USDT Perpetual scalping
 
 - Direction: weighted 1h/15m evidence, with 15m as the mandatory scenario-structure anchor.
 - 30m: liquidity, levels and genuine structural-conflict checks; not a directional vote.
-- 5m: execution geometry, prospective Entry Zone and structural SL/TP; not a directional vote. The five-family quality gate aggregates evidence from the primary 5m/15m pair.
+- 5m: execution geometry, prospective Entry Zone and structural SL/TP; not a weighted directional vote. Its evidence is aggregated with 15m in the five-family 4-of-5 admission gate, so it can qualify or block a signal without independently choosing LONG/SHORT.
 - 4h/2h: optional context only; direction-only disagreement does not automatically veto a qualified main-frame scenario.
 - 1m/2m: completely excluded from active trading decisions.
 - Entry Zones are structural and prospective. Price touching the zone or waiting for a retest is not a signal-release prerequisite.
