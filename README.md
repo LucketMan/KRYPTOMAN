@@ -63,3 +63,9 @@ Deterministic Python market-analysis assistant for Bybit USDT Perpetual scalping
 5. Longer-duration 24/7 paper monitoring and reliability testing.
 
 **Status:** repository/code synchronization and automated audit passed on the exact HEAD above. This is not profitability certification and is not approval for real-money production trading.
+
+## Documentation-only follow-up after exact-head audit — 2027-01-02
+
+The latest completed full Codespaces audit was run on exact GitHub/live Codespaces HEAD `ac340057ead32ac9c3a46b4c0a5b4ec22c617b34` (workflow `53288622369`, SUCCESS). It confirmed 100 safe workspace files, MISSING=0, DIFFERENT=0, source hash comparison PASS and tracked worktree CLEAN; 12 local-only runtime/data/config/log/runner-template files were preserved. All 27 Markdown/TXT files were non-empty UTF-8, all 9 required MD/TXT pairs were byte-identical, 2 JSON and 2 JSONL files validated, and FORMAT_DOC_ERRORS=[]. Python compileall and MAIN import passed. Regression outputs: 84 passed / 1 skipped / 14 subtests; 94 passed; 134 passed / 9 skipped; 72 passed (384 passed, 10 skipped, 14 subtests).
+
+This README mirror refresh is documentation-only; no Python trading source or trading policy was changed by it. The verified trading-code baseline remains the source present at audit HEAD `ac340057ead32ac9c3a46b4c0a5b4ec22c617b34`. The follow-up README commit is not itself covered by workflow `53288622369`; its exact-head Codespaces sync and audit must be allowed to complete before claiming that final documentation-only commit has also been re-audited.
