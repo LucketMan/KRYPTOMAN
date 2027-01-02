@@ -42,6 +42,37 @@ class MTFPolicyFourOfFiveTests(unittest.TestCase):
         self.assertEqual(result["family_long_votes"], 4)
         self.assertFalse(result["higher_support"])
 
+    def test_5m_family_evidence_affects_admission_but_not_weighted_direction(self):
+        data = frames()
+        # 1h/15m define LONG. The 15m frame supplies three family votes;
+        # 5m supplies the other two, while its raw weighted-frame score points SHORT.
+        data[15]["decisions_report"]["family_directions"] = {
+            "trend": "LONG", "momentum": "LONG", "volatility_location": "NEUTRAL",
+            "market_structure": "LONG", "participation": "NEUTRAL",
+        }
+        data[5]["decisions_report"]["family_directions"] = {
+            "trend": "NEUTRAL", "momentum": "NEUTRAL", "volatility_location": "LONG",
+            "market_structure": "NEUTRAL", "participation": "LONG",
+        }
+        data[5]["decisions_report"]["score_long"] = 1.0
+        data[5]["decisions_report"]["score_short"] = 8.0
+
+        qualified = main._evaluate_mtf_family_consensus(data)
+        self.assertEqual(qualified["candidate"], "LONG")
+        self.assertEqual(qualified["direction"], "LONG")
+        self.assertEqual(qualified["family_long_votes"], 5)
+        self.assertEqual(qualified["directional_score_frames"], [15, 60])
+
+        # Removing the 5m family evidence leaves only three of five families:
+        # weighted side stays LONG, but the actionable admission is rejected.
+        data[5]["decisions_report"]["family_directions"] = {
+            name: "NEUTRAL" for name in FAMILIES
+        }
+        rejected = main._evaluate_mtf_family_consensus(data)
+        self.assertEqual(rejected["candidate"], "LONG")
+        self.assertEqual(rejected["family_long_votes"], 3)
+        self.assertEqual(rejected["direction"], "NEUTRAL")
+
     def test_three_of_five_families_fail_closed(self):
         result = main._evaluate_mtf_family_consensus(frames(votes=3))
         self.assertEqual(result["family_long_votes"], 3)
