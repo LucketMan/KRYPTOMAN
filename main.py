@@ -354,7 +354,7 @@ BLOCKCHAIN_AUTOSTART = (
     and os.getenv("KRYPTOMAN_BLOCKCHAIN_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
 )
 DECISION_MIN_CONFIDENCE = 0.65
-DECISION_REQUIRED_VOTES = 4  # Four of five independent evidence families across the primary 5m/15m pair; no candle-count wait.
+DECISION_REQUIRED_VOTES = 4  # 5m+15m family evidence gates quality; only 1h/15m determine weighted direction.
 
 # Durable local runtime state. This file is created only by MAIN and never
 # overwrites any supplied module/archive/database.
@@ -1083,12 +1083,13 @@ def _decision_family_map_with_diagnostics(decision: dict) -> dict:
 def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     """Derive scenario direction from 1h and 15m; 30m/5m serve structure and execution.
 
-    All four main frames (1h/30m/15m/5m) must be present and valid. Direction
-    is scored from 1h/15m, with 15m as the scenario-side anchor. 30m supplies
-    liquidity/levels and a genuine structural-conflict check, not a directional
-    vote. 5m supplies execution/entry geometry and SL/TP refinement; it is not
-    a directional vote. The five-family quality gate aggregates family evidence
-    from the primary 5m/15m pair; 30m structural evidence is checked separately.
+    All four main frames (1h/30m/15m/5m) must be present and valid. Weighted
+    LONG/SHORT direction is scored only from 1h/15m, with 15m as the scenario
+    anchor. 30m supplies liquidity/levels and structural-conflict checks, not a
+    directional vote. 5m never votes in the weighted direction, but it is NOT
+    execution-only: its technical-family evidence is aggregated with 15m in the
+    four-of-five quality/admission gate. Its execution geometry and structure
+    also refine Entry Zone/SL/TP and can affect whether a signal is admitted.
     4h/2h are optional context; 1m/2m are excluded.
     """
     weights = {5: 0.75, 15: 1.00, 30: 1.25, 60: 1.50, 120: 1.00, 240: 1.00}
@@ -1113,8 +1114,9 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
                       else "SHORT" if short_score-long_score >= MIN_DIRECTIONAL_SCORE_MARGIN else "NEUTRAL")}
     required_mtf_frames = set(_MTF_REQUIRED_TIMEFRAMES)
     required_coverage = required_mtf_frames.issubset(usable)
-    # Technical-family vote count is derived only from the primary scalp pair.
-    # Senior/context frames cannot silently dilute the 5m+15m setup.
+    # The five-family admission gate aggregates 5m and 15m evidence.
+    # This can qualify/block a signal but does not change weighted 1h/15m side.
+    # Senior/context frames cannot silently dilute the primary-pair evidence.
     family_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     primary_tfs = {tf: usable[tf] for tf in (5, 15) if tf in usable}
     # 5m is not a directional vote: it is reserved for execution geometry,
@@ -1261,6 +1263,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
         and (frame15_structure_side == candidate or frame15_event in candidate_structure_events)
     )
     scenario_structure_conflict = candidate in ("LONG", "SHORT") and not scenario_structure_aligned
+    # 5m structure is not a standalone directional vote. It is checked with
+    # 15m only for the narrowly defined confirmed-senior-reversal exception.
     primary_structure_aligned = all(
         usable.get(tf, {}).get("item", {}).get("decisions_report", {}).get("family_directions", {}).get("market_structure") == candidate
         for tf in (5, 15)
