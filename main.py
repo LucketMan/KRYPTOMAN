@@ -1162,8 +1162,8 @@ def _evaluate_mtf_family_consensus(frame_reports: dict) -> dict[str, Any]:
     )
 
     # Weighted 1h/15m consensus defines direction. 30m is structural/liquidity
-    # context; 5m is execution context. The five-family quality gate aggregates
-    # family evidence from the primary 5m/15m pair.
+    # context. 5m is not a directional vote: it supplies execution geometry and
+    # contributes family evidence to the 4-of-5 quality gate with 15m.
     candidate = weighted_side
     primary_aligned = scenario_frame_aligned
     primary_pair_aligned = scenario_frame_aligned
@@ -4682,7 +4682,7 @@ def apply_mtf_gate(report: dict) -> None:
         )
     elif status == "CONFLICT":
         report.setdefault("warnings", []).append(
-            "MTF conflict: 1h/15m directional consensus or 15m scenario anchor failed, or a genuine 30m/1h structural conflict was found. 5m is execution-only; optional 4h/2h context does not independently block."
+            "MTF conflict: weighted direction comes from 1h/15m with the 15m scenario anchor; a genuine 30m/1h structural conflict can veto. 5m supplies execution/Entry Zone/SL/TP and 4-of-5 quality evidence, but is not a weighted directional vote; optional 4h/2h context does not independently block."
         )
 
 
@@ -7601,7 +7601,7 @@ def build_unified_symbol_reports(reports: list[dict]) -> list[dict]:
         raw_direction = "LONG BIAS" if mtf_consensus["direction"] == "LONG" else "SHORT BIAS" if mtf_consensus["direction"] == "SHORT" else "NEUTRAL"
         if weighted_candidate != "NEUTRAL" and raw_direction == "NEUTRAL":
             base.setdefault("warnings", []).append(
-                "Shared MTF evaluator withheld candidate: weighted 1h/15m direction, 15m scenario-anchor alignment, 4-of-5 family votes, or 30m/1h structural admission checks failed. 5m is execution-only; optional 4h/2h context is non-blocking."
+                "Shared MTF evaluator withheld candidate: weighted 1h/15m direction, 15m scenario-anchor alignment, 4-of-5 family votes, or 30m/1h structural admission checks failed. 5m contributes execution/Entry Zone/SL/TP and 4-of-5 family evidence, but does not vote in weighted direction; optional 4h/2h context is non-blocking."
             )
         direction = raw_direction
         # Scalp signals are evaluated immediately from the current MTF evidence.
