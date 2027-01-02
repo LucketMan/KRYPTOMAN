@@ -167,6 +167,146 @@ jobs:
               print("PDF_HEADER", data.startswith(b"%PDF-"))
           PY
 
+      - name: Read-only runtime position and Telegram lease diagnostics
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /workspaces/KRYPTOMAN
+          python3 - <<'PY'
+          import json, os, sqlite3, time
+          from pathlib import Path
+          from urllib.parse import quote
+
+          root = Path("/workspaces/KRYPTOMAN")
+          state_path = root / "kryptoman_runtime_state.json"
+          if not state_path.is_file():
+              print("RUNTIME_STATE=ABSENT")
+          else:
+              raw = json.loads(state_path.read_text(encoding="utf-8"))
+              if not isinstance(raw, dict) or raw.get("schema_version") != 1:
+                  raise SystemExit("RUNTIME_STATE_SCHEMA=INVALID")
+              positions = raw.get("positions")
+              scenarios = raw.get("scenarios")
+              alerted = raw.get("alerted")
+              pending = raw.get("pending_reversal_scans", {})
+              if not all(isinstance(x, dict) for x in (positions, scenarios, alerted, pending)):
+                  raise SystemExit("RUNTIME_STATE_COLLECTIONS=INVALID")
+              position_status = {}
+              confirmed_open = monitoring_open = 0
+              for item in positions.values():
+                  if not isinstance(item, dict):
+                      position_status["INVALID_RECORD"] = position_status.get("INVALID_RECORD", 0) + 1
+                      continue
+                  status = str(item.get("status") or "MISSING").upper()
+                  position_status[status] = position_status.get(status, 0) + 1
+                  if status == "OPEN" and item.get("confirmed_by_user") is True:
+                      confirmed_open += 1
+                      if item.get("monitoring_enabled", True) is not False:
+                          monitoring_open += 1
+              scenario_status = {}
+              active_scenarios = 0
+              for item in scenarios.values():
+                  if not isinstance(item, dict):
+                      continue
+                  status = str(item.get("lifecycle_status") or item.get("status") or "MISSING").upper()
+                  scenario_status[status] = scenario_status.get(status, 0) + 1
+                  if status in {"WAITING_FOR_ENTRY", "ENTRY_ZONE_ACTIVE"}:
+                      active_scenarios += 1
+              linked_pending = sum(
+                  1 for key, item in pending.items()
+                  if isinstance(item, dict)
+                  and isinstance(positions.get(str(key)), dict)
+                  and positions[str(key)].get("status") == "OPEN"
+              )
+              print("RUNTIME_STATE=VALID_SCHEMA_1")
+              print("POSITIONS_TOTAL", len(positions))
+              print("POSITION_STATUS_COUNTS", dict(sorted(position_status.items())))
+              print("USER_CONFIRMED_OPEN_POSITIONS", confirmed_open)
+              print("ACTIVE_POSITION_MONITORS", monitoring_open)
+              print("PENDING_REVERSAL_SCANS", len(pending))
+              print("PENDING_REVERSALS_LINKED_TO_OPEN_POSITIONS", linked_pending)
+              print("SCENARIOS_TOTAL", len(scenarios))
+              print("ACTIVE_PREENTRY_SCENARIOS", active_scenarios)
+              print("SCENARIO_LIFECYCLE_COUNTS", dict(sorted(scenario_status.items())))
+
+          db_setting = os.environ.get("KRYPTOMAN_TELEGRAM_STATE_DB")
+          if not db_setting:
+              env_file = root / ".env"
+              if env_file.is_file():
+                  for raw_line in env_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                      line = raw_line.strip()
+                      if line.startswith("export "):
+                          line = line[7:].lstrip()
+                      if line.startswith("KRYPTOMAN_TELEGRAM_STATE_DB="):
+                          db_setting = line.split("=", 1)[1].strip().strip("\"' ")
+                          break
+          db_path = Path(db_setting).expanduser() if db_setting else root / "kryptoman_telegram.sqlite3"
+          if not db_path.is_absolute():
+              db_path = root / db_path
+          if not db_path.is_file():
+              print("TELEGRAM_DB=ABSENT")
+          else:
+              uri = "file:" + quote(str(db_path.resolve())) + "?mode=ro"
+              try:
+                  conn = sqlite3.connect(uri, uri=True, timeout=5.0)
+                  try:
+                      check = conn.execute("PRAGMA quick_check").fetchone()[0]
+                      print("TELEGRAM_DB_QUICK_CHECK", check)
+                      tables = {row[0] for row in conn.execute(
+                          "SELECT name FROM sqlite_master WHERE type='table'")}
+                      for table in ("notification_queue", "deliveries", "inbound_updates"):
+                          if table in tables:
+                              counts = dict(conn.execute(
+                                  f"SELECT status, COUNT(*) FROM {table} GROUP BY status").fetchall())
+                              print(table.upper() + "_STATUS_COUNTS", counts)
+                      if "metadata" in tables:
+                          for key, label in (("telegram_poll_owner", "POLL_LEASE"),
+                                             ("telegram_send_lock", "SEND_LEASE")):
+                              row = conn.execute("SELECT value FROM metadata WHERE key=?", (key,)).fetchone()
+                              if not row:
+                                  print(label + "_STATUS=ABSENT")
+                                  continue
+                              try:
+                                  record = json.loads(row[0])
+                                  until = float(record.get("until", 0)) if isinstance(record, dict) else 0
+                                  remaining = until - time.time()
+                                  print(label + "_STATUS", "LIVE" if remaining > 0 else "EXPIRED_OR_INVALID")
+                                  print(label + "_REMAINING_SECONDS", round(max(0.0, remaining), 1))
+                              except Exception:
+                                  print(label + "_STATUS=MALFORMED")
+                      if "inbound_updates" in tables:
+                          now = time.time()
+                          live_claims = conn.execute(
+                              "SELECT COUNT(*) FROM inbound_updates WHERE status='PROCESSING' AND claim_until>?",
+                              (now,)).fetchone()[0]
+                          expired_claims = conn.execute(
+                              "SELECT COUNT(*) FROM inbound_updates WHERE status='PROCESSING' AND claim_until<=?",
+                              (now,)).fetchone()[0]
+                          print("INBOUND_PROCESSING_LIVE_CLAIMS", live_claims)
+                          print("INBOUND_PROCESSING_EXPIRED_CLAIMS", expired_claims)
+                  finally:
+                      conn.close()
+              except Exception as exc:
+                  print("TELEGRAM_DB_READ_ERROR", type(exc).__name__)
+
+          main_processes = []
+          proc_root = Path("/proc")
+          if proc_root.is_dir():
+              for proc in proc_root.iterdir():
+                  if not proc.name.isdigit():
+                      continue
+                  try:
+                      cwd = os.readlink(proc / "cwd")
+                      argv = [x.decode("utf-8", "replace") for x in (proc / "cmdline").read_bytes().split(b"\0") if x]
+                      if cwd == str(root) and any(Path(arg).name == "main.py" for arg in argv[1:]):
+                          main_processes.append(proc.name)
+                  except (OSError, PermissionError):
+                      continue
+          print("KRYPTOMAN_MAIN_PROCESS_COUNT", len(main_processes))
+          print("DIAGNOSTIC_MODE=READ_ONLY_NO_RUNTIME_OR_DATABASE_MUTATIONS")
+          PY
+
       - name: Compile core Python modules and import MAIN
         timeout-minutes: 3
         shell: bash
