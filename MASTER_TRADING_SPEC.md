@@ -183,3 +183,15 @@ This is an implementation-status addendum only; Sections 1–12 above remain the
 - Hosted Bybit workflow `53190608101` returned HTTP 403 and produced no market evidence; no mock data was substituted. Codespaces public-data runs succeeded.
 - Remaining blockers: historical no-lookahead replay with fees/spread/slippage/funding; independent holdout metrics and forecast calibration; Entry Zone/SL/TP lifecycle and execution-delay validation; real Telegram delivery; long-duration 24/7 paper reliability; owner review of the preserved local Telegram log.
 - This audit is not profitability certification or real-money launch approval.
+
+## Current repository/Codespaces verification addendum — 2027-01-02
+
+This verification addendum supersedes earlier repository-sync and test-status snapshots in this file. It does not silently replace dated historical evidence or alter active trading-policy requirements.
+
+- Exact GitHub `main`, audit-reference and live Codespaces HEAD at this audit: `62a9c5703e9b554b46fc2c19fd2d8d8328b7f2ac`.
+- Codespaces apply `53287639378`, sync-finalize `53287817019`, and full Codespaces audit `53287838661`: SUCCESS on the same HEAD.
+- Audit: 102 safe workspace files; source hash comparison PASS; MISSING=0; DIFFERENT=0; tracked worktree CLEAN; 14 local-only runtime/data/config/log/runner-template files preserved.
+- Documentation/format validation: 27 non-empty UTF-8 Markdown/TXT files; all 9 required MD/TXT pairs byte-identical; 2 JSON and 2 JSONL files valid; FORMAT_DOC_ERRORS=[]. Python compileall and MAIN import passed.
+- Regression groups: 84 passed / 1 skipped / 14 subtests; 94 passed; 134 passed / 9 skipped; 72 passed. Total: 384 passed, 10 skipped, 14 subtests.
+- Public Bybit dry-run `53287895416`: 3 cycles, 29 reports, 10 symbols, 6 directional candidates, 3 preliminary candidates, 3 prospective structural Entry Zones, 0 final-approved scenarios, 0 simulated Telegram queue insertions, 0 external Telegram messages, 0 exchange orders and 0 safety violations. Two distinct closed 5m timestamps were observed; temporal confirmation is NOT_REQUIRED_BY_POLICY.
+- Historical no-lookahead replay, independent holdout calibration/performance, Entry Zone/SL/TP lifecycle validation, real Telegram delivery and long-duration 24/7 paper reliability remain outstanding. This technical audit is not profitability certification or real-money launch approval.
